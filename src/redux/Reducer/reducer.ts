@@ -1,0 +1,271 @@
+import type { ApiResponse, PaginatedApiResponse } from "@/services/types";
+import type { Hospital } from "@/services/types";
+import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState } from "@/redux/Reducer/initialReducerState";
+import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions } from "@/redux/Action/action";
+import {
+  HOSPITAL_LIST_REQUEST,
+  HOSPITAL_LIST_SUCCESS,
+  HOSPITAL_LIST_FAIL,
+  HOSPITAL_DETAILS_REQUEST,
+  HOSPITAL_DETAILS_SUCCESS,
+  HOSPITAL_DETAILS_FAIL,
+  HOSPITAL_CLEAR_SELECTED,
+  HOSPITAL_CREATE_REQUEST,
+  HOSPITAL_CREATE_SUCCESS,
+  HOSPITAL_CREATE_FAIL,
+  HOSPITAL_UPDATE_REQUEST,
+  HOSPITAL_UPDATE_SUCCESS,
+  HOSPITAL_UPDATE_FAIL,
+  HOSPITAL_DELETE_REQUEST,
+  HOSPITAL_DELETE_SUCCESS,
+  HOSPITAL_DELETE_FAIL,
+  SALES_EXECUTIVE_LIST_REQUEST,
+  SALES_EXECUTIVE_LIST_SUCCESS,
+  SALES_EXECUTIVE_LIST_FAIL,
+  SALES_EXECUTIVE_DETAILS_REQUEST,
+  SALES_EXECUTIVE_DETAILS_SUCCESS,
+  SALES_EXECUTIVE_DETAILS_FAIL,
+  SALES_EXECUTIVE_CLEAR_SELECTED,
+  SALES_EXECUTIVE_CREATE_REQUEST,
+  SALES_EXECUTIVE_CREATE_SUCCESS,
+  SALES_EXECUTIVE_CREATE_FAIL,
+  SALES_EXECUTIVE_UPDATE_REQUEST,
+  SALES_EXECUTIVE_UPDATE_SUCCESS,
+  SALES_EXECUTIVE_UPDATE_FAIL,
+  SALES_EXECUTIVE_DELETE_REQUEST,
+  SALES_EXECUTIVE_DELETE_SUCCESS,
+  SALES_EXECUTIVE_DELETE_FAIL,
+  AUTH_LOGIN_REQUEST,
+  AUTH_LOGIN_SUCCESS,
+  AUTH_LOGIN_FAIL,
+  AUTH_LOGOUT,
+  USER_PROFILE_REQUEST,
+  USER_PROFILE_SUCCESS,
+  USER_PROFILE_FAIL,
+  USER_PROFILE_UPDATE_REQUEST,
+  USER_PROFILE_UPDATE_SUCCESS,
+  USER_PROFILE_UPDATE_FAIL,
+  SC_LEAD_LIST_REQUEST,
+  SC_LEAD_LIST_SUCCESS,
+  SC_LEAD_LIST_FAIL,
+  SC_LEAD_DETAILS_REQUEST,
+  SC_LEAD_DETAILS_SUCCESS,
+  SC_LEAD_DETAILS_FAIL,
+  SC_LEAD_CLEAR_SELECTED,
+  SC_LEAD_CREATE_REQUEST,
+  SC_LEAD_CREATE_SUCCESS,
+  SC_LEAD_CREATE_FAIL,
+  SC_LEAD_UPDATE_REQUEST,
+  SC_LEAD_UPDATE_SUCCESS,
+  SC_LEAD_UPDATE_FAIL,
+  SC_LEAD_DELETE_REQUEST,
+  SC_LEAD_DELETE_SUCCESS,
+  SC_LEAD_DELETE_FAIL,
+  SC_LEAD_UPSERT_REQUEST,
+  SC_LEAD_UPSERT_SUCCESS,
+  SC_LEAD_UPSERT_FAIL,
+} from "@/redux/Action/actionType";
+
+export function hospitalReducer(state: HospitalState = initialHospitalState, action: HospitalActions): HospitalState {
+  switch (action.type) {
+    case HOSPITAL_LIST_REQUEST:
+      return { ...state, loading: true, error: null };
+    case HOSPITAL_LIST_SUCCESS: {
+      const payload = action.payload as PaginatedApiResponse<Hospital>;
+      return { ...state, loading: false, list: payload.data, pagination: payload.pagination };
+    }
+    case HOSPITAL_LIST_FAIL:
+      return { ...state, loading: false, error: action.payload };
+
+    case HOSPITAL_DETAILS_REQUEST:
+      return { ...state, loading: true, error: null, selected: null };
+    case HOSPITAL_DETAILS_SUCCESS: {
+      const payload = action.payload as ApiResponse<Hospital>;
+      return { ...state, loading: false, selected: payload.data };
+    }
+    case HOSPITAL_DETAILS_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case HOSPITAL_CLEAR_SELECTED:
+      return { ...state, selected: null };
+
+    case HOSPITAL_CREATE_REQUEST:
+      return { ...state, error: null };
+    case HOSPITAL_CREATE_SUCCESS: {
+      const payload = action.payload as ApiResponse<Hospital>;
+      return { ...state, list: [payload.data, ...state.list] };
+    }
+    case HOSPITAL_CREATE_FAIL:
+      return { ...state, error: action.payload };
+
+    case HOSPITAL_UPDATE_REQUEST:
+      return { ...state, error: null };
+    case HOSPITAL_UPDATE_SUCCESS: {
+      const updated = (action.payload as ApiResponse<Hospital>).data;
+      return { ...state, selected: updated, list: state.list.map((h) => (h.id === updated.id ? updated : h)) };
+    }
+    case HOSPITAL_UPDATE_FAIL:
+      return { ...state, error: action.payload };
+
+    case HOSPITAL_DELETE_REQUEST:
+      return { ...state, error: null };
+    case HOSPITAL_DELETE_SUCCESS:
+      return { ...state };
+    case HOSPITAL_DELETE_FAIL:
+      return { ...state, error: action.payload };
+
+    default:
+      return state;
+  }
+}
+
+export function salesExecutiveReducer(state: SalesExecutiveState = initialSalesExecutiveState, action: SalesExecutiveActions): SalesExecutiveState {
+  switch (action.type) {
+    case SALES_EXECUTIVE_LIST_REQUEST:
+      return { ...state, loading: true, error: null };
+    case SALES_EXECUTIVE_LIST_SUCCESS: {
+      const payload = action.payload as any; // PaginatedApiResponse<SalesExecutive>
+      return { ...state, loading: false, list: payload.data, pagination: payload.pagination };
+    }
+    case SALES_EXECUTIVE_LIST_FAIL:
+      return { ...state, loading: false, error: action.payload };
+
+    case SALES_EXECUTIVE_DETAILS_REQUEST:
+      return { ...state, loading: true, error: null, selected: null };
+    case SALES_EXECUTIVE_DETAILS_SUCCESS: {
+      const payload = action.payload as any; // ApiResponse<SalesExecutive>
+      return { ...state, loading: false, selected: payload.data };
+    }
+    case SALES_EXECUTIVE_DETAILS_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case SALES_EXECUTIVE_CLEAR_SELECTED:
+      return { ...state, selected: null };
+
+    case SALES_EXECUTIVE_CREATE_REQUEST:
+      return { ...state, error: null };
+    case SALES_EXECUTIVE_CREATE_SUCCESS: {
+      const payload = action.payload as any; // ApiResponse<SalesExecutive>
+      return { ...state, list: [payload.data, ...state.list] };
+    }
+    case SALES_EXECUTIVE_CREATE_FAIL:
+      return { ...state, error: action.payload };
+
+    case SALES_EXECUTIVE_UPDATE_REQUEST:
+      return { ...state, error: null };
+    case SALES_EXECUTIVE_UPDATE_SUCCESS: {
+      const updated = (action.payload as any).data;
+      return { ...state, selected: updated, list: state.list.map((e) => (e.id === updated.id ? updated : e)) };
+    }
+    case SALES_EXECUTIVE_UPDATE_FAIL:
+      return { ...state, error: action.payload };
+
+    case SALES_EXECUTIVE_DELETE_REQUEST:
+      return { ...state, error: null };
+    case SALES_EXECUTIVE_DELETE_SUCCESS:
+      return { ...state };
+    case SALES_EXECUTIVE_DELETE_FAIL:
+      return { ...state, error: action.payload };
+
+    default:
+      return state;
+  }
+}
+
+export function authReducer(state: AuthState = initialAuthState, action: AuthActions): AuthState {
+  switch (action.type) {
+    case AUTH_LOGIN_REQUEST:
+      return { ...state, loading: true, error: null };
+    case AUTH_LOGIN_SUCCESS: {
+      const { token, user } = action.payload as any;
+      return { ...state, loading: false, token, user, isAuthenticated: true };
+    }
+    case AUTH_LOGIN_FAIL:
+      return { ...state, loading: false, error: action.payload, isAuthenticated: false };
+    case AUTH_LOGOUT:
+      return { ...initialAuthState };
+    case USER_PROFILE_REQUEST:
+      return { ...state, loading: true, error: null };
+    case USER_PROFILE_SUCCESS: {
+      const payload = action.payload as any; // ApiResponse<User>
+      return { ...state, loading: false, user: payload.data };
+    }
+    case USER_PROFILE_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case USER_PROFILE_UPDATE_REQUEST:
+      return { ...state, error: null };
+    case USER_PROFILE_UPDATE_SUCCESS: {
+      const payload = action.payload as any; // ApiResponse<User>
+      return { ...state, user: payload.data };
+    }
+    case USER_PROFILE_UPDATE_FAIL:
+      return { ...state, error: action.payload };
+    default:
+      return state;
+  }
+}
+
+export function scellcareLeadReducer(state: ScellcareLeadState = initialScellcareLeadState, action: ScellcareLeadActions): ScellcareLeadState {
+  switch (action.type) {
+    case SC_LEAD_LIST_REQUEST:
+      return { ...state, loading: true, error: null };
+    case SC_LEAD_LIST_SUCCESS: {
+      const payload = action.payload as any; // PaginatedApiResponse<ScellcareLead>
+      return { ...state, loading: false, list: payload.data, pagination: payload.pagination };
+    }
+    case SC_LEAD_LIST_FAIL:
+      return { ...state, loading: false, error: action.payload };
+
+    case SC_LEAD_DETAILS_REQUEST:
+      return { ...state, loading: true, error: null, selected: null };
+    case SC_LEAD_DETAILS_SUCCESS: {
+      const payload = action.payload as any; // ApiResponse<ScellcareLead>
+      return { ...state, loading: false, selected: payload.data };
+    }
+    case SC_LEAD_DETAILS_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case SC_LEAD_CLEAR_SELECTED:
+      return { ...state, selected: null };
+
+    case SC_LEAD_CREATE_REQUEST:
+      return { ...state, error: null };
+    case SC_LEAD_CREATE_SUCCESS: {
+      const payload = action.payload as any;
+      return { ...state, list: [payload.data, ...state.list] };
+    }
+    case SC_LEAD_CREATE_FAIL:
+      return { ...state, error: action.payload };
+
+    case SC_LEAD_UPDATE_REQUEST:
+      return { ...state, error: null };
+    case SC_LEAD_UPDATE_SUCCESS: {
+      const updated = (action.payload as any).data;
+      return { ...state, selected: updated, list: state.list.map((l) => (l.id === updated.id ? updated : l)) };
+    }
+    case SC_LEAD_UPDATE_FAIL:
+      return { ...state, error: action.payload };
+
+    case SC_LEAD_UPSERT_REQUEST:
+      return { ...state, error: null };
+    case SC_LEAD_UPSERT_SUCCESS: {
+      const up = (action.payload as any).data;
+      const exists = state.list.some((l) => l.id === up.id);
+      return {
+        ...state,
+        selected: up,
+        list: exists ? state.list.map((l) => (l.id === up.id ? up : l)) : [up, ...state.list],
+      };
+    }
+    case SC_LEAD_UPSERT_FAIL:
+      return { ...state, error: action.payload };
+
+    case SC_LEAD_DELETE_REQUEST:
+      return { ...state, error: null };
+    case SC_LEAD_DELETE_SUCCESS:
+      return { ...state };
+    case SC_LEAD_DELETE_FAIL:
+      return { ...state, error: action.payload };
+
+    default:
+      return state;
+  }
+}
+

@@ -9,12 +9,16 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Eye, EyeOff } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
-import { api } from "@/services/api";
+import { useDispatch, useSelector } from "react-redux";
+import { login } from "@/redux/Action/action";
+import type { AppDispatch } from "@/redux/store";
+import type { RootState } from "@/redux/Reducer/root-reducer";
 
 const LoginMethod = () => {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const dispatch = useDispatch<AppDispatch>();
+  const authLoading = useSelector((state: RootState) => state.auth.loading);
+  const authError = useSelector((state: RootState) => state.auth.error);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [department, setDepartment] = useState("");
@@ -52,27 +56,14 @@ const LoginMethod = () => {
     setIsLoading(true);
 
     try {
-      // Call the login API with the specified payload structure
-      const response = await api.auth.login({
+      const response = await dispatch(login({
         user_name: username,
-        password: password,
+        password,
         role: department.toUpperCase(),
         keep_logged_in: keepLoggedIn,
-      });
+      }) as any);
 
-      // Extract user data from response
-      const userData = {
-        id: response.data.id,
-        role: response.data.role || department,
-        name: response.data.name,
-        email: response.data.email || username,
-        mobile_number: response.data.mobile_number || "",
-      };
-
-      // Store auth data using context
-      login(userData, response.data.token, keepLoggedIn);
-
-      toast.success(response.meta.message || "Login successful");
+      toast.success(response?.meta?.message || "Login successful");
 
       // Navigate based on department
       if (department === "Master") {
@@ -81,7 +72,7 @@ const LoginMethod = () => {
         navigate("/");
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Login failed. Please try again.");
+      toast.error(error instanceof Error ? error.message : authError || "Login failed. Please try again.");
     } finally {
       setIsLoading(false);
     }

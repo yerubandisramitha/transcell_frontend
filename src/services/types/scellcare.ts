@@ -1,4 +1,4 @@
-// ScellCare Lead Types - Based on Backend MongoDB Schema
+// ScellCare Lead Types - centralized here
 
 export interface Address {
   full_address?: string;
@@ -157,8 +157,6 @@ export interface ScellcareLead {
   user_name?: string;
   password?: string;
   role?: string;
-  
-  // Basic Info
   mother_name?: string;
   mother_dob?: string;
   mother_age?: string;
@@ -176,11 +174,7 @@ export interface ScellcareLead {
   enrollment_date?: string;
   remarks?: string;
   source_data?: string;
-  
-  // Documents
   documents?: DocumentsDetails;
-  
-  // Agreement Details
   agreement_date?: string;
   agreement_mother_details?: MotherDetails;
   agreement_father_details?: FatherDetails;
@@ -188,15 +182,11 @@ export interface ScellcareLead {
   agreement_health_questionnaire?: HealthQuestionnaire;
   agreement_signatures?: Signatures;
   agreement_client_party?: ClientParty;
-  
-  // Workflow Details
   paramedic_details?: ParamedicDetails;
   sample_collection?: SampleCollection;
   sample_collection_date?: string;
   sample_processed_date?: string;
   technical_processing?: TechnicalProcessing;
-  
-  // Status
   status?: string;
   created_by_id?: number;
   created_at?: Date;
@@ -213,7 +203,6 @@ export interface ScellcareLeadListParams {
   status?: string;
 }
 
-// Create Lead Payload (simplified for creation)
 export interface CreateLeadPayload {
   mother_name: string;
   mother_dob: string;
@@ -245,3 +234,4 @@ export interface CreateLeadPayload {
   enrollment_date?: string;
   remarks?: string;
 }
+

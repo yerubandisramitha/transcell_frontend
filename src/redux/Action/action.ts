@@ -1,0 +1,454 @@
+import type { Dispatch } from "redux";
+import type { Hospital, HospitalListParams, PaginatedApiResponse, ApiResponse } from "@/services/types";
+import type { SalesExecutive, SalesExecutiveListParams } from "@/services/types";
+import type { LoginPayload, LoginResponse, User, ScellcareLead, ScellcareLeadListParams, CreateLeadPayload } from "@/services/types";
+import {
+  HOSPITAL_LIST_REQUEST,
+  HOSPITAL_LIST_SUCCESS,
+  HOSPITAL_LIST_FAIL,
+  HOSPITAL_DETAILS_REQUEST,
+  HOSPITAL_DETAILS_SUCCESS,
+  HOSPITAL_DETAILS_FAIL,
+  HOSPITAL_CLEAR_SELECTED,
+  HOSPITAL_CREATE_REQUEST,
+  HOSPITAL_CREATE_SUCCESS,
+  HOSPITAL_CREATE_FAIL,
+  HOSPITAL_UPDATE_REQUEST,
+  HOSPITAL_UPDATE_SUCCESS,
+  HOSPITAL_UPDATE_FAIL,
+  HOSPITAL_DELETE_REQUEST,
+  HOSPITAL_DELETE_SUCCESS,
+  HOSPITAL_DELETE_FAIL,
+} from "@/redux/Action/actionType";
+
+// Auth/User constants (re-added if removed)
+import {
+  AUTH_LOGIN_REQUEST,
+  AUTH_LOGIN_SUCCESS,
+  AUTH_LOGIN_FAIL,
+  AUTH_LOGOUT,
+  USER_PROFILE_REQUEST,
+  USER_PROFILE_SUCCESS,
+  USER_PROFILE_FAIL,
+  USER_PROFILE_UPDATE_REQUEST,
+  USER_PROFILE_UPDATE_SUCCESS,
+  USER_PROFILE_UPDATE_FAIL,
+} from "@/redux/Action/actionType";
+import {
+  SALES_EXECUTIVE_LIST_REQUEST,
+  SALES_EXECUTIVE_LIST_SUCCESS,
+  SALES_EXECUTIVE_LIST_FAIL,
+  SALES_EXECUTIVE_DETAILS_REQUEST,
+  SALES_EXECUTIVE_DETAILS_SUCCESS,
+  SALES_EXECUTIVE_DETAILS_FAIL,
+  SALES_EXECUTIVE_CLEAR_SELECTED,
+  SALES_EXECUTIVE_CREATE_REQUEST,
+  SALES_EXECUTIVE_CREATE_SUCCESS,
+  SALES_EXECUTIVE_CREATE_FAIL,
+  SALES_EXECUTIVE_UPDATE_REQUEST,
+  SALES_EXECUTIVE_UPDATE_SUCCESS,
+  SALES_EXECUTIVE_UPDATE_FAIL,
+  SALES_EXECUTIVE_DELETE_REQUEST,
+  SALES_EXECUTIVE_DELETE_SUCCESS,
+  SALES_EXECUTIVE_DELETE_FAIL,
+  SC_LEAD_LIST_REQUEST,
+  SC_LEAD_LIST_SUCCESS,
+  SC_LEAD_LIST_FAIL,
+  SC_LEAD_DETAILS_REQUEST,
+  SC_LEAD_DETAILS_SUCCESS,
+  SC_LEAD_DETAILS_FAIL,
+  SC_LEAD_CLEAR_SELECTED,
+  SC_LEAD_CREATE_REQUEST,
+  SC_LEAD_CREATE_SUCCESS,
+  SC_LEAD_CREATE_FAIL,
+  SC_LEAD_UPDATE_REQUEST,
+  SC_LEAD_UPDATE_SUCCESS,
+  SC_LEAD_UPDATE_FAIL,
+  SC_LEAD_DELETE_REQUEST,
+  SC_LEAD_DELETE_SUCCESS,
+  SC_LEAD_DELETE_FAIL,
+  SC_LEAD_UPSERT_REQUEST,
+  SC_LEAD_UPSERT_SUCCESS,
+  SC_LEAD_UPSERT_FAIL,
+} from "@/redux/Action/actionType";
+
+import { apiCall, scellcareCall } from "@/redux/http";
+
+export const listHospitals = (params?: HospitalListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: HOSPITAL_LIST_REQUEST });
+    const queryParams = new URLSearchParams();
+    if (params?.page_no) queryParams.append("page_no", String(params.page_no));
+    if (params?.per_page) queryParams.append("per_page", String(params.per_page));
+    if (params?.is_active !== undefined) queryParams.append("is_active", String(params.is_active));
+    if (params?.hospital_name) queryParams.append("hospital_name", params.hospital_name);
+    if (params?.departments) queryParams.append("departments", params.departments);
+    const qs = queryParams.toString();
+    const response: PaginatedApiResponse<Hospital> = await apiCall(`/hospital${qs ? `?${qs}` : ''}`);
+    dispatch({ type: HOSPITAL_LIST_SUCCESS, payload: response });
+  } catch (error: any) {
+    dispatch({ type: HOSPITAL_LIST_FAIL, payload: error?.message || "Failed to fetch hospitals" });
+  }
+};
+
+export const getHospital = (id: number) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: HOSPITAL_DETAILS_REQUEST });
+    const response: ApiResponse<Hospital> = await apiCall(`/hospital/${id}`);
+    dispatch({ type: HOSPITAL_DETAILS_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: HOSPITAL_DETAILS_FAIL, payload: error?.message || "Failed to fetch hospital" });
+    throw error;
+  }
+};
+
+export const clearSelectedHospital = () => ({ type: HOSPITAL_CLEAR_SELECTED });
+
+export const createHospital = (payload: Hospital) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: HOSPITAL_CREATE_REQUEST });
+    const response: ApiResponse<Hospital> = await apiCall(`/hospital`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    dispatch({ type: HOSPITAL_CREATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: HOSPITAL_CREATE_FAIL, payload: error?.message || "Failed to create hospital" });
+    throw error;
+  }
+};
+
+export const updateHospital = (id: number, updates: Partial<Hospital>) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: HOSPITAL_UPDATE_REQUEST });
+    const response: ApiResponse<Hospital> = await apiCall(`/hospital/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
+    dispatch({ type: HOSPITAL_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: HOSPITAL_UPDATE_FAIL, payload: error?.message || "Failed to update hospital" });
+    throw error;
+  }
+};
+
+export const deleteHospital = (id: number) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: HOSPITAL_DELETE_REQUEST });
+    const response: ApiResponse<Hospital> = await apiCall(`/hospital/${id}`, {
+      method: 'DELETE',
+    });
+    dispatch({ type: HOSPITAL_DELETE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: HOSPITAL_DELETE_FAIL, payload: error?.message || "Failed to delete hospital" });
+    throw error;
+  }
+};
+
+// Action type union if needed outside
+export type HospitalActions =
+  | { type: typeof HOSPITAL_LIST_REQUEST }
+  | { type: typeof HOSPITAL_LIST_SUCCESS; payload: PaginatedApiResponse<Hospital> }
+  | { type: typeof HOSPITAL_LIST_FAIL; payload: string }
+  | { type: typeof HOSPITAL_DETAILS_REQUEST }
+  | { type: typeof HOSPITAL_DETAILS_SUCCESS; payload: ApiResponse<Hospital> }
+  | { type: typeof HOSPITAL_DETAILS_FAIL; payload: string }
+  | { type: typeof HOSPITAL_CLEAR_SELECTED }
+  | { type: typeof HOSPITAL_CREATE_REQUEST }
+  | { type: typeof HOSPITAL_CREATE_SUCCESS; payload: ApiResponse<Hospital> }
+  | { type: typeof HOSPITAL_CREATE_FAIL; payload: string }
+  | { type: typeof HOSPITAL_UPDATE_REQUEST }
+  | { type: typeof HOSPITAL_UPDATE_SUCCESS; payload: ApiResponse<Hospital> }
+  | { type: typeof HOSPITAL_UPDATE_FAIL; payload: string }
+  | { type: typeof HOSPITAL_DELETE_REQUEST }
+  | { type: typeof HOSPITAL_DELETE_SUCCESS; payload: ApiResponse<Hospital> }
+  | { type: typeof HOSPITAL_DELETE_FAIL; payload: string };
+
+// Sales Executive actions
+export const listSalesExecutives = (params?: SalesExecutiveListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SALES_EXECUTIVE_LIST_REQUEST });
+    const queryParams = new URLSearchParams();
+    if (params?.page_no) queryParams.append('page_no', String(params.page_no));
+    if (params?.per_page) queryParams.append('per_page', String(params.per_page));
+    if (params?.is_active !== undefined) queryParams.append('is_active', String(params.is_active));
+    if (params?.full_name) queryParams.append('full_name', params.full_name);
+    if (params?.chp_code) queryParams.append('chp_code', params.chp_code);
+    if (params?.territory) queryParams.append('territory', params.territory);
+    const qs = queryParams.toString();
+    const response = await apiCall(`/sales_executive${qs ? `?${qs}` : ''}`);
+    dispatch({ type: SALES_EXECUTIVE_LIST_SUCCESS, payload: response });
+  } catch (error: any) {
+    dispatch({ type: SALES_EXECUTIVE_LIST_FAIL, payload: error?.message || "Failed to fetch sales executives" });
+  }
+};
+
+export const getSalesExecutive = (id: number) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SALES_EXECUTIVE_DETAILS_REQUEST });
+    const response = await apiCall(`/sales_executive/${id}`);
+    dispatch({ type: SALES_EXECUTIVE_DETAILS_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: SALES_EXECUTIVE_DETAILS_FAIL, payload: error?.message || "Failed to fetch sales executive" });
+    throw error;
+  }
+};
+
+export const clearSelectedSalesExecutive = () => ({ type: SALES_EXECUTIVE_CLEAR_SELECTED });
+
+export const createSalesExecutive = (payload: SalesExecutive) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SALES_EXECUTIVE_CREATE_REQUEST });
+    const response = await apiCall(`/sales_executive`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    dispatch({ type: SALES_EXECUTIVE_CREATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: SALES_EXECUTIVE_CREATE_FAIL, payload: error?.message || "Failed to create sales executive" });
+    throw error;
+  }
+};
+
+export const updateSalesExecutive = (id: number, updates: Partial<SalesExecutive>) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SALES_EXECUTIVE_UPDATE_REQUEST });
+    const response = await apiCall(`/sales_executive/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
+    dispatch({ type: SALES_EXECUTIVE_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: SALES_EXECUTIVE_UPDATE_FAIL, payload: error?.message || "Failed to update sales executive" });
+    throw error;
+  }
+};
+
+export const deleteSalesExecutive = (id: number) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SALES_EXECUTIVE_DELETE_REQUEST });
+    const response = await apiCall(`/sales_executive/${id}`, {
+      method: 'DELETE',
+    });
+    dispatch({ type: SALES_EXECUTIVE_DELETE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: SALES_EXECUTIVE_DELETE_FAIL, payload: error?.message || "Failed to delete sales executive" });
+    throw error;
+  }
+};
+
+export type SalesExecutiveActions =
+  | { type: typeof SALES_EXECUTIVE_LIST_REQUEST }
+  | { type: typeof SALES_EXECUTIVE_LIST_SUCCESS; payload: any }
+  | { type: typeof SALES_EXECUTIVE_LIST_FAIL; payload: string }
+  | { type: typeof SALES_EXECUTIVE_DETAILS_REQUEST }
+  | { type: typeof SALES_EXECUTIVE_DETAILS_SUCCESS; payload: any }
+  | { type: typeof SALES_EXECUTIVE_DETAILS_FAIL; payload: string }
+  | { type: typeof SALES_EXECUTIVE_CLEAR_SELECTED }
+  | { type: typeof SALES_EXECUTIVE_CREATE_REQUEST }
+  | { type: typeof SALES_EXECUTIVE_CREATE_SUCCESS; payload: any }
+  | { type: typeof SALES_EXECUTIVE_CREATE_FAIL; payload: string }
+  | { type: typeof SALES_EXECUTIVE_UPDATE_REQUEST }
+  | { type: typeof SALES_EXECUTIVE_UPDATE_SUCCESS; payload: any }
+  | { type: typeof SALES_EXECUTIVE_UPDATE_FAIL; payload: string }
+  | { type: typeof SALES_EXECUTIVE_DELETE_REQUEST }
+  | { type: typeof SALES_EXECUTIVE_DELETE_SUCCESS; payload: any }
+  | { type: typeof SALES_EXECUTIVE_DELETE_FAIL; payload: string };
+
+// Scellcare lead thunks
+export const listScellcareLeads = (params?: ScellcareLeadListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SC_LEAD_LIST_REQUEST });
+    const queryParams = new URLSearchParams();
+    if (params?.page_no) queryParams.append('page_no', String(params.page_no));
+    if (params?.per_page) queryParams.append('per_page', String(params.per_page));
+    if (params?.is_active !== undefined) queryParams.append('is_active', String(params.is_active));
+    if (params?.search) queryParams.append('search', params.search);
+    if (params?.status) queryParams.append('status', params.status);
+    const qs = queryParams.toString();
+    const response = await scellcareCall(`/scellcare_lead${qs ? `?${qs}` : ''}`);
+    dispatch({ type: SC_LEAD_LIST_SUCCESS, payload: response });
+  } catch (error: any) {
+    dispatch({ type: SC_LEAD_LIST_FAIL, payload: error?.message || "Failed to fetch leads" });
+  }
+};
+
+export const getScellcareLead = (id: string | number) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SC_LEAD_DETAILS_REQUEST });
+    const response = await scellcareCall(`/scellcare_lead/${id}`);
+    dispatch({ type: SC_LEAD_DETAILS_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: SC_LEAD_DETAILS_FAIL, payload: error?.message || "Failed to load lead" });
+    throw error;
+  }
+};
+
+export const clearSelectedScellcareLead = () => ({ type: SC_LEAD_CLEAR_SELECTED });
+
+export const createScellcareLead = (payload: CreateLeadPayload | Partial<ScellcareLead>) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SC_LEAD_CREATE_REQUEST });
+    const response = await scellcareCall(`/scellcare_lead/create`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    dispatch({ type: SC_LEAD_CREATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: SC_LEAD_CREATE_FAIL, payload: error?.message || "Failed to create lead" });
+    throw error;
+  }
+};
+
+export const updateScellcareLead = (id: string | number, updates: Partial<ScellcareLead>) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SC_LEAD_UPDATE_REQUEST });
+    const response = await scellcareCall(`/scellcare_lead/${id}/update`, {
+      method: 'POST',
+      body: JSON.stringify(updates),
+    });
+    dispatch({ type: SC_LEAD_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: SC_LEAD_UPDATE_FAIL, payload: error?.message || "Failed to update lead" });
+    throw error;
+  }
+};
+
+export const upsertScellcareLead = (payload: Partial<ScellcareLead>) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SC_LEAD_UPSERT_REQUEST });
+    const response = await scellcareCall(`/scellcare_lead/upsert`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    dispatch({ type: SC_LEAD_UPSERT_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: SC_LEAD_UPSERT_FAIL, payload: error?.message || "Failed to upsert lead" });
+    throw error;
+  }
+};
+
+export const deleteScellcareLead = (id: string | number) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SC_LEAD_DELETE_REQUEST });
+    const response = await scellcareCall(`/scellcare_lead/${id}`, { method: 'DELETE' } as any);
+    dispatch({ type: SC_LEAD_DELETE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: SC_LEAD_DELETE_FAIL, payload: error?.message || "Failed to delete lead" });
+    throw error;
+  }
+};
+
+export type ScellcareLeadActions =
+  | { type: typeof SC_LEAD_LIST_REQUEST }
+  | { type: typeof SC_LEAD_LIST_SUCCESS; payload: any }
+  | { type: typeof SC_LEAD_LIST_FAIL; payload: string }
+  | { type: typeof SC_LEAD_DETAILS_REQUEST }
+  | { type: typeof SC_LEAD_DETAILS_SUCCESS; payload: any }
+  | { type: typeof SC_LEAD_DETAILS_FAIL; payload: string }
+  | { type: typeof SC_LEAD_CLEAR_SELECTED }
+  | { type: typeof SC_LEAD_CREATE_REQUEST }
+  | { type: typeof SC_LEAD_CREATE_SUCCESS; payload: any }
+  | { type: typeof SC_LEAD_CREATE_FAIL; payload: string }
+  | { type: typeof SC_LEAD_UPDATE_REQUEST }
+  | { type: typeof SC_LEAD_UPDATE_SUCCESS; payload: any }
+  | { type: typeof SC_LEAD_UPDATE_FAIL; payload: string }
+  | { type: typeof SC_LEAD_DELETE_REQUEST }
+  | { type: typeof SC_LEAD_DELETE_SUCCESS; payload: any }
+  | { type: typeof SC_LEAD_DELETE_FAIL; payload: string }
+  | { type: typeof SC_LEAD_UPSERT_REQUEST }
+  | { type: typeof SC_LEAD_UPSERT_SUCCESS; payload: any }
+  | { type: typeof SC_LEAD_UPSERT_FAIL; payload: string };
+
+// Auth/User thunks
+export const login = (payload: LoginPayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: AUTH_LOGIN_REQUEST });
+    const response: LoginResponse = await apiCall(`/user/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const token = response.data.token;
+    const userData: User = {
+      id: response.data.id,
+      first_name: response.data.first_name || response.data.name || "",
+      last_name: response.data.last_name || "",
+      user_name: payload.user_name,
+      email: response.data.email || payload.user_name,
+      mobile_number: response.data.mobile_number || "",
+      role: response.data.role,
+    };
+    const storage = payload.keep_logged_in ? localStorage : sessionStorage;
+    storage.setItem("auth_token", token);
+    storage.setItem("auth_user", JSON.stringify(userData));
+    // Clear alternate storage
+    const other = payload.keep_logged_in ? sessionStorage : localStorage;
+    other.removeItem("auth_token");
+    other.removeItem("auth_user");
+    dispatch({ type: AUTH_LOGIN_SUCCESS, payload: { token, user: userData, meta: response.meta } });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: AUTH_LOGIN_FAIL, payload: error?.message || "Login failed" });
+    throw error;
+  }
+};
+
+export const logout = () => (dispatch: Dispatch) => {
+  localStorage.removeItem("auth_token");
+  localStorage.removeItem("auth_user");
+  sessionStorage.removeItem("auth_token");
+  sessionStorage.removeItem("auth_user");
+  dispatch({ type: AUTH_LOGOUT });
+};
+
+export const getProfile = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: USER_PROFILE_REQUEST });
+    const response = await apiCall(`/user/profile`);
+    dispatch({ type: USER_PROFILE_SUCCESS, payload: response });
+  } catch (error: any) {
+    dispatch({ type: USER_PROFILE_FAIL, payload: error?.message || "Failed to load profile" });
+  }
+};
+
+export const updateProfile = (data: Partial<User>) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: USER_PROFILE_UPDATE_REQUEST });
+    const response = await apiCall(`/user/profile`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    dispatch({ type: USER_PROFILE_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: USER_PROFILE_UPDATE_FAIL, payload: error?.message || "Failed to update profile" });
+    throw error;
+  }
+};
+
+export type AuthActions =
+  | { type: typeof AUTH_LOGIN_REQUEST }
+  | { type: typeof AUTH_LOGIN_SUCCESS; payload: any }
+  | { type: typeof AUTH_LOGIN_FAIL; payload: string }
+  | { type: typeof AUTH_LOGOUT }
+  | { type: typeof USER_PROFILE_REQUEST }
+  | { type: typeof USER_PROFILE_SUCCESS; payload: any }
+  | { type: typeof USER_PROFILE_FAIL; payload: string }
+  | { type: typeof USER_PROFILE_UPDATE_REQUEST }
+  | { type: typeof USER_PROFILE_UPDATE_SUCCESS; payload: any }
+  | { type: typeof USER_PROFILE_UPDATE_FAIL; payload: string };
+

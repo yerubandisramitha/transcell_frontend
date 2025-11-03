@@ -1,4 +1,5 @@
-// Sales Executive Types
+// Sales Executive Types centralized here
+
 export interface SalesExecutive {
   id?: number;
   full_name: string;
@@ -29,3 +30,4 @@ export interface SalesExecutiveListParams {
   chp_code?: string;
   territory?: string;
 }
+

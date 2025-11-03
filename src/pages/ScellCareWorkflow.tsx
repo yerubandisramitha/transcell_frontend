@@ -1,4 +1,7 @@
 import { useState, useEffect, useRef } from "react";
+import { useDispatch } from "react-redux";
+import { getScellcareLead, updateScellcareLead } from "@/redux/Action/action";
+import type { AppDispatch } from "@/redux/store";
 import { useNavigate, useParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,8 +17,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { CalendarIcon, Check, Phone, Upload, FileCheck, X } from "lucide-react";
 import "../index.css";
-import { api } from "@/services/api";
-import type { ScellcareLead } from "@/services/api";
+import type { ScellcareLead } from "@/services/types";
 
 // Mock data matching ScellCare.tsx with completed stage data
 const mockLeads = [
@@ -225,6 +227,7 @@ const stageOrder = [
 const ScellCareWorkflow = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const dispatch = useDispatch<AppDispatch>();
   
   // Lead data state
   const [currentLead, setCurrentLead] = useState<ScellcareLead | null>(null);
@@ -266,7 +269,8 @@ const ScellCareWorkflow = () => {
 
       try {
         setIsLoadingLead(true);
-        const response = await api.scellcare.get(id);
+        // Use Redux to fetch and then set local state from result to preserve existing logic
+        const response = await (dispatch(getScellcareLead(id)) as any);
         setCurrentLead(response.data);
         setLeadError(null);
       } catch (error: any) {
@@ -477,12 +481,12 @@ const ScellCareWorkflow = () => {
     
     try {
       // Update lead with telecalling data
-      await api.scellcare.update(id!, {
+      await (dispatch(updateScellcareLead(id!, {
         mobile_number: phoneNumber,
         source_data: sourceOfData,
         remarks: telecallingRemarks,
         status: "Package Approval",
-      });
+      })) as any);
       
       setTelecallingCompleted(true);
       toast.success("Telecalling completed successfully. Notification sent to Executive and Sales Head.");
@@ -536,7 +540,7 @@ const ScellCareWorkflow = () => {
     }
     
     try {
-      await api.scellcare.update(id!, {
+      await (dispatch(updateScellcareLead(id!, {
         status: "Paramedic Assignment",
         documents: {
           aadhaar_father: documents.aadhaarFather.uploaded ? "uploaded" : undefined,
@@ -544,7 +548,7 @@ const ScellCareWorkflow = () => {
           photo_father: documents.photoFather.uploaded ? "uploaded" : undefined,
           photo_mother: documents.photoMother.uploaded ? "uploaded" : undefined,
         },
-      });
+      })) as any);
       
       setDocumentsCompleted(true);
       setDocumentsLocked(true);
@@ -584,7 +588,7 @@ const ScellCareWorkflow = () => {
     }
     
     try {
-      await api.scellcare.update(id!, {
+      await (dispatch(updateScellcareLead(id!, {
         status: "Sample Collection",
         paramedic_details: {
           delivery_date: deliveryDate?.toISOString(),
@@ -594,7 +598,7 @@ const ScellCareWorkflow = () => {
           contact_number_2: contactNumber2,
           sms_sent: true,
         },
-      });
+      })) as any);
       
       setSmsSent(true);
       setParamedicCompleted(true);
@@ -653,7 +657,7 @@ const ScellCareWorkflow = () => {
     }
     
     try {
-      await api.scellcare.update(id!, {
+      await (dispatch(updateScellcareLead(id!, {
         status: "Technical Processing",
         sample_collection: {
           date_of_delivery: dateOfDelivery?.toISOString().split('T')[0],
@@ -667,7 +671,7 @@ const ScellCareWorkflow = () => {
           hospital_city: hospitalCity,
           obstretician_name: obstretricianName,
         },
-      });
+      })) as any);
       
       setSampleCollectionCompleted(true);
       toast.success("Sample collection data saved. Mail sent to Technical & Sales Head. Proceeding to Technical Team Processing.");
@@ -787,7 +791,7 @@ const ScellCareWorkflow = () => {
     }
     
     try {
-      await api.scellcare.update(id!, {
+      await (dispatch(updateScellcareLead(id!, {
         technical_processing: {
           cd34_cell_count: cd34CellCount,
           cd34_viability: cd34Viability,
@@ -813,7 +817,7 @@ const ScellCareWorkflow = () => {
           storage_slot_no: storageSlotNo,
           report_generated: false,
         },
-      });
+      })) as any);
       
       setTechnicalDataSaved(true);
       toast.success("Technical data saved successfully");
@@ -824,13 +828,13 @@ const ScellCareWorkflow = () => {
 
   const handleGeneratePDF = async () => {
     try {
-      await api.scellcare.update(id!, {
+      await (dispatch(updateScellcareLead(id!, {
         status: "Generated PDF",
         technical_processing: {
           ...currentLead?.technical_processing,
           report_generated: true,
         },
-      });
+      })) as any);
       
       setReportGenerated(true);
       toast.success("Report generated successfully - Sent to sales and client");
@@ -878,9 +882,9 @@ const ScellCareWorkflow = () => {
     }
     
     try {
-      await api.scellcare.update(id!, {
+      await (dispatch(updateScellcareLead(id!, {
         status: "Payment",
-      });
+      })) as any);
       
       setApprovalStatus("approved");
       setPackageCompleted(true);
@@ -926,9 +930,9 @@ const ScellCareWorkflow = () => {
     
     try {
       if (paymentType === "full") {
-        await api.scellcare.update(id!, {
+        await (dispatch(updateScellcareLead(id!, {
           status: "Documents",
-        });
+        })) as any);
         
         setPaymentCompleted(true);
         setTransactionId(`TXN${Date.now()}`);

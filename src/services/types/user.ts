@@ -1,4 +1,5 @@
-// User and Login Types
+// Centralized user/auth types
+
 export interface LoginPayload {
   user_name: string;
   password: string;
@@ -35,3 +36,4 @@ export interface User {
   createdAt?: Date;
   updatedAt?: Date;
 }
+

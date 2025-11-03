@@ -1,42 +1,35 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { ArrowLeft, User, Phone, Mail, MapPin, Loader2, FileText, CreditCard, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { api } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
-import type { SalesExecutive } from "@/services/api";
+import { useDispatch, useSelector } from "react-redux";
+import { getSalesExecutive } from "@/redux/Action/action";
+import type { RootState } from "@/redux/Reducer/root-reducer";
+import type { AppDispatch } from "@/redux/store";
 
 export default function ViewSalesExecutive() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [loading, setLoading] = useState(true);
-  const [executiveData, setExecutiveData] = useState<SalesExecutive | null>(null);
+  const dispatch = useDispatch<AppDispatch>();
+  const loading = useSelector((state: RootState) => state.salesExecutive.loading);
+  const executiveData = useSelector((state: RootState) => state.salesExecutive.selected);
 
   useEffect(() => {
-    const fetchExecutive = async () => {
-      if (!id) return;
-      
-      try {
-        setLoading(true);
-        const response = await api.settings.salesExecutive.get(parseInt(id));
-        setExecutiveData(response.data);
-      } catch (error) {
+    if (!id) return;
+    dispatch(getSalesExecutive(parseInt(id)))
+      .catch(() => {
         toast({
           title: "Error",
           description: "Failed to load sales executive details",
           variant: "destructive",
         });
         navigate("/settings/sales-executives");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchExecutive();
-  }, [id, navigate, toast]);
+      });
+  }, [id, navigate, toast, dispatch]);
 
   if (loading) {
     return (

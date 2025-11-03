@@ -12,12 +12,16 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { SignaturePad } from "@/components/SignaturePad";
 import { toast } from "sonner";
 import consentBg from "@/assets/consent-form-bg.jpg";
-import { api } from "@/services/api";
+// Switched to Redux thunks for API calls; remove direct api import
 import { useState as useStateHook } from "react";
+import { useDispatch } from "react-redux";
+import { updateScellcareLead } from "@/redux/Action/action";
+import type { AppDispatch } from "@/redux/store";
 
 export default function ClientAgreementForm() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const dispatch = useDispatch<AppDispatch>();
   const [isSubmitting, setIsSubmitting] = useStateHook(false);
 
   // Agreement Date
@@ -542,7 +546,7 @@ export default function ClientAgreementForm() {
         },
       };
 
-      await api.scellcare.update(id!, agreementData);
+      await (dispatch(updateScellcareLead(id!, agreementData)) as any);
 
       toast.success("Client Agreement saved successfully");
       navigate(`/scellcare/workflow/${id}`);
@@ -1705,10 +1709,7 @@ export default function ClientAgreementForm() {
                         <Label>Signature of Mother/Client <span className="text-red-600">*</span></Label>
                         <SignaturePad 
                           onSignatureSave={handleMotherSignatureSave} 
-                          enabledTabs={["type", "upload"]} 
-                          canvasProps={{
-                            className: errors.motherSignature ? "border-red-500 border-2 rounded-lg" : ""
-                          }}
+                          enabledTabs={["type", "upload"]}
                         />
                         {errors.motherSignature && <p className="text-sm text-red-600 mt-1">{errors.motherSignature}</p>}
                         
@@ -1760,9 +1761,6 @@ export default function ClientAgreementForm() {
                         <SignaturePad 
                           onSignatureSave={handleFatherSignatureSave} 
                           enabledTabs={["type", "upload"]}
-                          canvasProps={{
-                            className: errors.fatherSignature ? "border-red-500 border-2 rounded-lg" : ""
-                          }}
                         />
                         {errors.fatherSignature && <p className="text-sm text-red-600 mt-1">{errors.fatherSignature}</p>}
                         

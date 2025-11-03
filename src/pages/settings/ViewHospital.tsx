@@ -1,42 +1,36 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { ArrowLeft, Building2, Phone, Mail, MapPin, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { api } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
-import type { Hospital } from "@/services/api";
+import { useDispatch, useSelector } from "react-redux";
+import { getHospital } from "@/redux/Action/action";
+import type { RootState } from "@/redux/Reducer/root-reducer";
+import type { AppDispatch } from "@/redux/store";
 
 export default function ViewHospital() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [loading, setLoading] = useState(true);
-  const [hospitalData, setHospitalData] = useState<Hospital | null>(null);
+  const dispatch = useDispatch<AppDispatch>();
+  const loading = useSelector((state: RootState) => state.hospital.loading);
+  const hospitalData = useSelector((state: RootState) => state.hospital.selected);
 
   useEffect(() => {
-    const fetchHospital = async () => {
-      if (!id) return;
-      
-      try {
-        setLoading(true);
-        const response = await api.settings.hospital.get(parseInt(id));
-        setHospitalData(response.data);
-      } catch (error) {
+    if (!id) return;
+    // @ts-ignore - thunk typing
+    dispatch(getHospital(parseInt(id)))
+      .catch(() => {
         toast({
           title: "Error",
           description: "Failed to load hospital details",
           variant: "destructive",
         });
         navigate("/settings/hospitals");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchHospital();
-  }, [id, navigate, toast]);
+      });
+  }, [id, navigate, toast, dispatch]);
 
   if (loading) {
     return (

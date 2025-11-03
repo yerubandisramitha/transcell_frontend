@@ -14,11 +14,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { api } from "@/services/api";
+import { useDispatch } from "react-redux";
+import { createScellcareLead } from "@/redux/Action/action";
+import type { AppDispatch } from "@/redux/store";
 import { useState as useStateHook } from "react";
 
 export default function CreateLead() {
   const navigate = useNavigate();
+  const dispatch = useDispatch<AppDispatch>();
   const [isSubmitting, setIsSubmitting] = useStateHook(false);
   const [formData, setFormData] = useState({
     motherName: "",
@@ -238,7 +241,7 @@ export default function CreateLead() {
         remarks: formData.remarks || undefined,
       };
 
-      const response = await api.scellcare.create(payload);
+      const response = await (dispatch(createScellcareLead(payload)) as any);
 
       toast.success(response.meta.message || "Lead created successfully!");
       navigate("/scellcare");

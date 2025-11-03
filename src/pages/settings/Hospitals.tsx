@@ -5,46 +5,45 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { api, type Hospital } from "@/services/api";
+import type { Hospital } from "@/services/types";
 import { useToast } from "@/hooks/use-toast";
+import { useDispatch, useSelector } from "react-redux";
+import { listHospitals } from "@/redux/Action/action";
+import type { RootState } from "@/redux/Reducer/root-reducer";
+import type { AppDispatch } from "@/redux/store";
 
 export default function Hospitals() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [hospitals, setHospitals] = useState<Hospital[]>([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch<AppDispatch>();
+  const hospitals = useSelector((state: RootState) => state.hospital.list) as Hospital[];
+  const loading = useSelector((state: RootState) => state.hospital.loading);
+  const error = useSelector((state: RootState) => state.hospital.error);
+  const pagination = useSelector((state: RootState) => state.hospital.pagination);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
   const { toast } = useToast();
 
-  // Fetch hospitals from API
+  // Fetch hospitals via Redux
   useEffect(() => {
-    fetchHospitals();
-  }, [currentPage, searchQuery]);
+    const params: any = {
+      page_no: currentPage,
+      per_page: 10,
+      is_active: true,
+    };
+    if (searchQuery) params.hospital_name = searchQuery;
+    // @ts-ignore - thunk typing
+    dispatch(listHospitals(params));
+  }, [dispatch, currentPage, searchQuery]);
 
-  const fetchHospitals = async () => {
-    try {
-      setLoading(true);
-      const response = await api.settings.hospital.list({
-        page_no: currentPage,
-        per_page: 10,
-        is_active: true,
-        ...(searchQuery && { hospital_name: searchQuery }),
-      });
-
-      setHospitals(response.data);
-      if (response.pagination) {
-        setTotalPages(response.pagination.totalPages);
-      }
-    } catch (error) {
+  // Show any fetch errors
+  useEffect(() => {
+    if (error) {
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to fetch hospitals",
+        description: error,
         variant: "destructive",
       });
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [error, toast]);
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
@@ -215,7 +214,7 @@ export default function Hospitals() {
           </div>
 
           {/* Pagination */}
-          {totalPages > 1 && (
+          {(pagination?.totalPages || 1) > 1 && (
             <div className="flex justify-center gap-2">
               <Button
                 variant="outline"
@@ -225,12 +224,12 @@ export default function Hospitals() {
                 Previous
               </Button>
               <span className="flex items-center px-4 text-sm">
-                Page {currentPage} of {totalPages}
+                Page {currentPage} of {pagination?.totalPages || 1}
               </span>
               <Button
                 variant="outline"
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(p => Math.min(pagination?.totalPages || 1, p + 1))}
+                disabled={currentPage === (pagination?.totalPages || 1)}
               >
                 Next
               </Button>

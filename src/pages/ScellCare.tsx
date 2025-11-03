@@ -5,8 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { api } from "@/services/api";
-import type { ScellcareLead } from "@/services/api";
+import { useDispatch, useSelector } from "react-redux";
+import { listScellcareLeads } from "@/redux/Action/action";
+import type { RootState } from "@/redux/Reducer/root-reducer";
+import type { AppDispatch } from "@/redux/store";
+import type { ScellcareLead } from "@/services/types";
 import { toast } from "sonner";
 
 // Helper function to format lead type
@@ -23,34 +26,24 @@ const formatLeadType = (leadType?: string) => {
 
 export default function ScellCare() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [leads, setLeads] = useState<ScellcareLead[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const dispatch = useDispatch<AppDispatch>();
+  const leads = useSelector((state: RootState) => state.scellcare.list) as ScellcareLead[];
+  const isLoading = useSelector((state: RootState) => state.scellcare.loading);
+  const error = useSelector((state: RootState) => state.scellcare.error);
 
   // Fetch leads on mount and when search changes
   useEffect(() => {
-    const fetchLeads = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        const response = await api.scellcare.list({
-          search: searchQuery || undefined,
-          per_page: -1, // Get all leads
-        });
-        setLeads(response.data || []);
-      } catch (err: any) {
-        const errorMessage = err?.message || "Failed to load leads";
-        setError(errorMessage);
-        toast.error(errorMessage);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    // Debounce search
-    const timer = setTimeout(fetchLeads, 300);
+    const timer = setTimeout(() => {
+      dispatch(listScellcareLeads({ search: searchQuery || undefined, per_page: -1 } as any));
+    }, 300);
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [dispatch, searchQuery]);
+
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+    }
+  }, [error]);
 
   const filteredLeads = leads;
 

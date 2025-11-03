@@ -1,4 +1,5 @@
-// Hospital Types
+// Hospital Types centralized here
+
 export interface Hospital {
   id?: number;
   hospital_name: string;
@@ -23,3 +24,4 @@ export interface HospitalListParams {
   hospital_name?: string;
   departments?: string;
 }
+
