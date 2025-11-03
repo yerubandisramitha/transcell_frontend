@@ -1,0 +1,2876 @@
+import { useState, useEffect, useRef } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { toast } from "sonner";
+import { format } from "date-fns";
+import { CalendarIcon, Check, Phone, Upload, FileCheck, X } from "lucide-react";
+import "../index.css";
+import { api } from "@/services/api";
+import type { ScellcareLead } from "@/services/api";
+
+// Mock data matching ScellCare.tsx with completed stage data
+const mockLeads = [
+  {
+    id: 1,
+    motherName: "Priya Sharma",
+    email: "priya.s@email.com",
+    mobile: "9876543210", // Storing only 10 digits
+    age: 32,
+    address: "Mumbai, Maharashtra",
+    hospitalName: "Apollo Hospital",
+    leadType: "In person counseling",
+    stage: "Telecalling & Sales",
+  },
+  {
+    id: 2,
+    motherName: "Anjali Patel",
+    email: "anjali.p@email.com",
+    mobile: "9876543211",
+    age: 28,
+    address: "Ahmedabad, Gujarat",
+    hospitalName: "Fortis Hospital",
+    leadType: "Social media",
+    stage: "Telecalling & Sales",
+  },
+  {
+    id: 3,
+    motherName: "Sunita Kumar",
+    email: "sunita.k@email.com",
+    mobile: "9876543212",
+    age: 35,
+    address: "Bangalore, Karnataka",
+    hospitalName: "Manipal Hospital",
+    leadType: "Referral",
+    stage: "Package Approval",
+    telecalling: {
+      sourceOfData: "Doctor Referral",
+      callOutcome: "interested",
+      salesExecutive: "executive1",
+      telecallingRemarks: "Very interested in cord blood banking services. Scheduled appointment for detailed discussion.",
+    },
+  },
+  {
+    id: 4,
+    motherName: "Sneha Reddy",
+    email: "sneha.r@email.com",
+    mobile: "9876543213",
+    age: 30,
+    address: "Hyderabad, Telangana",
+    hospitalName: "Care Hospital",
+    leadType: "Other",
+    stage: "Payment",
+    telecalling: {
+      sourceOfData: "Social Media Campaign",
+      callOutcome: "interested",
+      salesExecutive: "executive2",
+      telecallingRemarks: "Contacted through Facebook ad. Interested in premium package. Pregnancy in 7th month.",
+    },
+    package: {
+      packageType: "diamond",
+      finalPrice: "100000",
+      approvalStatus: "approved",
+    },
+  },
+  {
+    id: 5,
+    motherName: "Kavita Singh",
+    email: "kavita.s@email.com",
+    mobile: "9876543214",
+    age: 37,
+    address: "Delhi, NCR",
+    hospitalName: "Max Hospital",
+    leadType: "In person counseling",
+    stage: "Documents",
+    telecalling: {
+      sourceOfData: "In-person counseling at hospital",
+      callOutcome: "interested",
+      salesExecutive: "executive3",
+      telecallingRemarks: "Met at hospital counseling session. Very aware of benefits. Ready to proceed immediately.",
+    },
+    package: {
+      packageType: "sapphire",
+      finalPrice: "75000",
+      approvalStatus: "approved",
+    },
+    payment: {
+      paymentMethod: "card",
+      paymentType: "full",
+      paidAmount: "75000",
+      transactionId: "TXN1735123456789",
+      paymentHistory: [
+        {
+          date: "2024-12-25",
+          mode: "card",
+          amount: "75000",
+          status: "Completed"
+        }
+      ],
+    },
+  },
+  {
+    id: 6,
+    motherName: "Meera Joshi",
+    email: "meera.j@email.com",
+    mobile: "9876543215",
+    age: 29,
+    address: "Pune, Maharashtra",
+    hospitalName: "Ruby Hall Clinic",
+    leadType: "Referral",
+    stage: "Generated PDF",
+    telecalling: {
+      sourceOfData: "Doctor Referral",
+      callOutcome: "interested",
+      salesExecutive: "executive1",
+      telecallingRemarks: "Referred by Dr. Patel. Very enthusiastic about cord blood banking. Complete pregnancy wellness observed.",
+    },
+    package: {
+      packageType: "diamond",
+      finalPrice: "100000",
+      approvalStatus: "approved",
+    },
+    payment: {
+      paymentMethod: "upi",
+      paymentType: "full",
+      paidAmount: "100000",
+      transactionId: "TXN1735200000000",
+      paymentHistory: [
+        {
+          date: "2024-12-28",
+          mode: "upi",
+          amount: "100000",
+          status: "Completed"
+        }
+      ],
+    },
+    documents: {
+      aadhaarFather: { uploaded: true, timestamp: "2024-12-29 10:30 AM" },
+      aadhaarMother: { uploaded: true, timestamp: "2024-12-29 10:30 AM" },
+      photoFather: { uploaded: true, timestamp: "2024-12-29 10:35 AM" },
+      photoMother: { uploaded: true, timestamp: "2024-12-29 10:35 AM" },
+      clientAgreement: { uploaded: true, timestamp: "2024-12-29 10:40 AM" },
+    },
+    paramedic: {
+      deliveryDate: "2025-01-15",
+      hospitalName: "Ruby Hall Clinic",
+      paramedicName: "Nurse Anita Desai",
+      contactNumber1: "9876599999",
+      contactNumber2: "9876588888",
+      smsSent: true,
+    },
+    sampleCollection: {
+      dateOfDelivery: "2025-01-15",
+      timeOfDelivery: "08:45 AM",
+      timeInterval: "15", // Storing as number
+      natureOfPregnancy: "normal", // Using 'normal'
+      natureOfDelivery: "normal", // Using 'normal'
+      natureOfCollection: "after", // Using 'after'
+      sexOfBaby: "Female",
+      babyWeight: "3.2", // Storing as number string for input validation
+      hospitalCity: "Pune",
+      obstretricianName: "Dr. Patel",
+    },
+    technicalProcessing: {
+      motherName: "Meera Joshi",
+      fatherName: "Rahul Joshi",
+      clientUniqueId: "CB-2025-01-006",
+      sampleProcessedDate: "2025-01-16",
+      cd34CellCount: "2.8",
+      cd34Viability: "98",
+      cryopreservationDate: "2025-01-17",
+      cryopreservationExpiry: "21 years",
+      hivTest: "non-reactive",
+      hbsagTest: "negative",
+      hcvTest: "negative",
+      vdrlTest: "non-reactive",
+      cmvIgMTest: "negative",
+      leptoIgMTest: "negative",
+      htlvTest: "negative",
+      malariaTest: "negative",
+      preSterilityTest: "sterile",
+      postSterilityTest: "sterile",
+      totalCellCount: "1200",
+      collectedVolume: "85 ml",
+      finalStorageVolume: "25 ml",
+      storagePlan: "21 years",
+      storageTankNo: "T-05",
+      storageQuadrantNo: "Q-2",
+      storageFrameNo: "F-12",
+      storageSlotNo: "S-45",
+      reportGenerated: true,
+    },
+  },
+];
+
+// Stage progression mapping
+const stageOrder = [
+  "Telecalling & Sales",
+  "Package Approval",
+  "Payment",
+  "Documents",
+  "Paramedic Assignment",
+  "Sample Collection",
+  "Technical Processing",
+  "Generated PDF"
+];
+
+const ScellCareWorkflow = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  
+  // Lead data state
+  const [currentLead, setCurrentLead] = useState<ScellcareLead | null>(null);
+  const [isLoadingLead, setIsLoadingLead] = useState(true);
+  const [leadError, setLeadError] = useState<string | null>(null);
+  const currentStageIndex = currentLead ? stageOrder.indexOf(currentLead.status || "Telecalling & Sales") : 0;
+  
+  // Refs for scrolling to incomplete sections
+  const telecallingRef = useRef<HTMLDivElement>(null);
+  const packageRef = useRef<HTMLDivElement>(null);
+  const paymentRef = useRef<HTMLDivElement>(null);
+  const documentsRef = useRef<HTMLDivElement>(null);
+  const paramedicRef = useRef<HTMLDivElement>(null);
+  const sampleCollectionRef = useRef<HTMLDivElement>(null);
+  const technicalProcessingRef = useRef<HTMLDivElement>(null);
+
+  // General Error State
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  
+  // Step completion states - Initialize based on current stage
+  const [telecallingCompleted, setTelecallingCompleted] = useState(currentStageIndex > 0);
+  const [packageCompleted, setPackageCompleted] = useState(currentStageIndex > 1);
+  const [paymentCompleted, setPaymentCompleted] = useState(currentStageIndex > 2);
+  const [documentsCompleted, setDocumentsCompleted] = useState(currentStageIndex > 3);
+  const [paramedicCompleted, setParamedicCompleted] = useState(currentStageIndex > 4);
+  const [sampleCollectionCompleted, setSampleCollectionCompleted] = useState(currentStageIndex > 5);
+  const [technicalProcessingCompleted, setTechnicalProcessingCompleted] = useState(currentStageIndex > 6);
+  const [technicalDataSaved, setTechnicalDataSaved] = useState(currentStageIndex > 6);
+  const [reportGenerated, setReportGenerated] = useState(currentStageIndex > 7);
+
+  // Fetch lead data on mount
+  useEffect(() => {
+    const fetchLead = async () => {
+      if (!id) {
+        setLeadError("No lead ID provided");
+        setIsLoadingLead(false);
+        return;
+      }
+
+      try {
+        setIsLoadingLead(true);
+        const response = await api.scellcare.get(id);
+        setCurrentLead(response.data);
+        setLeadError(null);
+      } catch (error: any) {
+        const errorMessage = error?.message || "Failed to load lead data";
+        setLeadError(errorMessage);
+        toast.error(errorMessage);
+      } finally {
+        setIsLoadingLead(false);
+      }
+    };
+
+    fetchLead();
+  }, [id]);
+
+  // Telecalling states - Initialize from lead data
+  const [phoneNumber, setPhoneNumber] = useState(currentLead?.mobile_number || ""); // Store only 10 digits
+  const [sourceOfData, setSourceOfData] = useState(currentLead?.source_data || "");
+  const [callOutcome, setCallOutcome] = useState("");
+  const [followUpDate, setFollowUpDate] = useState<Date>();
+  const [salesExecutive, setSalesExecutive] = useState("");
+  const [telecallingRemarks, setTelecallingRemarks] = useState(currentLead?.remarks || "");
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [appointmentDate, setAppointmentDate] = useState<Date>();
+  const [appointmentTime, setAppointmentTime] = useState("");
+  const [appointmentPlace, setAppointmentPlace] = useState("");
+
+  // Payment Package states - Initialize from lead data
+  const [packageType, setPackageType] = useState("");
+  const [finalPrice, setFinalPrice] = useState("");
+  const [approvalStatus, setApprovalStatus] = useState("pending");
+
+  // Prepopulate finalPrice based on package type
+  useEffect(() => {
+    // Only set default price if it's not already completed/loaded
+    if (!packageCompleted) {
+      if (packageType === "emerald") {
+        setFinalPrice("50000");
+      } else if (packageType === "sapphire") {
+        setFinalPrice("75000");
+      } else if (packageType === "diamond") {
+        setFinalPrice("100000");
+      }
+    }
+  }, [packageType, packageCompleted]);
+
+  // Payment Process states - Initialize from lead data
+  const [paymentMethod, setPaymentMethod] = useState("");
+  const [paymentType, setPaymentType] = useState("");
+  const [paidAmount, setPaidAmount] = useState("");
+  const [partialAmount, setPartialAmount] = useState("");
+  const [paymentHistory, setPaymentHistory] = useState<Array<{date: string, mode: string, amount: string, status: string}>>([]);
+  const [transactionId, setTransactionId] = useState("");
+  const [paymentDate, setPaymentDate] = useState<Date>();
+
+  // Document Collection states - Initialize from lead data
+  const [documents, setDocuments] = useState({
+    aadhaarFather: { 
+      uploaded: !!currentLead?.documents?.aadhaar_father, 
+      file: null as File | null, 
+      timestamp: "" 
+    },
+    aadhaarMother: { 
+      uploaded: !!currentLead?.documents?.aadhaar_mother, 
+      file: null as File | null, 
+      timestamp: "" 
+    },
+    photoFather: { 
+      uploaded: !!currentLead?.documents?.photo_father, 
+      file: null as File | null, 
+      timestamp: "" 
+    },
+    photoMother: { 
+      uploaded: !!currentLead?.documents?.photo_mother, 
+      file: null as File | null, 
+      timestamp: "" 
+    },
+    clientAgreement: { 
+      uploaded: currentStageIndex > 3, // Assume signed if past this stage
+      file: null as File | null, 
+      timestamp: currentStageIndex > 3 ? new Date().toLocaleString() : ""
+    },
+  });
+  const [documentsLocked, setDocumentsLocked] = useState(currentStageIndex > 3);
+
+  // Paramedic Assignment states - Initialize from lead data
+  const [deliveryDate, setDeliveryDate] = useState<Date | undefined>(
+    currentLead?.paramedic_details?.delivery_date ? new Date(currentLead.paramedic_details.delivery_date) : undefined
+  );
+  const [hospitalName, setHospitalName] = useState(currentLead?.paramedic_details?.hospital_name || (currentLead?.hospital_info as any)?.name || "");
+  const [paramedicName, setParamedicName] = useState(currentLead?.paramedic_details?.paramedic_name || "");
+  const [contactNumber1, setContactNumber1] = useState(currentLead?.paramedic_details?.contact_number_1 || "");
+  const [contactNumber2, setContactNumber2] = useState(currentLead?.paramedic_details?.contact_number_2 || "");
+  const [smsSent, setSmsSent] = useState(currentLead?.paramedic_details?.sms_sent || false);
+
+  // Sample Collection states - Initialize from lead data
+  const [dateOfDelivery, setDateOfDelivery] = useState<Date | undefined>(
+    currentLead?.sample_collection?.date_of_delivery ? new Date(currentLead.sample_collection.date_of_delivery) : undefined
+  );
+  const [timeOfDelivery, setTimeOfDelivery] = useState(currentLead?.sample_collection?.time_of_delivery || "");
+  const [timeInterval, setTimeInterval] = useState(currentLead?.sample_collection?.time_interval || "");
+  const [natureOfPregnancy, setNatureOfPregnancy] = useState(currentLead?.sample_collection?.nature_of_pregnancy || "");
+  const [natureOfDelivery, setNatureOfDelivery] = useState(currentLead?.sample_collection?.nature_of_delivery || "");
+  const [natureOfCollection, setNatureOfCollection] = useState(currentLead?.sample_collection?.nature_of_collection || "");
+  const [sexOfBaby, setSexOfBaby] = useState(currentLead?.sample_collection?.sex_of_baby || "");
+  const [babyWeight, setBabyWeight] = useState(currentLead?.sample_collection?.baby_weight || "");
+  const [hospitalCity, setHospitalCity] = useState(currentLead?.sample_collection?.hospital_city || currentLead?.address?.city || "");
+  const [obstretricianName, setObstetricianName] = useState(currentLead?.sample_collection?.obstretician_name || "");
+
+  // Technical Team Processing states - Initialize from lead data
+  const [motherName, setMotherName] = useState(currentLead?.mother_name || "");
+  const [fatherName, setFatherName] = useState(currentLead?.father_name || "");
+  const [clientUniqueId, setClientUniqueId] = useState(currentLead?.client_unique_id || `CB-${new Date().getFullYear()}-00${currentLead?.id || 'X'}`);
+  const [sampleProcessedDate, setSampleProcessedDate] = useState<Date | undefined>(
+    currentLead?.sample_processed_date ? new Date(currentLead.sample_processed_date) : undefined
+  );
+  const [cd34CellCount, setCd34CellCount] = useState(currentLead?.technical_processing?.cd34_cell_count || "");
+  const [cd34Viability, setCd34Viability] = useState(currentLead?.technical_processing?.cd34_viability || "");
+  const [cryopreservationDate, setCryopreservationDate] = useState<Date | undefined>(
+    currentLead?.technical_processing?.cryopreservation_date ? new Date(currentLead.technical_processing.cryopreservation_date) : undefined
+  );
+  const [cryopreservationExpiry, setCryopreservationExpiry] = useState(currentLead?.technical_processing?.cryopreservation_expiry || "");
+  
+  // Screening Tests - Initialize from lead data
+  const [hivTest, setHivTest] = useState(currentLead?.technical_processing?.hiv_test || "");
+  const [hbsagTest, setHbsagTest] = useState(currentLead?.technical_processing?.hbsag_test || "");
+  const [hcvTest, setHcvTest] = useState(currentLead?.technical_processing?.hcv_test || "");
+  const [vdrlTest, setVdrlTest] = useState(currentLead?.technical_processing?.vdrl_test || "");
+  const [cmvIgMTest, setCmvIgMTest] = useState(currentLead?.technical_processing?.cmv_igm_test || "");
+  const [leptoIgMTest, setLeptoIgMTest] = useState(currentLead?.technical_processing?.lepto_igm_test || "");
+  const [htlvTest, setHtlvTest] = useState(currentLead?.technical_processing?.htlv_test || "");
+  const [malariaTest, setMalariaTest] = useState(currentLead?.technical_processing?.malaria_test || "");
+  const [preSterilityTest, setPreSterilityTest] = useState(currentLead?.technical_processing?.pre_sterility_test || "");
+  const [postSterilityTest, setPostSterilityTest] = useState(currentLead?.technical_processing?.post_sterility_test || "");
+  const [totalCellCount, setTotalCellCount] = useState(currentLead?.technical_processing?.total_cell_count || "");
+  
+  // Storage Details - Initialize from lead data
+  const [collectedVolume, setCollectedVolume] = useState(currentLead?.technical_processing?.collected_volume || "");
+  const [finalStorageVolume, setFinalStorageVolume] = useState(currentLead?.technical_processing?.final_storage_volume || "");
+  const [storagePlan, setStoragePlan] = useState(currentLead?.technical_processing?.storage_plan || "");
+  const [storageTankNo, setStorageTankNo] = useState(currentLead?.technical_processing?.storage_tank_no || "");
+  const [storageQuadrantNo, setStorageQuadrantNo] = useState(currentLead?.technical_processing?.storage_quadrant_no || "");
+  const [storageFrameNo, setStorageFrameNo] = useState(currentLead?.technical_processing?.storage_frame_no || "");
+  const [storageSlotNo, setStorageSlotNo] = useState(currentLead?.technical_processing?.storage_slot_no || "");
+
+  // Validation functions
+  const validatePhone = (phone: string) => {
+    // Check if exactly 10 digits and all are numbers
+    return /^\d{10}$/.test(phone);
+  };
+
+  // Clears a specific error
+  const clearError = (field: string) => {
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: "" }));
+    }
+  };
+
+  const handleCallLead = () => {
+    if (!validatePhone(phoneNumber)) {
+      setErrors((prev) => ({ ...prev, phoneNumber: "Valid 10-digit phone number is required to call" }));
+      toast.error("Valid 10-digit phone number is required to call");
+      return;
+    }
+    window.open(`tel:+91${phoneNumber}`, '_self');
+    toast.success("Initiating call...");
+  };
+
+  const handleScheduleAppointment = () => {
+    if (!appointmentDate || !appointmentTime || !appointmentPlace) {
+      toast.error("Please fill all appointment details");
+      return;
+    }
+    toast.success("Appointment scheduled successfully");
+    setShowScheduleModal(false);
+  };
+
+  const handleMarkTelecallingDone = async () => {
+    const newErrors: Record<string, string> = {};
+
+    // Validation for telecalling section
+    if (!phoneNumber.trim()) {
+      newErrors.phoneNumber = "Phone number is required";
+    } else if (!validatePhone(phoneNumber)) {
+      newErrors.phoneNumber = "Phone number must be exactly 10 digits";
+    }
+    if (!sourceOfData.trim()) {
+      newErrors.sourceOfData = "Source of data is required";
+    }
+    if (!callOutcome) {
+      newErrors.callOutcome = "Call outcome is required";
+    }
+    if (callOutcome === 'follow-up' && !followUpDate) {
+      newErrors.followUpDate = "Follow-up date is required";
+    }
+    if (!salesExecutive) {
+      newErrors.salesExecutive = "Sales executive allocation is required";
+    }
+    if (telecallingRemarks.length > 500) {
+      newErrors.telecallingRemarks = "Remarks must be 500 characters or less";
+    }
+    
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly");
+      return;
+    }
+    
+    try {
+      // Update lead with telecalling data
+      await api.scellcare.update(id!, {
+        mobile_number: phoneNumber,
+        source_data: sourceOfData,
+        remarks: telecallingRemarks,
+        status: "Package Approval",
+      });
+      
+      setTelecallingCompleted(true);
+      toast.success("Telecalling completed successfully. Notification sent to Executive and Sales Head.");
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to save telecalling data");
+    }
+  };
+
+  const handleFileUpload = (docType: keyof typeof documents, file: File) => {
+    setDocuments(prev => ({
+      ...prev,
+      [docType]: {
+        uploaded: true,
+        file: file,
+        timestamp: new Date().toLocaleString()
+      }
+    }));
+    // Clear error for this specific document on upload
+    clearError(docType);
+    toast.success(`${file.name} uploaded successfully`);
+  };
+
+  const handleRemoveFile = (docType: keyof typeof documents) => {
+    if (documentsLocked) return;
+    setDocuments(prev => ({
+      ...prev,
+      [docType]: { uploaded: false, file: null, timestamp: "" }
+    }));
+    toast.info("File removed");
+  };
+
+  const handleProceedToParamedic = async () => {
+    const newErrors: Record<string, string> = {};
+    let allUploaded = true;
+
+    // Check each document
+    (Object.keys(documents) as Array<keyof typeof documents>).forEach(docKey => {
+        if (!documents[docKey].uploaded) {
+            allUploaded = false;
+            // Generate a user-friendly error message
+            const docLabel = docKey.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+            newErrors[docKey] = `${docLabel} is required. Please upload.`;
+        }
+    });
+
+    setErrors(newErrors); // Update errors state
+
+    if (!allUploaded) {
+        toast.error("Please upload all required documents");
+        return;
+    }
+    
+    try {
+      await api.scellcare.update(id!, {
+        status: "Paramedic Assignment",
+        documents: {
+          aadhaar_father: documents.aadhaarFather.uploaded ? "uploaded" : undefined,
+          aadhaar_mother: documents.aadhaarMother.uploaded ? "uploaded" : undefined,
+          photo_father: documents.photoFather.uploaded ? "uploaded" : undefined,
+          photo_mother: documents.photoMother.uploaded ? "uploaded" : undefined,
+        },
+      });
+      
+      setDocumentsCompleted(true);
+      setDocumentsLocked(true);
+      toast.success("Proceeding to Paramedic Assignment");
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to save documents");
+    }
+  };
+
+  const handleProceedToSampleCollection = async () => {
+    const newErrors: Record<string, string> = {};
+
+    // Validation for paramedic assignment
+    if (!deliveryDate) {
+      newErrors.deliveryDate = "Delivery date is required";
+    }
+    if (!hospitalName.trim()) {
+      newErrors.hospitalName = "Hospital name is required";
+    }
+    if (!paramedicName.trim()) {
+      newErrors.paramedicName = "Paramedic name is required";
+    }
+    if (!contactNumber1.trim()) {
+      newErrors.contactNumber1 = "Contact number 1 is required";
+    } else if (!validatePhone(contactNumber1)) {
+      newErrors.contactNumber1 = "Contact number 1 must be exactly 10 digits";
+    }
+    if (contactNumber2 && !validatePhone(contactNumber2)) {
+      newErrors.contactNumber2 = "Contact number 2 must be exactly 10 digits";
+    }
+    
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly");
+      return;
+    }
+    
+    try {
+      await api.scellcare.update(id!, {
+        status: "Sample Collection",
+        paramedic_details: {
+          delivery_date: deliveryDate?.toISOString(),
+          hospital_name: hospitalName,
+          paramedic_name: paramedicName,
+          contact_number_1: contactNumber1,
+          contact_number_2: contactNumber2,
+          sms_sent: true,
+        },
+      });
+      
+      setSmsSent(true);
+      setParamedicCompleted(true);
+      toast.success("SMS sent to Paramedic and Client. Proceeding to Sample Collection.");
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to save paramedic details");
+    }
+  };
+
+  const handleProceedToTechnicalTeam = async () => {
+    const newErrors: Record<string, string> = {};
+
+    // Validation for sample collection
+    if (!dateOfDelivery) {
+      newErrors.dateOfDelivery = "Date of delivery is required";
+    }
+    if (!timeOfDelivery.trim()) {
+      newErrors.timeOfDelivery = "Time of delivery is required";
+    }
+    if (!timeInterval.trim()) {
+      newErrors.timeInterval = "Time interval is required";
+    }
+    if (!natureOfPregnancy) {
+      newErrors.natureOfPregnancy = "Nature of pregnancy is required";
+    }
+    if (!natureOfDelivery) {
+      newErrors.natureOfDelivery = "Nature of delivery is required";
+    }
+    if (!natureOfCollection) {
+      newErrors.natureOfCollection = "Nature of collection is required";
+    }
+    if (!sexOfBaby) {
+      newErrors.sexOfBaby = "Sex of baby is required";
+    }
+    if (!babyWeight.trim()) {
+      newErrors.babyWeight = "Baby weight is required";
+    } else {
+        // Additional check for the format XX.XXXX
+        const weightRegex = /^\d{1,2}(\.\d{1,4})?$/;
+        if (!weightRegex.test(babyWeight)) {
+            newErrors.babyWeight = "Format must be XX.XXXX (e.g., 3.2500 or 10.5)";
+        }
+    }
+    if (!hospitalCity.trim()) {
+      newErrors.hospitalCity = "Hospital name & city is required";
+    }
+    if (!obstretricianName.trim()) {
+      newErrors.obstretricianName = "Obstetrician name is required";
+    }
+    
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly");
+      return;
+    }
+    
+    try {
+      await api.scellcare.update(id!, {
+        status: "Technical Processing",
+        sample_collection: {
+          date_of_delivery: dateOfDelivery?.toISOString().split('T')[0],
+          time_of_delivery: timeOfDelivery,
+          time_interval: timeInterval,
+          nature_of_pregnancy: natureOfPregnancy,
+          nature_of_delivery: natureOfDelivery,
+          nature_of_collection: natureOfCollection,
+          sex_of_baby: sexOfBaby,
+          baby_weight: babyWeight,
+          hospital_city: hospitalCity,
+          obstretician_name: obstretricianName,
+        },
+      });
+      
+      setSampleCollectionCompleted(true);
+      toast.success("Sample collection data saved. Mail sent to Technical & Sales Head. Proceeding to Technical Team Processing.");
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to save sample collection data");
+    }
+  };
+
+  // Handler for Baby Weight input change
+  const handleBabyWeightChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    // Allow only numbers and a single decimal point
+    // Limit digits before decimal to 2, and after decimal to 4
+    const regex = /^\d{0,2}(\.\d{0,4})?$/; 
+    
+    if (value === "" || regex.test(value)) {
+        setBabyWeight(value);
+        clearError("babyWeight");
+    }
+  };
+
+
+  const handleCompleteTechnicalProcessing = () => {
+    setTechnicalProcessingCompleted(true);
+    toast.success("Certificate data captured successfully. Processing complete.");
+  };
+
+  const handleSaveTechnicalData = async () => {
+    const newErrors: Record<string, string> = {};
+
+    // Validation for technical data
+    if (!motherName.trim()) {
+      newErrors.motherName = "Mother name is required";
+    } else if (motherName.length > 100) {
+      newErrors.motherName = "Mother name must be 100 characters or less";
+    }
+    if (!fatherName.trim()) {
+      newErrors.fatherName = "Father name is required";
+    } else if (fatherName.length > 100) {
+      newErrors.fatherName = "Father name must be 100 characters or less";
+    }
+    if (!sampleProcessedDate) {
+      newErrors.sampleProcessedDate = "Sample processed date is required";
+    }
+    if (!cd34CellCount.trim()) {
+      newErrors.cd34CellCount = "CD34+ cell count is required";
+    }
+    if (!cd34Viability.trim()) {
+      newErrors.cd34Viability = "CD34+ viability is required";
+    }
+    if (!cryopreservationDate) {
+      newErrors.cryopreservationDate = "Cryopreservation date is required";
+    }
+    if (!cryopreservationExpiry.trim()) {
+      newErrors.cryopreservationExpiry = "Cryopreservation expiry is required";
+    }
+    if (!hivTest) {
+      newErrors.hivTest = "HIV test result is required";
+    }
+    if (!hbsagTest) {
+      newErrors.hbsagTest = "HBsAg test result is required";
+    }
+    if (!hcvTest) {
+      newErrors.hcvTest = "HCV test result is required";
+    }
+    if (!vdrlTest) {
+      newErrors.vdrlTest = "VDRL test result is required";
+    }
+    if (!cmvIgMTest) {
+      newErrors.cmvIgMTest = "CMV IgM test result is required";
+    }
+    if (!leptoIgMTest) {
+      newErrors.leptoIgMTest = "Lepto IgM test result is required";
+    }
+    if (!htlvTest) {
+      newErrors.htlvTest = "HTLV test result is required";
+    }
+    if (!malariaTest) {
+      newErrors.malariaTest = "Malaria test result is required";
+    }
+    if (!preSterilityTest) {
+      newErrors.preSterilityTest = "Pre sterility test result is required";
+    }
+    if (!postSterilityTest) {
+      newErrors.postSterilityTest = "Post sterility test result is required";
+    }
+    if (!totalCellCount.trim()) {
+      newErrors.totalCellCount = "Total cell count is required";
+    }
+    if (!collectedVolume.trim()) {
+      newErrors.collectedVolume = "Collected volume is required";
+    }
+    if (!finalStorageVolume.trim()) {
+      newErrors.finalStorageVolume = "Final storage volume is required";
+    }
+    if (!storagePlan.trim()) {
+      newErrors.storagePlan = "Storage plan is required";
+    }
+    if (!storageTankNo.trim()) {
+      newErrors.storageTankNo = "Storage tank number is required";
+    }
+    if (!storageQuadrantNo.trim()) {
+      newErrors.storageQuadrantNo = "Storage quadrant number is required";
+    }
+    if (!storageFrameNo.trim()) {
+      newErrors.storageFrameNo = "Storage frame number is required";
+    }
+    if (!storageSlotNo.trim()) {
+      newErrors.storageSlotNo = "Storage slot number is required";
+    }
+    
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly");
+      return;
+    }
+    
+    try {
+      await api.scellcare.update(id!, {
+        technical_processing: {
+          cd34_cell_count: cd34CellCount,
+          cd34_viability: cd34Viability,
+          cryopreservation_date: cryopreservationDate?.toISOString().split('T')[0],
+          cryopreservation_expiry: cryopreservationExpiry,
+          hiv_test: hivTest,
+          hbsag_test: hbsagTest,
+          hcv_test: hcvTest,
+          vdrl_test: vdrlTest,
+          cmv_igm_test: cmvIgMTest,
+          lepto_igm_test: leptoIgMTest,
+          htlv_test: htlvTest,
+          malaria_test: malariaTest,
+          pre_sterility_test: preSterilityTest,
+          post_sterility_test: postSterilityTest,
+          total_cell_count: totalCellCount,
+          collected_volume: collectedVolume,
+          final_storage_volume: finalStorageVolume,
+          storage_plan: storagePlan,
+          storage_tank_no: storageTankNo,
+          storage_quadrant_no: storageQuadrantNo,
+          storage_frame_no: storageFrameNo,
+          storage_slot_no: storageSlotNo,
+          report_generated: false,
+        },
+      });
+      
+      setTechnicalDataSaved(true);
+      toast.success("Technical data saved successfully");
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to save technical data");
+    }
+  };
+
+  const handleGeneratePDF = async () => {
+    try {
+      await api.scellcare.update(id!, {
+        status: "Generated PDF",
+        technical_processing: {
+          ...currentLead?.technical_processing,
+          report_generated: true,
+        },
+      });
+      
+      setReportGenerated(true);
+      toast.success("Report generated successfully - Sent to sales and client");
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to generate report");
+    }
+  };
+
+  const handleSendForApproval = () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!packageType) {
+      newErrors.packageType = "Package type is required";
+    }
+    if (!finalPrice || Number(finalPrice) <= 0) {
+      newErrors.finalPrice = "Valid final price is required";
+    }
+
+    setErrors(newErrors);
+    
+    if (Object.keys(newErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly");
+      return;
+    }
+    
+    setApprovalStatus("pending");
+    toast.success("Package details sent to Sales Head for approval");
+  };
+
+  const handleApprove = async () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!packageType) {
+      newErrors.packageType = "Package type is required";
+    }
+    if (!finalPrice || Number(finalPrice) <= 0) {
+      newErrors.finalPrice = "Valid final price is required";
+    }
+
+    setErrors(newErrors);
+    
+    if (Object.keys(newErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly");
+      return;
+    }
+    
+    try {
+      await api.scellcare.update(id!, {
+        status: "Payment",
+      });
+      
+      setApprovalStatus("approved");
+      setPackageCompleted(true);
+      toast.success("Package approved successfully");
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to approve package");
+    }
+  };
+
+  const handleInitiatePayment = async () => {
+    const newErrors: Record<string, string> = {};
+
+    // Validation for payment
+    if (!paymentMethod) {
+      newErrors.paymentMethod = "Payment method is required";
+    }
+    if (!paymentType) {
+      newErrors.paymentType = "Payment type is required";
+    }
+    if (paymentType === "partial") {
+      if (!partialAmount || Number(partialAmount) <= 0) {
+        newErrors.partialAmount = "Valid partial amount is required";
+      } else if (Number(partialAmount) >= Number(finalPrice)) {
+        newErrors.partialAmount = "Partial amount must be less than the final price";
+      }
+    }
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
+      toast.error("Please fill in all required fields correctly");
+      return;
+    }
+
+    const newPayment = {
+      date: new Date().toLocaleDateString(),
+      mode: paymentMethod,
+      amount: paymentType === "full" ? finalPrice : partialAmount,
+      status: "Completed"
+    };
+
+    setPaymentHistory([...paymentHistory, newPayment]);
+    
+    try {
+      if (paymentType === "full") {
+        await api.scellcare.update(id!, {
+          status: "Documents",
+        });
+        
+        setPaymentCompleted(true);
+        setTransactionId(`TXN${Date.now()}`);
+        setPaymentDate(new Date());
+        toast.success("Payment completed successfully. Notification sent to Finance & Sales Head.");
+      } else {
+        setPartialAmount(""); // Clear partial amount after submission
+        toast.success("Partial payment recorded. Remaining amount pending.");
+      }
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to process payment");
+    }
+  };
+
+  const handleSaveDraft = () => {
+    toast.success("Draft saved successfully");
+  };
+
+  // Scroll to first incomplete section on mount
+  useEffect(() => {
+    const scrollToFirstIncomplete = () => {
+      if (!telecallingCompleted && telecallingRef.current) {
+        telecallingRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (!packageCompleted && packageRef.current) {
+        packageRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (!paymentCompleted && paymentRef.current) {
+        paymentRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (!documentsCompleted && documentsRef.current) {
+        documentsRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (!paramedicCompleted && paramedicRef.current) {
+        paramedicRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (!sampleCollectionCompleted && sampleCollectionRef.current) {
+        sampleCollectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (!reportGenerated && technicalProcessingRef.current) {
+        technicalProcessingRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    };
+    
+    // Delay scroll to allow rendering
+    setTimeout(scrollToFirstIncomplete, 100);
+  }, []); // Only run on initial mount
+
+  return (
+    <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
+      {/* Sticky Header */}
+      <div className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b pb-3 mb-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex-1">
+            <h1 className="text-2xl sm:text-3xl font-bold">ScellCare Lead Workflow</h1>
+            <div className="flex flex-wrap gap-2 sm:gap-4 mt-2 text-sm">
+              <span className="text-muted-foreground"><strong>Name:</strong> {motherName}</span>
+              <span className="text-muted-foreground"><strong>Email:</strong> {currentLead?.email || "N/A"}</span>
+              <span className="text-muted-foreground"><strong>Mobile:</strong> {phoneNumber ? `+91 ${phoneNumber}` : "N/A"}</span>
+              <span className="text-muted-foreground"><strong>Client ID:</strong> {clientUniqueId}</span>
+            </div>
+          </div>
+          <Button variant="outline" onClick={() => navigate("/scellcare")} className="w-full sm:w-auto">
+            Back to List
+          </Button>
+        </div>
+      </div>
+
+      <Card ref={telecallingRef}>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            Telecalling & Sales Engagement
+            {telecallingCompleted && <Check className="w-5 h-5 text-green-500" />}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
+          {/* Section 1: Cold Calling Data Insertion */}
+          <div className="space-y-3 md:space-y-4">
+            <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Cold Calling Data Insertion</h3>
+            
+            {/* Phone Number with Call Button */}
+            <div className="space-y-2">
+              <Label className="font-semibold text-sm sm:text-base">Phone Number <span className="text-red-500">*</span></Label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex-1 space-y-1">
+                  <div className="flex items-center">
+                    <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-9">
+                      +91
+                    </span>
+                    <Input
+                      value={phoneNumber}
+                      onChange={(e) => {
+                        const digitsOnly = e.target.value.replace(/\D/g, "");
+                        const processedValue = digitsOnly.substring(0, 10);
+                        setPhoneNumber(processedValue);
+                        clearError("phoneNumber");
+                      }}
+                      disabled={telecallingCompleted}
+                      placeholder="9876543210"
+                      maxLength={10}
+                      className={`flex-1 h-9 rounded-l-none ${errors.phoneNumber ? "border-red-500" : ""}`}
+                    />
+                  </div>
+                  {errors.phoneNumber && (
+                    <p className="text-sm text-red-500 mt-1">{errors.phoneNumber}</p>
+                  )}
+                </div>
+                <Button 
+                  onClick={handleCallLead}
+                  disabled={telecallingCompleted}
+                  size="sm"
+                  className="gap-2 w-full sm:w-auto h-9"
+                >
+                  <Phone className="w-4 h-4" />
+                  <span>Call Lead</span>
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="font-semibold">Source of Data <span className="text-red-500">*</span></Label>
+              <Input
+                value={sourceOfData}
+                onChange={(e) => {
+                  setSourceOfData(e.target.value);
+                  clearError("sourceOfData");
+                }}
+                disabled={telecallingCompleted}
+                placeholder="Enter source of data"
+                className={`h-9 ${errors.sourceOfData ? "border-red-500" : ""}`}
+              />
+              {errors.sourceOfData && (
+                <p className="text-sm text-red-500 mt-1">{errors.sourceOfData}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label className="font-semibold text-sm sm:text-base">Call Outcome <span className="text-red-500">*</span></Label>
+              <RadioGroup 
+                value={callOutcome} 
+                onValueChange={(value) => {
+                  setCallOutcome(value);
+                  clearError("callOutcome");
+                }} 
+                disabled={telecallingCompleted}
+                className={errors.callOutcome ? "rounded-lg border border-red-500 p-2" : ""}
+              >
+                <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border hover:bg-accent/50 transition-colors">
+                  <RadioGroupItem value="interested" id="interested" />
+                  <Label htmlFor="interested" className="cursor-pointer flex-1 text-sm sm:text-base">Interested</Label>
+                </div>
+                <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border hover:bg-accent/50 transition-colors">
+                  <RadioGroupItem value="not-interested" id="not-interested" />
+                  <Label htmlFor="not-interested" className="cursor-pointer flex-1 text-sm sm:text-base">Not Interested</Label>
+                </div>
+                <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border hover:bg-accent/50 transition-colors">
+                  <RadioGroupItem value="follow-up" id="follow-up" />
+                  <Label htmlFor="follow-up" className="cursor-pointer flex-1 text-sm sm:text-base">Follow-up</Label>
+                </div>
+              </RadioGroup>
+              {errors.callOutcome && (
+                <p className="text-sm text-red-500 mt-1">{errors.callOutcome}</p>
+              )}
+            </div>
+          </div>
+
+          {/* Section 2: Received Client Data Follow-up */}
+          {callOutcome === "follow-up" && (
+            <div className="space-y-4 p-4 bg-accent/20 rounded-lg border">
+              <h3 className="text-lg font-semibold border-b pb-2 text-primary">Received Client Data Follow-up</h3>
+              <div className="space-y-2">
+                <Label className="font-semibold">Follow-up Date & Time <span className="text-red-500">*</span></Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className={`w-full justify-start h-9 ${errors.followUpDate ? "border-red-500" : ""}`} 
+                        disabled={telecallingCompleted}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {followUpDate ? format(followUpDate, "PPP") : "Pick a date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar 
+                        mode="single" 
+                        selected={followUpDate} 
+                        onSelect={(date) => {
+                          setFollowUpDate(date);
+                          clearError("followUpDate");
+                        }} 
+                        initialFocus 
+                        className="pointer-events-auto" 
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  {errors.followUpDate && (
+                    <p className="text-sm text-red-500 mt-1">{errors.followUpDate}</p>
+                  )}
+              </div>
+            </div>
+          )}
+
+          {/* Section 3: Scheduling the appointment and Allocation to Sales Executive */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold border-b pb-2 text-primary">Scheduling the appointment of client and redirection/Allocation to the respective Sales Executive</h3>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="font-semibold">Allocate to Sales Executive <span className="text-red-500">*</span></Label>
+                <Select 
+                  value={salesExecutive} 
+                  onValueChange={(value) => {
+                    setSalesExecutive(value);
+                    clearError("salesExecutive");
+                  }} 
+                  disabled={telecallingCompleted}
+                >
+                  <SelectTrigger className={`h-9 ${errors.salesExecutive ? "border-red-500" : ""}`}>
+                    <SelectValue placeholder="Select executive" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="exec1">Executive 1</SelectItem>
+                    <SelectItem value="exec2">Executive 2</SelectItem>
+                    <SelectItem value="exec3">Executive 3</SelectItem>
+                  </SelectContent>
+                </Select>
+                {errors.salesExecutive && (
+                  <p className="text-sm text-red-500 mt-1">{errors.salesExecutive}</p>
+                )}
+              </div>
+
+              <div className="flex items-end">
+                <Button onClick={() => setShowScheduleModal(true)} disabled={telecallingCompleted} size="sm" className="w-full h-9">
+                  Schedule Appointment
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 4: Allocated To Executive Name, Place, Date and Time */}
+          {appointmentDate && (
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold border-b pb-2 text-primary">Allocated To Executive Name, Place, Date and Time</h3>
+              <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+                <CardContent className="pt-4 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-primary">Executive Name:</span>
+                    <span>{salesExecutive}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-primary">Place:</span>
+                    <span>{appointmentPlace}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-primary">Date:</span>
+                    <span>{format(appointmentDate, "PPP")}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-primary">Time:</span>
+                    <span>{appointmentTime}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <Label className="font-semibold">Remarks</Label>
+            <Textarea
+              value={telecallingRemarks}
+              onChange={(e) => {
+                setTelecallingRemarks(e.target.value);
+                clearError("telecallingRemarks");
+              }}
+              disabled={telecallingCompleted}
+              rows={4}
+              maxLength={500}
+              placeholder="Enter any additional remarks..."
+              className={errors.telecallingRemarks ? "border-red-500" : ""}
+            />
+            {errors.telecallingRemarks ? (
+              <p className="text-sm text-red-500 mt-1">{errors.telecallingRemarks}</p>
+            ) : (
+              <p className="text-xs text-muted-foreground">{telecallingRemarks.length}/500 characters</p>
+            )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={handleSaveDraft} disabled={telecallingCompleted} size="sm" className="w-full sm:w-auto">
+              Save Draft
+            </Button>
+            <Button onClick={handleMarkTelecallingDone} disabled={telecallingCompleted} size="sm" className="flex-1">
+              Proceed to Payment Package Selection
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Payment Package Selection & Approval */}
+      {telecallingCompleted && (
+        <Card ref={packageRef}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Payment Package Selection & Approval
+              {packageCompleted && <Check className="w-5 h-5 text-green-500" />}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
+            <div className="space-y-3 md:space-y-4">
+              <Label className="font-semibold text-base sm:text-lg">Payment Package Type <span className="text-red-500">*</span></Label>
+              <RadioGroup 
+                value={packageType} 
+                onValueChange={(value) => {
+                  setPackageType(value);
+                  clearError("packageType");
+                }} 
+                disabled={packageCompleted}
+                className={errors.packageType ? "rounded-lg border border-red-500 p-2" : ""}
+              >
+                <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border-2 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
+                  <RadioGroupItem value="emerald" id="emerald" />
+                  <Label htmlFor="emerald" className="cursor-pointer flex-1 font-medium text-sm">💎 Emerald (21 Years)</Label>
+                </div>
+                <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border-2 border-blue-500/30 hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors">
+                  <RadioGroupItem value="sapphire" id="sapphire" />
+                  <Label htmlFor="sapphire" className="cursor-pointer flex-1 font-medium text-sm">💠 Sapphire (Life Time)</Label>
+                </div>
+                <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border-2 border-purple-500/30 hover:bg-purple-50 dark:hover:bg-purple-950/20 transition-colors">
+                  <RadioGroupItem value="diamond" id="diamond" />
+                  <Label htmlFor="diamond" className="cursor-pointer flex-1 font-medium text-sm">💎 Diamond (Life Time and Genomics)</Label>
+                </div>
+              </RadioGroup>
+              {errors.packageType && (
+                <p className="text-sm text-red-500 mt-1">{errors.packageType}</p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="font-semibold">Final Price <span className="text-red-500">*</span></Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
+                  <Input
+                    type="number"
+                    value={finalPrice}
+                    onChange={(e) => {
+                      setFinalPrice(e.target.value);
+                      clearError("finalPrice");
+                    }}
+                    disabled={packageCompleted}
+                    placeholder="Enter final price"
+                    className={`pl-8 h-9 ${errors.finalPrice ? "border-red-500" : ""}`}
+                  />
+                </div>
+                {errors.finalPrice && (
+                  <p className="text-sm text-red-500 mt-1">{errors.finalPrice}</p>
+                )}
+              </div>
+
+              <div className="flex items-end">
+                <Button 
+                  onClick={handleSendForApproval} 
+                  disabled={packageCompleted || approvalStatus !== "pending"}
+                  size="sm"
+                  className="w-auto h-9"
+                >
+                  Send for Approval
+                </Button>
+              </div>
+            </div>
+
+            {approvalStatus === "pending" && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                <div className="space-y-2">
+                  <Label className="font-semibold">Approval Status</Label>
+                  <div className="flex items-center gap-2">
+                    <span className="px-4 py-2 rounded-lg text-sm font-semibold shadow-sm bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">
+                      Pending
+                    </span>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <Button 
+                    onClick={handleApprove} 
+                    disabled={packageCompleted}
+                    size="sm"
+                    className="w-auto"
+                  >
+                    Proceed to Payment
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {approvalStatus === "approved" && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                <div className="space-y-2">
+                  <Label className="font-semibold">Approval Status</Label>
+                  <div className="flex items-center gap-2">
+                    <span className="px-4 py-2 rounded-lg text-sm font-semibold shadow-sm bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
+                      Approved
+                    </span>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <Button 
+                    onClick={handleApprove} 
+                    disabled={packageCompleted}
+                    size="sm"
+                    className="w-auto"
+                  >
+                    Proceed to Payment
+                  </Button>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Payment Process */}
+      {packageCompleted && (
+        <Card ref={paymentRef}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Payment Process
+              {paymentCompleted && <Check className="w-5 h-5 text-green-500" />}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
+            {/* Payment Summary */}
+            <div className="space-y-3 md:space-y-4">
+              <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Payment Summary</h3>
+              <Card className="bg-gradient-to-br from-primary/10 to-primary/5 border-primary/30">
+                <CardContent className="pt-4 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-primary">Approved Package:</span>
+                    <span className="font-medium">
+                      {packageType === "emerald" ? "💎 Emerald (21 Years)" :
+                       packageType === "sapphire" ? "💠 Sapphire (Life Time)" :
+                       "💎 Diamond (Life Time and Genomics)"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-primary">Approved Amount:</span>
+                    <span className="font-bold text-xl">₹{finalPrice}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <Label className="font-semibold text-sm">Payment Method <span className="text-red-500">*</span></Label>
+                  <RadioGroup 
+                    value={paymentMethod} 
+                    onValueChange={(value) => {
+                      setPaymentMethod(value);
+                      clearError("paymentMethod");
+                    }} 
+                    disabled={paymentCompleted}
+                    className={errors.paymentMethod ? "rounded-lg border border-red-500 p-2" : ""}
+                  >
+                    <div className="flex items-center space-x-2 p-2 rounded-lg border hover:bg-accent/50 transition-colors">
+                      <RadioGroupItem value="online" id="online" />
+                      <Label htmlFor="online" className="cursor-pointer flex-1 text-sm">💳 Online</Label>
+                    </div>
+                    <div className="flex items-center space-x-2 p-2 rounded-lg border hover:bg-accent/50 transition-colors">
+                      <RadioGroupItem value="bank-transfer" id="bank-transfer" />
+                      <Label htmlFor="bank-transfer" className="cursor-pointer flex-1 text-sm">🏦 Bank Transfer</Label>
+                    </div>
+                  </RadioGroup>
+                  {errors.paymentMethod && (
+                    <p className="text-sm text-red-500 mt-1">{errors.paymentMethod}</p>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  <Label className="font-semibold text-sm">Payment Type <span className="text-red-500">*</span></Label>
+                  <RadioGroup 
+                    value={paymentType} 
+                    onValueChange={(value) => {
+                      setPaymentType(value);
+                      clearError("paymentType");
+                    }} 
+                    disabled={paymentCompleted}
+                    className={errors.paymentType ? "rounded-lg border border-red-500 p-2" : ""}
+                  >
+                    <div className="flex items-center space-x-2 p-2 rounded-lg border hover:bg-accent/50 transition-colors">
+                      <RadioGroupItem value="partial" id="partial" />
+                      <Label htmlFor="partial" className="cursor-pointer flex-1 text-sm">📊 Partial Payment</Label>
+                    </div>
+                    <div className="flex items-center space-x-2 p-2 rounded-lg border hover:bg-accent/50 transition-colors">
+                      <RadioGroupItem value="full" id="full" />
+                      <Label htmlFor="full" className="cursor-pointer flex-1 text-sm">✅ Full Payment</Label>
+                    </div>
+                  </RadioGroup>
+                  {errors.paymentType && (
+                    <p className="text-sm text-red-500 mt-1">{errors.paymentType}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {paymentType === "partial" && (
+              <div className="space-y-3 md:space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-sm sm:text-base">Actual Amount</Label>
+                    <Input
+                      type="number"
+                      value={finalPrice}
+                      disabled
+                      placeholder="Actual amount"
+                      className="h-9 bg-muted"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm sm:text-base">Partial Amount <span className="text-red-500">*</span></Label>
+                    <Input
+                      type="number"
+                      value={partialAmount}
+                      onChange={(e) => {
+                        setPartialAmount(e.target.value);
+                        clearError("partialAmount");
+                      }}
+                      disabled={paymentCompleted}
+                      placeholder="Enter partial amount"
+                      className={`h-9 ${errors.partialAmount ? "border-red-500" : ""}`}
+                    />
+                    {errors.partialAmount && (
+                      <p className="text-sm text-red-500 mt-1">{errors.partialAmount}</p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <Button 
+                    onClick={handleInitiatePayment} 
+                    disabled={paymentCompleted}
+                    size="sm"
+                    className="w-auto"
+                  >
+                    Initiate Partial Payment
+                  </Button>
+                </div>
+              </div>
+            )}
+            
+            {paymentType === "full" && !paymentCompleted && (
+              <div className="flex justify-end">
+                <Button 
+                  onClick={handleInitiatePayment} 
+                  disabled={paymentCompleted}
+                  size="sm"
+                  className="w-auto"
+                >
+                  Proceed to Document Collection
+                </Button>
+              </div>
+            )}
+
+            {/* Payment History */}
+            {paymentHistory.length > 0 && (
+              <div className="space-y-3 md:space-y-4">
+                <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Payment History</h3>
+                <div className="rounded-lg border overflow-x-auto">
+                  <table className="w-full min-w-[500px]">
+                    <thead className="bg-primary/10">
+                      <tr>
+                        <th className="p-2 sm:p-3 text-left font-semibold text-xs sm:text-sm">Date</th>
+                        <th className="p-2 sm:p-3 text-left font-semibold text-xs sm:text-sm">Mode</th>
+                        <th className="p-2 sm:p-3 text-left font-semibold text-xs sm:text-sm">Amount</th>
+                        <th className="p-2 sm:p-3 text-left font-semibold text-xs sm:text-sm">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paymentHistory.map((payment, index) => (
+                        <tr key={index} className="border-t hover:bg-accent/20 transition-colors">
+                          <td className="p-2 sm:p-3 text-xs sm:text-sm">{payment.date}</td>
+                          <td className="p-2 sm:p-3 text-xs sm:text-sm">{payment.mode}</td>
+                          <td className="p-2 sm:p-3 font-semibold text-xs sm:text-sm">₹{payment.amount}</td>
+                          <td className="p-2 sm:p-3">
+                            <span className="px-2 py-1 bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 rounded-md text-xs font-medium">
+                              {payment.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Receipt Section */}
+            {paymentCompleted && (
+              <div className="space-y-3 md:space-y-4">
+                <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Payment Receipt</h3>
+                <Card className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-green-300 dark:border-green-700">
+                  <CardContent className="pt-4 space-y-3">
+                    <div className="flex items-center justify-center mb-2">
+                      <Check className="w-12 h-12 text-green-600 dark:text-green-400" />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-primary">Transaction ID:</span>
+                      <span className="font-mono font-medium">{transactionId}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-primary">Date:</span>
+                      <span>{paymentDate ? format(paymentDate, "PPP") : "N/A"}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-primary">Amount:</span>
+                      <span className="font-bold text-xl text-green-600 dark:text-green-400">₹{finalPrice}</span>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Document Collection */}
+      {paymentCompleted && (
+        <Card ref={documentsRef}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Document Collection
+              {documentsCompleted && <Check className="w-5 h-5 text-green-500" />}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold border-b pb-2 text-primary">Required Documents</h3>
+              
+              {/* Document Upload List */}
+              <div className="space-y-4">
+                {/* Aadhaar Cards - Side by Side */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {[
+                    { key: 'aadhaarFather', label: 'Aadhaar Card (Father)' },
+                    { key: 'aadhaarMother', label: 'Aadhaar Card (Mother)' },
+                  ].map((doc) => {
+                    const docData = documents[doc.key as keyof typeof documents];
+                    const hasError = errors[doc.key] && !docData.uploaded; // Show error only if not uploaded
+                    
+                    return (
+                      <div key={doc.key} className={`flex flex-col gap-3 p-4 rounded-lg border-2 transition-all ${
+                        docData.uploaded 
+                          ? 'bg-green-50 dark:bg-green-950/20 border-green-300 dark:border-green-700' 
+                          : hasError ? 'border-red-500' : 'bg-muted/30 border-dashed'
+                      }`}>
+                        <div className="flex-1 space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-sm">{doc.label} <span className="text-red-500">*</span></span> 
+                            {docData.uploaded ? (
+                              <FileCheck className="w-4 h-4 text-green-600 dark:text-green-400" />
+                            ) : (
+                              <span className="text-xs px-2 py-1 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-400 rounded">Pending</span>
+                            )}
+                          </div>
+                          {docData.uploaded && (
+                            <div className="mt-1 space-y-1">
+                              <p className="text-xs text-muted-foreground font-mono">{docData.file?.name || "Uploaded"}</p>
+                              <p className="text-xs text-muted-foreground">Uploaded: {docData.timestamp}</p>
+                            </div>
+                          )}
+                           {hasError && <p className="text-sm text-red-500 mt-1">{errors[doc.key]}</p>}
+                        </div>
+                        <div className="flex gap-2">
+                          {!documentsLocked && (
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  const input = document.createElement('input');
+                                  input.type = 'file';
+                                  input.accept = 'image/*,.pdf';
+                                  input.onchange = (e) => {
+                                    const file = (e.target as HTMLInputElement).files?.[0];
+                                    if (file) handleFileUpload(doc.key as keyof typeof documents, file);
+                                  };
+                                  input.click();
+                                }}
+                                className="gap-2 flex-1"
+                              >
+                                <Upload className="w-4 h-4" />
+                                {docData.uploaded ? 'Re-upload' : 'Upload'}
+                              </Button>
+                              {docData.uploaded && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleRemoveFile(doc.key as keyof typeof documents)}
+                                >
+                                  <X className="w-4 h-4" />
+                                </Button>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Photos - Side by Side */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {[
+                    { key: 'photoFather', label: 'Photo (Father)' },
+                    { key: 'photoMother', label: 'Photo (Mother)' },
+                  ].map((doc) => {
+                    const docData = documents[doc.key as keyof typeof documents];
+                     const hasError = errors[doc.key] && !docData.uploaded; // Show error only if not uploaded
+                    
+                    return (
+                      <div key={doc.key} className={`flex flex-col gap-3 p-4 rounded-lg border-2 transition-all ${
+                        docData.uploaded 
+                          ? 'bg-green-50 dark:bg-green-950/20 border-green-300 dark:border-green-700' 
+                           : hasError ? 'border-red-500' : 'bg-muted/30 border-dashed'
+                      }`}>
+                        <div className="flex-1 space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-sm">{doc.label} <span className="text-red-500">*</span></span>
+                            {docData.uploaded ? (
+                              <FileCheck className="w-4 h-4 text-green-600 dark:text-green-400" />
+                            ) : (
+                              <span className="text-xs px-2 py-1 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-400 rounded">Pending</span>
+                            )}
+                          </div>
+                          {docData.uploaded && (
+                            <div className="mt-1 space-y-1">
+                              <p className="text-xs text-muted-foreground font-mono">{docData.file?.name || "Uploaded"}</p>
+                              <p className="text-xs text-muted-foreground">Uploaded: {docData.timestamp}</p>
+                            </div>
+                          )}
+                           {hasError && <p className="text-sm text-red-500 mt-1">{errors[doc.key]}</p>}
+                        </div>
+                        <div className="flex gap-2">
+                          {!documentsLocked && (
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => {
+                                  const input = document.createElement('input');
+                                  input.type = 'file';
+                                  input.accept = 'image/*'; // Photos only
+                                  input.onchange = (e) => {
+                                    const file = (e.target as HTMLInputElement).files?.[0];
+                                    if (file) handleFileUpload(doc.key as keyof typeof documents, file);
+                                  };
+                                  input.click();
+                                }}
+                                className="gap-2 flex-1"
+                              >
+                                <Upload className="w-4 h-4" />
+                                {docData.uploaded ? 'Re-upload' : 'Upload'}
+                              </Button>
+                              {docData.uploaded && (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleRemoveFile(doc.key as keyof typeof documents)}
+                                >
+                                  <X className="w-4 h-4" />
+                                </Button>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Signed Client Agreement - Full Width */}
+                {[{ key: 'clientAgreement', label: 'Signed Client Agreement' }].map((doc) => {
+                  const docData = documents[doc.key as keyof typeof documents];
+                   const hasError = errors[doc.key] && !docData.uploaded; // Show error only if not uploaded
+                  
+                  return (
+                    <div key={doc.key} className={`flex flex-col sm:flex-row items-start sm:items-center gap-4 p-4 rounded-lg border-2 transition-all ${
+                      docData.uploaded 
+                        ? 'bg-green-50 dark:bg-green-950/20 border-green-300 dark:border-green-700' 
+                         : hasError ? 'border-red-500' : 'bg-muted/30 border-dashed'
+                    }`}>
+                      <div className="flex-1 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="link"
+                            className="p-0 h-auto font-semibold text-primary hover:text-primary/80"
+                            onClick={() => navigate(`/scellcare/workflow/${id}/agreement`)}
+                          >
+                            {doc.label} <span className="text-red-500">*</span>
+                          </Button>
+                          {docData.uploaded ? (
+                            <FileCheck className="w-5 h-5 text-green-600 dark:text-green-400" />
+                          ) : (
+                            <span className="text-xs px-2 py-1 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-400 rounded">Pending</span>
+                          )}
+                        </div>
+                        {docData.uploaded && (
+                          <div className="mt-1 space-y-1">
+                            <p className="text-xs text-muted-foreground">Uploaded: {docData.timestamp}</p>
+                          </div>
+                        )}
+                        {hasError && <p className="text-sm text-red-500 mt-1">{errors[doc.key]}</p>}
+                      </div>
+                      {!docData.uploaded && !documentsLocked && (
+                         <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                                // Simulate signing and uploading for now, clear error
+                                handleFileUpload('clientAgreement', new File([], "signed_agreement.pdf")); 
+                            }}
+                            className="gap-2 w-full sm:w-auto"
+                          >
+                            Sign Now
+                          </Button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {!documentsCompleted && (
+                <div className="flex justify-end mt-6">
+                  <Button 
+                    onClick={handleProceedToParamedic}
+                    size="sm"
+                    className="w-auto"
+                  >
+                    Proceed to Paramedic Assignment
+                  </Button>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Paramedic Assignment */}
+      {documentsCompleted && (
+        <Card ref={paramedicRef}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Paramedic Assignment
+              {paramedicCompleted && <Check className="w-5 h-5 text-green-500" />}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold border-b pb-2 text-primary">Paramedic Assignment Details</h3>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="font-semibold">Delivery Date <span className="text-red-500">*</span></Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className={`w-full justify-start h-9 ${errors.deliveryDate ? "border-red-500" : ""}`} 
+                        disabled={paramedicCompleted}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {deliveryDate ? format(deliveryDate, "PPP") : "Pick a date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar 
+                        mode="single" 
+                        selected={deliveryDate} 
+                        onSelect={(date) => {
+                          setDeliveryDate(date);
+                          clearError("deliveryDate");
+                        }} 
+                        initialFocus 
+                        className="pointer-events-auto" 
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  {errors.deliveryDate && (
+                    <p className="text-sm text-red-500 mt-1">{errors.deliveryDate}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Hospital Name <span className="text-red-500">*</span></Label>
+                  <Input
+                    value={hospitalName}
+                    onChange={(e) => {
+                      setHospitalName(e.target.value);
+                      clearError("hospitalName");
+                    }}
+                    disabled={paramedicCompleted}
+                    placeholder="Enter hospital name"
+                    className={`h-9 ${errors.hospitalName ? "border-red-500" : ""}`}
+                  />
+                  {errors.hospitalName && (
+                    <p className="text-sm text-red-500 mt-1">{errors.hospitalName}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Paramedic Name <span className="text-red-500">*</span></Label>
+                  <Input
+                    value={paramedicName}
+                    onChange={(e) => {
+                      setParamedicName(e.target.value);
+                      clearError("paramedicName");
+                    }}
+                    disabled={paramedicCompleted}
+                    placeholder="Enter paramedic name"
+                    className={`h-9 ${errors.paramedicName ? "border-red-500" : ""}`}
+                  />
+                  {errors.paramedicName && (
+                    <p className="text-sm text-red-500 mt-1">{errors.paramedicName}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Contact Number 1 <span className="text-red-500">*</span></Label>
+                  <div className="flex items-center">
+                    <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-9">
+                      +91
+                    </span>
+                    <Input
+                      value={contactNumber1}
+                      onChange={(e) => {
+                        const digitsOnly = e.target.value.replace(/\D/g, "");
+                        const processedValue = digitsOnly.substring(0, 10);
+                        setContactNumber1(processedValue);
+                        clearError("contactNumber1");
+                      }}
+                      disabled={paramedicCompleted}
+                      placeholder="9876543210"
+                      maxLength={10}
+                      className={`h-9 rounded-l-none ${errors.contactNumber1 ? "border-red-500" : ""}`}
+                    />
+                  </div>
+                  {errors.contactNumber1 && (
+                    <p className="text-sm text-red-500 mt-1">{errors.contactNumber1}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Contact Number 2</Label>
+                  <div className="flex items-center">
+                    <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-9">
+                      +91
+                    </span>
+                    <Input
+                      value={contactNumber2}
+                      onChange={(e) => {
+                        const digitsOnly = e.target.value.replace(/\D/g, "");
+                        const processedValue = digitsOnly.substring(0, 10);
+                        setContactNumber2(processedValue);
+                        clearError("contactNumber2");
+                      }}
+                      disabled={paramedicCompleted}
+                      placeholder="9876543210 (Optional)"
+                      maxLength={10}
+                      className={`h-9 rounded-l-none ${errors.contactNumber2 ? "border-red-500" : ""}`}
+                    />
+                  </div>
+                  {errors.contactNumber2 && (
+                    <p className="text-sm text-red-500 mt-1">{errors.contactNumber2}</p>
+                  )}
+                </div>
+              </div>
+
+              {smsSent && (
+                <Card className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-green-300 dark:border-green-700">
+                  <CardContent className="pt-4">
+                    <div className="flex items-center gap-3">
+                      <Check className="w-8 h-8 text-green-600 dark:text-green-400" />
+                      <div>
+                        <p className="font-semibold text-green-800 dark:text-green-400">SMS Sent Successfully</p>
+                        <p className="text-sm text-green-700 dark:text-green-500">SMS sent to the Paramedic and Client</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {!paramedicCompleted && (
+                <div className="flex justify-end">
+                  <Button 
+                    onClick={handleProceedToSampleCollection}
+                    size="sm"
+                    className="w-auto"
+                  >
+                    Proceed to Sample Collection
+                  </Button>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Sample Collection */}
+      {paramedicCompleted && (
+        <Card ref={sampleCollectionRef}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Sample Collection
+              {sampleCollectionCompleted && <Check className="w-5 h-5 text-green-500" />}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold border-b pb-2 text-primary">Sample Collection Details</h3>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="font-semibold">Date Of Delivery <span className="text-red-500">*</span></Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className={`w-full justify-start h-9 ${errors.dateOfDelivery ? "border-red-500" : ""}`} 
+                        disabled={sampleCollectionCompleted}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {dateOfDelivery ? format(dateOfDelivery, "PPP") : "Pick a date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar 
+                        mode="single" 
+                        selected={dateOfDelivery} 
+                        onSelect={(date) => {
+                          setDateOfDelivery(date);
+                          clearError("dateOfDelivery");
+                        }} 
+                        initialFocus 
+                        className="pointer-events-auto" 
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  {errors.dateOfDelivery && (
+                    <p className="text-sm text-red-500 mt-1">{errors.dateOfDelivery}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Time of Delivery <span className="text-red-500">*</span></Label>
+                  <Input
+                    type="time"
+                    value={timeOfDelivery}
+                    onChange={(e) => {
+                      setTimeOfDelivery(e.target.value);
+                      clearError("timeOfDelivery");
+                    }}
+                    disabled={sampleCollectionCompleted}
+                    className={`h-9 ${errors.timeOfDelivery ? "border-red-500" : ""}`}
+                  />
+                  {errors.timeOfDelivery && (
+                    <p className="text-sm text-red-500 mt-1">{errors.timeOfDelivery}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2 md:col-span-2">
+                  <Label className="font-semibold">Time Interval between delivery and cord Blood collection in Minutes <span className="text-red-500">*</span></Label>
+                  <Input
+                    type="number"
+                    value={timeInterval}
+                    onChange={(e) => {
+                      setTimeInterval(e.target.value);
+                      clearError("timeInterval");
+                    }}
+                    disabled={sampleCollectionCompleted}
+                    placeholder="Enter time in minutes"
+                    className={`h-9 ${errors.timeInterval ? "border-red-500" : ""}`}
+                  />
+                  {errors.timeInterval && (
+                    <p className="text-sm text-red-500 mt-1">{errors.timeInterval}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Nature of Pregnancy <span className="text-red-500">*</span></Label>
+                  <RadioGroup 
+                    value={natureOfPregnancy} 
+                    onValueChange={(value) => {
+                      setNatureOfPregnancy(value);
+                      clearError("natureOfPregnancy");
+                    }} 
+                    disabled={sampleCollectionCompleted}
+                    className={errors.natureOfPregnancy ? "rounded-lg border border-red-500 p-2" : ""}
+                  >
+                    <div className="flex items-center space-x-2 p-2 rounded-lg border">
+                      <RadioGroupItem value="normal" id="pregnancy-normal" />
+                      <Label htmlFor="pregnancy-normal" className="cursor-pointer flex-1">Normal</Label>
+                    </div>
+                    <div className="flex items-center space-x-2 p-2 rounded-lg border">
+                      <RadioGroupItem value="caesarean" id="pregnancy-caesarean" />
+                      <Label htmlFor="pregnancy-caesarean" className="cursor-pointer flex-1">Caesarean</Label>
+                    </div>
+                  </RadioGroup>
+                  {errors.natureOfPregnancy && (
+                    <p className="text-sm text-red-500 mt-1">{errors.natureOfPregnancy}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Nature of Delivery <span className="text-red-500">*</span></Label>
+                  <RadioGroup 
+                    value={natureOfDelivery} 
+                    onValueChange={(value) => {
+                      setNatureOfDelivery(value);
+                      clearError("natureOfDelivery");
+                    }} 
+                    disabled={sampleCollectionCompleted}
+                    className={errors.natureOfDelivery ? "rounded-lg border border-red-500 p-2" : ""}
+                  >
+                    <div className="flex items-center space-x-2 p-2 rounded-lg border">
+                      <RadioGroupItem value="normal" id="delivery-normal" />
+                      <Label htmlFor="delivery-normal" className="cursor-pointer flex-1">Normal</Label>
+                    </div>
+                    <div className="flex items-center space-x-2 p-2 rounded-lg border">
+                      <RadioGroupItem value="caesarean" id="delivery-caesarean" />
+                      <Label htmlFor="delivery-caesarean" className="cursor-pointer flex-1">Caesarean</Label>
+                    </div>
+                  </RadioGroup>
+                  {errors.natureOfDelivery && (
+                    <p className="text-sm text-red-500 mt-1">{errors.natureOfDelivery}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2 md:col-span-2">
+                  <Label className="font-semibold">Nature of Collection of cord blood and cod tissue <span className="text-red-500">*</span></Label>
+                  <RadioGroup 
+                    value={natureOfCollection} 
+                    onValueChange={(value) => {
+                      setNatureOfCollection(value);
+                      clearError("natureOfCollection");
+                    }} 
+                    disabled={sampleCollectionCompleted}
+                    className={errors.natureOfCollection ? "rounded-lg border border-red-500 p-2" : ""}
+                  >
+                    <div className="flex items-center space-x-2 p-2 rounded-lg border">
+                      <RadioGroupItem value="before" id="collection-before" />
+                      <Label htmlFor="collection-before" className="cursor-pointer flex-1">Before Placental Delivery</Label>
+                    </div>
+                    <div className="flex items-center space-x-2 p-2 rounded-lg border">
+                      <RadioGroupItem value="after" id="collection-after" />
+                      <Label htmlFor="collection-after" className="cursor-pointer flex-1">After Placental Delivery</Label>
+                    </div>
+                  </RadioGroup>
+                  {errors.natureOfCollection && (
+                    <p className="text-sm text-red-500 mt-1">{errors.natureOfCollection}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Sex of Baby <span className="text-red-500">*</span></Label>
+                  <RadioGroup 
+                    value={sexOfBaby} 
+                    onValueChange={(value) => {
+                      setSexOfBaby(value);
+                      clearError("sexOfBaby");
+                    }} 
+                    disabled={sampleCollectionCompleted}
+                    className={errors.sexOfBaby ? "rounded-lg border border-red-500 p-2" : ""}
+                  >
+                    <div className="flex items-center space-x-2 p-2 rounded-lg border">
+                      <RadioGroupItem value="male" id="sex-male" />
+                      <Label htmlFor="sex-male" className="cursor-pointer flex-1">Male</Label>
+                    </div>
+                    <div className="flex items-center space-x-2 p-2 rounded-lg border">
+                      <RadioGroupItem value="female" id="sex-female" />
+                      <Label htmlFor="female" className="cursor-pointer flex-1">Female</Label>
+                    </div>
+                  </RadioGroup>
+                  {errors.sexOfBaby && (
+                    <p className="text-sm text-red-500 mt-1">{errors.sexOfBaby}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Weight of the baby in Kgs <span className="text-red-500">*</span></Label>
+                   <Input
+                    type="text" // Use text to allow manual decimal control
+                    inputMode="decimal" // Hint for mobile keyboards
+                    value={babyWeight}
+                    onChange={handleBabyWeightChange} // Use custom handler
+                    disabled={sampleCollectionCompleted}
+                    placeholder="e.g., 3.2 or 10.5"
+                    className={`h-9 ${errors.babyWeight ? "border-red-500" : ""}`}
+                  />
+                  {errors.babyWeight && (
+                    <p className="text-sm text-red-500 mt-1">{errors.babyWeight}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Hospital Name & City <span className="text-red-500">*</span></Label>
+                  <Input
+                    value={hospitalCity}
+                    onChange={(e) => {
+                      setHospitalCity(e.target.value);
+                      clearError("hospitalCity");
+                    }}
+                    disabled={sampleCollectionCompleted}
+                    placeholder="Enter hospital name and city"
+                    className={`h-9 ${errors.hospitalCity ? "border-red-500" : ""}`}
+                  />
+                  {errors.hospitalCity && (
+                    <p className="text-sm text-red-500 mt-1">{errors.hospitalCity}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Obstetrician Name <span className="text-red-500">*</span></Label>
+                  <Input
+                    value={obstretricianName}
+                    onChange={(e) => {
+                      setObstetricianName(e.target.value);
+                      clearError("obstretricianName");
+                    }}
+                    disabled={sampleCollectionCompleted}
+                    placeholder="Enter obstetrician name"
+                    className={`h-9 ${errors.obstretricianName ? "border-red-500" : ""}`}
+                  />
+                  {errors.obstretricianName && (
+                    <p className="text-sm text-red-500 mt-1">{errors.obstretricianName}</p>
+                  )}
+                </div>
+              </div>
+
+              {!sampleCollectionCompleted && (
+                <div className="flex justify-end">
+                  <Button 
+                    onClick={handleProceedToTechnicalTeam}
+                    size="sm"
+                    className="w-auto"
+                  >
+                    Proceed to Technical Team Processing
+                  </Button>
+                </div>
+              )}
+
+              {sampleCollectionCompleted && (
+                <Card className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-green-300 dark:border-green-700">
+                  <CardContent className="pt-4">
+                    <div className="flex items-center gap-3">
+                      <Check className="w-8 h-8 text-green-600 dark:text-green-400" />
+                      <div>
+                        <p className="font-semibold text-green-800 dark:text-green-400">Sample Collection Complete</p>
+                        <p className="text-sm text-green-700 dark:text-green-500">Mail sent to Technical & Sales Head</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Technical Team Processing */}
+      {sampleCollectionCompleted && (
+        <Card ref={technicalProcessingRef}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Technical Team Processing - Certificate Data
+              {reportGenerated && <Check className="w-5 h-5 text-green-500" />}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-6">
+              {/* Basic Certificate Information */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold border-b pb-2 text-primary">Certificate Information</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Mother Name <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={motherName}
+                      onChange={(e) => {
+                        setMotherName(e.target.value);
+                        clearError("motherName");
+                      }}
+                      disabled={technicalDataSaved}
+                      placeholder="Enter mother's name"
+                      className={`h-9 ${errors.motherName ? "border-red-500" : ""}`}
+                    />
+                    {errors.motherName && (
+                      <p className="text-sm text-red-500 mt-1">{errors.motherName}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Father Name <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={fatherName}
+                      onChange={(e) => {
+                        setFatherName(e.target.value);
+                        clearError("fatherName");
+                      }}
+                      disabled={technicalDataSaved}
+                      placeholder="Enter father's name"
+                      className={`h-9 ${errors.fatherName ? "border-red-500" : ""}`}
+                    />
+                    {errors.fatherName && (
+                      <p className="text-sm text-red-500 mt-1">{errors.fatherName}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Sample Processed Date <span className="text-red-500">*</span></Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className={`w-full justify-start h-9 ${errors.sampleProcessedDate ? "border-red-500" : ""}`} 
+                          disabled={technicalDataSaved}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {sampleProcessedDate ? format(sampleProcessedDate, "PPP") : "Pick a date"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar 
+                          mode="single" 
+                          selected={sampleProcessedDate} 
+                          onSelect={(date) => {
+                            setSampleProcessedDate(date);
+                            clearError("sampleProcessedDate");
+                          }} 
+                          initialFocus 
+                          className="pointer-events-auto" 
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {errors.sampleProcessedDate && (
+                      <p className="text-sm text-red-500 mt-1">{errors.sampleProcessedDate}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">CD34+ Cell Count/uL <span className="text-red-500">*</span></Label>
+                    <Input
+                      type="number"
+                      value={cd34CellCount}
+                      onChange={(e) => {
+                        setCd34CellCount(e.target.value);
+                        clearError("cd34CellCount");
+                      }}
+                      disabled={technicalDataSaved}
+                      placeholder="Enter cell count"
+                      className={`h-9 ${errors.cd34CellCount ? "border-red-500" : ""}`}
+                    />
+                    {errors.cd34CellCount && (
+                      <p className="text-sm text-red-500 mt-1">{errors.cd34CellCount}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Viability of CD34+ Cells (%) <span className="text-red-500">*</span></Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={cd34Viability}
+                      onChange={(e) => {
+                        setCd34Viability(e.target.value);
+                        clearError("cd34Viability");
+                      }}
+                      disabled={technicalDataSaved}
+                      placeholder="Enter viability percentage"
+                      className={`h-9 ${errors.cd34Viability ? "border-red-500" : ""}`}
+                    />
+                    {errors.cd34Viability && (
+                      <p className="text-sm text-red-500 mt-1">{errors.cd34Viability}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Cryopreservation Date <span className="text-red-500">*</span></Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className={`w-full justify-start h-9 ${errors.cryopreservationDate ? "border-red-500" : ""}`} 
+                          disabled={technicalDataSaved}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {cryopreservationDate ? format(cryopreservationDate, "PPP") : "Pick a date"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar 
+                          mode="single" 
+                          selected={cryopreservationDate} 
+                          onSelect={(date) => {
+                            setCryopreservationDate(date);
+                            clearError("cryopreservationDate");
+                          }} 
+                          initialFocus 
+                          className="pointer-events-auto" 
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {errors.cryopreservationDate && (
+                      <p className="text-sm text-red-500 mt-1">{errors.cryopreservationDate}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Cryopreservation Expiry <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={cryopreservationExpiry}
+                      onChange={(e) => {
+                        setCryopreservationExpiry(e.target.value);
+                        clearError("cryopreservationExpiry");
+                      }}
+                      disabled={technicalDataSaved}
+                      placeholder="e.g., Life Time Of The Baby"
+                      className={`h-9 ${errors.cryopreservationExpiry ? "border-red-500" : ""}`}
+                    />
+                    {errors.cryopreservationExpiry && (
+                      <p className="text-sm text-red-500 mt-1">{errors.cryopreservationExpiry}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Maternal & Cord Blood Screening */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold border-b pb-2 text-primary">Maternal & Cord Blood Screening</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label className="font-semibold">HIV I & II <span className="text-red-500">*</span></Label>
+                    <Select 
+                      value={hivTest} 
+                      onValueChange={(value) => {
+                        setHivTest(value);
+                        clearError("hivTest");
+                      }} 
+                      disabled={technicalDataSaved}
+                    >
+                      <SelectTrigger className={`h-9 ${errors.hivTest ? "border-red-500" : ""}`}>
+                        <SelectValue placeholder="Select result" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="reactive">Reactive</SelectItem>
+                        <SelectItem value="non-reactive">Non-Reactive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.hivTest && (
+                      <p className="text-sm text-red-500 mt-1">{errors.hivTest}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">HBsAg <span className="text-red-500">*</span></Label>
+                    <Select 
+                      value={hbsagTest} 
+                      onValueChange={(value) => {
+                        setHbsagTest(value);
+                        clearError("hbsagTest");
+                      }} 
+                      disabled={technicalDataSaved}
+                    >
+                      <SelectTrigger className={`h-9 ${errors.hbsagTest ? "border-red-500" : ""}`}>
+                        <SelectValue placeholder="Select result" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="positive">Positive</SelectItem>
+                        <SelectItem value="negative">Negative</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.hbsagTest && (
+                      <p className="text-sm text-red-500 mt-1">{errors.hbsagTest}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">HCV <span className="text-red-500">*</span></Label>
+                    <Select 
+                      value={hcvTest} 
+                      onValueChange={(value) => {
+                        setHcvTest(value);
+                        clearError("hcvTest");
+                      }} 
+                      disabled={technicalDataSaved}
+                    >
+                      <SelectTrigger className={`h-9 ${errors.hcvTest ? "border-red-500" : ""}`}>
+                        <SelectValue placeholder="Select result" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="positive">Positive</SelectItem>
+                        <SelectItem value="negative">Negative</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.hcvTest && (
+                      <p className="text-sm text-red-500 mt-1">{errors.hcvTest}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">VDRL <span className="text-red-500">*</span></Label>
+                    <Select 
+                      value={vdrlTest} 
+                      onValueChange={(value) => {
+                        setVdrlTest(value);
+                        clearError("vdrlTest");
+                      }} 
+                      disabled={technicalDataSaved}
+                    >
+                      <SelectTrigger className={`h-9 ${errors.vdrlTest ? "border-red-500" : ""}`}>
+                        <SelectValue placeholder="Select result" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="reactive">Reactive</SelectItem>
+                        <SelectItem value="non-reactive">Non-Reactive</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.vdrlTest && (
+                      <p className="text-sm text-red-500 mt-1">{errors.vdrlTest}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">CMV IgM <span className="text-red-500">*</span></Label>
+                    <Select 
+                      value={cmvIgMTest} 
+                      onValueChange={(value) => {
+                        setCmvIgMTest(value);
+                        clearError("cmvIgMTest");
+                      }} 
+                      disabled={technicalDataSaved}
+                    >
+                      <SelectTrigger className={`h-9 ${errors.cmvIgMTest ? "border-red-500" : ""}`}>
+                        <SelectValue placeholder="Select result" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="positive">Positive</SelectItem>
+                        <SelectItem value="negative">Negative</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.cmvIgMTest && (
+                      <p className="text-sm text-red-500 mt-1">{errors.cmvIgMTest}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Lepto IgM <span className="text-red-500">*</span></Label>
+                    <Select 
+                      value={leptoIgMTest} 
+                      onValueChange={(value) => {
+                        setLeptoIgMTest(value);
+                        clearError("leptoIgMTest");
+                      }} 
+                      disabled={technicalDataSaved}
+                    >
+                      <SelectTrigger className={`h-9 ${errors.leptoIgMTest ? "border-red-500" : ""}`}>
+                        <SelectValue placeholder="Select result" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="positive">Positive</SelectItem>
+                        <SelectItem value="negative">Negative</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.leptoIgMTest && (
+                      <p className="text-sm text-red-500 mt-1">{errors.leptoIgMTest}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">HTLV 1 & 2 <span className="text-red-500">*</span></Label>
+                    <Select 
+                      value={htlvTest} 
+                      onValueChange={(value) => {
+                        setHtlvTest(value);
+                        clearError("htlvTest");
+                      }} 
+                      disabled={technicalDataSaved}
+                    >
+                      <SelectTrigger className={`h-9 ${errors.htlvTest ? "border-red-500" : ""}`}>
+                        <SelectValue placeholder="Select result" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="positive">Positive</SelectItem>
+                        <SelectItem value="negative">Negative</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.htlvTest && (
+                      <p className="text-sm text-red-500 mt-1">{errors.htlvTest}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Malaria Antigen <span className="text-red-500">*</span></Label>
+                    <Select 
+                      value={malariaTest} 
+                      onValueChange={(value) => {
+                        setMalariaTest(value);
+                        clearError("malariaTest");
+                      }} 
+                      disabled={technicalDataSaved}
+                    >
+                      <SelectTrigger className={`h-9 ${errors.malariaTest ? "border-red-500" : ""}`}>
+                        <SelectValue placeholder="Select result" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="positive">Positive</SelectItem>
+                        <SelectItem value="negative">Negative</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.malariaTest && (
+                      <p className="text-sm text-red-500 mt-1">{errors.malariaTest}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Pre Sterility Test <span className="text-red-500">*</span></Label>
+                    <Select 
+                      value={preSterilityTest} 
+                      onValueChange={(value) => {
+                        setPreSterilityTest(value);
+                        clearError("preSterilityTest");
+                      }} 
+                      disabled={technicalDataSaved}
+                    >
+                      <SelectTrigger className={`h-9 ${errors.preSterilityTest ? "border-red-500" : ""}`}>
+                        <SelectValue placeholder="Select result" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="sterile">Sterile</SelectItem>
+                        <SelectItem value="non-sterile">Non-Sterile</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.preSterilityTest && (
+                      <p className="text-sm text-red-500 mt-1">{errors.preSterilityTest}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Post Sterility Test <span className="text-red-500">*</span></Label>
+                    <Select 
+                      value={postSterilityTest} 
+                      onValueChange={(value) => {
+                        setPostSterilityTest(value);
+                        clearError("postSterilityTest");
+                      }} 
+                      disabled={technicalDataSaved}
+                    >
+                      <SelectTrigger className={`h-9 ${errors.postSterilityTest ? "border-red-500" : ""}`}>
+                        <SelectValue placeholder="Select result" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="sterile">Sterile</SelectItem>
+                        <SelectItem value="non-sterile">Non-Sterile</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.postSterilityTest && (
+                      <p className="text-sm text-red-500 mt-1">{errors.postSterilityTest}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Total Cell Count /uL <span className="text-red-500">*</span></Label>
+                    <Input
+                      type="number"
+                      value={totalCellCount}
+                      onChange={(e) => {
+                        setTotalCellCount(e.target.value);
+                        clearError("totalCellCount");
+                      }}
+                      disabled={technicalDataSaved}
+                      placeholder="Enter total cell count"
+                      className={`h-9 ${errors.totalCellCount ? "border-red-500" : ""}`}
+                    />
+                    {errors.totalCellCount && (
+                      <p className="text-sm text-red-500 mt-1">{errors.totalCellCount}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Sample Accountability & Storage Details */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold border-b pb-2 text-primary">Sample Accountability & Storage Details</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Collected Cord Blood Volume <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={collectedVolume}
+                      onChange={(e) => {
+                        setCollectedVolume(e.target.value);
+                        clearError("collectedVolume");
+                      }}
+                      disabled={technicalDataSaved}
+                      placeholder="e.g., 30ML"
+                      className={`h-9 ${errors.collectedVolume ? "border-red-500" : ""}`}
+                    />
+                    {errors.collectedVolume && (
+                      <p className="text-sm text-red-500 mt-1">{errors.collectedVolume}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Final Storage Product Volume <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={finalStorageVolume}
+                      onChange={(e) => {
+                        setFinalStorageVolume(e.target.value);
+                        clearError("finalStorageVolume");
+                      }}
+                      disabled={technicalDataSaved}
+                      placeholder="e.g., 30 ML including Cryoprotectant"
+                      className={`h-9 ${errors.finalStorageVolume ? "border-red-500" : ""}`}
+                    />
+                    {errors.finalStorageVolume && (
+                      <p className="text-sm text-red-500 mt-1">{errors.finalStorageVolume}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Product Storage Plan <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={storagePlan}
+                      onChange={(e) => {
+                        setStoragePlan(e.target.value);
+                        clearError("storagePlan");
+                      }}
+                      disabled={technicalDataSaved}
+                      placeholder="e.g., Life Time"
+                      className={`h-9 ${errors.storagePlan ? "border-red-500" : ""}`}
+                    />
+                    {errors.storagePlan && (
+                      <p className="text-sm text-red-500 mt-1">{errors.storagePlan}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Cryopreservation Tank No. <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={storageTankNo}
+                      onChange={(e) => {
+                        setStorageTankNo(e.target.value);
+                        clearError("storageTankNo");
+                      }}
+                      disabled={technicalDataSaved}
+                      placeholder="Enter tank number"
+                      className={`h-9 ${errors.storageTankNo ? "border-red-500" : ""}`}
+                    />
+                    {errors.storageTankNo && (
+                      <p className="text-sm text-red-500 mt-1">{errors.storageTankNo}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Cryopreservation Quadrant No. <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={storageQuadrantNo}
+                      onChange={(e) => {
+                        setStorageQuadrantNo(e.target.value);
+                        clearError("storageQuadrantNo");
+                      }}
+                      disabled={technicalDataSaved}
+                      placeholder="Enter quadrant"
+                      className={`h-9 ${errors.storageQuadrantNo ? "border-red-500" : ""}`}
+                    />
+                    {errors.storageQuadrantNo && (
+                      <p className="text-sm text-red-500 mt-1">{errors.storageQuadrantNo}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Cryopreservation Frame No. <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={storageFrameNo}
+                      onChange={(e) => {
+                        setStorageFrameNo(e.target.value);
+                        clearError("storageFrameNo");
+                      }}
+                      disabled={technicalDataSaved}
+                      placeholder="Enter frame number"
+                      className={`h-9 ${errors.storageFrameNo ? "border-red-500" : ""}`}
+                    />
+                    {errors.storageFrameNo && (
+                      <p className="text-sm text-red-500 mt-1">{errors.storageFrameNo}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Cryopreservation Slot No. <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={storageSlotNo}
+                      onChange={(e) => {
+                        setStorageSlotNo(e.target.value);
+                        clearError("storageSlotNo");
+                      }}
+                      disabled={technicalDataSaved}
+                      placeholder="Enter slot number"
+                      className={`h-9 ${errors.storageSlotNo ? "border-red-500" : ""}`}
+                    />
+                    {errors.storageSlotNo && (
+                      <p className="text-sm text-red-500 mt-1">{errors.storageSlotNo}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {!technicalDataSaved ? (
+                <div className="flex justify-end">
+                  <Button 
+                    onClick={handleSaveTechnicalData}
+                    size="sm"
+                    className="w-auto"
+                  >
+                    Save
+                  </Button>
+                </div>
+              ) : !reportGenerated ? (
+                <div className="flex justify-end gap-2">
+                  <Button 
+                    onClick={() => {
+                      setTechnicalDataSaved(false);
+                      setErrors({}); // Clear errors when editing
+                    }}
+                    variant="outline"
+                    size="sm"
+                    className="w-auto"
+                  >
+                    Edit
+                  </Button>
+                  <Button 
+                    onClick={handleGeneratePDF}
+                    size="sm"
+                    className="w-auto"
+                  >
+                    Generate PDF
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <Card className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-green-300 dark:border-green-700">
+                    <CardContent className="pt-4">
+                      <div className="flex items-center gap-3">
+                        <Check className="w-8 h-8 text-green-600 dark:text-green-400" />
+                        <div>
+                          <p className="font-semibold text-green-800 dark:text-green-400">Report Generated Successfully</p>
+                          <p className="text-sm text-green-700 dark:text-green-500">Report has been sent to sales and client</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                  <div className="flex justify-end gap-2">
+                    <Button 
+                      onClick={() => {
+                        setTechnicalDataSaved(false);
+                        setReportGenerated(false);
+                        setErrors({}); // Clear errors when editing
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="w-auto"
+                    >
+                      Edit Certificate Data
+                    </Button>
+                    <Button 
+                      onClick={handleGeneratePDF}
+                      size="sm"
+                      className="w-auto"
+                    >
+                      Regenerate PDF
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Schedule Appointment Modal */}
+      <Dialog open={showScheduleModal} onOpenChange={setShowScheduleModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Schedule Appointment</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <Label className="text-sm">Appointment Date <span className="text-red-500">*</span></Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" size="sm" className="w-full justify-start h-9">
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {appointmentDate ? format(appointmentDate, "PPP") : "Pick a date"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                  <Calendar mode="single" selected={appointmentDate} onSelect={setAppointmentDate} initialFocus className="pointer-events-auto" />
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-sm">Appointment Time <span className="text-red-500">*</span></Label>
+              <Input
+                type="time"
+                value={appointmentTime}
+                onChange={(e) => setAppointmentTime(e.target.value)}
+                className="h-9"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-sm">Place <span className="text-red-500">*</span></Label>
+              <Input
+                value={appointmentPlace}
+                onChange={(e) => setAppointmentPlace(e.target.value)}
+                placeholder="Enter meeting place"
+                className="h-9"
+              />
+            </div>
+
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setShowScheduleModal(false)} className="flex-1">
+                Cancel
+              </Button>
+              <Button onClick={handleScheduleAppointment} size="sm" className="flex-1">
+                Schedule
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default ScellCareWorkflow;
+

@@ -1,0 +1,869 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, Heart, Activity, Save, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { toast } from "sonner";
+
+// Define error state types
+type HealthCheckErrors = {
+  hasChronicDisease?: string;
+  chronicDiseaseWhen?: string;
+  chronicDetails?: string;
+  otherMedicalInfo?: string;
+  hasGeneticTesting?: string;
+  geneticTestingAge?: string;
+  reportFile?: string;
+  relativeGeneticTesting?: string;
+  relationship?: string;
+  familyHistory?: string; // General error for the table
+};
+
+type FamilyHistoryRowErrors = {
+  chronicDisease?: string;
+  ageAtDiagnosis?: string;
+  currentAge?: string;
+};
+
+type FamilyHistoryRow = {
+  id: number;
+  relationship: string;
+  numbers: string;
+  chronicDisease: string;
+  ageAtDiagnosis: string;
+  currentAge: string;
+  ageAtDeath: string;
+  errors: FamilyHistoryRowErrors; // Row-level errors
+};
+
+export default function HealthCheck() {
+  const navigate = useNavigate();
+  // Form states
+  const [hasChronicDisease, setHasChronicDisease] = useState<string>("yes");
+  const [chronicDiseaseWhen, setChronicDiseaseWhen] =
+    useState<string>("Since 2020");
+  const [chronicDetails, setChronicDetails] = useState<string>("");
+  const [otherMedicalInfo, setOtherMedicalInfo] = useState<string>("");
+  const [hasGeneticTesting, setHasGeneticTesting] = useState<string>("no");
+  const [geneticTestingAge, setGeneticTestingAge] = useState<string>("");
+  const [reportFile, setReportFile] = useState<File | null>(null);
+  const [relativeGeneticTesting, setRelativeGeneticTesting] =
+    useState<string>("yes");
+  const [relationship, setRelationship] = useState<string>("Father");
+
+  // Error state
+  const [errors, setErrors] = useState<HealthCheckErrors>({});
+  
+  // State to track if we should show all family members
+  const [showAllFamilyMembers, setShowAllFamilyMembers] = useState(false);
+
+  // Family Health History state with row-level errors
+  const [familyHistory, setFamilyHistory] = useState<FamilyHistoryRow[]>([
+    { id: 1, relationship: "Father", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 2, relationship: "Mother", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 3, relationship: "Brother", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 4, relationship: "Sister", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 5, relationship: "Son", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 6, relationship: "Daughter", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 7, relationship: "Maternal Aunt", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 8, relationship: "Maternal Uncle", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 9, relationship: "Paternal Aunt", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 10, relationship: "Paternal Uncle", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 11, relationship: "Maternal Grandfather", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 12, relationship: "Maternal Grandmother", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 13, relationship: "Paternal Grandfather", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 14, relationship: "Paternal Grandmother", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 15, relationship: "Cousins", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 16, relationship: "Half-brother/sister", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 17, relationship: "Any other relative", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+    { id: 18, relationship: "Any other relation", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  ]);
+
+  const updateFamilyHistory = (
+    id: number,
+    field: keyof FamilyHistoryRow,
+    value: string // This is e.target.value
+  ) => {
+    setFamilyHistory((prev) =>
+      prev.map((item) => {
+        if (item.id === id) {
+          let processedValue = value;
+          
+          // For number fields:
+          if (field === 'numbers' || field === 'ageAtDiagnosis' || field === 'currentAge' || field === 'ageAtDeath') {
+            // 1. Check for negative numbers (from scrolling)
+            if (value.startsWith('-')) {
+              processedValue = "0";
+            }
+            // 2. Check for decimals (e.g., "1.5")
+            else if (value.includes('.')) {
+              processedValue = value.split('.')[0]; // Just take integer part
+            }
+            // 3. Check for non-numeric stuff like 'e'
+            // Note: type="number" inputs usually return "" if "e" is typed alone.
+            // So value will be like "1" or "0" or "-1" or "1.5" or ""
+          }
+
+          const newErrors = { ...item.errors };
+
+          // Clear the error for the field being changed
+          if (newErrors[field as keyof FamilyHistoryRowErrors]) {
+            newErrors[field as keyof FamilyHistoryRowErrors] = undefined;
+          }
+
+          // If 'numbers' is changed, check for clearing dependent errors
+          if (field === "numbers") {
+            // Use the *processed* value for the check
+            const numVal = parseInt(processedValue, 10) || 0; 
+            if (numVal <= 0) { // Clear errors if 0, empty, or negative
+              newErrors.chronicDisease = undefined;
+              newErrors.ageAtDiagnosis = undefined;
+              newErrors.currentAge = undefined;
+            }
+          }
+
+          return { ...item, [field]: processedValue, errors: newErrors };
+        }
+        return item;
+      })
+    );
+  };
+
+  const handleSaveDraft = () => {
+    toast.success("Draft saved successfully!");
+  };
+
+  // Clear error function
+  const clearError = (fieldName: keyof HealthCheckErrors) => {
+    setErrors((prev) => ({ ...prev, [fieldName]: undefined }));
+  };
+
+  // Validation function
+  const validateForm = (): boolean => {
+    const newErrors: HealthCheckErrors = {};
+
+    if (!hasChronicDisease) {
+      newErrors.hasChronicDisease = "This field is required.";
+    } else if (hasChronicDisease === "yes") {
+      if (!chronicDiseaseWhen) {
+        newErrors.chronicDiseaseWhen = "This field is required.";
+      } else if (chronicDiseaseWhen.length > 500) {
+        newErrors.chronicDiseaseWhen = "Cannot exceed 500 characters.";
+      }
+      if (chronicDetails && chronicDetails.length > 500) {
+        newErrors.chronicDetails = "Cannot exceed 500 characters.";
+      }
+    }
+
+    if (otherMedicalInfo && otherMedicalInfo.length > 500) {
+      newErrors.otherMedicalInfo = "Cannot exceed 500 characters.";
+    }
+
+    if (!hasGeneticTesting) {
+      newErrors.hasGeneticTesting = "This field is required.";
+    } else if (hasGeneticTesting === "yes") {
+      if (!geneticTestingAge) {
+        newErrors.geneticTestingAge = "Age is required.";
+      }
+      if (!reportFile) {
+        newErrors.reportFile = "Report upload is required.";
+      }
+    }
+
+    if (!relativeGeneticTesting) {
+      newErrors.relativeGeneticTesting = "This field is required.";
+    } else if (relativeGeneticTesting === "yes") {
+      if (!relationship) {
+        newErrors.relationship = "Relationship is required.";
+      } else if (relationship.length > 100) {
+        newErrors.relationship = "Cannot exceed 100 characters.";
+      }
+    }
+
+    // --- Family History Table Validation ---
+    let isFamilyHistoryValid = true;
+    const newFamilyHistoryState = familyHistory.map((row) => {
+      const rowErrors: FamilyHistoryRowErrors = {};
+      const numbers = parseInt(row.numbers, 10) || 0;
+
+      if (numbers > 0) {
+        if (!row.chronicDisease) {
+          rowErrors.chronicDisease = "Required";
+          isFamilyHistoryValid = false;
+        }
+        if (!row.ageAtDiagnosis) {
+          rowErrors.ageAtDiagnosis = "Required";
+          isFamilyHistoryValid = false;
+        }
+        if (!row.currentAge) {
+          rowErrors.currentAge = "Required";
+          isFamilyHistoryValid = false;
+        }
+      }
+      return { ...row, errors: rowErrors };
+    });
+
+    setFamilyHistory(newFamilyHistoryState); // Update state with new errors
+
+    if (!isFamilyHistoryValid) {
+      newErrors.familyHistory =
+        "Please fill all required fields in the family history table.";
+    }
+    // --- End of Family History Validation ---
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0 && isFamilyHistoryValid;
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (validateForm()) {
+      toast.success("Health information saved!");
+      navigate("/pregen/detailed-medical-history");
+    } else {
+      toast.error("Please correct the errors in the form.");
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
+      {/* Breadcrumb */}
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild>
+              <Link to="/pregen">Pregen / TransGENID</Link>
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>Health Check Form</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      {/* Header */}
+      <div className="flex items-center gap-4">
+        <Link to="/pregen/payment">
+          <Button variant="ghost" size="icon">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+        </Link>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+            Health Check Form
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Genetic Counseling Workflow - Step 3 of 7
+          </p>
+        </div>
+      </div>
+
+      {/* Form */}
+      <form onSubmit={handleSubmit} className="mx-auto space-y-6">
+        {/* Medical Details */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Heart className="h-5 w-5 text-primary" />
+              Medical Details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Chronic Disease Question */}
+            <div className="space-y-4">
+              <div className="space-y-3">
+                <Label>
+                  Are you suffering from any chronic Disease?{" "}
+                  <span className="text-red-500">*</span>
+                </Label>
+                <RadioGroup
+                  value={hasChronicDisease}
+                  onValueChange={(value) => {
+                    setHasChronicDisease(value);
+                    clearError("hasChronicDisease");
+                  }}
+                >
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="yes" id="chronic-yes" />
+                    <Label
+                      htmlFor="chronic-yes"
+                      className="font-normal cursor-pointer"
+                    >
+                      Yes
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="no" id="chronic-no" />
+                    <Label
+                      htmlFor="chronic-no"
+                      className="font-normal cursor-pointer"
+                    >
+                      No
+                    </Label>
+                  </div>
+                </RadioGroup>
+                {errors.hasChronicDisease && (
+                  <p className="text-sm text-red-500 mt-1">
+                    {errors.hasChronicDisease}
+                  </p>
+                )}
+              </div>
+
+              {hasChronicDisease === "yes" && (
+                <div className="space-y-2">
+                  <Label htmlFor="chronicWhen">
+                    If yes, when? <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="chronicWhen"
+                    placeholder="e.g., Since 2020, 5 years ago"
+                    value={chronicDiseaseWhen}
+                    onChange={(e) => {
+                      setChronicDiseaseWhen(e.target.value);
+                      clearError("chronicDiseaseWhen");
+                    }}
+                    maxLength={500}
+                  />
+                  {errors.chronicDiseaseWhen && (
+                    <p className="text-sm text-red-500 mt-1">
+                      {errors.chronicDiseaseWhen}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Chronic Disease List */}
+            {hasChronicDisease === "yes" && (
+              <div className="space-y-3">
+                <Label>Chronic Disease (Select all that apply)</Label>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {/* Checkboxes ... */}
+                  <div className="flex items-center space-x-2">
+                    <Checkbox id="diabetes-type1" />
+                    <Label
+                      htmlFor="diabetes-type1"
+                      className="font-normal cursor-pointer"
+                    >
+                      Diabetes Type I
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox id="diabetes-type2" />
+                    <Label
+                      htmlFor="diabetes-type2"
+                      className="font-normal cursor-pointer"
+                    >
+                      Diabetes Type II
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                          <Checkbox id="cancer" />
+                          <Label htmlFor="cancer" className="font-normal cursor-pointer">
+                            Cancer
+                          </Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Checkbox id="arthritis" />
+                          <Label htmlFor="arthritis" className="font-normal cursor-pointer">
+                            Arthritis
+                          </Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Checkbox id="rheumatoidism" />
+                          <Label htmlFor="rheumatoidism" className="font-normal cursor-pointer">
+                            Rheumatoidism
+                          </Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Checkbox id="asthma" />
+                          <Label htmlFor="asthma" className="font-normal cursor-pointer">
+                            Asthma
+                          </Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Checkbox id="heart" />
+                          <Label htmlFor="heart" className="font-normal cursor-pointer">
+                            Heart
+                          </Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Checkbox id="copd" />
+                          <Label htmlFor="copd" className="font-normal cursor-pointer">
+                            COPD
+                          </Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Checkbox id="hiv" />
+                          <Label htmlFor="hiv" className="font-normal cursor-pointer">
+                            HIV
+                          </Label>
+                        </div>
+                  {/* ... other checkboxes */}
+                  <div className="space-y-2">
+                    <Label htmlFor="other-chronic">
+                      Any other Chronic Diseases
+                    </Label>
+                    <Input
+                      id="other-chronic"
+                      placeholder="Specify any other chronic diseases"
+                      maxLength={100}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Details of Chronic Disease */}
+            {hasChronicDisease === "yes" && (
+              <div className="space-y-2">
+                <Label htmlFor="chronicDetails">
+                  Details of the Chronic Disease
+                </Label>
+                <Textarea
+                  id="chronicDetails"
+                  placeholder="Provide details about your chronic disease(s)"
+                  rows={4}
+                  value={chronicDetails}
+                  onChange={(e) => {
+                    setChronicDetails(e.target.value);
+                    clearError("chronicDetails");
+                  }}
+                  maxLength={500}
+                />
+                {errors.chronicDetails && (
+                  <p className="text-sm text-red-500 mt-1">
+                    {errors.chronicDetails}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Additional Medical Information */}
+            <div className="space-y-2">
+              <Label htmlFor="otherMedicalInfo">
+                Any Other Information regarding your medical health
+              </Label>
+              <Textarea
+                id="otherMedicalInfo"
+                placeholder="Share any other relevant medical information"
+                rows={4}
+                value={otherMedicalInfo}
+                onChange={(e) => {
+                  setOtherMedicalInfo(e.target.value);
+                  clearError("otherMedicalInfo");
+                }}
+                maxLength={500}
+              />
+              {errors.otherMedicalInfo && (
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.otherMedicalInfo}
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Biological Details */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Activity className="h-5 w-5 text-primary" />
+              Biological Details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Genetic Testing - Self */}
+            <div className="space-y-4">
+              <div className="space-y-3">
+                <Label>
+                  Have you ever had genetic Testing?{" "}
+                  <span className="text-red-500">*</span>
+                </Label>
+                <RadioGroup
+                  value={hasGeneticTesting}
+                  onValueChange={(value) => {
+                    setHasGeneticTesting(value);
+                    clearError("hasGeneticTesting");
+                  }}
+                >
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="yes" id="genetic-yes" />
+                    <Label
+                      htmlFor="genetic-yes"
+                      className="font-normal cursor-pointer"
+                    >
+                      Yes
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="no" id="genetic-no" />
+                    <Label
+                      htmlFor="genetic-no"
+                      className="font-normal cursor-pointer"
+                    >
+                      No
+                    </Label>
+                  </div>
+                </RadioGroup>
+                {errors.hasGeneticTesting && (
+                  <p className="text-sm text-red-500 mt-1">
+                    {errors.hasGeneticTesting}
+                  </p>
+                )}
+              </div>
+
+              {hasGeneticTesting === "yes" && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="geneticAge">
+                      At what age? <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="geneticAge"
+                      placeholder="e.g., 25"
+                      value={geneticTestingAge}
+                      onChange={(e) => {
+                        setGeneticTestingAge(e.target.value);
+                        clearError("geneticTestingAge");
+                      }}
+                      maxLength={3}
+                    />
+                    {errors.geneticTestingAge && (
+                      <p className="text-sm text-red-500 mt-1">
+                        {errors.geneticTestingAge}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="report-upload">
+                      Upload Report <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="report-upload"
+                      type="file"
+                      className="cursor-pointer"
+                      onChange={(e) => {
+                        setReportFile(e.target.files ? e.target.files[0] : null);
+                        clearError("reportFile");
+                      }}
+                    />
+                    {reportFile && (
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Selected: {reportFile.name}
+                      </p>
+                    )}
+                    {errors.reportFile && (
+                      <p className="text-sm text-red-500 mt-1">
+                        {errors.reportFile}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Genetic Testing - Relative */}
+            <div className="space-y-4">
+              <div className="space-y-3">
+                <Label>
+                  Has any of your relative had Genetic Testing?{" "}
+                  <span className="text-red-500">*</span>
+                </Label>
+                <RadioGroup
+                  value={relativeGeneticTesting}
+                  onValueChange={(value) => {
+                    setRelativeGeneticTesting(value);
+                    clearError("relativeGeneticTesting");
+                  }}
+                >
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="yes" id="relative-yes" />
+                    <Label
+                      htmlFor="relative-yes"
+                      className="font-normal cursor-pointer"
+                    >
+                      Yes
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="no" id="relative-no" />
+                    <Label
+                      htmlFor="relative-no"
+                      className="font-normal cursor-pointer"
+                    >
+                      No
+                    </Label>
+                  </div>
+                </RadioGroup>
+                {errors.relativeGeneticTesting && (
+                  <p className="text-sm text-red-500 mt-1">
+                    {errors.relativeGeneticTesting}
+                  </p>
+                )}
+              </div>
+
+              {relativeGeneticTesting === "yes" && (
+                <div className="space-y-2">
+                  <Label htmlFor="relationship">
+                    Define relationship with yourself{" "}
+                    <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="relationship"
+                    placeholder="e.g., Father, Mother, Sibling, etc."
+                    value={relationship}
+                    onChange={(e) => {
+                      setRelationship(e.target.value);
+                      clearError("relationship");
+                    }}
+                    maxLength={100}
+                  />
+                  {errors.relationship && (
+                    <p className="text-sm text-red-500 mt-1">
+                      {errors.relationship}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Family Health History */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Heart className="h-5 w-5 text-primary" />
+              Family Health History
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-3">
+              <Label>Family Health History</Label>
+              <p className="text-sm text-muted-foreground">
+                * Conditionally mandatory fields
+              </p>
+              {errors.familyHistory && (
+                <p className="text-sm text-red-500">{errors.familyHistory}</p>
+              )}
+              <div className="border rounded-lg overflow-x-auto">
+                <Table>
+                  <TableHeader className="bg-primary/10 text-semibold">
+                    <TableRow>
+                      <TableHead className="w-12 text-black">S.no</TableHead>
+                      <TableHead className="min-w-[150px] text-black">
+                        Relationship
+                      </TableHead>
+                      <TableHead className="min-w-[100px] text-black">Numbers</TableHead>
+                      <TableHead className="min-w-[200px] text-black">
+                        Chronic Disease <span className="text-red-500">*</span>
+                      </TableHead>
+                      <TableHead className="min-w-[130px] text-black">
+                        Age at Diagnosis{" "}
+                        <span className="text-red-500">*</span>
+                      </TableHead>
+                      <TableHead className="min-w-[120px] text-black">
+                        Current Age <span className="text-red-500">*</span>
+                      </TableHead>
+                      <TableHead className="min-w-[120px] text-black">
+                        Age at Death
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {familyHistory
+                      .filter((_, index) => showAllFamilyMembers || index < 6) // Show first 6 or all based on state
+                      .map((row) => (
+                      <TableRow key={row.id}>
+                        <TableCell className="font-medium">{row.id}</TableCell>
+                        <TableCell>{row.relationship}</TableCell>
+                        <TableCell>
+                          <Input
+                            type="number"
+                            value={row.numbers}
+                            onChange={(e) =>
+                              updateFamilyHistory(
+                                row.id,
+                                "numbers",
+                                e.target.value
+                              )
+                            }
+                            placeholder=""
+                            className="h-8"
+                            min="0"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            value={row.chronicDisease}
+                            onChange={(e) =>
+                              updateFamilyHistory(
+                                row.id,
+                                "chronicDisease",
+                                e.target.value
+                              )
+                            }
+                            placeholder=""
+                            className={`h-8 ${
+                              row.errors.chronicDisease ? "border-red-500" : ""
+                            }`}
+                          />
+                          {row.errors.chronicDisease && (
+                            <p className="text-xs text-red-500 mt-1">
+                              {row.errors.chronicDisease}
+                            </p>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            type="number"
+                            value={row.ageAtDiagnosis}
+                            onChange={(e) =>
+                              updateFamilyHistory(
+                                row.id,
+                                "ageAtDiagnosis",
+                                e.target.value
+                              )
+                            }
+                            placeholder=""
+                            className={`h-8 ${
+                              row.errors.ageAtDiagnosis ? "border-red-500" : ""
+                            }`}
+                            min="0"
+                          />
+                          {row.errors.ageAtDiagnosis && (
+                            <p className="text-xs text-red-500 mt-1">
+                              {row.errors.ageAtDiagnosis}
+                            </p>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            type="number"
+                            value={row.currentAge}
+                            onChange={(e) =>
+                              updateFamilyHistory(
+                                row.id,
+                                "currentAge",
+                                e.target.value
+                              )
+                            }
+                            placeholder=""
+                            className={`h-8 ${
+                              row.errors.currentAge ? "border-red-500" : ""
+                            }`}
+                            min="0"
+                          />
+                          {row.errors.currentAge && (
+                            <p className="text-xs text-red-500 mt-1">
+                              {row.errors.currentAge}
+                            </p>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            type="number"
+                            value={row.ageAtDeath}
+                            onChange={(e) =>
+                              updateFamilyHistory(
+                                row.id,
+                                "ageAtDeath",
+                                e.target.value
+                              )
+                            }
+                            placeholder=""
+                            className="h-8"
+                            min="0"
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {!showAllFamilyMembers && familyHistory.length > 6 && (
+                      <TableRow>
+                        <TableCell colSpan={7} className="text-center py-4">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => setShowAllFamilyMembers(true)}
+                            className="text-primary"
+                          >
+                            View More ({familyHistory.length - 6} more family members)
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                    {showAllFamilyMembers && familyHistory.length > 6 && (
+                      <TableRow>
+                        <TableCell colSpan={7} className="text-center py-4">
+                          <Button 
+                            variant="ghost" 
+                            size="sm"
+                            onClick={() => setShowAllFamilyMembers(false)}
+                            className="text-primary"
+                          >
+                            Show Less
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Action Buttons */}
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button type="submit" className="w-full sm:flex-1">
+                Proceed to Medical History
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={handleSaveDraft}
+              >
+                <Save className="h-4 w-4 mr-2" />
+                Save Draft
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </form>
+    </div>
+  );
+}
+

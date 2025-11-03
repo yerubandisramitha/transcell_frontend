@@ -1,0 +1,243 @@
+import { useState, useEffect } from "react";
+import { Search, Plus, Upload, Eye, Edit, Building2, Loader2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { api, type Hospital } from "@/services/api";
+import { useToast } from "@/hooks/use-toast";
+
+export default function Hospitals() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [hospitals, setHospitals] = useState<Hospital[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const { toast } = useToast();
+
+  // Fetch hospitals from API
+  useEffect(() => {
+    fetchHospitals();
+  }, [currentPage, searchQuery]);
+
+  const fetchHospitals = async () => {
+    try {
+      setLoading(true);
+      const response = await api.settings.hospital.list({
+        page_no: currentPage,
+        per_page: 10,
+        is_active: true,
+        ...(searchQuery && { hospital_name: searchQuery }),
+      });
+
+      setHospitals(response.data);
+      if (response.pagination) {
+        setTotalPages(response.pagination.totalPages);
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to fetch hospitals",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setCurrentPage(1); // Reset to first page on search
+  };
+
+  return (
+    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
+      {/* Breadcrumb */}
+      <div className="text-sm text-muted-foreground">
+        <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; <span className="text-foreground font-medium">Hospitals</span>
+      </div>
+
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Hospitals</h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage hospital profiles and comprehensive details</p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Link to="/settings/hospitals/bulk-upload">
+            <Button variant="outline" className="w-full sm:w-auto">
+              <Upload className="h-4 w-4 mr-2" />
+              Bulk Upload
+            </Button>
+          </Link>
+          <Link to="/settings/hospitals/create">
+            <Button className="w-full sm:w-auto">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Hospital
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Search by hospital name..."
+          value={searchQuery}
+          onChange={(e) => handleSearchChange(e.target.value)}
+          className="pl-10"
+        />
+      </div>
+
+      {/* Loading State */}
+      {loading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      ) : hospitals.length === 0 ? (
+        <Card>
+          <CardContent className="p-12 text-center">
+            <Building2 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold mb-2">No hospitals found</h3>
+            <p className="text-muted-foreground mb-4">
+              {searchQuery ? "Try adjusting your search criteria" : "Get started by adding your first hospital"}
+            </p>
+            <Link to="/settings/hospitals/create">
+              <Button>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Hospital
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          {/* Desktop Table View */}
+          <Card className="hidden lg:block">
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-muted/50 border-b">
+                    <tr>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Hospital Name</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Address</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Departments</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Doctor</th>
+                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Contact</th>
+                      <th className="px-6 py-4 text-right text-sm font-semibold text-foreground">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {hospitals.map((hospital) => (
+                      <tr key={hospital.id} className="hover:bg-muted/30 transition-colors">
+                        <td className="px-6 py-4">
+                          <div className="flex items-center gap-2">
+                            <Building2 className="h-4 w-4 text-primary" />
+                            <span className="text-sm font-medium text-foreground">{hospital.hospital_name}</span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-muted-foreground max-w-xs truncate">
+                          {hospital.hospital_address}
+                        </td>
+                        <td className="px-6 py-4">
+                          <Badge variant="secondary">{hospital.departments}</Badge>
+                        </td>
+                        <td className="px-6 py-4 text-sm text-muted-foreground">{hospital.doctor_name}</td>
+                        <td className="px-6 py-4 text-sm text-muted-foreground">{hospital.hospital_primary_phone}</td>
+                        <td className="px-6 py-4 text-right space-x-2">
+                          <Link to={`/settings/hospitals/view/${hospital.id}`}>
+                            <Button variant="ghost" size="sm">
+                              <Eye className="h-4 w-4 mr-1" />
+                              View
+                            </Button>
+                          </Link>
+                          <Link to={`/settings/hospitals/edit/${hospital.id}`}>
+                            <Button variant="ghost" size="sm">
+                              <Edit className="h-4 w-4 mr-1" />
+                              Edit
+                            </Button>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Mobile Card View */}
+          <div className="lg:hidden space-y-4">
+            {hospitals.map((hospital) => (
+              <Card key={hospital.id}>
+                <CardContent className="p-4">
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-2">
+                        <Building2 className="h-5 w-5 text-primary" />
+                        <div>
+                          <h3 className="font-semibold text-foreground">{hospital.hospital_name}</h3>
+                          <p className="text-sm text-muted-foreground mt-1">{hospital.hospital_address}</p>
+                        </div>
+                      </div>
+                      <Badge variant="secondary">{hospital.departments}</Badge>
+                    </div>
+                    <div className="text-sm text-muted-foreground space-y-1">
+                      <p><span className="font-medium">Doctor:</span> {hospital.doctor_name}</p>
+                      <p><span className="font-medium">Doctor Email:</span> {hospital.doctor_email}</p>
+                      <p><span className="font-medium">Hospital Phone:</span> {hospital.hospital_primary_phone}</p>
+                      {hospital.hospital_alternate_phone && (
+                        <p><span className="font-medium">Alt Phone:</span> {hospital.hospital_alternate_phone}</p>
+                      )}
+                      <p><span className="font-medium">Doctor Phone:</span> {hospital.doctor_primary_phone}</p>
+                      <p><span className="font-medium">Hospital Email:</span> {hospital.hospital_email}</p>
+                    </div>
+                    <div className="flex gap-2 pt-2">
+                      <Link to={`/settings/hospitals/view/${hospital.id}`} className="flex-1">
+                        <Button variant="outline" size="sm" className="w-full">
+                          <Eye className="h-4 w-4 mr-1" />
+                          View
+                        </Button>
+                      </Link>
+                      <Link to={`/settings/hospitals/edit/${hospital.id}`} className="flex-1">
+                        <Button variant="outline" size="sm" className="w-full">
+                          <Edit className="h-4 w-4 mr-1" />
+                          Edit
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex justify-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+              >
+                Previous
+              </Button>
+              <span className="flex items-center px-4 text-sm">
+                Page {currentPage} of {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+              >
+                Next
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

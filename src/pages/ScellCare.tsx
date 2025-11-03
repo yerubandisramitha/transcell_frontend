@@ -1,0 +1,231 @@
+import { useState, useEffect } from "react";
+import { Search, Plus, Upload, Eye, Edit } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { api } from "@/services/api";
+import type { ScellcareLead } from "@/services/api";
+import { toast } from "sonner";
+
+// Helper function to format lead type
+const formatLeadType = (leadType?: string) => {
+  if (!leadType) return "N/A";
+  const types: Record<string, string> = {
+    "in-person": "In person counseling",
+    "social-media": "Social media",
+    "referral": "Referral",
+    "other": "Other"
+  };
+  return types[leadType] || leadType;
+};
+
+export default function ScellCare() {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [leads, setLeads] = useState<ScellcareLead[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch leads on mount and when search changes
+  useEffect(() => {
+    const fetchLeads = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const response = await api.scellcare.list({
+          search: searchQuery || undefined,
+          per_page: -1, // Get all leads
+        });
+        setLeads(response.data || []);
+      } catch (err: any) {
+        const errorMessage = err?.message || "Failed to load leads";
+        setError(errorMessage);
+        toast.error(errorMessage);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    // Debounce search
+    const timer = setTimeout(fetchLeads, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const filteredLeads = leads;
+
+  return (
+    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
+      {/* Breadcrumb */}
+      <div className="text-sm text-muted-foreground">
+        ScellCare &gt; <span className="text-foreground font-medium">Lead List</span>
+      </div>
+
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Lead Management</h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage and track all your leads</p>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Link to="/scellcare/bulk-upload">
+            <Button variant="outline" className="w-full sm:w-auto">
+              <Upload className="h-4 w-4 mr-2" />
+              Bulk Upload
+            </Button>
+          </Link>
+          <Link to="/scellcare/create">
+            <Button className="w-full sm:w-auto">
+              <Plus className="h-4 w-4 mr-2" />
+              Create Lead
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Search by mother name, mobile, or email..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pl-10"
+        />
+      </div>
+
+      {/* Loading State */}
+      {isLoading && (
+        <div className="text-center py-12">
+          <p className="text-muted-foreground">Loading leads...</p>
+        </div>
+      )}
+
+      {/* Error State */}
+      {error && !isLoading && (
+        <Card>
+          <CardContent className="p-6 text-center">
+            <p className="text-red-500">{error}</p>
+            <Button onClick={() => window.location.reload()} className="mt-4">
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Empty State */}
+      {!isLoading && !error && filteredLeads.length === 0 && (
+        <Card>
+          <CardContent className="p-6 text-center">
+            <p className="text-muted-foreground">
+              {searchQuery ? "No leads found matching your search." : "No leads yet. Create your first lead!"}
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Desktop Table View */}
+      {!isLoading && !error && filteredLeads.length > 0 && (
+      <Card className="hidden lg:block">
+        <CardContent className="p-0">
+          <div className="rounded-md overflow-x-hidden">
+            <table className="w-full">
+              <thead className="bg-primary/10 border-b">
+                <tr>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Mother Name</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Email</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Mobile</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Age</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Address</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Hospital Name</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead Type</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Stage</th>
+                  <th className="px-6 py-4 text-right text-sm font-semibold text-foreground">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {filteredLeads.map((lead) => (
+                  <tr key={lead.id || lead._id} className="hover:bg-muted/30 transition-colors">
+                    <td className="px-6 py-4 text-sm font-medium text-foreground">{lead.mother_name || "N/A"}</td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead.email || "N/A"}</td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead.mobile_number ? `+91 ${lead.mobile_number}` : "N/A"}</td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead.mother_age || "N/A"}</td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead.address?.full_address || lead.address?.city || "N/A"}</td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground">{(lead.hospital_info as any)?.name || "N/A"}</td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground">{formatLeadType(lead.lead_type)}</td>
+                    <td className="px-6 py-4">
+                      <Badge variant="outline" className="text-xs">
+                        {lead.status || "New"}
+                      </Badge>
+                    </td>
+                    <td className="px-6 py-4 text-right space-x-2">
+                      <Link to={`/scellcare/workflow/${lead.id}`}>
+                        <Button variant="ghost" size="sm">
+                          <Eye className="h-4 w-4 mr-1" />
+                          View
+                        </Button>
+                      </Link>
+                      <Link to={`/scellcare/edit/${lead.id}`}>
+                        <Button variant="ghost" size="sm">
+                          <Edit className="h-4 w-4 mr-1" />
+                          Edit
+                        </Button>
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+      )}
+
+      {/* Mobile Card View */}
+      {!isLoading && !error && filteredLeads.length > 0 && (
+      <div className="lg:hidden space-y-4">
+        {filteredLeads.map((lead) => (
+          <Card key={lead.id || lead._id}>
+            <CardContent className="p-4">
+              <div className="space-y-3">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="font-semibold text-foreground">{lead.mother_name || "N/A"}</h3>
+                    <p className="text-sm text-muted-foreground mt-1">{lead.mobile_number ? `+91 ${lead.mobile_number}` : "N/A"}</p>
+                  </div>
+                  <Badge variant="outline">{lead.mother_age || "N/A"} yrs</Badge>
+                </div>
+                <div className="text-sm text-muted-foreground space-y-1">
+                  <p>{lead.email || "N/A"}</p>
+                  <p>{lead.address?.full_address || lead.address?.city || "N/A"}</p>
+                  <p className="font-medium text-foreground">Hospital: {(lead.hospital_info as any)?.name || "N/A"}</p>
+                  <p>Lead Type: {formatLeadType(lead.lead_type)}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="text-xs">
+                    {lead.status || "New"}
+                  </Badge>
+                </div>
+                <div className="flex gap-2 pt-2">
+                  <Link to={`/scellcare/workflow/${lead.id}`} className="flex-1">
+                    <Button variant="outline" size="sm" className="w-full">
+                      <Eye className="h-4 w-4 mr-1" />
+                      View
+                    </Button>
+                  </Link>
+                  <Link to={`/scellcare/edit/${lead.id}`} className="flex-1">
+                    <Button variant="outline" size="sm" className="w-full">
+                      <Edit className="h-4 w-4 mr-1" />
+                      Edit
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      )}
+    </div>
+  );
+}

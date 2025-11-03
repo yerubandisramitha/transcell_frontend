@@ -1,0 +1,410 @@
+import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { api } from "@/services/api";
+import {
+  validatePhone,
+  validateEmail,
+  validateName,
+  validateRequired,
+  validateMinLength,
+  ValidationMessages,
+  extractAPIErrorMessage
+} from "@/lib/validation";
+
+export default function CreateHospital() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formData, setFormData] = useState({
+    hospital_name: "",
+    hospital_address: "",
+    departments: "",
+    doctor_name: "",
+    doctor_email: "",
+    hospital_primary_phone: "",
+    hospital_alternate_phone: "",
+    doctor_primary_phone: "",
+    doctor_alternate_phone: "",
+    hospital_email: "",
+  });
+
+  const clearError = (field: string) => {
+    if (errors[field]) {
+      setErrors((prev) => {
+        const newErrors = { ...prev };
+        delete newErrors[field];
+        return newErrors;
+      });
+    }
+  };
+
+  const setError = (field: string, message: string) => {
+    setErrors((prev) => ({ ...prev, [field]: message }));
+  };
+
+  const validateForm = (): boolean => {
+    const newErrors: Record<string, string> = {};
+
+    if (!validateName(formData.hospital_name)) {
+      newErrors.hospital_name = ValidationMessages.name;
+    }
+
+    if (!validateMinLength(formData.hospital_address, 10)) {
+      newErrors.hospital_address = ValidationMessages.minLength(10);
+    }
+
+    if (!validateRequired(formData.departments)) {
+      newErrors.departments = ValidationMessages.required;
+    }
+
+    if (!validateEmail(formData.hospital_email)) {
+      newErrors.hospital_email = ValidationMessages.email;
+    }
+
+    if (!validatePhone(formData.hospital_primary_phone)) {
+      newErrors.hospital_primary_phone = ValidationMessages.phone;
+    }
+
+    // hospital_alternate_phone is optional, only validate if provided
+    if (formData.hospital_alternate_phone && formData.hospital_alternate_phone.trim() !== '' && !validatePhone(formData.hospital_alternate_phone)) {
+      newErrors.hospital_alternate_phone = ValidationMessages.phone;
+    }
+
+    if (!validateName(formData.doctor_name)) {
+      newErrors.doctor_name = ValidationMessages.name;
+    }
+
+    if (!validateEmail(formData.doctor_email)) {
+      newErrors.doctor_email = ValidationMessages.email;
+    }
+
+    if (!validatePhone(formData.doctor_primary_phone)) {
+      newErrors.doctor_primary_phone = ValidationMessages.phone;
+    }
+
+    // doctor_alternate_phone is optional, only validate if provided
+    if (formData.doctor_alternate_phone && formData.doctor_alternate_phone.trim() !== '' && !validatePhone(formData.doctor_alternate_phone)) {
+      newErrors.doctor_alternate_phone = ValidationMessages.phone;
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!validateForm()) {
+      toast({
+        title: "Validation Error",
+        description: "Please fix the errors in the form",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const response = await api.settings.hospital.create(formData);
+
+      toast({
+        title: "Success",
+        description: response.meta.message || "Hospital created successfully",
+      });
+      navigate("/settings/hospitals");
+    } catch (error: any) {
+      const errorMessage = extractAPIErrorMessage(error);
+      toast({
+        title: "Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+    clearError(name);
+  };
+
+  return (
+    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
+      {/* Breadcrumb */}
+      <div className="text-sm text-muted-foreground">
+        <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; 
+        <Link to="/settings/hospitals" className="hover:text-foreground"> Hospitals</Link> &gt; 
+        <span className="text-foreground font-medium"> Create</span>
+      </div>
+
+      {/* Header */}
+      <div className="flex items-center gap-4">
+        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+          <ArrowLeft className="h-5 w-5" />
+        </Button>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Create Hospital</h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Add a new hospital</p>
+        </div>
+      </div>
+
+      {/* Form */}
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Hospital Information */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Hospital Information</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="hospital_name">Hospital Name <span className="text-red-500">*</span></Label>
+                <Input
+                  id="hospital_name"
+                  name="hospital_name"
+                  value={formData.hospital_name}
+                  onChange={handleChange}
+                  onBlur={() => {
+                    if (formData.hospital_name && !validateName(formData.hospital_name)) {
+                      setError("hospital_name", ValidationMessages.name);
+                    }
+                  }}
+                  required
+                  placeholder="Enter hospital name"
+                  className={errors.hospital_name ? "border-red-500" : ""}
+                />
+                {errors.hospital_name && (
+                  <p className="text-sm text-red-500">{errors.hospital_name}</p>
+                )}
+              </div>
+
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="hospital_address">Hospital Address <span className="text-red-500">*</span></Label>
+                <Input
+                  id="hospital_address"
+                  name="hospital_address"
+                  value={formData.hospital_address}
+                  onChange={handleChange}
+                  onBlur={() => {
+                    if (formData.hospital_address && !validateMinLength(formData.hospital_address, 10)) {
+                      setError("hospital_address", ValidationMessages.minLength(10));
+                    }
+                  }}
+                  required
+                  placeholder="Enter complete address"
+                  className={errors.hospital_address ? "border-red-500" : ""}
+                />
+                {errors.hospital_address && (
+                  <p className="text-sm text-red-500">{errors.hospital_address}</p>
+                )}
+              </div>
+
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="departments">Departments <span className="text-red-500">*</span></Label>
+                <Input
+                  id="departments"
+                  name="departments"
+                  value={formData.departments}
+                  onChange={handleChange}
+                  required
+                  placeholder="e.g., Cardiology, Neurology, Orthopedics"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="hospital_email">Hospital Email <span className="text-red-500">*</span></Label>
+                <Input
+                  id="hospital_email"
+                  name="hospital_email"
+                  type="email"
+                  value={formData.hospital_email}
+                  onChange={handleChange}
+                  onBlur={() => {
+                    if (formData.hospital_email && !validateEmail(formData.hospital_email)) {
+                      setError("hospital_email", ValidationMessages.email);
+                    }
+                  }}
+                  required
+                  placeholder="hospital@example.com"
+                  className={errors.hospital_email ? "border-red-500" : ""}
+                />
+                {errors.hospital_email && (
+                  <p className="text-sm text-red-500">{errors.hospital_email}</p>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Hospital Contact Numbers */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Hospital Contact Numbers</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="hospital_primary_phone">Primary Phone <span className="text-red-500">*</span></Label>
+                <Input
+                  id="hospital_primary_phone"
+                  name="hospital_primary_phone"
+                  value={formData.hospital_primary_phone}
+                  onChange={handleChange}
+                  onBlur={() => {
+                    if (formData.hospital_primary_phone && !validatePhone(formData.hospital_primary_phone)) {
+                      setError("hospital_primary_phone", ValidationMessages.phone);
+                    }
+                  }}
+                  required
+                  placeholder="10-digit number"
+                  maxLength={10}
+                  className={errors.hospital_primary_phone ? "border-red-500" : ""}
+                />
+                {errors.hospital_primary_phone && (
+                  <p className="text-sm text-red-500">{errors.hospital_primary_phone}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="hospital_alternate_phone">Alternate Phone</Label>
+                <Input
+                  id="hospital_alternate_phone"
+                  name="hospital_alternate_phone"
+                  value={formData.hospital_alternate_phone}
+                  onChange={handleChange}
+                  onBlur={() => {
+                    if (formData.hospital_alternate_phone && !validatePhone(formData.hospital_alternate_phone)) {
+                      setError("hospital_alternate_phone", ValidationMessages.phone);
+                    }
+                  }}
+                  placeholder="10-digit number"
+                  maxLength={10}
+                  className={errors.hospital_alternate_phone ? "border-red-500" : ""}
+                />
+                {errors.hospital_alternate_phone && (
+                  <p className="text-sm text-red-500">{errors.hospital_alternate_phone}</p>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Doctor Information */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Doctor Information</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="doctor_name">Doctor Name <span className="text-red-500">*</span></Label>
+                <Input
+                  id="doctor_name"
+                  name="doctor_name"
+                  value={formData.doctor_name}
+                  onChange={handleChange}
+                  onBlur={() => {
+                    if (formData.doctor_name && !validateName(formData.doctor_name)) {
+                      setError("doctor_name", ValidationMessages.name);
+                    }
+                  }}
+                  required
+                  placeholder="Dr. Full Name"
+                  className={errors.doctor_name ? "border-red-500" : ""}
+                />
+                {errors.doctor_name && (
+                  <p className="text-sm text-red-500">{errors.doctor_name}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="doctor_email">Doctor Email <span className="text-red-500">*</span></Label>
+                <Input
+                  id="doctor_email"
+                  name="doctor_email"
+                  type="email"
+                  value={formData.doctor_email}
+                  onChange={handleChange}
+                  onBlur={() => {
+                    if (formData.doctor_email && !validateEmail(formData.doctor_email)) {
+                      setError("doctor_email", ValidationMessages.email);
+                    }
+                  }}
+                  required
+                  placeholder="doctor@example.com"
+                  className={errors.doctor_email ? "border-red-500" : ""}
+                />
+                {errors.doctor_email && (
+                  <p className="text-sm text-red-500">{errors.doctor_email}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="doctor_primary_phone">Doctor Primary Phone <span className="text-red-500">*</span></Label>
+                <Input
+                  id="doctor_primary_phone"
+                  name="doctor_primary_phone"
+                  value={formData.doctor_primary_phone}
+                  onChange={handleChange}
+                  onBlur={() => {
+                    if (formData.doctor_primary_phone && !validatePhone(formData.doctor_primary_phone)) {
+                      setError("doctor_primary_phone", ValidationMessages.phone);
+                    }
+                  }}
+                  required
+                  placeholder="10-digit number"
+                  maxLength={10}
+                  className={errors.doctor_primary_phone ? "border-red-500" : ""}
+                />
+                {errors.doctor_primary_phone && (
+                  <p className="text-sm text-red-500">{errors.doctor_primary_phone}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="doctor_alternate_phone">Doctor Alternate Phone</Label>
+                <Input
+                  id="doctor_alternate_phone"
+                  name="doctor_alternate_phone"
+                  value={formData.doctor_alternate_phone}
+                  onChange={handleChange}
+                  onBlur={() => {
+                    if (formData.doctor_alternate_phone && !validatePhone(formData.doctor_alternate_phone)) {
+                      setError("doctor_alternate_phone", ValidationMessages.phone);
+                    }
+                  }}
+                  placeholder="10-digit number"
+                  maxLength={10}
+                  className={errors.doctor_alternate_phone ? "border-red-500" : ""}
+                />
+                {errors.doctor_alternate_phone && (
+                  <p className="text-sm text-red-500">{errors.doctor_alternate_phone}</p>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Action Buttons */}
+        <div className="flex gap-4">
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Creating..." : "Create Hospital"}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => navigate(-1)}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

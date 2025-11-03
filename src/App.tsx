@@ -1,0 +1,123 @@
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "@/contexts/AuthContext";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+import Layout from "./components/Layout";
+import Dashboard from "./pages/Dashboard";
+import ScellCare from "./pages/ScellCare";
+import CreateLead from "./pages/CreateLead";
+import BulkUpload from "./pages/BulkUpload";
+import ViewLead from "./pages/ViewLead";
+import ScellCareWorkflow from "./pages/ScellCareWorkflow";
+import Pregen from "./pages/Pregen";
+import ClientEnrollment from "./pages/pregen/ClientEnrollment";
+import Payment from "./pages/pregen/Payment";
+import HealthCheck from "./pages/pregen/HealthCheck";
+import DetailedMedicalHistory from "./pages/pregen/DetailedMedicalHistory";
+import ConsentForm from "./pages/pregen/ConsentForm";
+import SampleCollection from "./pages/pregen/SampleCollection";
+import OmicsData from "./pages/pregen/OmicsData";
+import ReportGeneration from "./pages/pregen/ReportGeneration";
+import TransVidhan from "./pages/TransVidhan";
+import PatientEnrollment from "./pages/transvidhan/PatientEnrollment";
+import DonorSelection from "./pages/transvidhan/DonorSelection";
+import WorkOrdersPayment from "./pages/transvidhan/WorkOrdersPayment";
+import SampleTracking from "./pages/transvidhan/SampleTracking";
+import SampleProcessing from "./pages/transvidhan/SampleProcessing";
+import ProductShipment from "./pages/transvidhan/ProductShipment";
+import FollowUp1 from "./pages/transvidhan/FollowUp1";
+import FollowUp2 from "./pages/transvidhan/FollowUp2";
+import FollowUp3 from "./pages/transvidhan/FollowUp3";
+import CaseView from "./pages/transvidhan/CaseView";
+import PatientView from "./pages/transvidhan/PatientView";
+import PatientEdit from "./pages/transvidhan/PatientEdit";
+import Auth from "./pages/Auth";
+import LoginMethod from "./pages/LoginMethod";
+import OTPVerify from "./pages/OTPVerify";
+import NotFound from "./pages/NotFound";
+import Settings from "./pages/Settings";
+import SalesExecutives from "./pages/settings/SalesExecutives";
+import CreateSalesExecutive from "./pages/settings/CreateSalesExecutive";
+import EditSalesExecutive from "./pages/settings/EditSalesExecutive";
+import BulkUploadSalesExecutive from "./pages/settings/BulkUploadSalesExecutive";
+import ViewSalesExecutive from "./pages/settings/ViewSalesExecutive";
+import Hospitals from "./pages/settings/Hospitals";
+import CreateHospital from "./pages/settings/CreateHospital";
+import BulkUploadHospital from "./pages/settings/BulkUploadHospital";
+import ViewHospital from "./pages/settings/ViewHospital";
+import EditHospital from "./pages/settings/EditHospital";
+import Payouts from "./pages/settings/Payouts";
+import ViewPayout from "./pages/settings/ViewPayout";
+import ClientAgreementForm from "./pages/scellcare/ClientAgreementForm";
+
+const queryClient = new QueryClient();
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <AuthProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/auth" element={<LoginMethod />} />
+            <Route path="/login-method" element={<LoginMethod />} />
+            <Route element={<ProtectedRoute />}>
+              <Route element={<Layout />}>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/scellcare" element={<ScellCare />} />
+            <Route path="/scellcare/create" element={<CreateLead />} />
+            <Route path="/scellcare/bulk-upload" element={<BulkUpload />} />
+            <Route path="/scellcare/view/:id" element={<ViewLead />} />
+            <Route path="/scellcare/workflow/:id" element={<ScellCareWorkflow />} />
+            <Route path="/scellcare/workflow/:id/agreement" element={<ClientAgreementForm />} />
+            <Route path="/scellcare/edit/:id" element={<CreateLead />} />
+            <Route path="/pregen" element={<Pregen />} />
+            <Route path="/pregen/enrollment" element={<ClientEnrollment />} />
+            <Route path="/pregen/payment" element={<Payment />} />
+            <Route path="/pregen/health-check" element={<HealthCheck />} />
+            <Route path="/pregen/detailed-medical-history" element={<DetailedMedicalHistory />} />
+            <Route path="/pregen/consent" element={<ConsentForm />} />
+            <Route path="/pregen/sample-collection" element={<SampleCollection />} />
+            <Route path="/pregen/omics-data" element={<OmicsData />} />
+            <Route path="/pregen/report" element={<ReportGeneration />} />
+            <Route path="/transvidhan" element={<TransVidhan />} />
+            <Route path="/transvidhan/patient-enrollment" element={<PatientEnrollment />} />
+            <Route path="/transvidhan/donor-selection" element={<DonorSelection />} />
+            <Route path="/transvidhan/work-orders" element={<WorkOrdersPayment />} />
+            <Route path="/transvidhan/sample-tracking" element={<SampleTracking />} />
+            <Route path="/transvidhan/sample-processing" element={<SampleProcessing />} />
+            <Route path="/transvidhan/product-shipment" element={<ProductShipment />} />
+            <Route path="/transvidhan/follow-up-1" element={<FollowUp1 />} />
+            <Route path="/transvidhan/follow-up-2" element={<FollowUp2 />} />
+            <Route path="/transvidhan/follow-up-3" element={<FollowUp3 />} />
+            <Route path="/transvidhan/case-view/:id" element={<CaseView />} />
+            <Route path="/transvidhan/patient-view/:id" element={<PatientView />} />
+            <Route path="/transvidhan/patient-edit/:id" element={<PatientEdit />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/settings/sales-executives" element={<SalesExecutives />} />
+            <Route path="/settings/sales-executives/create" element={<CreateSalesExecutive />} />
+            <Route path="/settings/sales-executives/bulk-upload" element={<BulkUploadSalesExecutive />} />
+            <Route path="/settings/sales-executives/view/:id" element={<ViewSalesExecutive />} />
+            <Route path="/settings/sales-executives/edit/:id" element={<EditSalesExecutive />} />
+            <Route path="/settings/hospitals" element={<Hospitals />} />
+            <Route path="/settings/hospitals/create" element={<CreateHospital />} />
+            <Route path="/settings/hospitals/bulk-upload" element={<BulkUploadHospital />} />
+            <Route path="/settings/hospitals/view/:id" element={<ViewHospital />} />
+            <Route path="/settings/hospitals/edit/:id" element={<EditHospital />} />
+            <Route path="/settings/payouts" element={<Payouts />} />
+            <Route path="/settings/payouts/view/:id" element={<ViewPayout />} />
+                <Route path="*" element={<NotFound />} />
+              </Route>
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </TooltipProvider>
+  </QueryClientProvider>
+);
+
+export default App;

@@ -1,0 +1,2841 @@
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { ArrowLeft, Save } from "lucide-react";
+import { useSidebar } from "@/components/ui/sidebar";
+import { SignaturePad } from "@/components/SignaturePad";
+import { toast } from "sonner";
+import consentBg from "@/assets/consent-form-bg.jpg";
+import { api } from "@/services/api";
+import { useState as useStateHook } from "react";
+
+export default function ClientAgreementForm() {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const [isSubmitting, setIsSubmitting] = useStateHook(false);
+
+  // Agreement Date
+  const [agreementDate, setAgreementDate] = useState("");
+
+  // Client Party Information
+  const [clientPartyInfo, setClientPartyInfo] = useState({
+    clientTitle: "", // Mrs./Mr.
+    clientFullName: "",
+    relationTitle: "", // Wife of/Son of
+    relationName: "",
+    residence: "",
+    city: "",
+    state: "",
+  });
+
+  // Mother's Information
+  const [motherData, setMotherData] = useState({
+    clientName: "",
+    surname: "",
+    edd: "",
+    occupation: "",
+    telephoneRes: "",
+    workPhone: "",
+    cellPhone1: "",
+    cellPhone2: "",
+    email1: "",
+    email2: "",
+    scheduledCesarean: "",
+    multipleBirths: "",
+    multipleBirthsSpecify: "",
+    permanentAddress: "",
+    houseAddress: "",
+    city: "",
+    state: "",
+    postalCode: "",
+    idProof: false,
+    addressProof: false,
+  });
+
+  // Father's Information
+  const [fatherData, setFatherData] = useState({
+    firstName: "",
+    middleName: "",
+    surname: "",
+    occupation: "",
+    telephoneRes: "",
+    workPhone: "",
+    cellPhone: "",
+    email1: "",
+    email2: "",
+  });
+
+  // Delivery Information
+  const [deliveryData, setDeliveryData] = useState({
+    hospitalName: "",
+    hospitalLocation: "",
+    contactNo: "",
+    doctorName: "",
+    doctorPhone: "",
+  });
+
+  // Health Questionnaire - Complete from PDF
+  const [healthAnswers, setHealthAnswers] = useState({
+    // Section 1
+    feelingHealthyToday: "",
+    // Section A - HAVE YOU
+    complicationsThisPregnancy: "",
+    complicationsOtherPregnancy: "",
+    priorHealthIssues: "",
+    maternalMedications: "",
+    donorConception: "",
+    previousCordBloodAttempt: "",
+    // Section B - HAVE YOU EVER
+    receivedGrowthHormones: "",
+    awareOfCordStemCell: "",
+    bloodDisorder: "",
+    seizures: "",
+    malariaRabies: "",
+    bloodDonorRefused: "",
+    infectionsOrSurgery: "",
+    hepatitisJaundice: "",
+    hlaTyped: "",
+    hivTest: "",
+    aidsComplications: "",
+  });
+
+  const [explanations, setExplanations] = useState("");
+  
+  // Mother signature details
+  const [motherName, setMotherName] = useState("");
+  const [motherSignature, setMotherSignature] = useState("");
+  const [motherSignatureDate, setMotherSignatureDate] = useState("");
+  
+  // Father signature details
+  const [fatherName, setFatherName] = useState("");
+  const [fatherSignature, setFatherSignature] = useState<string>("");
+  const [fatherSignatureDate, setFatherSignatureDate] = useState("");
+
+  const { state: sidebarState } = useSidebar();
+  const sidebarWidth = sidebarState === 'expanded' ? '16rem' : '3rem';
+
+  // Handle save draft
+  const handleSaveDraft = () => {
+    const draftData = {
+      motherData,
+      fatherData,
+      healthAnswers,
+      explanations,
+      motherName,
+      motherSignatureDate,
+      fatherName,
+      fatherSignatureDate,
+      motherSignature,
+      fatherSignature,
+      lastSaved: new Date().toISOString()
+    };
+    
+    // Save to local storage
+    localStorage.setItem(`clientAgreementDraft_${id}`, JSON.stringify(draftData));
+    
+    // Show success message
+    toast.success("Draft saved successfully");
+  };
+
+  // Informed Consent Acknowledgements
+  const [consentAcknowledgements, setConsentAcknowledgements] = useState({
+    understandStorage: false,
+    understandFutureDiseaseUncertain: false,
+    consentMaternalBlood: false,
+    understandIneligibilityRisk: false,
+    understandNoGuarantee: false,
+    understandNoDiscomfort: false,
+    understandKitReturn: false,
+    understandSampleRejection: false,
+    understandPhysicianDecision: false,
+    understandRightsToSample: false,
+    agreeToPayFees: false,
+    understandLimitedLiability: false,
+    agreeToTerms: false,
+  });
+
+  // Validation errors
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Validation functions
+  const validateEmail = (email: string) => {
+    if (!email) return false; // Handle empty string
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
+
+  const validatePhone = (phone: string) => {
+    if (!phone) return false; // Handle empty string
+    // Extract only digits
+    const digitsOnly = phone.replace(/\D/g, '');
+    // Check if exactly 10 digits
+    return digitsOnly.length === 10 && /^\d{10}$/.test(digitsOnly);
+  };
+
+  const handleMotherSignatureSave = (dataUrl: string) => {
+    setMotherSignature(dataUrl);
+    if (errors.motherSignature) setErrors({ ...errors, motherSignature: "" });
+  };
+
+  const handleFatherSignatureSave = (dataUrl: string) => {
+    setFatherSignature(dataUrl);
+    if (errors.fatherSignature) setErrors({ ...errors, fatherSignature: "" });
+  };
+
+  // Helper function to update consent state
+  const handleConsentChange = (key: keyof typeof consentAcknowledgements, checked: boolean) => {
+    setConsentAcknowledgements(prev => ({ ...prev, [key]: checked }));
+    if (errors.consentAcknowledgements) setErrors({ ...errors, consentAcknowledgements: "" });
+  };
+
+  const handleSubmit = async () => {
+    if (isSubmitting) return;
+    const newErrors: Record<string, string> = {};
+
+    // Agreement Date
+    if (!agreementDate) {
+      newErrors.agreementDate = "Agreement date is required";
+    }
+
+    // Client Party Information
+    if (!clientPartyInfo.clientTitle.trim()) {
+      newErrors.clientTitle = "Client title is required";
+    }
+    if (!clientPartyInfo.clientFullName.trim()) {
+      newErrors.clientFullName = "Client full name is required";
+    } else if (clientPartyInfo.clientFullName.length > 100) {
+      newErrors.clientFullName = "Client full name must be 100 characters or less";
+    }
+    if (!clientPartyInfo.relationTitle.trim()) {
+      newErrors.relationTitle = "Relation title is required";
+    }
+    if (!clientPartyInfo.relationName.trim()) {
+      newErrors.relationName = "Relation name is required";
+    } else if (clientPartyInfo.relationName.length > 100) {
+      newErrors.relationName = "Relation name must be 100 characters or less";
+    }
+    if (!clientPartyInfo.residence.trim()) {
+      newErrors.clientResidence = "Residence is required";
+    }
+    if (!clientPartyInfo.city.trim()) {
+      newErrors.clientCity = "City is required";
+    }
+    if (!clientPartyInfo.state.trim()) {
+      newErrors.clientState = "State is required";
+    }
+
+    // Mother's Information
+    if (!motherData.clientName.trim()) {
+      newErrors.motherClientName = "Mother client name is required";
+    } else if (motherData.clientName.length > 100) {
+      newErrors.motherClientName = "Name must be 100 characters or less";
+    }
+    if (!motherData.surname.trim()) {
+      newErrors.motherSurname = "Mother surname is required";
+    } else if (motherData.surname.length > 100) {
+      newErrors.motherSurname = "Surname must be 100 characters or less";
+    }
+    if (!motherData.edd) {
+      newErrors.motherEdd = "Expected date of delivery is required";
+    }
+    if (!motherData.occupation.trim()) {
+      newErrors.motherOccupation = "Occupation is required";
+    }
+    if (!motherData.cellPhone1.trim()) {
+      newErrors.motherCellPhone1 = "Cell phone 1 is required";
+    } else if (!validatePhone(motherData.cellPhone1)) {
+      newErrors.motherCellPhone1 = "Phone number must be exactly 10 digits";
+    }
+    if (motherData.cellPhone2 && !validatePhone(motherData.cellPhone2)) {
+      newErrors.motherCellPhone2 = "Phone number must be exactly 10 digits";
+    }
+    if (!motherData.email1.trim()) {
+      newErrors.motherEmail1 = "Email 1 is required";
+    } else if (!validateEmail(motherData.email1)) {
+      newErrors.motherEmail1 = "Invalid email address";
+    }
+    if (motherData.email2 && !validateEmail(motherData.email2)) {
+      newErrors.motherEmail2 = "Invalid email address";
+    }
+    if (!motherData.scheduledCesarean) {
+      newErrors.motherScheduledCesarean = "This field is required";
+    }
+    if (!motherData.multipleBirths) {
+      newErrors.motherMultipleBirths = "This field is required";
+    }
+    if (!motherData.permanentAddress.trim()) {
+      newErrors.motherPermanentAddress = "Permanent mailing address is required";
+    } else if (motherData.permanentAddress.length > 250) {
+      newErrors.motherPermanentAddress = "Address must be 250 characters or less";
+    }
+    if (!motherData.houseAddress.trim()) {
+      newErrors.motherHouseAddress = "House address is required";
+    } else if (motherData.houseAddress.length > 250) {
+      newErrors.motherHouseAddress = "House address must be 250 characters or less";
+    }
+    if (!motherData.city.trim()) {
+      newErrors.motherCity = "City is required";
+    }
+    if (!motherData.state.trim()) {
+      newErrors.motherState = "State is required";
+    }
+    if (!motherData.postalCode.trim()) {
+      newErrors.motherPostalCode = "Postal code is required";
+    } else if (!/^\d{6}$/.test(motherData.postalCode)) {
+      newErrors.motherPostalCode = "Postal code must be exactly 6 digits";
+    }
+    if (!motherData.idProof) {
+      newErrors.motherIdProof = "ID proof confirmation is required";
+    }
+    if (!motherData.addressProof) {
+      newErrors.motherAddressProof = "Address proof confirmation is required";
+    }
+
+    // Father's Information
+    if (!fatherData.firstName.trim()) {
+      newErrors.fatherFirstName = "Father first name is required";
+    } else if (fatherData.firstName.length > 100) {
+      newErrors.fatherFirstName = "First name must be 100 characters or less";
+    }
+    if (fatherData.middleName.length > 100) {
+      newErrors.fatherMiddleName = "Middle name must be 100 characters or less";
+    }
+    if (!fatherData.surname.trim()) {
+      newErrors.fatherSurname = "Father surname is required";
+    } else if (fatherData.surname.length > 100) {
+      newErrors.fatherSurname = "Surname must be 100 characters or less";
+    }
+    if (!fatherData.occupation.trim()) {
+      newErrors.fatherOccupation = "Father occupation is required";
+    }
+    if (!fatherData.cellPhone.trim()) {
+      newErrors.fatherCellPhone = "Father cell phone is required";
+    } else if (!validatePhone(fatherData.cellPhone)) {
+      newErrors.fatherCellPhone = "Phone number must be exactly 10 digits";
+    }
+    if (!fatherData.email1.trim()) {
+      newErrors.fatherEmail1 = "Father email 1 is required";
+    } else if (!validateEmail(fatherData.email1)) {
+      newErrors.fatherEmail1 = "Invalid email address";
+    }
+    if (fatherData.email2 && !validateEmail(fatherData.email2)) {
+      newErrors.fatherEmail2 = "Invalid email address";
+    }
+
+    // Delivery Information
+    if (!deliveryData.hospitalName.trim()) {
+      newErrors.hospitalName = "Hospital name is required";
+    }
+    if (!deliveryData.hospitalLocation.trim()) {
+      newErrors.hospitalLocation = "Hospital location is required";
+    }
+    if (!deliveryData.contactNo.trim()) {
+      newErrors.hospitalContactNo = "Hospital contact number is required";
+    } else if (!validatePhone(deliveryData.contactNo)) {
+      newErrors.hospitalContactNo = "Phone number must be exactly 10 digits";
+    }
+    if (!deliveryData.doctorName.trim()) {
+      newErrors.doctorName = "Doctor name is required";
+    }
+    if (!deliveryData.doctorPhone.trim()) {
+      newErrors.doctorPhone = "Doctor phone is required";
+    } else if (!validatePhone(deliveryData.doctorPhone)) {
+      newErrors.doctorPhone = "Phone number must be exactly 10 digits";
+    }
+
+    // Health Questionnaire - All required
+    if (!healthAnswers.feelingHealthyToday) {
+      newErrors.feelingHealthyToday = "This field is required";
+    }
+    if (!healthAnswers.complicationsThisPregnancy) {
+      newErrors.complicationsThisPregnancy = "This field is required";
+    }
+    if (!healthAnswers.complicationsOtherPregnancy) {
+      newErrors.complicationsOtherPregnancy = "This field is required";
+    }
+    if (!healthAnswers.priorHealthIssues) {
+      newErrors.priorHealthIssues = "This field is required";
+    }
+    if (!healthAnswers.maternalMedications) {
+      newErrors.maternalMedications = "This field is required";
+    }
+    if (!healthAnswers.donorConception) {
+      newErrors.donorConception = "This field is required";
+    }
+    if (!healthAnswers.previousCordBloodAttempt) {
+      newErrors.previousCordBloodAttempt = "This field is required";
+    }
+    if (!healthAnswers.receivedGrowthHormones) {
+      newErrors.receivedGrowthHormones = "This field is required";
+    }
+    if (!healthAnswers.awareOfCordStemCell) {
+      newErrors.awareOfCordStemCell = "This field is required";
+    }
+    if (!healthAnswers.bloodDisorder) {
+      newErrors.bloodDisorder = "This field is required";
+    }
+    if (!healthAnswers.seizures) {
+      newErrors.seizures = "This field is required";
+    }
+    if (!healthAnswers.malariaRabies) {
+      newErrors.malariaRabies = "This field is required";
+    }
+    if (!healthAnswers.bloodDonorRefused) {
+      newErrors.bloodDonorRefused = "This field is required";
+    }
+    if (!healthAnswers.infectionsOrSurgery) {
+      newErrors.infectionsOrSurgery = "This field is required";
+    }
+    if (!healthAnswers.hepatitisJaundice) {
+      newErrors.hepatitisJaundice = "This field is required";
+    }
+    if (!healthAnswers.hlaTyped) {
+      newErrors.hlaTyped = "This field is required";
+    }
+    if (!healthAnswers.hivTest) {
+      newErrors.hivTest = "This field is required";
+    }
+    if (!healthAnswers.aidsComplications) {
+      newErrors.aidsComplications = "This field is required";
+    }
+
+    if (explanations.length > 500) {
+      newErrors.explanations = "Explanations must be 500 characters or less";
+    }
+
+    // Signatures
+    if (!motherName.trim()) {
+      newErrors.motherName = "Mother name is required";
+    } else if (motherName.length > 100) {
+      newErrors.motherName = "Mother name must be 100 characters or less";
+    }
+    if (!motherSignatureDate) {
+      newErrors.motherSignatureDate = "Mother signature date is required";
+    }
+    if (!motherSignature) {
+      newErrors.motherSignature = "Mother signature is required";
+    }
+
+    if (!fatherName.trim()) {
+      newErrors.fatherName = "Father name is required";
+    } else if (fatherName.length > 100) {
+      newErrors.fatherName = "Father name must be 100 characters or less";
+    }
+    if (!fatherSignatureDate) {
+      newErrors.fatherSignatureDate = "Father signature date is required";
+    }
+    if (!fatherSignature) {
+      newErrors.fatherSignature = "Father signature is required";
+    }
+
+    // Informed Consent Acknowledgements
+    const allConsentsGiven = Object.values(consentAcknowledgements).every(Boolean);
+    if (!allConsentsGiven) {
+      newErrors.consentAcknowledgements = "You must agree to all points in the Informed Consent section.";
+    }
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
+      console.log("Validation Errors:", newErrors);
+      toast.error("Please fill in all required fields correctly");
+      
+      // Find the first error and scroll to it
+      const firstErrorKey = Object.keys(newErrors)[0];
+      const errorElement = document.getElementById(firstErrorKey) || document.getElementsByName(firstErrorKey)[0];
+      if (errorElement) {
+        errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // Prepare agreement data for API
+      const agreementData = {
+        agreement_date: agreementDate,
+        agreement_client_party: {
+          client_title: clientPartyInfo.clientTitle,
+          client_full_name: clientPartyInfo.clientFullName,
+          relation_title: clientPartyInfo.relationTitle,
+          relation_name: clientPartyInfo.relationName,
+          residence: clientPartyInfo.residence,
+          city: clientPartyInfo.city,
+          state: clientPartyInfo.state,
+        },
+        agreement_mother_details: {
+          client_name: motherData.clientName,
+          surname: motherData.surname,
+          expected_delivery_date: motherData.edd,
+          occupation: motherData.occupation,
+          telephone_res: motherData.telephoneRes,
+          work_phone: motherData.workPhone,
+          cell_phone_1: motherData.cellPhone1,
+          cell_phone_2: motherData.cellPhone2,
+          email_1: motherData.email1,
+          email_2: motherData.email2,
+          scheduled_cesarean: motherData.scheduledCesarean,
+          multiple_births: motherData.multipleBirths,
+          multiple_births_specify: motherData.multipleBirthsSpecify,
+          permanent_address: motherData.permanentAddress,
+          house_address: motherData.houseAddress,
+          city: motherData.city,
+          state: motherData.state,
+          postal_code: motherData.postalCode,
+          id_proof: motherData.idProof,
+          address_proof: motherData.addressProof,
+        },
+        agreement_father_details: {
+          first_name: fatherData.firstName,
+          middle_name: fatherData.middleName,
+          surname: fatherData.surname,
+          occupation: fatherData.occupation,
+          telephone_res: fatherData.telephoneRes,
+          work_phone: fatherData.workPhone,
+          cell_phone: fatherData.cellPhone,
+          email_1: fatherData.email1,
+          email_2: fatherData.email2,
+        },
+        agreement_delivery_details: {
+          hospital_name: deliveryData.hospitalName,
+          hospital_location: deliveryData.hospitalLocation,
+          contact_no: deliveryData.contactNo,
+          doctor_name: deliveryData.doctorName,
+          doctor_phone: deliveryData.doctorPhone,
+        },
+        agreement_health_questionnaire: {
+          feeling_healthy_today: healthAnswers.feelingHealthyToday,
+          complications_this_pregnancy: healthAnswers.complicationsThisPregnancy,
+          complications_other_pregnancy: healthAnswers.complicationsOtherPregnancy,
+          prior_health_issues: healthAnswers.priorHealthIssues,
+          maternal_medications: healthAnswers.maternalMedications,
+          donor_conception: healthAnswers.donorConception,
+          previous_cord_blood_attempt: healthAnswers.previousCordBloodAttempt,
+          received_growth_hormones: healthAnswers.receivedGrowthHormones,
+          aware_of_cord_stem_cell: healthAnswers.awareOfCordStemCell,
+          blood_disorder: healthAnswers.bloodDisorder,
+          seizures: healthAnswers.seizures,
+          malaria_rabies: healthAnswers.malariaRabies,
+          blood_donor_refused: healthAnswers.bloodDonorRefused,
+          infections_or_surgery: healthAnswers.infectionsOrSurgery,
+          hepatitis_jaundice: healthAnswers.hepatitisJaundice,
+          hla_typed: healthAnswers.hlaTyped,
+          hiv_test: healthAnswers.hivTest,
+          aids_complications: healthAnswers.aidsComplications,
+          explanations: explanations,
+        },
+        agreement_signatures: {
+          mother_name: motherName,
+          mother_signature: motherSignature,
+          mother_signature_date: motherSignatureDate,
+          father_name: fatherName,
+          father_signature: fatherSignature,
+          father_signature_date: fatherSignatureDate,
+        },
+      };
+
+      await api.scellcare.update(id!, agreementData);
+
+      toast.success("Client Agreement saved successfully");
+      navigate(`/scellcare/workflow/${id}`);
+    } catch (error: any) {
+      const errorMessage = error?.message || "Failed to save agreement. Please try again.";
+      toast.error(errorMessage);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background via-muted/20 to-background">
+      {/* Header */}
+      <div 
+        className="fixed z-30 border-b bg-white transition-all duration-200 ease-in-out"
+        style={{
+          left: sidebarWidth,
+          right: 0,
+          top: '64px',
+        }}
+      >
+        <div className="w-full px-4 py-3 sm:py-4">
+          <div className="flex items-center justify-between w-full max-w-[100vw] overflow-hidden">
+            <div className="flex-shrink-0">
+              <Button
+                variant="ghost"
+                onClick={() => navigate(`/scellcare/workflow/${id}`)}
+                className="gap-2 px-2 sm:px-4 whitespace-nowrap"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">Back to Workflow</span>
+              </Button>
+            </div>
+            
+            <div className="flex-1 min-w-0 px-2 flex justify-center">
+              <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent text-center whitespace-nowrap truncate">
+                Client Agreement Form
+              </h1>
+            </div>
+            
+            <div className="flex-shrink-0">
+              <Button 
+                variant="outline" 
+                className="gap-2 px-2 sm:px-4 whitespace-nowrap bg-primary"
+                onClick={handleSaveDraft}
+              >
+                <Save className="h-4 w-4 text-white" />
+                <span className="hidden text-white sm:inline">Save Draft</span>
+              </Button>
+            </div>
+    </div>
+  </div>
+</div>
+
+
+      {/* Main Content */}
+      <div 
+        className="mx-auto px-3 sm:px-4 md:px-6 pt-[140px] sm:pt-[150px] md:pt-[100px] pb-8 transition-all duration-200 ease-in-out"
+      >
+        {/* Header Card with Background */}
+        <Card className="mb-4 sm:mb-6 overflow-hidden">
+          <div
+            className="h-32 sm:h-40 md:h-48 bg-cover bg-center relative"
+            style={{ backgroundImage: `url(${consentBg})` }}
+          >
+            <div className="absolute inset-0 bg-gradient-to-b from-black/60 to-black/40" />
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-white px-4">
+              <h2 className="text-xl sm:text-3xl md:text-4xl font-bold mb-1 sm:mb-2 text-center">
+                TRANSCELL BIOSCIENCES
+              </h2>
+              <p className="text-base sm:text-xl font-semibold">Happy Family</p>
+              <p className="text-xs sm:text-sm italic">health is happiness</p>
+              <p className="text-xs sm:text-sm mt-2 sm:mt-4">Your 'Trusted' Partner</p>
+              <p className="text-xs mt-1 sm:mt-2">www.transcell.in</p>
+            </div>
+          </div>
+        </Card>
+
+        {/* Individual Account Section */}
+        <Card className="mb-4 sm:mb-6 shadow-lg">
+          <CardContent className="p-4 sm:p-6 md:p-8">
+            <div className="text-center mb-6 sm:mb-8">
+              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-2">INDIVIDUAL ACCOUNT</h2>
+              <h3 className="text-base sm:text-lg md:text-xl font-semibold mb-2">
+                CLIENT INFORMATION & HEALTH QUESTIONNAIRE
+              </h3>
+              <p className="text-xs sm:text-sm text-muted-foreground">(ALL INFORMATION IS STRICTLY CONFIDENTIAL)</p>
+            </div>
+
+            {/* Wrapper for scrolling the first 4 sections */}
+            <div className="overflow-y-auto max-h-screen pr-2 border-b mb-8 pb-8">
+              {/* 1. Mother's Information */}
+              <div className="mb-6 sm:mb-8">
+                <h3 className="text-lg sm:text-xl md:text-2xl font-bold mb-4 sm:mb-6 text-primary">
+                  1. Mother's Information (Mother of unborn child)
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                  <div>
+                    <Label htmlFor="motherClientName">Client Name <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="motherClientName"
+                      value={motherData.clientName}
+                      onChange={(e) => {
+                        setMotherData({ ...motherData, clientName: e.target.value });
+                        if (errors.motherClientName) setErrors({ ...errors, motherClientName: "" });
+                      }}
+                      maxLength={100}
+                      placeholder="Enter client name"
+                      className={errors.motherClientName ? "border-red-500" : ""}
+                    />
+                    {errors.motherClientName && <p className="text-sm text-red-600 mt-1">{errors.motherClientName}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="surname">Surname <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="surname"
+                      value={motherData.surname}
+                      onChange={(e) => {
+                        setMotherData({ ...motherData, surname: e.target.value });
+                        if (errors.motherSurname) setErrors({ ...errors, motherSurname: "" });
+                      }}
+                      maxLength={100}
+                      placeholder="Enter surname"
+                      className={errors.motherSurname ? "border-red-500" : ""}
+                    />
+                    {errors.motherSurname && <p className="text-sm text-red-600 mt-1">{errors.motherSurname}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="edd">Expected Date of Delivery (EDD) <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="edd"
+                      type="date"
+                      value={motherData.edd}
+                      onChange={(e) => {
+                        setMotherData({ ...motherData, edd: e.target.value });
+                        if (errors.motherEdd) setErrors({ ...errors, motherEdd: "" });
+                      }}
+                      className={errors.motherEdd ? "border-red-500" : ""}
+                    />
+                    {errors.motherEdd && <p className="text-sm text-red-600 mt-1">{errors.motherEdd}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="occupation">Occupation <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="occupation"
+                      value={motherData.occupation}
+                      onChange={(e) => {
+                        setMotherData({ ...motherData, occupation: e.target.value });
+                        if (errors.motherOccupation) setErrors({ ...errors, motherOccupation: "" });
+                      }}
+                      placeholder="Enter occupation"
+                      className={errors.motherOccupation ? "border-red-500" : ""}
+                    />
+                    {errors.motherOccupation && <p className="text-sm text-red-600 mt-1">{errors.motherOccupation}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="telephoneRes">Telephone (Res.)</Label>
+                    <Input
+                      id="telephoneRes"
+                      value={motherData.telephoneRes}
+                      onChange={(e) => setMotherData({ ...motherData, telephoneRes: e.target.value })}
+                      placeholder="Enter telephone number"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="workPhone">Work Phone</Label>
+                    <Input
+                      id="workPhone"
+                      value={motherData.workPhone}
+                      onChange={(e) => setMotherData({ ...motherData, workPhone: e.target.value })}
+                      placeholder="Enter work phone"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="cellPhone1">Cell Phone 1 <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="cellPhone1"
+                      value={motherData.cellPhone1}
+                      onChange={(e) => {
+                        setMotherData({ ...motherData, cellPhone1: e.target.value });
+                        if (errors.motherCellPhone1) setErrors({ ...errors, motherCellPhone1: "" });
+                      }}
+                      placeholder="Enter 10-digit cell phone"
+                      className={errors.motherCellPhone1 ? "border-red-500" : ""}
+                    />
+                    {errors.motherCellPhone1 && <p className="text-sm text-red-600 mt-1">{errors.motherCellPhone1}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="cellPhone2">Cell Phone 2</Label>
+                    <Input
+                      id="cellPhone2"
+                      value={motherData.cellPhone2}
+                      onChange={(e) => {
+                        setMotherData({ ...motherData, cellPhone2: e.target.value });
+                        if (errors.motherCellPhone2) setErrors({ ...errors, motherCellPhone2: "" });
+                      }}
+                      placeholder="Enter 10-digit cell phone"
+                      className={errors.motherCellPhone2 ? "border-red-500" : ""}
+                    />
+                    {errors.motherCellPhone2 && <p className="text-sm text-red-600 mt-1">{errors.motherCellPhone2}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="email1">Email 1 <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="email1"
+                      type="email"
+                      value={motherData.email1}
+                      onChange={(e) => {
+                        setMotherData({ ...motherData, email1: e.target.value });
+                        if (errors.motherEmail1) setErrors({ ...errors, motherEmail1: "" });
+                      }}
+                      placeholder="Enter email 1"
+                      className={errors.motherEmail1 ? "border-red-500" : ""}
+                    />
+                    {errors.motherEmail1 && <p className="text-sm text-red-600 mt-1">{errors.motherEmail1}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="email2">Email 2</Label>
+                    <Input
+                      id="email2"
+                      type="email"
+                      value={motherData.email2}
+                      onChange={(e) => {
+                        setMotherData({ ...motherData, email2: e.target.value });
+                        if (errors.motherEmail2) setErrors({ ...errors, motherEmail2: "" });
+                      }}
+                      placeholder="Enter email 2"
+                      className={errors.motherEmail2 ? "border-red-500" : ""}
+                    />
+                    {errors.motherEmail2 && <p className="text-sm text-red-600 mt-1">{errors.motherEmail2}</p>}
+                  </div>
+                </div>
+
+                <div className="mt-6 space-y-4">
+                  <div>
+                    <Label className="mb-3 block">Scheduled Cesarean <span className="text-red-600">*</span></Label>
+                    <RadioGroup
+                      name="motherScheduledCesarean" // Added name for accessibility and form handling
+                      value={motherData.scheduledCesarean}
+                      onValueChange={(value) => {
+                        setMotherData({ ...motherData, scheduledCesarean: value });
+                        if (errors.motherScheduledCesarean) setErrors({ ...errors, motherScheduledCesarean: "" });
+                      }}
+                      className={errors.motherScheduledCesarean ? "rounded-lg border border-red-500 p-2" : ""}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="cesarean-yes" />
+                          <Label htmlFor="cesarean-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="cesarean-no" />
+                          <Label htmlFor="cesarean-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.motherScheduledCesarean && <p className="text-sm text-red-600 mt-2">{errors.motherScheduledCesarean}</p>}
+                  </div>
+
+                  <div>
+                    <Label className="mb-3 block">Multiple Births (if any) <span className="text-red-600">*</span></Label>
+                    <RadioGroup
+                      name="motherMultipleBirths" // Added name
+                      value={motherData.multipleBirths}
+                      onValueChange={(value) => {
+                        setMotherData({ ...motherData, multipleBirths: value });
+                        if (errors.motherMultipleBirths) setErrors({ ...errors, motherMultipleBirths: "" });
+                      }}
+                      className={errors.motherMultipleBirths ? "rounded-lg border border-red-500 p-2" : ""}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="multiple-yes" />
+                          <Label htmlFor="multiple-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="multiple-no" />
+                          <Label htmlFor="multiple-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.motherMultipleBirths && <p className="text-sm text-red-600 mt-2">{errors.motherMultipleBirths}</p>}
+
+                    {motherData.multipleBirths === "yes" && (
+                      <Input
+                        className="mt-3"
+                        value={motherData.multipleBirthsSpecify}
+                        onChange={(e) => setMotherData({ ...motherData, multipleBirthsSpecify: e.target.value })}
+                        placeholder="Please specify"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-6 grid grid-cols-1 gap-6">
+                  <div>
+                    <Label htmlFor="permanentAddress">Permanent Mailing Address <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="permanentAddress"
+                      value={motherData.permanentAddress}
+                      onChange={(e) => {
+                        setMotherData({ ...motherData, permanentAddress: e.target.value });
+                        if (errors.motherPermanentAddress) setErrors({ ...errors, motherPermanentAddress: "" });
+                      }}
+                      maxLength={250}
+                      placeholder="Enter permanent mailing address"
+                      className={errors.motherPermanentAddress ? "border-red-500" : ""}
+                    />
+                    {errors.motherPermanentAddress && <p className="text-sm text-red-600 mt-1">{errors.motherPermanentAddress}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="houseAddress">House Address <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="houseAddress"
+                      value={motherData.houseAddress}
+                      onChange={(e) => {
+                        setMotherData({ ...motherData, houseAddress: e.target.value });
+                        if (errors.motherHouseAddress) setErrors({ ...errors, motherHouseAddress: "" });
+                      }}
+                      maxLength={250}
+                      placeholder="Enter house address"
+                      className={errors.motherHouseAddress ? "border-red-500" : ""}
+                    />
+                    {errors.motherHouseAddress && <p className="text-sm text-red-600 mt-1">{errors.motherHouseAddress}</p>}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <Label htmlFor="city">City / Town <span className="text-red-600">*</span></Label>
+                      <Input
+                        id="city"
+                        value={motherData.city}
+                        onChange={(e) => {
+                          setMotherData({ ...motherData, city: e.target.value });
+                          if (errors.motherCity) setErrors({ ...errors, motherCity: "" });
+                        }}
+                        placeholder="Enter city/town"
+                        className={errors.motherCity ? "border-red-500" : ""}
+                      />
+                      {errors.motherCity && <p className="text-sm text-red-600 mt-1">{errors.motherCity}</p>}
+                    </div>
+                    <div>
+                      <Label htmlFor="state">State <span className="text-red-600">*</span></Label>
+                      <Input
+                        id="state"
+                        value={motherData.state}
+                        onChange={(e) => {
+                          setMotherData({ ...motherData, state: e.target.value });
+                          if (errors.motherState) setErrors({ ...errors, motherState: "" });
+                        }}
+                        placeholder="Enter state"
+                        className={errors.motherState ? "border-red-500" : ""}
+                      />
+                      {errors.motherState && <p className="text-sm text-red-600 mt-1">{errors.motherState}</p>}
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="postalCode">Postal Code <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="postalCode"
+                      value={motherData.postalCode}
+                      onChange={(e) => {
+                        setMotherData({ ...motherData, postalCode: e.target.value });
+                        if (errors.motherPostalCode) setErrors({ ...errors, motherPostalCode: "" });
+                      }}
+                      maxLength={6}
+                      placeholder="Enter 6-digit postal code"
+                      className={errors.motherPostalCode ? "border-red-500" : ""}
+                    />
+                    {errors.motherPostalCode && <p className="text-sm text-red-600 mt-1">{errors.motherPostalCode}</p>}
+                  </div>
+                </div>
+
+                <div className="mt-6 space-y-3">
+                  <div className={`flex items-center space-x-2 ${errors.motherIdProof ? "rounded-lg border border-red-500 p-2" : ""}`}>
+                    <Checkbox
+                      id="motherIdProof"
+                      checked={motherData.idProof}
+                      onCheckedChange={(checked) => {
+                        setMotherData({ ...motherData, idProof: checked as boolean });
+                        if (errors.motherIdProof) setErrors({ ...errors, motherIdProof: "" });
+                      }}
+                      className={errors.motherIdProof ? "border-red-500" : ""}
+                    />
+                    <Label htmlFor="motherIdProof" className="cursor-pointer">ID Proof (Photocopies to be attached) <span className="text-red-600">*</span></Label>
+                  </div>
+                  {errors.motherIdProof && <p className="text-sm text-red-600 -mt-2 pl-2 pb-2">{errors.motherIdProof}</p>}
+                  
+                  <div className={`flex items-center space-x-2 ${errors.motherAddressProof ? "rounded-lg border border-red-500 p-2" : ""}`}>
+                    <Checkbox
+                      id="motherAddressProof"
+                      checked={motherData.addressProof}
+                      onCheckedChange={(checked) => {
+                        setMotherData({ ...motherData, addressProof: checked as boolean });
+                        if (errors.motherAddressProof) setErrors({ ...errors, motherAddressProof: "" });
+                      }}
+                      className={errors.motherAddressProof ? "border-red-500" : ""}
+                    />
+                    <Label htmlFor="motherAddressProof" className="cursor-pointer">Address Proof (Photocopies to be attached) <span className="text-red-600">*</span></Label>
+                  </div>
+                  {errors.motherAddressProof && <p className="text-sm text-red-600 -mt-2 pl-2 pb-2">{errors.motherAddressProof}</p>}
+                </div>
+              </div>
+
+              {/* 2. Father's Information */}
+              <div className="mb-6 sm:mb-8 border-t pt-6 sm:pt-8">
+                <h3 className="text-lg sm:text-xl md:text-2xl font-bold mb-4 sm:mb-6 text-primary">
+                  2. Father's Information (Father of unborn child)
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                  <div>
+                    <Label htmlFor="fatherFirstName">First Name <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="fatherFirstName"
+                      value={fatherData.firstName}
+                      onChange={(e) => {
+                        setFatherData({ ...fatherData, firstName: e.target.value });
+                        if (errors.fatherFirstName) setErrors({ ...errors, fatherFirstName: "" });
+                      }}
+                      maxLength={100}
+                      placeholder="Enter first name"
+                      className={errors.fatherFirstName ? "border-red-500" : ""}
+                    />
+                    {errors.fatherFirstName && <p className="text-sm text-red-600 mt-1">{errors.fatherFirstName}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="fatherMiddleName">Middle Name</Label>
+                    <Input
+                      id="fatherMiddleName"
+                      value={fatherData.middleName}
+                      onChange={(e) => {
+                        setFatherData({ ...fatherData, middleName: e.target.value });
+                        if (errors.fatherMiddleName) setErrors({ ...errors, fatherMiddleName: "" });
+                      }}
+                      maxLength={100}
+                      placeholder="Enter middle name"
+                      className={errors.fatherMiddleName ? "border-red-500" : ""}
+                    />
+                    {errors.fatherMiddleName && <p className="text-sm text-red-600 mt-1">{errors.fatherMiddleName}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="fatherSurname">Surname <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="fatherSurname"
+                      value={fatherData.surname}
+                      onChange={(e) => {
+                        setFatherData({ ...fatherData, surname: e.target.value });
+                        if (errors.fatherSurname) setErrors({ ...errors, fatherSurname: "" });
+                      }}
+                      maxLength={100}
+                      placeholder="Enter surname"
+                      className={errors.fatherSurname ? "border-red-500" : ""}
+                    />
+                    {errors.fatherSurname && <p className="text-sm text-red-600 mt-1">{errors.fatherSurname}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="fatherOccupation">Occupation <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="fatherOccupation"
+                      value={fatherData.occupation}
+                      onChange={(e) => {
+                        setFatherData({ ...fatherData, occupation: e.target.value });
+                        if (errors.fatherOccupation) setErrors({ ...errors, fatherOccupation: "" });
+                      }}
+                      placeholder="Enter occupation"
+                      className={errors.fatherOccupation ? "border-red-500" : ""}
+                    />
+                    {errors.fatherOccupation && <p className="text-sm text-red-600 mt-1">{errors.fatherOccupation}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="fatherTelephoneRes">Telephone (Res.)</Label>
+                    <Input
+                      id="fatherTelephoneRes"
+                      value={fatherData.telephoneRes}
+                      onChange={(e) => setFatherData({ ...fatherData, telephoneRes: e.target.value })}
+                      placeholder="Enter telephone number"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="fatherWorkPhone">Work Phone</Label>
+                    <Input
+                      id="fatherWorkPhone"
+                      value={fatherData.workPhone}
+                      onChange={(e) => setFatherData({ ...fatherData, workPhone: e.target.value })}
+                      placeholder="Enter work phone"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="fatherCellPhone">Cell Phone <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="fatherCellPhone"
+                      value={fatherData.cellPhone}
+                      onChange={(e) => {
+                        setFatherData({ ...fatherData, cellPhone: e.target.value });
+                        if (errors.fatherCellPhone) setErrors({ ...errors, fatherCellPhone: "" });
+                      }}
+                      placeholder="Enter 10-digit cell phone"
+                      className={errors.fatherCellPhone ? "border-red-500" : ""}
+                    />
+                    {errors.fatherCellPhone && <p className="text-sm text-red-600 mt-1">{errors.fatherCellPhone}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="fatherEmail1">Email 1 <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="fatherEmail1"
+                      type="email"
+                      value={fatherData.email1}
+                      onChange={(e) => {
+                        setFatherData({ ...fatherData, email1: e.target.value });
+                        if (errors.fatherEmail1) setErrors({ ...errors, fatherEmail1: "" });
+                      }}
+                      placeholder="Enter email 1"
+                      className={errors.fatherEmail1 ? "border-red-500" : ""}
+                    />
+                    {errors.fatherEmail1 && <p className="text-sm text-red-600 mt-1">{errors.fatherEmail1}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="fatherEmail2">Email 2</Label>
+                    <Input
+                      id="fatherEmail2"
+                      type="email"
+                      value={fatherData.email2}
+                      onChange={(e) => {
+                        setFatherData({ ...fatherData, email2: e.target.value });
+                        if (errors.fatherEmail2) setErrors({ ...errors, fatherEmail2: "" });
+                      }}
+                      placeholder="Enter email 2"
+                      className={errors.fatherEmail2 ? "border-red-500" : ""}
+                    />
+                    {errors.fatherEmail2 && <p className="text-sm text-red-600 mt-1">{errors.fatherEmail2}</p>}
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. Processing and Storage of specimen/s */}
+              <div className="mb-8 border-t pt-8">
+                <h3 className="text-2xl font-bold mb-6 text-primary">3. Processing and Storage of specimen/s</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <Label htmlFor="hospitalName">Delivery Hospital Name <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="hospitalName"
+                      value={deliveryData.hospitalName}
+                      onChange={(e) => {
+                        setDeliveryData({ ...deliveryData, hospitalName: e.target.value });
+                        if (errors.hospitalName) setErrors({ ...errors, hospitalName: "" });
+                      }}
+                      placeholder="Enter hospital name"
+                      className={errors.hospitalName ? "border-red-500" : ""}
+                    />
+                    {errors.hospitalName && <p className="text-sm text-red-600 mt-1">{errors.hospitalName}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="hospitalLocation">Delivery Hospital Location <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="hospitalLocation"
+                      value={deliveryData.hospitalLocation}
+                      onChange={(e) => {
+                        setDeliveryData({ ...deliveryData, hospitalLocation: e.target.value });
+                        if (errors.hospitalLocation) setErrors({ ...errors, hospitalLocation: "" });
+                      }}
+                      placeholder="Enter hospital location"
+                      className={errors.hospitalLocation ? "border-red-500" : ""}
+                    />
+                    {errors.hospitalLocation && <p className="text-sm text-red-600 mt-1">{errors.hospitalLocation}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="contactNo">Contact No. <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="contactNo"
+                      value={deliveryData.contactNo}
+                      onChange={(e) => {
+                        setDeliveryData({ ...deliveryData, contactNo: e.target.value });
+                        if (errors.hospitalContactNo) setErrors({ ...errors, hospitalContactNo: "" });
+                      }}
+                      placeholder="Enter 10-digit contact number"
+                      className={errors.hospitalContactNo ? "border-red-500" : ""}
+                    />
+                    {errors.hospitalContactNo && <p className="text-sm text-red-600 mt-1">{errors.hospitalContactNo}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="doctorName">Attending Delivery Doctor's Name <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="doctorName"
+                      value={deliveryData.doctorName}
+                      onChange={(e) => {
+                        setDeliveryData({ ...deliveryData, doctorName: e.target.value });
+                        if (errors.doctorName) setErrors({ ...errors, doctorName: "" });
+                      }}
+                      placeholder="Enter doctor's name"
+                      className={errors.doctorName ? "border-red-500" : ""}
+                    />
+                    {errors.doctorName && <p className="text-sm text-red-600 mt-1">{errors.doctorName}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="doctorPhone">Attending Delivery Doctor's Phone <span className="text-red-600">*</span></Label>
+                    <Input
+                      id="doctorPhone"
+                      value={deliveryData.doctorPhone}
+                      onChange={(e) => {
+                        setDeliveryData({ ...deliveryData, doctorPhone: e.target.value });
+                        if (errors.doctorPhone) setErrors({ ...errors, doctorPhone: "" });
+                      }}
+                      placeholder="Enter 10-digit doctor's phone"
+                      className={errors.doctorPhone ? "border-red-500" : ""}
+                    />
+                    {errors.doctorPhone && <p className="text-sm text-red-600 mt-1">{errors.doctorPhone}</p>}
+                  </div>
+                </div>
+                <p className="text-xs sm:text-sm text-muted-foreground mt-3 sm:mt-4">
+                  (Please gather this from Respective Hospital where the Mother is expected to deliver.)
+                </p>
+              </div>
+
+              {/* 4. Health Questionnaire */}
+              <div className="mb-6 sm:mb-8 border-t pt-6 sm:pt-8">
+                <h3 className="text-lg sm:text-xl md:text-2xl font-bold mb-3 sm:mb-4 text-primary">
+                  4. Health Questionnaire
+                </h3>
+                <p className="text-xs sm:text-sm mb-4 sm:mb-6 text-muted-foreground">
+                  The following questions are to be answered by the mother and father of the unborn child (biological
+                  parents). Answer YES or NO to the questions, by marking a corresponding box. An incomplete questionnaire
+                  may result in regulatory restrictions being applied to the utilization and/or storage of your child's
+                  sample.
+                </p>
+
+                <div className="space-y-3 sm:space-y-4">
+                  {/* Question 1 */}
+                  <div className={`p-3 sm:p-4 border rounded-lg ${errors.feelingHealthyToday ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block font-semibold text-sm sm:text-base">
+                      1) Are you feeling healthy and well today? <span className="text-red-600">*</span>
+                    </Label>
+                    <RadioGroup
+                      name="feelingHealthyToday"
+                      value={healthAnswers.feelingHealthyToday}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, feelingHealthyToday: value });
+                        if (errors.feelingHealthyToday) setErrors({ ...errors, feelingHealthyToday: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-1-yes" />
+                          <Label htmlFor="health-1-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-1-no" />
+                          <Label htmlFor="health-1-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.feelingHealthyToday && <p className="text-sm text-red-600 mt-2">{errors.feelingHealthyToday}</p>}
+                  </div>
+
+                  <div className="font-semibold text-lg mt-6 mb-4">A) HAVE YOU</div>
+
+                  {/* Question 1a */}
+                  <div className={`p-4 border rounded-lg ${errors.complicationsThisPregnancy ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">1) a) Had any complications with this pregnancy? <span className="text-red-600">*</span></Label>
+                    <RadioGroup
+                      name="complicationsThisPregnancy"
+                      value={healthAnswers.complicationsThisPregnancy}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, complicationsThisPregnancy: value });
+                        if (errors.complicationsThisPregnancy) setErrors({ ...errors, complicationsThisPregnancy: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-1a-yes" />
+                          <Label htmlFor="health-1a-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-1a-no" />
+                          <Label htmlFor="health-1a-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.complicationsThisPregnancy && <p className="text-sm text-red-600 mt-2">{errors.complicationsThisPregnancy}</p>}
+                  </div>
+
+                  {/* Question 1b */}
+                  <div className={`p-4 border rounded-lg ${errors.complicationsOtherPregnancy ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">b) Had any complications with any other pregnancy? <span className="text-red-600">*</span></Label>
+                    <RadioGroup
+                      name="complicationsOtherPregnancy"
+                      value={healthAnswers.complicationsOtherPregnancy}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, complicationsOtherPregnancy: value });
+                        if (errors.complicationsOtherPregnancy) setErrors({ ...errors, complicationsOtherPregnancy: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-1b-yes" />
+                          <Label htmlFor="health-1b-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-1b-no" />
+                          <Label htmlFor="health-1b-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.complicationsOtherPregnancy && <p className="text-sm text-red-600 mt-2">{errors.complicationsOtherPregnancy}</p>}
+                  </div>
+
+                  {/* Continue with more health questions... */}
+                  <div className={`p-4 border rounded-lg ${errors.priorHealthIssues ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">2) Prior to this pregnancy, had any health issues? <span className="text-red-600">*</span></Label>
+                    <RadioGroup
+                      name="priorHealthIssues"
+                      value={healthAnswers.priorHealthIssues}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, priorHealthIssues: value });
+                        if (errors.priorHealthIssues) setErrors({ ...errors, priorHealthIssues: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-2-yes" />
+                          <Label htmlFor="health-2-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-2-no" />
+                          <Label htmlFor="health-2-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.priorHealthIssues && <p className="text-sm text-red-600 mt-2">{errors.priorHealthIssues}</p>}
+                  </div>
+
+                  <div className={`p-4 border rounded-lg ${errors.maternalMedications ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">
+                      3) Been prescribed maternal medications for any reason, with the exception of vitamins, iron
+                      supplements? <span className="text-red-600">*</span>
+                    </Label>
+                    <RadioGroup
+                      name="maternalMedications"
+                      value={healthAnswers.maternalMedications}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, maternalMedications: value });
+                        if (errors.maternalMedications) setErrors({ ...errors, maternalMedications: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-3-yes" />
+                          <Label htmlFor="health-3-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-3-no" />
+                          <Label htmlFor="health-3-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.maternalMedications && <p className="text-sm text-red-600 mt-2">{errors.maternalMedications}</p>}
+                  </div>
+
+                  <div className={`p-4 border rounded-lg ${errors.donorConception ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">
+                      4) Conceived as a result of using either donor sperm, donor ovum or surrogacy? If 'YES' attach
+                      family medical history, if available. <span className="text-red-600">*</span>
+                    </Label>
+                    <RadioGroup
+                      name="donorConception"
+                      value={healthAnswers.donorConception}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, donorConception: value });
+                        if (errors.donorConception) setErrors({ ...errors, donorConception: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-4-yes" />
+                          <Label htmlFor="health-4-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-4-no" />
+                          <Label htmlFor="health-4-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.donorConception && <p className="text-sm text-red-600 mt-2">{errors.donorConception}</p>}
+                  </div>
+
+                  <div className={`p-4 border rounded-lg ${errors.previousCordBloodAttempt ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">
+                      5) Ever attempted to collect cord blood using your current name or a different name at this cord
+                      blood bank? <span className="text-red-600">*</span>
+                    </Label>
+                    <RadioGroup
+                      name="previousCordBloodAttempt"
+                      value={healthAnswers.previousCordBloodAttempt}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, previousCordBloodAttempt: value });
+                        if (errors.previousCordBloodAttempt) setErrors({ ...errors, previousCordBloodAttempt: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-5-yes" />
+                          <Label htmlFor="health-5-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-5-no" />
+                          <Label htmlFor="health-5-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.previousCordBloodAttempt && <p className="text-sm text-red-600 mt-2">{errors.previousCordBloodAttempt}</p>}
+                  </div>
+
+                  <div className="font-semibold text-lg mt-6 mb-4">B) HAVE YOU EVER</div>
+
+                  <div className={`p-4 border rounded-lg ${errors.receivedGrowthHormones ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">a) Received human pituitary derived growth hormones? <span className="text-red-600">*</span></Label>
+                    <RadioGroup
+                      name="receivedGrowthHormones"
+                      value={healthAnswers.receivedGrowthHormones}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, receivedGrowthHormones: value });
+                        if (errors.receivedGrowthHormones) setErrors({ ...errors, receivedGrowthHormones: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-b1-yes" />
+                          <Label htmlFor="health-b1-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-b1-no" />
+                          <Label htmlFor="health-b1-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.receivedGrowthHormones && <p className="text-sm text-red-600 mt-2">{errors.receivedGrowthHormones}</p>}
+                  </div>
+
+                  <div className={`p-4 border rounded-lg ${errors.awareOfCordStemCell ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">b) Aware/opt cord stem cell use in cancer medication? <span className="text-red-600">*</span></Label>
+                    <RadioGroup
+                      name="awareOfCordStemCell"
+                      value={healthAnswers.awareOfCordStemCell}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, awareOfCordStemCell: value });
+                        if (errors.awareOfCordStemCell) setErrors({ ...errors, awareOfCordStemCell: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-b2-yes" />
+                          <Label htmlFor="health-b2-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-b2-no" />
+                          <Label htmlFor="health-b2-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.awareOfCordStemCell && <p className="text-sm text-red-600 mt-2">{errors.awareOfCordStemCell}</p>}
+                  </div>
+
+                  <div className={`p-4 border rounded-lg ${errors.bloodDisorder ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">
+                      c) Been diagnosed with a blood or bleeding disorder (i.e. leukemia)? <span className="text-red-600">*</span>
+                    </Label>
+                    <RadioGroup
+                      name="bloodDisorder"
+                      value={healthAnswers.bloodDisorder}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, bloodDisorder: value });
+                        if (errors.bloodDisorder) setErrors({ ...errors, bloodDisorder: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-b3-yes" />
+                          <Label htmlFor="health-b3-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-b3-no" />
+                          <Label htmlFor="health-b3-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.bloodDisorder && <p className="text-sm text-red-600 mt-2">{errors.bloodDisorder}</p>}
+                  </div>
+
+                  <div className={`p-4 border rounded-lg ${errors.seizures ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">d) Had seizures, convulsions, or fainting spells? <span className="text-red-600">*</span></Label>
+                    <RadioGroup
+                      name="seizures"
+                      value={healthAnswers.seizures}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, seizures: value });
+                        if (errors.seizures) setErrors({ ...errors, seizures: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-b4-yes" />
+                          <Label htmlFor="health-b4-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-b4-no" />
+                          <Label htmlFor="health-b4-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.seizures && <p className="text-sm text-red-600 mt-2">{errors.seizures}</p>}
+                  </div>
+
+                  <div className={`p-4 border rounded-lg ${errors.malariaRabies ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">e) Been diagnosed with malaria or rabies? <span className="text-red-600">*</span></Label>
+                    <RadioGroup
+                      name="malariaRabies"
+                      value={healthAnswers.malariaRabies}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, malariaRabies: value });
+                        if (errors.malariaRabies) setErrors({ ...errors, malariaRabies: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-b5-yes" />
+                          <Label htmlFor="health-b5-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-b5-no" />
+                          <Label htmlFor="health-b5-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.malariaRabies && <p className="text-sm text-red-600 mt-2">{errors.malariaRabies}</p>}
+                  </div>
+
+                  <div className={`p-4 border rounded-lg ${errors.bloodDonorRefused ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">f) Been deferred or refused as a blood donor? <span className="text-red-600">*</span></Label>
+                    <RadioGroup
+                      name="bloodDonorRefused"
+                      value={healthAnswers.bloodDonorRefused}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, bloodDonorRefused: value });
+                        if (errors.bloodDonorRefused) setErrors({ ...errors, bloodDonorRefused: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-b6-yes" />
+                          <Label htmlFor="health-b6-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-b6-no" />
+                          <Label htmlFor="health-b6-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.bloodDonorRefused && <p className="text-sm text-red-600 mt-2">{errors.bloodDonorRefused}</p>}
+                  </div>
+
+                  <div className={`p-4 border rounded-lg ${errors.infectionsOrSurgery ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">
+                      g) Had any infections, surgery or serious illness such as Heart, Lung Disease, Cancer, Leukemia,
+                      Lymphoma, Melanoma, Diabetes, Chest Pains, Asthma or Shortness of breath? <span className="text-red-600">*</span>
+                    </Label>
+                    <RadioGroup
+                      name="infectionsOrSurgery"
+                      value={healthAnswers.infectionsOrSurgery}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, infectionsOrSurgery: value });
+                        if (errors.infectionsOrSurgery) setErrors({ ...errors, infectionsOrSurgery: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-b7-yes" />
+                          <Label htmlFor="health-b7-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-b7-no" />
+                          <Label htmlFor="health-b7-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.infectionsOrSurgery && <p className="text-sm text-red-600 mt-2">{errors.infectionsOrSurgery}</p>}
+                  </div>
+
+                  <div className={`p-4 border rounded-lg ${errors.hepatitisJaundice ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">
+                      h) Had Hepatitis, Yellow Jaundice, Liver Disease, or A Positive Blood test for Hepatitis A, B, or C? <span className="text-red-600">*</span>
+                    </Label>
+                    <RadioGroup
+                      name="hepatitisJaundice"
+                      value={healthAnswers.hepatitisJaundice}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, hepatitisJaundice: value });
+                        if (errors.hepatitisJaundice) setErrors({ ...errors, hepatitisJaundice: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-b8-yes" />
+                          <Label htmlFor="health-b8-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-b8-no" />
+                          <Label htmlFor="health-b8-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.hepatitisJaundice && <p className="text-sm text-red-600 mt-2">{errors.hepatitisJaundice}</p>}
+                  </div>
+
+                  <div className={`p-4 border rounded-lg ${errors.hlaTyped ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">i) Been HLA tissue typed? <span className="text-red-600">*</span></Label>
+                    <RadioGroup
+                      name="hlaTyped"
+                      value={healthAnswers.hlaTyped}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, hlaTyped: value });
+                        if (errors.hlaTyped) setErrors({ ...errors, hlaTyped: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-b9-yes" />
+                          <Label htmlFor="health-b9-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-b9-no" />
+                          <Label htmlFor="health-b9-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.hlaTyped && <p className="text-sm text-red-600 mt-2">{errors.hlaTyped}</p>}
+                  </div>
+
+                  <div className={`p-4 border rounded-lg ${errors.hivTest ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">
+                      j) Had clinical or laboratory evidence (a positive test) of HIV, HTLV-I, VTLV-II HPV or Syphilis? <span className="text-red-600">*</span>
+                    </Label>
+                    <RadioGroup
+                      name="hivTest"
+                      value={healthAnswers.hivTest}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, hivTest: value });
+                        if (errors.hivTest) setErrors({ ...errors, hivTest: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-b10-yes" />
+                          <Label htmlFor="health-b10-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-b10-no" />
+                          <Label htmlFor="health-b10-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.hivTest && <p className="text-sm text-red-600 mt-2">{errors.hivTest}</p>}
+                  </div>
+
+                  <div className={`p-4 border rounded-lg ${errors.aidsComplications ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-3 block">
+                      k) Had AIDS or any of its' complications, (progressive multifocal Leukoencephalopathy or Lymphoma);
+                      had a sexual partner who has had AIDS (HIV) or any of its' complications or have been at risk for
+                      AIDS? <span className="text-red-600">*</span>
+                    </Label>
+                    <RadioGroup
+                      name="aidsComplications"
+                      value={healthAnswers.aidsComplications}
+                      onValueChange={(value) => {
+                        setHealthAnswers({ ...healthAnswers, aidsComplications: value });
+                        if (errors.aidsComplications) setErrors({ ...errors, aidsComplications: "" });
+                      }}
+                    >
+                      <div className="flex gap-6">
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="yes" id="health-b11-yes" />
+                          <Label htmlFor="health-b11-yes">YES</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="no" id="health-b11-no" />
+                          <Label htmlFor="health-b11-no">NO</Label>
+                        </div>
+                      </div>
+                    </RadioGroup>
+                    {errors.aidsComplications && <p className="text-sm text-red-600 mt-2">{errors.aidsComplications}</p>}
+                  </div>
+                </div>
+
+                {/* Explanations Section */}
+                <div className="mt-8">
+                  <Label htmlFor="explanations" className="text-lg font-semibold mb-3 block">
+                    PLEASE EXPLAIN ANY 'YES' ANSWERS TO THE QUESTIONS
+                  </Label>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    (Document the question number with corresponding explanation. Attach additional pages if necessary.)
+                  </p>
+                  <Textarea
+                    id="explanations"
+                    value={explanations}
+                    onChange={(e) => {
+                      setExplanations(e.target.value);
+                      if (errors.explanations) setErrors({ ...errors, explanations: "" });
+                    }}
+                    maxLength={500}
+                    className={`w-full min-h-[150px] p-4 border rounded-lg ${errors.explanations ? "border-red-500" : "border-border"}`}
+                    placeholder="Enter explanations here..."
+                  />
+                  {errors.explanations && <p className="text-sm text-red-600 mt-2">{errors.explanations}</p>}
+                  <p className="text-xs text-muted-foreground mt-2">{explanations.length}/500 characters</p>
+                </div>
+
+                {/* Certification Statement */}
+                <div className="mt-6 p-4 bg-muted/20 rounded-lg">
+                  <p className="font-semibold">
+                    I (we) certify that I (we) have answered the questions truthfully and to the best of my (our)
+                    knowledge.
+                  </p>
+                </div>
+
+                {/* Signature Section */}
+                <div className="mt-8 space-y-8">
+                  <div className="border-t pt-6">
+                    <h4 className="text-lg font-semibold mb-4">Mother/Client</h4>
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="motherName">Name of Mother/Client <span className="text-red-600">*</span></Label>
+                          <Input
+                            id="motherName"
+                            value={motherName}
+                            onChange={(e) => {
+                              setMotherName(e.target.value);
+                              if (errors.motherName) setErrors({ ...errors, motherName: "" });
+                            }}
+                            placeholder="Enter full name"
+                            className={errors.motherName ? "border-red-500" : ""}
+                          />
+                          {errors.motherName && <p className="text-sm text-red-600 mt-1">{errors.motherName}</p>}
+                        </div>
+                        <div>
+                          <Label htmlFor="motherSignatureDate">Date (dd/mm/yy) <span className="text-red-600">*</span></Label>
+                          <Input
+                            id="motherSignatureDate"
+                            type="date"
+                            value={motherSignatureDate}
+                            onChange={(e) => {
+                              setMotherSignatureDate(e.target.value);
+                              if (errors.motherSignatureDate) setErrors({ ...errors, motherSignatureDate: "" });
+                            }}
+                            className={errors.motherSignatureDate ? "border-red-500" : ""}
+                          />
+                          {errors.motherSignatureDate && <p className="text-sm text-red-600 mt-1">{errors.motherSignatureDate}</p>}
+                        </div>
+                      </div>
+                      <div>
+                        <Label>Signature of Mother/Client <span className="text-red-600">*</span></Label>
+                        <SignaturePad 
+                          onSignatureSave={handleMotherSignatureSave} 
+                          enabledTabs={["type", "upload"]} 
+                          canvasProps={{
+                            className: errors.motherSignature ? "border-red-500 border-2 rounded-lg" : ""
+                          }}
+                        />
+                        {errors.motherSignature && <p className="text-sm text-red-600 mt-1">{errors.motherSignature}</p>}
+                        
+                        {motherSignature && (
+                          <div className="mt-4 p-4 border rounded-lg bg-muted/20">
+                            <p className="text-sm text-muted-foreground mb-2">Saved Signature:</p>
+                            <img src={motherSignature} alt="Mother signature" className="border rounded-lg max-w-xs bg-white" />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-6">
+                    <h4 className="text-lg font-semibold mb-4">Father</h4>
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <Label htmlFor="fatherName">Name of Father <span className="text-red-600">*</span></Label>
+                          <Input
+                            id="fatherName"
+                            value={fatherName}
+                            onChange={(e) => {
+                              setFatherName(e.target.value);
+                              if (errors.fatherName) setErrors({ ...errors, fatherName: "" });
+                            }}
+                            placeholder="Enter full name"
+                            className={errors.fatherName ? "border-red-500" : ""}
+                          />
+                          {errors.fatherName && <p className="text-sm text-red-600 mt-1">{errors.fatherName}</p>}
+                        </div>
+                        <div>
+                          <Label htmlFor="fatherSignatureDate">Date (dd/mm/yy) <span className="text-red-600">*</span></Label>
+                          <Input
+                            id="fatherSignatureDate"
+                            type="date"
+                            value={fatherSignatureDate}
+                            onChange={(e) => {
+                              setFatherSignatureDate(e.target.value);
+                              if (errors.fatherSignatureDate) setErrors({ ...errors, fatherSignatureDate: "" });
+                            }}
+                            className={errors.fatherSignatureDate ? "border-red-500" : ""}
+                          />
+                          {errors.fatherSignatureDate && <p className="text-sm text-red-600 mt-1">{errors.fatherSignatureDate}</p>}
+                        </div>
+                      </div>
+                      <div>
+                        <Label>Signature of Father <span className="text-red-600">*</span></Label>
+                        <SignaturePad 
+                          onSignatureSave={handleFatherSignatureSave} 
+                          enabledTabs={["type", "upload"]}
+                          canvasProps={{
+                            className: errors.fatherSignature ? "border-red-500 border-2 rounded-lg" : ""
+                          }}
+                        />
+                        {errors.fatherSignature && <p className="text-sm text-red-600 mt-1">{errors.fatherSignature}</p>}
+                        
+                        {fatherSignature && (
+                          <div className="mt-4 p-4 border rounded-lg bg-muted/20">
+                            <p className="text-sm text-muted-foreground mb-2">Saved Signature:</p>
+                            <img src={fatherSignature} alt="Father signature" className="border rounded-lg max-w-xs bg-white" />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div> {/* End of scrolling wrapper */}
+
+
+            {/* Complete Scellcare Memorandum */}
+            <div className="pt-8 mt-8">
+              <h3 className="text-2xl md:text-3xl font-bold mb-6 text-primary text-center">Scellcare - Memorandum</h3>
+
+              <div className="prose prose-sm max-w-none space-y-6">
+                <div className="bg-muted/30 p-6 rounded-lg">
+                  <div className="mb-6">
+                    <Label htmlFor="agreementDate" className="text-base font-semibold mb-2 block">
+                      This Agreement is entered into on: <span className="text-red-600">*</span>
+                    </Label>
+                    <Input
+                      id="agreementDate"
+                      type="date"
+                      value={agreementDate}
+                      onChange={(e) => {
+                        setAgreementDate(e.target.value);
+                        if (errors.agreementDate) setErrors({ ...errors, agreementDate: "" });
+                      }}
+                      className={`max-w-xs ${errors.agreementDate ? "border-red-500" : ""}`}
+                    />
+                    {errors.agreementDate && <p className="text-sm text-red-600 mt-1">{errors.agreementDate}</p>}
+                  </div>
+
+                  <p className="mb-4 font-semibold">By and Between:</p>
+
+                  <p className="mb-4">
+                    <strong>I)</strong> Transcell Biolife Private Limited, a company incorporated under the companies
+                    Act, 1956, having its registered office at Corporate Office: Plot No. 70-A/B, Door No.8-293/82/2,
+                    Sri Venkateshwara Road, Road No.12, Banjara Hills, MLA Colony, Hyderabad - 500 034, Telangana,
+                    India., (hereinafter referred to as 'Transcell", which terms unless repugnant to the context shall
+                    include its successors in interest and permitted assigns) of the First Part;
+                  </p>
+
+                  <p className="mb-2">
+                    <strong>And</strong>
+                  </p>
+
+                  <div className="space-y-4 mb-4">
+                    <p className="font-semibold">II) Client Information:</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="clientTitle">Title <span className="text-red-600">*</span></Label>
+                        <Input
+                          id="clientTitle"
+                          value={clientPartyInfo.clientTitle}
+                          onChange={(e) => {
+                            setClientPartyInfo({ ...clientPartyInfo, clientTitle: e.target.value });
+                            if (errors.clientTitle) setErrors({ ...errors, clientTitle: "" });
+                          }}
+                          placeholder="Mrs./Mr./Ms."
+                          className={errors.clientTitle ? "border-red-500" : ""}
+                        />
+                        {errors.clientTitle && <p className="text-sm text-red-600 mt-1">{errors.clientTitle}</p>}
+                      </div>
+                      <div>
+                        <Label htmlFor="clientFullName">Full Name <span className="text-red-600">*</span></Label>
+                        <Input
+                          id="clientFullName"
+                          value={clientPartyInfo.clientFullName}
+                          onChange={(e) => {
+                            setClientPartyInfo({ ...clientPartyInfo, clientFullName: e.target.value });
+                            if (errors.clientFullName) setErrors({ ...errors, clientFullName: "" });
+                          }}
+                          placeholder="Enter full name"
+                          className={errors.clientFullName ? "border-red-500" : ""}
+                        />
+                        {errors.clientFullName && <p className="text-sm text-red-600 mt-1">{errors.clientFullName}</p>}
+                      </div>
+                      <div>
+                        <Label htmlFor="relationTitle">Relation <span className="text-red-600">*</span></Label>
+                        <Input
+                          id="relationTitle"
+                          value={clientPartyInfo.relationTitle}
+                          onChange={(e) => {
+                            setClientPartyInfo({ ...clientPartyInfo, relationTitle: e.target.value });
+                            if (errors.relationTitle) setErrors({ ...errors, relationTitle: "" });
+                          }}
+                          placeholder="Wife of/Son of/Daughter of"
+                          className={errors.relationTitle ? "border-red-500" : ""}
+                        />
+                        {errors.relationTitle && <p className="text-sm text-red-600 mt-1">{errors.relationTitle}</p>}
+                      </div>
+                      <div>
+                        <Label htmlFor="relationName">Relation Name <span className="text-red-600">*</span></Label>
+                        <Input
+                          id="relationName"
+                          value={clientPartyInfo.relationName}
+                          onChange={(e) => {
+                            setClientPartyInfo({ ...clientPartyInfo, relationName: e.target.value });
+                            if (errors.relationName) setErrors({ ...errors, relationName: "" });
+                          }}
+                          placeholder="Mr./Mrs./Ms. Name"
+                          className={errors.relationName ? "border-red-500" : ""}
+                        />
+                        {errors.relationName && <p className="text-sm text-red-600 mt-1">{errors.relationName}</p>}
+                      </div>
+                      <div>
+                        <Label htmlFor="clientResidence">Residence <span className="text-red-600">*</span></Label>
+                        <Input
+                          id="clientResidence"
+                          value={clientPartyInfo.residence}
+                          onChange={(e) => {
+                            setClientPartyInfo({ ...clientPartyInfo, residence: e.target.value });
+                            if (errors.clientResidence) setErrors({ ...errors, clientResidence: "" });
+                          }}
+                          placeholder="Enter residence"
+                          className={errors.clientResidence ? "border-red-500" : ""}
+                        />
+                        {errors.clientResidence && <p className="text-sm text-red-600 mt-1">{errors.clientResidence}</p>}
+                      </div>
+                      <div>
+                        <Label htmlFor="clientCity">City <span className="text-red-600">*</span></Label>
+                        <Input
+                          id="clientCity"
+                          value={clientPartyInfo.city}
+                          onChange={(e) => {
+                            setClientPartyInfo({ ...clientPartyInfo, city: e.target.value });
+                            if (errors.clientCity) setErrors({ ...errors, clientCity: "" });
+                          }}
+                          placeholder="Enter city"
+                          className={errors.clientCity ? "border-red-500" : ""}
+                        />
+                        {errors.clientCity && <p className="text-sm text-red-600 mt-1">{errors.clientCity}</p>}
+                      </div>
+                      <div>
+                        <Label htmlFor="clientState">State <span className="text-red-600">*</span></Label>
+                        <Input
+                          id="clientState"
+                          value={clientPartyInfo.state}
+                          onChange={(e) => {
+                            setClientPartyInfo({ ...clientPartyInfo, state: e.target.value });
+                            if (errors.clientState) setErrors({ ...errors, clientState: "" });
+                          }}
+                          placeholder="Enter state"
+                          className={errors.clientState ? "border-red-500" : ""}
+                        />
+                        {errors.clientState && <p className="text-sm text-red-600 mt-1">{errors.clientState}</p>}
+                      </div>
+                    </div>
+                    <p className="text-sm italic">
+                      (here in after referred to as the "client", unless repugnant to the context shall include its
+                      successor in interest and permitted assigns) of the Second Part.
+                    </p>
+                  </div>
+
+                  <p className="font-semibold mt-6">
+                    THIS AGREEMENT IS FOR THE FOLLOWING SERVICE TO BE PROVIDED BY TRANSCELL TO THE CLIENT:
+                  </p>
+                  <p>Processing and Storage of Umbilical Cord for the intended applications</p>
+                </div>
+
+                {/* Section A - Definitions */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">A) Definitions</h4>
+                  <div className="space-y-3 pl-4">
+                    <p> In this Agreement the following expressions are used in the context mentioned below:</p>
+                    <p>
+                      <strong>• Baby:</strong> The newborn baby (neonate) in respect of whom the Product of Umbilical
+                      Cord and/or MSC's from Wharton's jelly as stock is stored by Transcell.
+                    </p>
+                    <p>
+                      <strong>• Client:</strong> The biological mother of the baby or father or legal guardian of the
+                      Baby, in case the mother cannot be the legal guardian, desirous of storing the Product of
+                      Umbilical Cord and/or MSC's from Wharton's Jelly with Transcell.
+                    </p>
+                    <p>
+                      <strong>• Umbilical Cord:</strong> The portion of the Umbilical Cord that remains in the placenta
+                      following the delivery of the neonate; with residing blood and tissue stem cells.
+                    </p>
+                    <p>
+                      <strong>• Enrollment Date/s:</strong> The date on which the Client executes this Agreement as well
+                      as Enrollment & Consent Form.
+                    </p>
+                    <p>
+                      <strong>• Maternal Blood:</strong> Means the blood (5ml only) collected from the biological mother
+                      of the Baby and also from the surrogate mother of the Baby(if applicable) within 48 hours before
+                      or after the birth of the baby.
+                    </p>
+                    <p>
+                      <strong>• Physician:</strong> Means the doctor/obstetrician/gynecologist, engaged by the Client,
+                      responsible for conducting the delivery as well as Umbilical Cord collection of the Baby, as
+                      indicated in the Enrollment Form.
+                    </p>
+                    <p>
+                      <strong>• Product:</strong> Means the Stem Cells obtained from the Cord.
+                    </p>
+                    <p>
+                      <strong>• Specimen/s:</strong> Means the Cord.
+                    </p>
+                    <p>
+                      <strong>• Storage Facility:</strong> Means the cryo preservation facility of Transcell, located at
+                      ALEAP Industrial Estate, Plot No: 64, Road No. 5, Gajularamaram Hyderabad - 500 090, Telangana,
+                      INDIA.
+                    </p>
+                    <p>
+                      <strong>• Collection Kit:</strong> The Kit consisting of requisite materials used for the
+                      collection of specimen/s.
+                    </p>
+                    <p>
+                      <strong>• Expanded Tissue Cells:</strong> Cultured Mesenchymal Cells.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Section B - Purpose */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">B) Purpose</h4>
+                  <p>
+                    Transcell Biolife Pvt Ltd's intends to make the Clients Cord derived stem cells available primarily
+                    for future elective needs.
+                  </p>
+                </div>
+
+                {/* Section C - Processing and storage */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">C) Processing and Storage of Specimen/s</h4>
+                  <p>
+                    The cord and related specimen is processed under strict laboratory conditions, abiding to standards
+                    within 48 hours of delivery of the baby to ensure highest possible yield. The processed sample would
+                    be stored in liquid vapour Nitrogen. Transcell reserves the right to discard the specimen/s in case
+                    they do not match the minimum requirement with prior intimation to the client.
+                  </p>
+                </div>
+
+                {/* Section D - Service to be provided */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">D) Service to be Provided by Transcell</h4>
+                  <p className="mb-4">
+                    Subject to the terms and conditions of this Agreement, Transcell shall immediately on receipt of the
+                    samples would conduct or cause to be conducted the following:
+                  </p>
+                  <ol className="list-decimal pl-6 space-y-2">
+                    <li>
+                      <strong>Processing, cryo-preservation:</strong> The initial processing of the sample to separate,
+                      concentrate the stem cells, preparation of the stem cells for freezing and freezing in liquid
+                      vapour Nitrogen. Processing of stem cells may be either manual or automated (SEPAX). Mesenchymal
+                      stem cells isolated from cord tissue is by explant method.
+                    </li>
+                    <li>
+                      <strong>Testing:</strong> A microbiological screen on the specimen, screening of the Maternal
+                      Blood for Infectious Disease Markers (IDM) for HIV, Hepatitis B, Hepatitis C, Syphilis, Cytomegalo
+                      Virus (CMV), Human T-Cell Lymphotrophic Virus (HTLV), Malaria by in house and NAT method. Testing
+                      is performed for cell counts and sterility on the product.
+                    </li>
+                    <li>
+                      CFU, NBS, HLA & HLA cross matching will be provided as per the package opted from Annexure I.
+                    </li>
+                  </ol>
+                </div>
+
+                {/* Section E - Responsibilities of the Client */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">E) Responsibilities of the Client</h4>
+                  <p className="mb-4">The Client undertakes that he/she shall:</p>
+                  <ol className="list-decimal pl-6 space-y-3">
+                    <li>
+                      Execute the enrollment, consent form along with the agreement form and all the required documents.
+                      The same shall be submitted to Transcell representative/s or Transcell Biolife Pvt. Ltd., during
+                      the time of registration, prior to delivery or within 48 hours form the delivery time so as to
+                      process the specimen/s failing which Transcell would not own responsibility of processing the
+                      specimen/s and issuing the confirmation of the same.
+                    </li>
+                    <li>
+                      Provide the maternal blood, umbilical cord to Transcell and give consent to processing and storage
+                      of the specimen/s, in accordance with the terms hereof.
+                    </li>
+                    <li>
+                      In case of non-availability of collection representative in interior locations, client needs to
+                      appoint the physician, make payment to the physician for conducting the delivery of the baby and
+                      collection of the specimen/s as per the requirements of Transcell.
+                    </li>
+                    <li>
+                      Keep Transcell informed of client address, hospital address where delivery is to be conducted, the
+                      due date of the delivery of the baby and any changes thereof.
+                    </li>
+                    <li>
+                      Should assist in the arrangement for transport of specimen/s to the facility. Transcell would own
+                      the responsibility in all the major locations which would be confirmed during the time of
+                      registration and in case Client moves to any remote place during the time of delivery then Client
+                      owns the entire responsibility of collection, transport of the specimen/s and ensures that it
+                      reaches within 48 hours from the time of delivery. The title and risk over the Maternal Blood,
+                      Umbilical Cord passes on to Transcell only on due delivery of the same to Transcell. Until such
+                      delivery, Transcell will not be liable for any loss or damage to such material supplied by the
+                      Client..
+                    </li>
+                    <li>
+                      Client should inform Transcell prior to the delivery time to Transcell so that the requisite
+                      arrangements of collection can be made wherever applicable.
+                    </li>
+                    <li>
+                      Comply with all the terms and conditions under this agreement, enrollment and consent form. Ensure
+                      timely payment of the prescribed fees.
+                    </li>
+                    <li>
+                      Pay the cheque bounce charge (Rs. 500/- per cheque bounce) and late payment charge of Rs. 1000/-
+                      in case of default in payment.
+                    </li>
+                    <li>
+                      To carry the Transcell's Collection Kit that is provided on enrollment confirmation and consent
+                      for collection of sample or during the time of delivery.
+                    </li>
+                  </ol>
+                </div>
+
+                {/* Section F - Infectious Disease Testing */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">F) Infectious Disease Testing</h4>
+                  <p className="mb-3">
+                    i) The Client hereby acknowledges that by executing this Agreement, the Enrollment and Consent form,
+                    the Client hereby grants its consent to Transcell to perform the testing, or to have another entity
+                    engaged by Transcell to perform the testing, on the Maternal Blood, and sample for stem cells.
+                  </p>
+                  <p>
+                    ii)Notification of positive IDM testing results for HIV, Hepatitis B & C, HTLV, and Syphilis shall
+                    be sent to the Client and the physicians, as per Transcell's policies, processes and procedures. If
+                    the positive test results of the IDM screening mentioned above are confirmed, the Client here by
+                    gives it's consent to TranscelI to provide these results to the Client and its Physician. In the
+                    event of laws requiring the disclosure of the result to any authority, the Client is deemed to have
+                    given consent for such an eventuality.
+                  </p>
+                </div>
+
+                {/* Section G - Fees */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">G) Fees</h4>
+                  <p className="mb-4">
+                    In consideration for services being rendered by Transcell in terms hereof, the Client shall pay to
+                    Transcell the following fees:
+                  </p>
+                  <div className="bg-muted/30 p-4 rounded">
+                    <p>(a) Registration Fees: Rs.10,000/-</p>
+                    <p>(b) Processing Fees: As per package selected</p>
+                    <p>(c) Storage Fees: As per package selected</p>
+                  </div>
+                  <p className="mt-4 text-sm">
+                    i) The charges are specific for the collection, transport and preservation of Stem Cells for the
+                    tenure of minimum 21 years / lifetime along with all the commitments and offerings made specified in
+                    agreement as per the Annexure I.
+                  </p>
+                  <p className="mt-4 text-sm">
+                    ii) In case of EMI where in the client provides post dated Cheques to the company, the client has to
+                    ensure that sufficient funds are available on the cheque clearance date. If the cheques are bounced,
+                    Refer Clause 'E(viii)' for applicable charges.
+                  </p>
+                  <p className="mt-4 text-sm">
+                    iii) All payments made to Transcell would be backed upon by valid receipt which would be sent along
+                    with final agreement copy.
+                  </p>
+                </div>
+
+                {/* Section H - Storage Terms */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">H) Storage Terms</h4>
+                  <p className="mb-3">
+                    i) The Products, subject to the terms of Clause and Clause 'D' above, will be stored at the storage
+                    facility located at Hyderabad. Transcell retains the right to relocate the products or a portion
+                    thereof to another storage facility, Transcell will intimate the Client within 14 days of such
+                    relocation in case of an unplanned shift to ensure the safety of the sample during any calamity or
+                    constraints faced which are uncontrollable or beyond the reasonable control of Transcell. In case of
+                    any planned shift the same would be intimated to the Client prior to the shift with specified
+                    reasons for the shift and Transcell would entirely own the responsibility for the quality of the
+                    sample during such shifting.
+                  </p>
+                  <p>
+                    ii) The products will be stored in the storage facility subject to the client complying with the
+                    terms and conditions of this agreement and as long as all fees payable by the client have been paid
+                    in a timely manner, failing which Transcell shall have the right to deal with the products in
+                    accordance with the provisions as stated in Clause 'R.(v)' hereunder.
+                  </p>
+                </div>
+
+                {/* Section I - Representation and Warranties */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">I) Representation and Warranties</h4>
+                  <p className="mb-4">The Client hereby represents and warrants to Transcell that:</p>
+                  <ol className="list-[lower-roman] pl-6 space-y-2">
+                    <li>
+                      Has full power and authority to enter into this Agreement and carry out the actions contemplated
+                      hereunder;
+                    </li>
+                    <li>
+                      Is carrying the Baby or is duly authorized by the biological mother of the Baby to execute this
+                      Agreement;
+                    </li>
+                    <li>All decisions taken in terms of this Agreement are completely voluntary;</li>
+                    <li>
+                      It has disclosed all relevant information including all the answers to the health questionnaire to
+                      the best of knowledge to Transcell.
+                    </li>
+                  </ol>
+                </div>
+
+                {/* Section J - Assumption of Risk */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">J) Assumption of Risk</h4>
+                  <p>
+                    The Client acknowledges that: It has been fully informed of, accepts and agrees to the conditions,
+                    risks, limitations and costs of processing, storage and usage of the Products.
+                  </p>
+                </div>
+
+                {/* Section K - Transurance */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">K) Transurance</h4>
+                  <ol className="list-decimal pl-6 space-y-2">
+                    <li>
+                      Transcell assures that if the sample stored at its facility is not retrieved for any Client
+                      specific requirement, Scellcare will use its best efforts to find a suitable HLA match or pay up
+                      to Rs.20,00,000 (Twenty Lakh only) subject to justification of the requirement.
+                    </li>
+                    <li>
+                      In the event that the child's stem cell unit is required for any application, Scellcare supports
+                      with free of cost treatment at accredited and approved transplant centers in India/ worldwide to
+                      child and his/her immediate family.
+                    </li>
+                    <li>
+                      Full payments should have been received by Transcell Biolife as per the plan without availing any
+                      discount and any payment default.
+                    </li>
+                  </ol>
+                </div>
+
+                {/* Section L - Rights to Products */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">L) Rights to Products</h4>
+                  <ol className="list-decimal pl-6 space-y-3">
+                    <li>
+                      If the Client is the only parent/legal guardian of the Baby, she/he shall be solely liable for all
+                      the obligations and entitled to all the rights hereunder. If the Client is the other parent/legal
+                      guardian of the Baby, both the parents shall be jointly and severally liable for the obligations
+                      and entitled to the rights hereunder.
+                    </li>
+                    <li>
+                      If the Client does not submit a request for renewal of services two months prior to the expiry of
+                      21 years from the date of storage of the Products, or for retrieval of the units, or relinquishes
+                      and waives all its rights and claims to the units, Transcell shall have the right, in its sole
+                      discretion, to utilize, donate for research or otherwise dispose of the Products in any manner it
+                      deems fit. The intimation about completion of tenure would be made by Transcell 6 months prior to
+                      tenure completion in the last updated address details.
+                    </li>
+                  </ol>
+                </div>
+
+                {/* Section M - Retrieval of Product */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">M) Retrieval of Product</h4>
+                  <p>
+                    Transcell will put in its best effort to complete the retrieval and shipping during business hours
+                    within Seven (7) days of receipt of written request from the client and also a written requisition
+                    from the treating physicians. The Client or the Client's designated representative shall have the
+                    option of designating a shipper to pick up the stored unit at Transcell storage facility. Transcell
+                    shall ship the sample to any location worldwide as confirmed during the time of retrieval by the
+                    client and on receipt of the written consent of the Client for free of cost.
+                  </p>
+                </div>
+
+                {/* Section N - Disclaimer */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">N) Disclaimer</h4>
+                  <ol className="list-decimal pl-6 space-y-2">
+                    <li>
+                      Neither Transcell nor any of its Directors, Representatives, Officers, Employees, Consultants and
+                      Agents have made any representations, guarantees or warranties, express or implied, to Client of
+                      any kind other than those disclosed herein. However, any amendments issued would be valid duly
+                      signed by authorized representatives.
+                    </li>
+                    <li>
+                      Transcell hereby expressly states that there is no guarantee as to the success of any intended
+                      application contemplated herein and the usability of the unit which can be determined.
+                    </li>
+                    <li>
+                      Transcell expressly disclaims any liability if the samples are not collected in accordance with
+                      the terms of this Agreement. Transcell expressly disclaims any responsibility to provide any other
+                      services other than as specifically stated under this Agreement. In case of any special services
+                      to be provided the same is to be confirmed via written instrument issued as amendment to the
+                      agreement signed by authorized representatives and the Client.
+                    </li>
+                  </ol>
+                </div>
+
+                {/* Section O - Limitation of Liability */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">O) Limitation of Liability</h4>
+                  <ol className="list-decimal pl-6 space-y-3">
+                    <li>
+                      <strong>Multiple Births:</strong> In the event of multiple births to the Client, if the Client
+                      desires to engage Transcell to process, cryo-preserve and store the unit for each baby, the Client
+                      shall check the appropriate box on the Enrollment Form and execute and resubmit the Enrollment and
+                      Consent Form to Transcell.
+                    </li>
+                    <li>
+                      It is hereby agreed between the Parties that Transcell's liability to the Client in respect of the
+                      aforesaid will be limited to the refund in accordance with Clause 'P'. The person/s for which the
+                      unit is stored shall at all times be deemed to be bound by the terms and conditions of this
+                      Agreement. The Client hereby indemnifies and agrees to hold harmless Transcell, its Directors,
+                      Representatives, Officers, Employees, Consultants, Agents, Shareholders, and Affiliates from any
+                      and all claims, liabilities, demands and causes of action asserted against Transcell by such
+                      person/s.
+                    </li>
+                  </ol>
+                </div>
+
+                {/* Section P - Refund */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">P) Refund</h4>
+                  <ol className="list-decimal pl-6 space-y-3">
+                    <li>
+                      In the event that, this Agreement is terminated by the Client in terms hereof prior to the
+                      collection of the sample, Transcell shall refund all amounts paid by the Client other than the
+                      Registration Fees within 30 days from the intimation by the Client to Transcell.
+                    </li>
+                    <li>
+                      In the event, the sample is found to be insufficient/unfit for processing by Transcell as in
+                      Clause and Clause 'D' above, the Processing Fees and the Storage Fees paid for the applicable unit
+                      which cannot be so processed and stored, shall be refunded by Transcell. The Registration Fees
+                      shall however not be refunded to the Client.
+                    </li>
+                    <li>
+                      In the event, the sample is found to be insufficient/unfit for processing by Transcell as in
+                      Clause and Clause 'D' above, the Processing Fees and the Storage Fees paid for the applicable unit
+                      which cannot be so processed and stored, shall be refunded by Transcell. The Registration Fees
+                      shall however not be refunded to the Client.
+                    </li>
+                    <li>
+                      In either of the above stated cases the sample will be disposed of by Transcell in the manner it
+                      deems appropriate.
+                    </li>
+                    <li>
+                      Subject to the above clauses, in case of premature withdrawal or retrieval before the storage plan
+                      as opted by the client, a prorate refund of the Storage Fees of the unexpired period will be made
+                      with appropriate conditions.
+                    </li>
+                  </ol>
+                </div>
+
+                {/* Section Q - Force Majeure */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">Q) Force Majeure</h4>
+                  <p>
+                    If either party is prevented from performing its obligation hereunder from causes which are beyond
+                    its reasonable control, such as, but not limited to, acts of God or elements, bandhs, embargoes or
+                    Government orders or restrictions, the other party shall be excused for nonperformance of its
+                    obligation during the period such cause continues to exist, to a maximum extent of 45 days. If the
+                    non-performance lasts for more than 45 days, then the party not affected by such cause shall have
+                    the right to terminate this Agreement effective upon delivery of a written notice of such
+                    termination to the non performing party.
+                  </p>
+                </div>
+
+                {/* Section R - Termination */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">R) Termination</h4>
+                  <p className="mb-3 font-semibold">1. This Agreement may be terminated by:</p>
+                  <ol className="list-[lower-roman] pl-6 space-y-2 mb-4">
+                    <li>The Client in writing at any time prior to collection of the sample.</li>
+                    <li>Transcell if it has exercised its rights to refuse Storage of the Specimen/s.</li>
+                    <li>
+                      Transcell, if the sample is either non processable and/or non storable, including if the sample is
+                      not delivered to Transcell in accordance with Clause 'C' and Clause 'D' above.
+                    </li>
+                    <li>
+                      Transcell, if any payments to be made by the Client to Transcell under the Agreement has become
+                      due and payable and the Client has not paid the same within 14 days of such payment becoming so
+                      due and payable.
+                    </li>
+                    <li>Mutual agreement of both the parties in writing; or</li>
+                    <li>Either party upon serving a prior written notice of 60 days.</li>
+                  </ol>
+                  <ol className="list-decimal pl-6 space-y-2" start={2}>
+                    <li>
+                      If this Agreement is terminated by the Client in terms of 'R.1(i)' above or by Transcell in terms
+                      of Clause 'R.1(iv)' above, the Client shall not be entitled to receive any refund of any amounts
+                      paid to Transcell.
+                    </li>
+                    <li>
+                      In the event this Agreement is terminated by Transcell in terms of Clause 'R.1(ii)', or by Client
+                      in terms of Clause 'R.1(i)' above, the refund of the fees shall be in accordance with Clause 'P'
+                      hereof.
+                    </li>
+                    <li>
+                      Upon termination, the Client hereby agrees and confirms that it shall release all its rights and
+                      shall waive all its claims against Transcell and agrees Transcell shall have no liability
+                      whatsoever to the Client.
+                    </li>
+                    <li>
+                      Upon termination Transcell shall be entitled to dispose of the sample (as applicable) in the
+                      manner it deems fit and proper. Notwithstanding aforesaid, and if the Client is in default in
+                      payment, Transcell shall also have the right, in its sole discretion, to utilize, donate for
+                      transplant or research or otherwise dispose of the Products in any manner it deems fit with
+                      written notice of 30 days to the Client at the last known address recorded with Transcell.
+                    </li>
+                  </ol>
+                </div>
+
+                {/* Section S - Notices */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">S) Notices</h4>
+                  <ol className="list-[lower-roman] pl-6 space-y-2">
+                    <li>
+                      All notices shall be in writing signed by the person giving it and may be served by hand delivery,
+                      prepaid recorded delivery or registered post addressed as follows:
+                    </li>
+                    <li>
+                      If to the Client: Address given in the Enrollment and Consent Form duly signed by the Client or
+                      any change of address thereafter notified to Transcell.
+                    </li>
+                    <li>
+                      If to Transcell, located at ALEAP Industrial Estate, Plot No: 64, Road No. 5, Gajularamaram
+                      Hyderabad - 500 090, Telangana, INDIA or such other address thereafter notified to the Client.
+                    </li>
+                  </ol>
+                </div>
+
+                {/* Section T - General */}
+                <div className="mt-8">
+                  <h4 className="text-xl font-bold mb-4 text-primary">T) General</h4>
+                  <ol className="list-[lower-roman] pl-6 space-y-2">
+                    <li>
+                      The invalidity or unenforceability of any term, phrase, clause, paragraph, or provisions hereof
+                      shall in no way affect validity or enforcement of any other provision.
+                    </li>
+                    <li>
+                      This Agreement sets forth the entire agreement and understanding between the parties and
+                      supercedes all prior discussions, negotiations, and agreements entered into in relation to the
+                      subject matter thereof. No party has relied on any representation of any other save for any
+                      representation expressly set out herein.
+                    </li>
+                    <li>
+                      Transcell reserves the rights to assign or transfer its rights and obligations hereunder to any of
+                      its related entities or to any third party having equivalent preservation standards to ensure
+                      safety of the sample for the committed tenure. The Client shall not assign its rights hereunder to
+                      any third party except as agreed under this Agreement.
+                    </li>
+                    <li>
+                      This Agreement may be amended only by an instrument in writing signed by duly authorized
+                      representatives of each party.
+                    </li>
+                    <li>
+                      Each party shall bear all its costs and expenses incurred in the negotiations, preparation,
+                      execution and implementation of this Agreement.
+                    </li>
+                    <li>
+                      Nothing herein shall be deemed to constitute a partnership between the parties or constitute any
+                      party the agent of the other.
+                    </li>
+                  </ol>
+                </div>
+
+                {/* Signature Section for Memorandum */}
+                <div className="mt-8 bg-muted/20 p-6 rounded-lg">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                      <p className="font-semibold mb-2">For Transcell Biolife Private Limited</p>
+                      <div className="mt-4">
+                        <Label>Authorized Signature</Label>
+                        <div className="border-t border-foreground mt-8 pt-2">
+                          <p className="text-sm text-muted-foreground">Name:</p>
+                          <p className="text-sm text-muted-foreground">Date:</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <p className="font-semibold mb-2">Client Signature</p>
+                      <div className="mt-4">
+                        <Label>Client Signature</Label>
+                        <div className="border-t border-foreground mt-8 pt-2">
+                          <p className="text-sm text-muted-foreground">Name:</p>
+                          <p className="text-sm text-muted-foreground">Date:</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Informed Consent Section */}
+            <div className="border-t pt-8 mt-8">
+              <h3 className="text-2xl md:text-3xl font-bold mb-6 text-primary text-center">INFORMED CONSENT</h3>
+
+              <div className="prose prose-sm max-w-none space-y-6">
+                <div className="bg-accent/10 p-6 rounded-lg">
+                  <p className="mb-4">
+                    I, am the mother of the unborn child ("Child") representing myself, the Child, its parents, and
+                    legal guardians (collectively referred to as "the Client"). I am legally entitled to sign this
+                    document on behalf of my Child and all of its parents and guardians. I authorize Transcell Biolife
+                    Pvt. Ltd. (Transcell), to process, and store the stem cells contained therein (collectively, "Cord")
+                    in accordance with the Client Service Agreement executed separately.
+                  </p>
+                </div>
+
+
+
+                {/* The rest of the text sections */}
+                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">
+                  1) THIS CONSENT AGREEMENT CONVEYS THAT I, FULLY UNDERSTAND THE FOLLOWING:
+                </h4>
+
+                <div className="space-y-4 pl-4">
+                  <div className="mb-4">
+                    <p className="font-normal">
+                      <strong>A:</strong> That the Scellcare offers storage for stem cells contained in my child's Cord.
+                      The Cord sample will be uniquely identified and stored at a cryogenic storage facility. Transcell
+                      will retrieve these cells at my request in accordance with the Client Service Agreement.
+                    </p>
+                  </div>
+
+                  <div className="mb-4">
+                    <p className="font-normal">
+                      <strong>B:</strong> That it is not possible to determine whether my child will develop a disease
+                      in the future which can be treated by these cells.
+                    </p>
+                  </div>
+
+                  <div className="mb-4">
+                    <p className="font-normal">
+                      <strong>C:</strong> That a maternal blood sample is required and consent to such sample being
+                      taken. The maternal blood sample will be tested for hepatitis, HIV (the virus that causes AIDS),
+                      and certain other infectious diseases, utilizing blood donor screening tests kits. I consent to
+                      the performance of tests on all the blood samples collected/received by Transcell which in the
+                      opinion of Transcell thinks fit. Transcell will store part of this blood sample indefinitely for
+                      the purpose of possible future tests. These tests may include but are not limited to quality
+                      control tests, repeat infectious disease testing, genetic testing or tests not yet determined. In
+                      the event that such tests become necessary Transcell will inform me of the required test(s) prior
+                      to performing the test(s) and my informed consent for the testing will be obtained. I hereby
+                      consent to Transcell's disclosure of the results of my blood test to my obstetrician, to any other
+                      Cord storage facility to which I have authorized transfer of the stem cell units, to the
+                      transplantation service in the event the unit is released for use, and to any government agency to
+                      which Transcell may be required to report such results under applicable law and regulations. The
+                      results and medical records will not be disclosed to any other person without my prior written
+                      consent except as specifically provided herein under this Informed Consent.
+                    </p>
+                  </div>
+
+                  <div className="mb-4">
+                    <p className="font-normal">
+                      <strong>D:</strong> That if the maternal blood tests are positive for HIV, hepatitis or certain
+                      other infections, the Cord may be ineligible for storage. Transcell will notify the Client or the
+                      Client's doctor of any positive or abnormal test results.
+                    </p>
+                  </div>
+                </div>
+
+                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">2) COLLECTION OF SAMPLE</h4>
+
+                <div className="space-y-4 pl-4">
+                  <div className="mb-4">
+                    <p className="font-normal">
+                      <strong>A:</strong> That there is no guarantee my Child will ever need these stored units.
+                    </p>
+                  </div>
+
+                  <div className="mb-4">
+                    <p className="font-normal">
+                      <strong>B:</strong> I understand that, under normal circumstances, collection should cause me no
+                      discomfort or pain or interfere with the birthing process.
+                    </p>
+                  </div>
+
+                  <div className="mb-4">
+                    <p className="font-normal">
+                      <strong>C:</strong> That should the sample not be collected a processing fee will not be charged
+                      but the collection kit with contents must be returned within 25 days to Transcell for appropriate
+                      disposal, otherwise a fee of INR 10,000 will be charged.
+                    </p>
+                  </div>
+
+                  <div className="mb-4">
+                    <p className="font-normal">
+                      <strong>D:</strong> There is no way of knowing if the sample can be stored until it is processed
+                      at Transcell's laboratory. If the sample is questionable or test results unavailable, an attempt
+                      will be made to contact me and determine my instructions as to the disposition of the sample.
+                      Transcell maintains the right to reject any sample due to low quantity, viral or bacterial
+                      contamination and lack of test results or late delivery/quality compromised.
+                    </p>
+                  </div>
+                </div>
+
+                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">3) USE OF STORED UNIT</h4>
+                <div className="mb-4">
+                  <p className="font-normal">
+                    I UNDERSTAND that the decision to use or not to use the stem cells stored under the ScellCare
+                    service is strictly between me and my physician.
+                  </p>
+                </div>
+
+                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">4) RIGHTS TO SAMPLE</h4>
+                <div className="mb-4">
+                  <p className="font-normal">
+                    Subject to Transcell's rights to deal with the sample in the case of non-payment of fees, the Client
+                    shall not have control of the sample. Upon the Child to whom the sample relates reaching the age of
+                    majority, Transcell will recognize any legal claims made by the Child for the sample so long as this
+                    agreement and the Service Agreement are in effect. If the Service Agreement is terminated or expires
+                    and the Client has not requested that the sample be retrieved or destroyed, the sample shall become
+                    the property of Transcell and Transcell shall be free to do what it chooses with the sample
+                    including, but not limited to, donating the sample to a public bank or destroying it. In the event
+                    Transcell determines the sample is ineligible for storage, it will notify the Client and request
+                    instructions regarding the disposition of the sample. If the Client has not consented for the
+                    removal of the sample that is ineligible for storage from Transcell's facility within sixty (60)
+                    days of being notified of its ineligibility for storage, Transcell may dispose of sample or destroy
+                    it.
+                  </p>
+                </div>
+
+                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">5) TRANSCELL SERVICE AGREEMENT</h4>
+                <div className="mb-4">
+                  <p className="font-normal">
+                    I agree to pay Transcell all fees required for the ScellCare service as outlined in the service
+                    agreement between Transcell and the Client (the "Service Agreement"). In the event I default on any
+                    on any payments, Transcell will mail a letter to my last address on file providing me with a 14 days
+                    period to make the payment. If I do not make the payment within the 14 days period from the date of
+                    notification, Transcell may terminate the Service Agreement and the sample will become the property
+                    of Transcell. Upon termination of the Service Agreement by Transcell, Transcell will have no further
+                    obligations to the Client.
+                  </p>
+                </div>
+
+                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">6) LIMITED LIABILITY OF TRANSCELL</h4>
+                <div className="mb-4">
+                  <p className="font-normal">
+                    In consideration for Transcell agreeing to process and store the sample, I hereby for myself, the
+                    birth father and my Child and for our respective guardians and other legal representatives, heirs
+                    and estates, irrevocably and unconditionally release and discharge Transcell and its processing
+                    laboratory and their respective shareholders, directors, officers, employees, agents,
+                    representatives, and affiliates and their respective legal representatives, estates, successors and
+                    assigns, from and against any and all claims, causes of action or rights, known and unknown, that
+                    may arise from or relate to the activities and services described in this Informed Consent and the
+                    accompanying Service Agreement. Without limiting the foregoing, I further acknowledge that Transcell
+                    is not responsible in any way for the actions of others including my physician and/or nurse, the
+                    birthing hospital or medical facility, government regulations staff of the hospital or medical
+                    facility, laboratory staff, and transporters of the sample. I understand that by agreeing to this
+                    release from liability I am giving up rights that I might otherwise have now or in the future to
+                    seek money damages or other remedies or relief from Transcell, its affiliates, and other persons.
+                  </p>
+                </div>
+
+                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">7) AGREEMENT TO TERMS</h4>
+                <div className="mb-4">
+                  <p className="font-normal">
+                    I UNDERSTAND that by signing this Informed Consent that I am agreeing to be legally bound by the
+                    terms of this agreement. At all times, this Informed Consent shall be read in conjunction with the
+                    Service Agreement. I Certify that I understand the risks and benefits of listed sample collection
+                    and storage, that I have read the preceding or it has been read to me, that I understand its
+                    contents and that any questions I have pertaining to this Informed Consent and the Service Agreement
+                    have been answered.
+                  </p>
+                </div>
+
+                <div className="bg-primary/5 p-6 rounded-lg mt-8">
+                  <p className="font-semibold mb-4">Final Certification:</p>
+                  <p className="text-sm">
+                    By completing this form and providing all signatures, I certify that I have read, understood, and
+                    agree to all the terms and conditions outlined in this Client Agreement, the Scellcare Memorandum,
+                    and the Informed Consent.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Privacy Policy Section */}
+            <div className="border-t pt-8 mt-8">
+              <h3 className="text-2xl md:text-3xl font-bold mb-6 text-primary text-center">Privacy Policy</h3>
+
+              <div className="prose prose-sm max-w-none space-y-6">
+                <div className="bg-accent/10 p-6 rounded-lg">
+                  <h4 className="text-xl font-bold mb-4">Client Related</h4>
+
+                  <div className="space-y-6">
+                    <div>
+                      <h5 className="text-lg font-semibold mb-2">Consent</h5>
+                      <p>
+                        Each person/client/donor/patient who agrees and enters into this agreement with Transcell
+                        provided their explicit consent for us to collect, store and make available information about
+                        them (including data from genetic and other assays of the samples that were collected) for
+                        health-related research, and for their health to be followed over many years through medical and
+                        other health-related records.
+                      </p>
+                    </div>
+
+                    <div>
+                      <h5 className="text-lg font-semibold mb-2">Why is the data collected</h5>
+                      <p>
+                        Transcell collects your personal data in connection with the bio samples you have opted/elected
+                        to process for stem cell units to cryopreserve. Biobanking/Creating Repository is a long-term
+                        effort that seeks to promote health by means of facilitating studies, services that prevent
+                        diseases and identify disease mechanisms and support the development of treatments and
+                        diagnostics. Transcell collects samples and data only from persons who have granted consent to
+                        their use by Transcell in writing.
+                      </p>
+                    </div>
+
+                    <div>
+                      <h5 className="text-lg font-semibold mb-2">What data is collected</h5>
+                      <ul className="list-disc pl-6 space-y-1">
+                        <li>Name, personal identity related code.</li>
+                        <li>Date of granting consent.</li>
+                        <li>
+                          Permissions specified in the Transcell consent form/client service agreement form (permission
+                          to report possible incidental findings, permission to contact concerning possible further
+                          sample or disease history requests).
+                        </li>
+                        <li>
+                          Health information you have provided to Transcell (supplementary information form filled in
+                          connection with granting Transcell consent).
+                        </li>
+                        <li>Quality, number and dates of samples stored with Transcell.</li>
+                        <li>Sample acquired data from machine (phenotype, molecular, proteomics sequence raw data).</li>
+                      </ul>
+                    </div>
+
+                    <div>
+                      <h5 className="text-lg font-semibold mb-2">How is data obtained</h5>
+                      <p>
+                        Transcell stores personal data that you have provided upon registration, in other words when you
+                        signed the consent form for Transcell. If you have also filled in and submitted the information
+                        form, the health information provided therein have been stored or any health checkup or test
+                        conducted. In addition, data acquired of your samples from machine collected and stored.
+                      </p>
+                    </div>
+
+                    <div>
+                      <h5 className="text-lg font-semibold mb-2">For what purposes is data processed</h5>
+                      <p className="mb-3">
+                        Raw data (not the analyzed report) stored with Transcell may be used, processed, transferred or
+                        disclosed for purposes of further development of applications in curing chronic diseases of
+                        specific population groups. Transcell also does research, processes further (with its own
+                        resources) on this data and stores to develop applications surrounding the use cases. If,
+                        researchers, bio-pharmaceuticals, diagnostic and analysis laboratories (domestic and
+                        international) submit an application/work order to Transcell describing the objective of the
+                        intended use of the data sets, the details are disclosed while developmental activities may be
+                        carried out in cooperation or independently.
+                      </p>
+                      <p className="mb-3">
+                        Any data transferred or disclosed to a 3rd party are in a coded form, in other words removed of
+                        information that may be used to identify or track the individual. Directly identifiable
+                        information is removed after combining the data and before the data are disclosed for use. Data
+                        that include personal identity codes will NOT be disclosed under any circumstances. In each
+                        disclosure, the provided material is limited to only that necessary for conducting the
+                        particular process.
+                      </p>
+                      <p>
+                        Before the transfer or disclosure of the material, an agreement with recipient of the disclosure
+                        on the use of the data, permitted use, restrictions on further disclosure to third parties, and
+                        obligation clause to return the data is recorded. In cases where subcontractors are used to
+                        process personal data, they are asked to employ sufficient technical and organizational measures
+                        to protect personal data and sign a data processing agreement with Transcell.
+                      </p>
+                    </div>
+
+                    <div>
+                      <h5 className="text-lg font-semibold mb-2">How do we protect the data</h5>
+                      <p>
+                        Employees of Transcell are under obligation to maintain confidentiality. Access to the filing
+                        system is restricted by user credentials and permitted only to those individuals required to do
+                        so due to their duties. Access to data in the filing system and the addition, editing and
+                        erasure of data is restricted with access rights. Transcell stores all your data securely and to
+                        the highest industry and professional standards. It undertakes regular testing of its IT systems
+                        to ensure that they are robust. Transcell also commissions external experts to test the security
+                        of systems. Printed documents that contain personal data are stored by Transcell in locked
+                        premises with controlled access and in locked containers.
+                      </p>
+                      <p className="mt-3">
+                        The data are disclosed only to permitted projects assessed by Transcell to be ethically
+                        acceptable and trustworthy. The samples and data are disclosed to projects in a coded form to
+                        ensure that all personally identifiable information on the sample and data remains undisclosed.
+                        Before Transcell provides data to any external agency, all the personal identifiers are removed,
+                        so that individual participant cannot be identified or contacted.
+                      </p>
+                    </div>
+
+                    <div>
+                      <h5 className="text-lg font-semibold mb-2">How long the data is stored by us</h5>
+                      <p>
+                        Your data are stored in Transcell until further notice, and the necessity of storage is assessed
+                        periodically.
+                      </p>
+                    </div>
+
+                    <div>
+                      <h5 className="text-lg font-semibold mb-2">
+                        How can you review your data and rectify any inaccurate information
+                      </h5>
+                      <p>
+                        The information provided by you in the consent form and the other health questionnaire is final
+                        and there will not be any instance to review and rectify at any later date.
+                      </p>
+                    </div>
+
+                    <div>
+                      <h5 className="text-lg font-semibold mb-2">Erasing of data or objection to use of data</h5>
+                      <p>
+                        If you have consented by signing the consent form provided by Transcell at the time of
+                        collection of the material, you can make no request further either with your data.
+                      </p>
+                    </div>
+
+                    <div>
+                      <h5 className="text-lg font-semibold mb-2">Data Protection Officer</h5>
+                      <p>
+                        We have appointed a Data Protection Officer (DPO) who can be contacted with any questions or
+                        concerns approach to data protection. Please write to the DPO at email address:{" "}
+                        <a href="mailto:bank@tran-scell.com" className="text-primary underline">
+                          bank@tran-scell.com
+                        </a>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t pt-8 mt-8">
+              <h3 className="text-2xl md:text-3xl font-bold mb-6 text-primary text-center">Contact Details</h3>
+
+              <div className="prose prose-sm max-w-none space-y-6 bg-accent/10 p-6 rounded-lg">
+                <div className="space-y-6">
+              <div>
+                <h4 className="font-semibold text-lg mb-2">Corporate Address</h4>
+                <p className="text-muted-foreground">
+                  Plot No. 70-A/B, Door No.8-293/82/2, Sri Venkateshwara Road,<br />
+                  Road No.12, Banjara Hills, MLA Colony,<br />
+                  Hyderabad - 500 034, Telangana, India.
+                </p>
+              </div>
+              
+              <div>
+                <h4 className="font-semibold text-lg mb-2">Lab Address</h4>
+                <p className="text-muted-foreground">
+                  ALEAP Industrial Estate Plot No: 64, Road No. 5,<br />
+                  Gajularamaram, Hyderabad - 500 090,<br />
+                  Telangana, India
+                </p>
+              </div>
+              
+              <div className="space-y-2">
+                <p className="text-sm"><span className="font-medium">Phone:</span> +91 40 64445559</p>
+                <p className="text-sm"><span className="font-medium">Email:</span> <a href="mailto:bank@tran-scell.com" className="text-primary underline">bank@tran-scell.com</a></p>
+                <p className="text-sm"><span className="font-medium">Web:</span> <a href="https://www.transcell.in" target="_blank" rel="noopener noreferrer" className="text-primary underline">www.transcell.in</a></p>
+                <p className="text-sm"><span className="font-medium">Customer Care:</span> +91 8985 000 888</p>
+              </div>
+            </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Action Buttons */}
+        <div className="flex justify-end gap-4 sticky bottom-4">
+          <Button variant="outline" onClick={() => navigate(`/scellcare/workflow/${id}`)} size="lg">
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} size="lg" className="min-w-[150px]">
+            Save Agreement
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
