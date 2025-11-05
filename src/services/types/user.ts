@@ -17,8 +17,6 @@ export interface LoginResponse {
     token: string;
     role?: string;
     name?: string;
-    first_name?: string;
-    last_name?: string;
     email?: string;
     mobile_number?: string;
   };
@@ -26,8 +24,7 @@ export interface LoginResponse {
 
 export interface User {
   id: number;
-  first_name: string;
-  last_name: string;
+  name?: string;
   user_name: string;
   email: string;
   mobile_number: string;

@@ -90,9 +90,7 @@ export function AppSidebar() {
           {!collapsed && user && (
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-sidebar-foreground truncate">
-                {user.first_name && user.last_name 
-                  ? `${user.first_name} ${user.last_name}` 
-                  : user.email || "User"}
+                {user.name || user.email || "User"}
               </p>
               <p className="text-xs text-sidebar-foreground/70 truncate">
                 {user.role || "User"}

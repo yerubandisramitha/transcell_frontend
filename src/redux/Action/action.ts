@@ -385,8 +385,7 @@ export const login = (payload: LoginPayload) => async (dispatch: Dispatch) => {
     const token = response.data.token;
     const userData: User = {
       id: response.data.id,
-      first_name: response.data.first_name || response.data.name || "",
-      last_name: response.data.last_name || "",
+      name: response.data.name || "",
       user_name: payload.user_name,
       email: response.data.email || payload.user_name,
       mobile_number: response.data.mobile_number || "",

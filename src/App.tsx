@@ -64,7 +64,6 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route path="/auth" element={<LoginMethod />} />
-            <Route path="/login-method" element={<LoginMethod />} />
             <Route element={<ProtectedRoute />}>
               <Route element={<Layout />}>
             <Route path="/" element={<Dashboard />} />
