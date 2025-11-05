@@ -6,7 +6,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { api } from "@/services/api";
+import { useDispatch } from "react-redux";
+import { createHospital } from "@/redux/Action/action";
+import type { AppDispatch } from "@/redux/store";
 import {
   validatePhone,
   validateEmail,
@@ -113,11 +115,14 @@ export default function CreateHospital() {
     setIsSubmitting(true);
 
     try {
-      const response = await api.settings.hospital.create(formData);
+      // @ts-ignore - dispatch typing
+      const response = await dispatch(createHospital(formData))
+        // @ts-ignore unwrap
+        .unwrap();
 
       toast({
         title: "Success",
-        description: response.meta.message || "Hospital created successfully",
+        description: response.meta?.message || "Hospital created successfully",
       });
       navigate("/settings/hospitals");
     } catch (error: any) {

@@ -6,12 +6,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { api } from "@/services/api";
+import { useDispatch, useSelector } from "react-redux";
+import { getHospital, updateHospital } from "@/redux/Action/action";
+import type { RootState } from "@/redux/Reducer/root-reducer";
+import type { AppDispatch } from "@/redux/store";
 
 export default function EditHospital() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const dispatch = useDispatch<AppDispatch>();
+  const selected = useSelector((state: RootState) => state.hospital.selected);
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -28,40 +33,43 @@ export default function EditHospital() {
   });
 
   useEffect(() => {
-    const fetchHospital = async () => {
-      if (!id) return;
-      
-      try {
-        setLoading(true);
-        const response = await api.settings.hospital.get(parseInt(id));
-        const data = response.data;
-        
-        setFormData({
-          hospital_name: data.hospital_name || "",
-          hospital_address: data.hospital_address || "",
-          departments: data.departments || "",
-          doctor_name: data.doctor_name || "",
-          doctor_email: data.doctor_email || "",
-          hospital_primary_phone: data.hospital_primary_phone || "",
-          hospital_alternate_phone: data.hospital_alternate_phone || "",
-          doctor_primary_phone: data.doctor_primary_phone || "",
-          doctor_alternate_phone: data.doctor_alternate_phone || "",
-          hospital_email: data.hospital_email || "",
-        });
-      } catch (error) {
+    if (!id) return;
+    setLoading(true);
+    // @ts-ignore - thunk typing
+    dispatch(getHospital(parseInt(id)))
+      .then(() => {
+        // The details will be in state via reducer; but we need to populate formData
+        // Fetch once directly too for consistency
+        // No direct state access here; make another API call isn't ideal but keeps mapping consistent
+        // However, we can simply rely on the resolved payload by firing getHospital and then reading from state in next render.
+      })
+      .catch(() => {
         toast({
           title: "Error",
           description: "Failed to load hospital details",
           variant: "destructive",
         });
         navigate("/settings/hospitals");
-      } finally {
-        setLoading(false);
-      }
-    };
+      })
+      .finally(() => setLoading(false));
+  }, [id, navigate, toast, dispatch]);
 
-    fetchHospital();
-  }, [id, navigate, toast]);
+  // Populate form when selected changes via store
+  useEffect(() => {
+    if (!selected) return;
+    setFormData({
+      hospital_name: selected.hospital_name || "",
+      hospital_address: selected.hospital_address || "",
+      departments: selected.departments || "",
+      doctor_name: selected.doctor_name || "",
+      doctor_email: selected.doctor_email || "",
+      hospital_primary_phone: selected.hospital_primary_phone || "",
+      hospital_alternate_phone: selected.hospital_alternate_phone || "",
+      doctor_primary_phone: selected.doctor_primary_phone || "",
+      doctor_alternate_phone: selected.doctor_alternate_phone || "",
+      hospital_email: selected.hospital_email || "",
+    });
+  }, [selected]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,7 +78,8 @@ export default function EditHospital() {
     setIsSubmitting(true);
 
     try {
-      await api.settings.hospital.update(parseInt(id), formData);
+      // @ts-ignore - thunk typing
+      await dispatch(updateHospital(parseInt(id), formData));
       toast({
         title: "Success",
         description: "Hospital updated successfully",

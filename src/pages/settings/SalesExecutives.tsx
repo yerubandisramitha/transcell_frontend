@@ -4,46 +4,39 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { api, type SalesExecutive } from "@/services/api";
+import type { SalesExecutive } from "@/services/types";
 import { useToast } from "@/hooks/use-toast";
+import { useDispatch, useSelector } from "react-redux";
+import { listSalesExecutives } from "@/redux/Action/action";
+import type { RootState } from "@/redux/Reducer/root-reducer";
+import type { AppDispatch } from "@/redux/store";
 
 export default function SalesExecutives() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [executives, setExecutives] = useState<SalesExecutive[]>([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch<AppDispatch>();
+  const executives = useSelector((state: RootState) => state.salesExecutive.list) as SalesExecutive[];
+  const loading = useSelector((state: RootState) => state.salesExecutive.loading);
+  const error = useSelector((state: RootState) => state.salesExecutive.error);
+  const pagination = useSelector((state: RootState) => state.salesExecutive.pagination);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
   const { toast } = useToast();
 
-  // Fetch sales executives from API
+  // Fetch via Redux
   useEffect(() => {
-    fetchExecutives();
-  }, [currentPage, searchQuery]);
+    const params: any = {
+      page_no: currentPage,
+      per_page: 10,
+      is_active: true,
+    };
+    if (searchQuery) params.full_name = searchQuery;
+    dispatch(listSalesExecutives(params));
+  }, [dispatch, currentPage, searchQuery]);
 
-  const fetchExecutives = async () => {
-    try {
-      setLoading(true);
-      const response = await api.settings.salesExecutive.list({
-        page_no: currentPage,
-        per_page: 10,
-        is_active: true,
-        ...(searchQuery && { full_name: searchQuery }),
-      });
-
-      setExecutives(response.data);
-      if (response.pagination) {
-        setTotalPages(response.pagination.totalPages);
-      }
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to fetch sales executives",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (error) {
+      toast({ title: "Error", description: error, variant: "destructive" });
     }
-  };
+  }, [error, toast]);
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
@@ -199,7 +192,7 @@ export default function SalesExecutives() {
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
+      {(pagination?.totalPages || 1) > 1 && (
         <div className="flex justify-center gap-2">
           <Button
             variant="outline"
@@ -209,12 +202,12 @@ export default function SalesExecutives() {
             Previous
           </Button>
           <span className="flex items-center px-4 text-sm">
-            Page {currentPage} of {totalPages}
+            Page {currentPage} of {pagination?.totalPages || 1}
           </span>
           <Button
             variant="outline"
-            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
+            onClick={() => setCurrentPage(p => Math.min(pagination?.totalPages || 1, p + 1))}
+            disabled={currentPage === (pagination?.totalPages || 1)}
           >
             Next
           </Button>

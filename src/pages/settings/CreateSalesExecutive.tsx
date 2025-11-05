@@ -6,11 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { api } from "@/services/api";
+import { useDispatch } from "react-redux";
+import { createSalesExecutive } from "@/redux/Action/action";
+import type { AppDispatch } from "@/redux/store";
 
 export default function CreateSalesExecutive() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const dispatch = useDispatch<AppDispatch>();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     full_name: "",
@@ -35,7 +38,7 @@ export default function CreateSalesExecutive() {
     setIsSubmitting(true);
 
     try {
-      await api.settings.salesExecutive.create(formData);
+      await dispatch(createSalesExecutive(formData));
       toast({
         title: "Success",
         description: "Sales executive created successfully",

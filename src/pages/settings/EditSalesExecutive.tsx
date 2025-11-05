@@ -6,12 +6,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { api } from "@/services/api";
+import { useDispatch } from "react-redux";
+import { getSalesExecutive, updateSalesExecutive } from "@/redux/Action/action";
+import type { AppDispatch } from "@/redux/store";
 
 export default function EditSalesExecutive() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const dispatch = useDispatch<AppDispatch>();
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -33,17 +36,12 @@ export default function EditSalesExecutive() {
   });
 
   useEffect(() => {
-    const fetchSalesExecutive = async () => {
-      if (!id) return;
-      
-      try {
-        setLoading(true);
-        const response = await api.settings.salesExecutive.get(parseInt(id));
-        const data = response.data;
-        
-        // Format join_date for input[type="date"]
+    if (!id) return;
+    setLoading(true);
+    dispatch(getSalesExecutive(parseInt(id)))
+      .then((res: any) => {
+        const data = res.data;
         const joinDate = data.join_date ? new Date(data.join_date).toISOString().split('T')[0] : "";
-        
         setFormData({
           full_name: data.full_name || "",
           chp_code: data.chp_code || "",
@@ -61,20 +59,17 @@ export default function EditSalesExecutive() {
           pan: data.pan || "",
           passport_photo: data.passport_photo || "",
         });
-      } catch (error) {
+      })
+      .catch(() => {
         toast({
           title: "Error",
           description: "Failed to load sales executive details",
           variant: "destructive",
         });
         navigate("/settings/sales-executives");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchSalesExecutive();
-  }, [id, navigate, toast]);
+      })
+      .finally(() => setLoading(false));
+  }, [id, navigate, toast, dispatch]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,7 +78,7 @@ export default function EditSalesExecutive() {
     setIsSubmitting(true);
 
     try {
-      await api.settings.salesExecutive.update(parseInt(id), formData);
+      await dispatch(updateSalesExecutive(parseInt(id), formData));
       toast({
         title: "Success",
         description: "Sales executive updated successfully",
