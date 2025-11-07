@@ -114,6 +114,7 @@ const ScellCareWorkflow = () => {
       // Technical processing data
       setMotherName(currentLead.mother_name || "");
       setFatherName(currentLead.father_name || "");
+      setSampleProcessedDate(currentLead.sample_processed_date ? new Date(currentLead.sample_processed_date) : undefined);
       if (currentLead.technical_processing) {
         setCd34CellCount(currentLead.technical_processing.cd34_cell_count || "");
         setCd34Viability(currentLead.technical_processing.cd34_viability || "");
@@ -761,6 +762,9 @@ const ScellCareWorkflow = () => {
     
     try {
       await (dispatch(updateScellcareLead(id!, {
+        mother_name: motherName,
+        father_name: fatherName,
+        sample_processed_date: sampleProcessedDate?.toISOString().split('T')[0],
         technical_processing: {
           cd34_cell_count: cd34CellCount,
           cd34_viability: cd34Viability,
