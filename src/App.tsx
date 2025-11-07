@@ -52,6 +52,7 @@ import EditHospital from "./pages/settings/EditHospital";
 import Payouts from "./pages/settings/Payouts";
 import ViewPayout from "./pages/settings/ViewPayout";
 import ClientAgreementForm from "./pages/scellcare/ClientAgreementForm";
+import Profile from "./pages/Profile";
 
 const queryClient = new QueryClient();
 
@@ -67,6 +68,7 @@ const App = () => (
             <Route element={<ProtectedRoute />}>
               <Route element={<Layout />}>
             <Route path="/" element={<Dashboard />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="/scellcare" element={<ScellCare />} />
             <Route path="/scellcare/create" element={<CreateLead />} />
             <Route path="/scellcare/bulk-upload" element={<BulkUpload />} />

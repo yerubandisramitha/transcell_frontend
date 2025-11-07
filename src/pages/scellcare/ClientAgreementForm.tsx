@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,7 +7,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Save, Eye } from "lucide-react";
 import { useSidebar } from "@/components/ui/sidebar";
 import { SignaturePad } from "@/components/SignaturePad";
 import { toast } from "sonner";
@@ -15,8 +15,9 @@ import consentBg from "@/assets/consent-form-bg.jpg";
 // Switched to Redux thunks for API calls; remove direct api import
 import { useState as useStateHook } from "react";
 import { useDispatch } from "react-redux";
-import { updateScellcareLead } from "@/redux/Action/action";
+import { updateScellcareLead, getScellcareLead } from "@/redux/Action/action";
 import type { AppDispatch } from "@/redux/store";
+import { uploadBase64 } from "@/services/api/fileUpload";
 
 export default function ClientAgreementForm() {
   const navigate = useNavigate();
@@ -123,6 +124,129 @@ export default function ClientAgreementForm() {
 
   const { state: sidebarState } = useSidebar();
   const sidebarWidth = sidebarState === 'expanded' ? '16rem' : '3rem';
+
+  // Fetch and populate existing data
+  useEffect(() => {
+    const fetchLeadData = async () => {
+      if (!id) return;
+      
+      try {
+        const response = await (dispatch(getScellcareLead(id)) as any);
+        const leadData = response.data;
+        
+        // Populate agreement date
+        if (leadData.agreement_date) {
+          setAgreementDate(leadData.agreement_date);
+        }
+        
+        // Populate client party information
+        if (leadData.agreement_client_party) {
+          setClientPartyInfo({
+            clientTitle: leadData.agreement_client_party.client_title || "",
+            clientFullName: leadData.agreement_client_party.client_full_name || "",
+            relationTitle: leadData.agreement_client_party.relation_title || "",
+            relationName: leadData.agreement_client_party.relation_name || "",
+            residence: leadData.agreement_client_party.residence || "",
+            city: leadData.agreement_client_party.city || "",
+            state: leadData.agreement_client_party.state || "",
+          });
+        }
+        
+        // Populate mother's information
+        if (leadData.agreement_mother_details) {
+          setMotherData({
+            clientName: leadData.agreement_mother_details.client_name || "",
+            surname: leadData.agreement_mother_details.surname || "",
+            edd: leadData.agreement_mother_details.expected_delivery_date || "",
+            occupation: leadData.agreement_mother_details.occupation || "",
+            telephoneRes: leadData.agreement_mother_details.telephone_res || "",
+            workPhone: leadData.agreement_mother_details.work_phone || "",
+            cellPhone1: leadData.agreement_mother_details.cell_phone_1 || "",
+            cellPhone2: leadData.agreement_mother_details.cell_phone_2 || "",
+            email1: leadData.agreement_mother_details.email_1 || "",
+            email2: leadData.agreement_mother_details.email_2 || "",
+            scheduledCesarean: leadData.agreement_mother_details.scheduled_cesarean || "",
+            multipleBirths: leadData.agreement_mother_details.multiple_births || "",
+            multipleBirthsSpecify: leadData.agreement_mother_details.multiple_births_specify || "",
+            permanentAddress: leadData.agreement_mother_details.permanent_address || "",
+            houseAddress: leadData.agreement_mother_details.house_address || "",
+            city: leadData.agreement_mother_details.city || "",
+            state: leadData.agreement_mother_details.state || "",
+            postalCode: leadData.agreement_mother_details.postal_code || "",
+            idProof: leadData.agreement_mother_details.id_proof || false,
+            addressProof: leadData.agreement_mother_details.address_proof || false,
+          });
+        }
+        
+        // Populate father's information
+        if (leadData.agreement_father_details) {
+          setFatherData({
+            firstName: leadData.agreement_father_details.first_name || "",
+            middleName: leadData.agreement_father_details.middle_name || "",
+            surname: leadData.agreement_father_details.surname || "",
+            occupation: leadData.agreement_father_details.occupation || "",
+            telephoneRes: leadData.agreement_father_details.telephone_res || "",
+            workPhone: leadData.agreement_father_details.work_phone || "",
+            cellPhone: leadData.agreement_father_details.cell_phone || "",
+            email1: leadData.agreement_father_details.email_1 || "",
+            email2: leadData.agreement_father_details.email_2 || "",
+          });
+        }
+        
+        // Populate delivery information
+        if (leadData.agreement_delivery_details) {
+          setDeliveryData({
+            hospitalName: leadData.agreement_delivery_details.hospital_name || "",
+            hospitalLocation: leadData.agreement_delivery_details.hospital_location || "",
+            contactNo: leadData.agreement_delivery_details.contact_no || "",
+            doctorName: leadData.agreement_delivery_details.doctor_name || "",
+            doctorPhone: leadData.agreement_delivery_details.doctor_phone || "",
+          });
+        }
+        
+        // Populate health questionnaire
+        if (leadData.agreement_health_questionnaire) {
+          setHealthAnswers({
+            feelingHealthyToday: leadData.agreement_health_questionnaire.feeling_healthy_today || "",
+            complicationsThisPregnancy: leadData.agreement_health_questionnaire.complications_this_pregnancy || "",
+            complicationsOtherPregnancy: leadData.agreement_health_questionnaire.complications_other_pregnancy || "",
+            priorHealthIssues: leadData.agreement_health_questionnaire.prior_health_issues || "",
+            maternalMedications: leadData.agreement_health_questionnaire.maternal_medications || "",
+            donorConception: leadData.agreement_health_questionnaire.donor_conception || "",
+            previousCordBloodAttempt: leadData.agreement_health_questionnaire.previous_cord_blood_attempt || "",
+            receivedGrowthHormones: leadData.agreement_health_questionnaire.received_growth_hormones || "",
+            awareOfCordStemCell: leadData.agreement_health_questionnaire.aware_of_cord_stem_cell || "",
+            bloodDisorder: leadData.agreement_health_questionnaire.blood_disorder || "",
+            seizures: leadData.agreement_health_questionnaire.seizures || "",
+            malariaRabies: leadData.agreement_health_questionnaire.malaria_rabies || "",
+            bloodDonorRefused: leadData.agreement_health_questionnaire.blood_donor_refused || "",
+            infectionsOrSurgery: leadData.agreement_health_questionnaire.infections_or_surgery || "",
+            hepatitisJaundice: leadData.agreement_health_questionnaire.hepatitis_jaundice || "",
+            hlaTyped: leadData.agreement_health_questionnaire.hla_typed || "",
+            hivTest: leadData.agreement_health_questionnaire.hiv_test || "",
+            aidsComplications: leadData.agreement_health_questionnaire.aids_complications || "",
+          });
+          setExplanations(leadData.agreement_health_questionnaire.explanations || "");
+        }
+        
+        // Populate signatures
+        if (leadData.agreement_signatures) {
+          setMotherName(leadData.agreement_signatures.mother_name || "");
+          setMotherSignature(leadData.agreement_signatures.mother_signature || "");
+          setMotherSignatureDate(leadData.agreement_signatures.mother_signature_date || "");
+          setFatherName(leadData.agreement_signatures.father_name || "");
+          setFatherSignature(leadData.agreement_signatures.father_signature || "");
+          setFatherSignatureDate(leadData.agreement_signatures.father_signature_date || "");
+        }
+        
+      } catch (error: any) {
+        console.error("Failed to fetch lead data:", error);
+        toast.error("Failed to load agreement data");
+      }
+    };
+    
+    fetchLeadData();
+  }, [id, dispatch]);
 
   // Handle save draft
   const handleSaveDraft = () => {
@@ -439,10 +563,10 @@ export default function ClientAgreementForm() {
     }
 
     // Informed Consent Acknowledgements
-    const allConsentsGiven = Object.values(consentAcknowledgements).every(Boolean);
-    if (!allConsentsGiven) {
-      newErrors.consentAcknowledgements = "You must agree to all points in the Informed Consent section.";
-    }
+    // const allConsentsGiven = Object.values(consentAcknowledgements).every(Boolean);
+    // if (!allConsentsGiven) {
+    //   newErrors.consentAcknowledgements = "You must agree to all points in the Informed Consent section.";
+    // }
 
     setErrors(newErrors);
 
@@ -463,6 +587,19 @@ export default function ClientAgreementForm() {
     setIsSubmitting(true);
 
     try {
+      // Upload signatures to file storage
+      toast.info("Uploading signatures...");
+      let motherSignatureLink = motherSignature;
+      let fatherSignatureLink = fatherSignature;
+      
+      if (motherSignature && motherSignature.startsWith('data:')) {
+        motherSignatureLink = await uploadBase64(motherSignature, `mother_signature_${id}`, 'scellcare_signatures');
+      }
+      
+      if (fatherSignature && fatherSignature.startsWith('data:')) {
+        fatherSignatureLink = await uploadBase64(fatherSignature, `father_signature_${id}`, 'scellcare_signatures');
+      }
+      
       // Prepare agreement data for API
       const agreementData = {
         agreement_date: agreementDate,
@@ -538,18 +675,19 @@ export default function ClientAgreementForm() {
         },
         agreement_signatures: {
           mother_name: motherName,
-          mother_signature: motherSignature,
+          mother_signature: motherSignatureLink, // Use uploaded link
           mother_signature_date: motherSignatureDate,
           father_name: fatherName,
-          father_signature: fatherSignature,
+          father_signature: fatherSignatureLink, // Use uploaded link
           father_signature_date: fatherSignatureDate,
         },
       };
 
-      await (dispatch(updateScellcareLead(id!, agreementData)) as any);
+      const response = await (dispatch(updateScellcareLead(id!, agreementData)) as any);
 
       toast.success("Client Agreement saved successfully");
-      navigate(`/scellcare/workflow/${id}`);
+      // Navigate back to workflow at the Documents section - after saving agreement, go to Documents section
+      navigate(`/scellcare/workflow/${id}?section=${encodeURIComponent("Documents")}`);
     } catch (error: any) {
       const errorMessage = error?.message || "Failed to save agreement. Please try again.";
       toast.error(errorMessage);
@@ -1715,7 +1853,18 @@ export default function ClientAgreementForm() {
                         
                         {motherSignature && (
                           <div className="mt-4 p-4 border rounded-lg bg-muted/20">
-                            <p className="text-sm text-muted-foreground mb-2">Saved Signature:</p>
+                            <div className="flex items-center justify-between mb-2">
+                              <p className="text-sm text-muted-foreground">Saved Signature:</p>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => window.open(motherSignature, '_blank')}
+                                className="gap-2"
+                              >
+                                <Eye className="w-4 h-4" />
+                                View Full Size
+                              </Button>
+                            </div>
                             <img src={motherSignature} alt="Mother signature" className="border rounded-lg max-w-xs bg-white" />
                           </div>
                         )}
@@ -1766,7 +1915,18 @@ export default function ClientAgreementForm() {
                         
                         {fatherSignature && (
                           <div className="mt-4 p-4 border rounded-lg bg-muted/20">
-                            <p className="text-sm text-muted-foreground mb-2">Saved Signature:</p>
+                            <div className="flex items-center justify-between mb-2">
+                              <p className="text-sm text-muted-foreground">Saved Signature:</p>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => window.open(fatherSignature, '_blank')}
+                                className="gap-2"
+                              >
+                                <Eye className="w-4 h-4" />
+                                View Full Size
+                              </Button>
+                            </div>
                             <img src={fatherSignature} alt="Father signature" className="border rounded-lg max-w-xs bg-white" />
                           </div>
                         )}

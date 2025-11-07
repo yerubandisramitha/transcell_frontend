@@ -276,8 +276,10 @@ export const listScellcareLeads = (params?: ScellcareLeadListParams) => async (d
     const qs = queryParams.toString();
     const response = await scellcareCall(`/scellcare_lead${qs ? `?${qs}` : ''}`);
     dispatch({ type: SC_LEAD_LIST_SUCCESS, payload: response });
+    return response;
   } catch (error: any) {
     dispatch({ type: SC_LEAD_LIST_FAIL, payload: error?.message || "Failed to fetch leads" });
+    throw error;
   }
 };
 

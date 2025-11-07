@@ -1,5 +1,5 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Microscope, FlaskConical, Stethoscope, LogOut, User, Settings } from "lucide-react";
+import { LayoutDashboard, Microscope, FlaskConical, Stethoscope, LogOut, User, Settings, UserCircle } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -38,7 +38,7 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" className="z-50">
       <SidebarContent>
         {/* Logo Section */}
         <div className="h-16 flex items-center px-4 border-b">
@@ -98,6 +98,17 @@ export function AppSidebar() {
             </div>
           )}
         </div>
+        <Button
+          variant="ghost"
+          className={cn(
+            "w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent",
+            collapsed && "justify-center px-2"
+          )}
+          onClick={() => navigate("/profile")}
+        >
+          <UserCircle className="h-4 w-4" />
+          {!collapsed && <span className="ml-2">Profile</span>}
+        </Button>
         <Button
           variant="ghost"
           className={cn(

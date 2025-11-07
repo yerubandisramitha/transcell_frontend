@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useDispatch } from "react-redux";
 import { getSalesExecutive, updateSalesExecutive } from "@/redux/Action/action";
 import type { AppDispatch } from "@/redux/store";
+import { uploadFile } from "@/services/api/fileUpload"; // Import the upload service
 
 export default function EditSalesExecutive() {
   const { id } = useParams();
@@ -17,6 +18,7 @@ export default function EditSalesExecutive() {
   const dispatch = useDispatch<AppDispatch>();
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null); // State for new file object
   const [formData, setFormData] = useState({
     full_name: "",
     chp_code: "",
@@ -32,7 +34,7 @@ export default function EditSalesExecutive() {
     country: "India",
     aadhaar: "",
     pan: "",
-    passport_photo: "",
+    passport_photo: "", // This holds the existing URL
   });
 
   useEffect(() => {
@@ -76,14 +78,23 @@ export default function EditSalesExecutive() {
     if (!id) return;
     
     setIsSubmitting(true);
+    let finalFormData = { ...formData }; // Start with existing form data
 
     try {
-      await dispatch(updateSalesExecutive(parseInt(id), formData));
+      // Check if a new file was uploaded
+      if (photoFile) {
+        toast({ title: "Uploading new photo..." });
+        const photoUrl = await uploadFile(photoFile, 'sales_executives');
+        finalFormData.passport_photo = photoUrl; // Update the URL
+      }
+
+      await dispatch(updateSalesExecutive(parseInt(id), finalFormData));
       toast({
         title: "Success",
         description: "Sales executive updated successfully",
       });
       navigate(`/settings/sales-executives/view/${id}`);
+
     } catch (error) {
       toast({
         title: "Error",
@@ -137,7 +148,7 @@ export default function EditSalesExecutive() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="full_name">Full Name *</Label>
+                <Label htmlFor="full_name">Full Name <span className="text-red-500">*</span></Label>
                 <Input
                   id="full_name"
                   name="full_name"
@@ -145,11 +156,12 @@ export default function EditSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="Enter full name"
+                  disabled={isSubmitting}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="chp_code">CHP Code *</Label>
+                <Label htmlFor="chp_code">CHP Code <span className="text-red-500">*</span></Label>
                 <Input
                   id="chp_code"
                   name="chp_code"
@@ -157,11 +169,12 @@ export default function EditSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="e.g., CHP001"
+                  disabled={isSubmitting}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="territory">Territory *</Label>
+                <Label htmlFor="territory">Territory <span className="text-red-500">*</span></Label>
                 <Input
                   id="territory"
                   name="territory"
@@ -169,11 +182,12 @@ export default function EditSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="e.g., Mumbai Central"
+                  disabled={isSubmitting}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="join_date">Join Date *</Label>
+                <Label htmlFor="join_date">Join Date <span className="text-red-500">*</span></Label>
                 <Input
                   id="join_date"
                   name="join_date"
@@ -181,6 +195,7 @@ export default function EditSalesExecutive() {
                   value={formData.join_date}
                   onChange={handleChange}
                   required
+                  disabled={isSubmitting}
                 />
               </div>
             </div>
@@ -195,14 +210,20 @@ export default function EditSalesExecutive() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="primary_phone">Primary Phone *</Label>
+                <Label htmlFor="primary_phone">Primary Phone <span className="text-red-500">*</span></Label>
                 <Input
                   id="primary_phone"
                   name="primary_phone"
                   value={formData.primary_phone}
-                  onChange={handleChange}
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/\D/g, "");
+                    const processedValue = digitsOnly.substring(0, 10);
+                    setFormData({ ...formData, primary_phone: processedValue });
+                  }}
                   required
-                  placeholder="+91XXXXXXXXXX"
+                  placeholder="9876543210"
+                  maxLength={10}
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -212,13 +233,19 @@ export default function EditSalesExecutive() {
                   id="alternative_phone"
                   name="alternative_phone"
                   value={formData.alternative_phone}
-                  onChange={handleChange}
-                  placeholder="+91XXXXXXXXXX"
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/\D/g, "");
+                    const processedValue = digitsOnly.substring(0, 10);
+                    setFormData({ ...formData, alternative_phone: processedValue });
+                  }}
+                  placeholder="9876543210"
+                  maxLength={10}
+                  disabled={isSubmitting}
                 />
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="email_address">Email Address *</Label>
+                <Label htmlFor="email_address">Email Address <span className="text-red-500">*</span></Label>
                 <Input
                   id="email_address"
                   name="email_address"
@@ -227,6 +254,7 @@ export default function EditSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="email@example.com"
+                  disabled={isSubmitting}
                 />
               </div>
             </div>
@@ -241,7 +269,7 @@ export default function EditSalesExecutive() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="address">Address *</Label>
+                <Label htmlFor="address">Address <span className="text-red-500">*</span></Label>
                 <Input
                   id="address"
                   name="address"
@@ -249,11 +277,12 @@ export default function EditSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="Street address"
+                  disabled={isSubmitting}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="city">City *</Label>
+                <Label htmlFor="city">City <span className="text-red-500">*</span></Label>
                 <Input
                   id="city"
                   name="city"
@@ -261,11 +290,12 @@ export default function EditSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="City"
+                  disabled={isSubmitting}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="state">State *</Label>
+                <Label htmlFor="state">State <span className="text-red-500">*</span></Label>
                 <Input
                   id="state"
                   name="state"
@@ -273,11 +303,12 @@ export default function EditSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="State"
+                  disabled={isSubmitting}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="pincode">Pincode *</Label>
+                <Label htmlFor="pincode">Pincode <span className="text-red-500">*</span></Label>
                 <Input
                   id="pincode"
                   name="pincode"
@@ -286,11 +317,12 @@ export default function EditSalesExecutive() {
                   required
                   placeholder="6-digit pincode"
                   maxLength={6}
+                  disabled={isSubmitting}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="country">Country *</Label>
+                <Label htmlFor="country">Country <span className="text-red-500">*</span></Label>
                 <Input
                   id="country"
                   name="country"
@@ -298,6 +330,7 @@ export default function EditSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="Country"
+                  disabled={isSubmitting}
                 />
               </div>
             </div>
@@ -312,7 +345,7 @@ export default function EditSalesExecutive() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="aadhaar">Aadhaar Number *</Label>
+                <Label htmlFor="aadhaar">Aadhaar Number <span className="text-red-500">*</span></Label>
                 <Input
                   id="aadhaar"
                   name="aadhaar"
@@ -321,11 +354,12 @@ export default function EditSalesExecutive() {
                   required
                   placeholder="12-digit Aadhaar number"
                   maxLength={12}
+                  disabled={isSubmitting}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="pan">PAN Number *</Label>
+                <Label htmlFor="pan">PAN Number <span className="text-red-500">*</span></Label>
                 <Input
                   id="pan"
                   name="pan"
@@ -335,28 +369,34 @@ export default function EditSalesExecutive() {
                   placeholder="10-character PAN"
                   maxLength={10}
                   style={{ textTransform: 'uppercase' }}
+                  disabled={isSubmitting}
                 />
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="passport_photo">Passport Size Photograph *</Label>
+                <Label htmlFor="passport_photo_upload">Passport Size Photograph</Label>
                 <Input
-                  id="passport_photo"
-                  name="passport_photo"
+                  id="passport_photo_upload"
+                  name="passport_photo_upload"
                   type="file"
                   accept="image/*"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) {
-                      // For now, store filename. In production, upload to server
-                      setFormData({ ...formData, passport_photo: file.name });
+                      setPhotoFile(file); // Store the new file object
                     }
                   }}
+                  disabled={isSubmitting}
                 />
-                {formData.passport_photo && (
-                  <p className="text-sm text-muted-foreground">Current: {formData.passport_photo}</p>
+                {photoFile && (
+                  <p className="text-sm text-muted-foreground">New file: {photoFile.name}</p>
                 )}
-                <p className="text-sm text-muted-foreground">Upload a new passport-size photograph (optional)</p>
+                {!photoFile && formData.passport_photo && (
+                  <p className="text-sm text-muted-foreground">
+                    Current: <a href={formData.passport_photo} target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">View Photo</a>
+                  </p>
+                )}
+                <p className="text-sm text-muted-foreground">Upload a new photograph to replace the old one (optional).</p>
               </div>
             </div>
           </CardContent>
@@ -367,7 +407,7 @@ export default function EditSalesExecutive() {
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Updating..." : "Update Executive"}
           </Button>
-          <Button type="button" variant="outline" onClick={() => navigate(-1)}>
+          <Button type="button" variant="outline" onClick={() => navigate(-1)} disabled={isSubmitting}>
             Cancel
           </Button>
         </div>

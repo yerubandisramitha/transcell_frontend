@@ -176,7 +176,18 @@ export default function ViewSalesExecutive() {
                   <ImageIcon className="h-3 w-3" />
                   Passport Photo
                 </p>
-                <p className="font-medium">{executiveData.passport_photo}</p>
+                {executiveData.passport_photo ? (
+                  <a 
+                    href={executiveData.passport_photo} 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    className="font-medium text-primary hover:underline"
+                  >
+                    View Photo
+                  </a>
+                ) : (
+                  <p className="font-medium text-muted-foreground">Not uploaded</p>
+                )}
               </div>
             </div>
           </div>

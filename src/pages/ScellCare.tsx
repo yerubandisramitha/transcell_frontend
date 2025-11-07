@@ -152,7 +152,7 @@ export default function ScellCare() {
                       </Badge>
                     </td>
                     <td className="px-6 py-4 text-right space-x-2">
-                      <Link to={`/scellcare/workflow/${lead.id}`}>
+                      <Link to={`/scellcare/workflow/${lead.id}${lead.status ? `?section=${encodeURIComponent(lead.status)}` : ''}`}>
                         <Button variant="ghost" size="sm">
                           <Eye className="h-4 w-4 mr-1" />
                           View
@@ -200,7 +200,7 @@ export default function ScellCare() {
                   </Badge>
                 </div>
                 <div className="flex gap-2 pt-2">
-                  <Link to={`/scellcare/workflow/${lead.id}`} className="flex-1">
+                  <Link to={`/scellcare/workflow/${lead.id}${lead.status ? `?section=${encodeURIComponent(lead.status)}` : ''}`} className="flex-1">
                     <Button variant="outline" size="sm" className="w-full">
                       <Eye className="h-4 w-4 mr-1" />
                       View

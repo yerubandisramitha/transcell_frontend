@@ -3,16 +3,19 @@ export * from './config';
 export * from './user';
 export * from './settings';
 export * from './scellcare';
+export * from './fileUpload';
 
 import { authApi, loginUser } from './user';
 import { settingsApi, hospitalApi, salesExecutiveApi } from './settings';
 import { scellcareLeadApi } from './scellcare';
+import { fileUploadApi } from './fileUpload';
 
 // Main API object with all modules (new structure)
 export const api = {
   auth: authApi,
   settings: settingsApi,
   scellcare: scellcareLeadApi,
+  fileUpload: fileUploadApi,
   // Legacy flat structure for backward compatibility
   login: loginUser,
   hospital: hospitalApi,
@@ -23,4 +26,4 @@ export const api = {
 export default api;
 
 // For backward compatibility, export individual APIs
-export { authApi, settingsApi, scellcareLeadApi };
+export { authApi, settingsApi, scellcareLeadApi, fileUploadApi };

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, Link, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,14 +15,16 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { useDispatch } from "react-redux";
-import { createScellcareLead } from "@/redux/Action/action";
+import { createScellcareLead, getScellcareLead, updateScellcareLead } from "@/redux/Action/action";
 import type { AppDispatch } from "@/redux/store";
 import { useState as useStateHook } from "react";
 
 export default function CreateLead() {
   const navigate = useNavigate();
+  const { id } = useParams();
   const dispatch = useDispatch<AppDispatch>();
   const [isSubmitting, setIsSubmitting] = useStateHook(false);
+  const [isLoading, setIsLoading] = useState(!!id); // Loading if edit mode
   const [formData, setFormData] = useState({
     motherName: "",
     motherDob: "",
@@ -49,6 +51,57 @@ export default function CreateLead() {
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Fetch lead data if in edit mode
+  useEffect(() => {
+    const fetchLeadData = async () => {
+      if (!id) {
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        setIsLoading(true);
+        const response = await (dispatch(getScellcareLead(id)) as any);
+        const leadData = response.data;
+
+        if (leadData) {
+          setFormData({
+            motherName: leadData.mother_name || "",
+            motherDob: leadData.mother_dob || "",
+            motherAge: leadData.mother_age || "",
+            fatherName: leadData.father_name || "",
+            fatherDob: leadData.father_dob || "",
+            fatherAge: leadData.father_age || "",
+            contactNumber: leadData.mobile_number || "",
+            alternateContact: leadData.alternate_number || "",
+            email: leadData.email || "",
+            address: leadData.address?.full_address || "",
+            deliveryDueDate: leadData.delivery_due_date || "",
+            hospitalName: leadData.hospital_info?.name || "",
+            hospitalAddress: leadData.hospital_info?.address || "",
+            hospitalCity: leadData.hospital_info?.city || "",
+            hospitalState: leadData.hospital_info?.state || "",
+            hospitalPincode: leadData.hospital_info?.pincode || "",
+            hospitalPhone: leadData.hospital_info?.phone || "",
+            hospitalEmail: leadData.hospital_info?.email || "",
+            leadType: leadData.lead_type || "",
+            teleCallingRequired: leadData.tele_calling_required || "",
+            enrollmentDate: leadData.enrollment_date || "",
+            remarks: leadData.remarks || "",
+          });
+        }
+      } catch (error: any) {
+        console.error("Failed to fetch lead:", error);
+        toast.error("Failed to load lead data");
+        navigate("/scellcare");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchLeadData();
+  }, [id, dispatch, navigate]);
 
   // Validation functions
   const validateEmail = (email: string) => {
@@ -241,12 +294,20 @@ export default function CreateLead() {
         remarks: formData.remarks || undefined,
       };
 
-      const response = await (dispatch(createScellcareLead(payload)) as any);
-
-      toast.success(response.meta.message || "Lead created successfully!");
+      let response;
+      if (id) {
+        // Edit mode - update existing lead
+        response = await (dispatch(updateScellcareLead(id, payload)) as any);
+        toast.success(response.meta.message || "Lead updated successfully!");
+      } else {
+        // Create mode - create new lead
+        response = await (dispatch(createScellcareLead(payload)) as any);
+        toast.success(response.meta.message || "Lead created successfully!");
+      }
+      
       navigate("/scellcare");
     } catch (error: any) {
-      const errorMessage = error?.message || "Failed to create lead. Please try again.";
+      const errorMessage = error?.message || `Failed to ${id ? 'update' : 'create'} lead. Please try again.`;
       toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
@@ -327,6 +388,19 @@ export default function CreateLead() {
     }));
   };
 
+  if (isLoading) {
+    return (
+      <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
+        <div className="flex items-center justify-center h-[60vh]">
+          <div className="text-center space-y-4">
+            <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
+            <p className="text-muted-foreground">Loading lead data...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
       {/* Breadcrumb */}
@@ -335,7 +409,7 @@ export default function CreateLead() {
           ScellCare
         </Link>{" "}
         &gt; Lead List &gt;{" "}
-        <span className="text-foreground font-medium">Create Lead</span>
+        <span className="text-foreground font-medium">{id ? 'Edit Lead' : 'Create Lead'}</span>
       </div>
 
       {/* Header */}
@@ -347,10 +421,10 @@ export default function CreateLead() {
         </Link>
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-            Create New Lead
+            {id ? 'Edit Lead' : 'Create New Lead'}
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Add a new lead to the system
+            {id ? 'Update lead information' : 'Add a new lead to the system'}
           </p>
         </div>
       </div>
@@ -393,6 +467,7 @@ export default function CreateLead() {
                     type="date"
                     value={formData.motherDob}
                     onChange={handleChange}
+                    max={new Date().toISOString().split('T')[0]}
                     className={errors.motherDob ? "border-red-500" : ""}
                   />
                   {errors.motherDob && (
@@ -408,11 +483,11 @@ export default function CreateLead() {
                     name="motherAge"
                     type="number"
                     value={formData.motherAge}
-                    onChange={handleChange}
-                    placeholder="Age"
+                    readOnly
+                    placeholder="Auto-calculated"
                     min="1"
                     max="99"
-                    className={errors.motherAge ? "border-red-500" : ""}
+                    className={`bg-gray-50 ${errors.motherAge ? "border-red-500" : ""}`}
                   />
                   {errors.motherAge && (
                     <p className="text-sm text-red-500 mt-1">{errors.motherAge}</p>
@@ -454,6 +529,7 @@ export default function CreateLead() {
                     type="date"
                     value={formData.fatherDob}
                     onChange={handleChange}
+                    max={new Date().toISOString().split('T')[0]}
                     className={errors.fatherDob ? "border-red-500" : ""}
                   />
                   {errors.fatherDob && (
@@ -469,11 +545,11 @@ export default function CreateLead() {
                     name="fatherAge"
                     type="number"
                     value={formData.fatherAge}
-                    onChange={handleChange}
-                    placeholder="Age"
+                    readOnly
+                    placeholder="Auto-calculated"
                     min="1"
                     max="99"
-                    className={errors.fatherAge ? "border-red-500" : ""}
+                    className={`bg-gray-50 ${errors.fatherAge ? "border-red-500" : ""}`}
                   />
                   {errors.fatherAge && (
                     <p className="text-sm text-red-500 mt-1">{errors.fatherAge}</p>
@@ -859,7 +935,7 @@ export default function CreateLead() {
                 className="w-full sm:w-auto sm:min-w-[140px]"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Saving..." : "Save Lead"}
+                {isSubmitting ? (id ? "Updating..." : "Saving...") : (id ? "Update Lead" : "Save Lead")}
               </Button>
               <Button
                 type="button"

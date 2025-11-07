@@ -138,7 +138,7 @@ export default function EditHospital() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="hospital_name">Hospital Name *</Label>
+                <Label htmlFor="hospital_name">Hospital Name <span className="text-red-500">*</span></Label>
                 <Input
                   id="hospital_name"
                   name="hospital_name"
@@ -150,7 +150,7 @@ export default function EditHospital() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="hospital_address">Hospital Address *</Label>
+                <Label htmlFor="hospital_address">Hospital Address <span className="text-red-500">*</span></Label>
                 <Input
                   id="hospital_address"
                   name="hospital_address"
@@ -162,7 +162,7 @@ export default function EditHospital() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="departments">Departments *</Label>
+                <Label htmlFor="departments">Departments <span className="text-red-500">*</span></Label>
                 <Input
                   id="departments"
                   name="departments"
@@ -174,7 +174,7 @@ export default function EditHospital() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="hospital_email">Hospital Email *</Label>
+                <Label htmlFor="hospital_email">Hospital Email <span className="text-red-500">*</span></Label>
                 <Input
                   id="hospital_email"
                   name="hospital_email"
@@ -197,14 +197,19 @@ export default function EditHospital() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="hospital_primary_phone">Primary Phone *</Label>
+                <Label htmlFor="hospital_primary_phone">Primary Phone <span className="text-red-500">*</span></Label>
                 <Input
                   id="hospital_primary_phone"
                   name="hospital_primary_phone"
                   value={formData.hospital_primary_phone}
-                  onChange={handleChange}
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/\D/g, "");
+                    const processedValue = digitsOnly.substring(0, 10);
+                    setFormData({ ...formData, hospital_primary_phone: processedValue });
+                  }}
                   required
-                  placeholder="+91XXXXXXXXXX"
+                  placeholder="9876543210"
+                  maxLength={10}
                 />
               </div>
 
@@ -214,8 +219,13 @@ export default function EditHospital() {
                   id="hospital_alternate_phone"
                   name="hospital_alternate_phone"
                   value={formData.hospital_alternate_phone}
-                  onChange={handleChange}
-                  placeholder="+91XXXXXXXXXX"
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/\D/g, "");
+                    const processedValue = digitsOnly.substring(0, 10);
+                    setFormData({ ...formData, hospital_alternate_phone: processedValue });
+                  }}
+                  placeholder="9876543210"
+                  maxLength={10}
                 />
               </div>
             </div>
@@ -230,7 +240,7 @@ export default function EditHospital() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="doctor_name">Doctor Name *</Label>
+                <Label htmlFor="doctor_name">Doctor Name <span className="text-red-500">*</span></Label>
                 <Input
                   id="doctor_name"
                   name="doctor_name"
@@ -242,7 +252,7 @@ export default function EditHospital() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="doctor_email">Doctor Email *</Label>
+                <Label htmlFor="doctor_email">Doctor Email <span className="text-red-500">*</span></Label>
                 <Input
                   id="doctor_email"
                   name="doctor_email"
@@ -255,14 +265,19 @@ export default function EditHospital() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="doctor_primary_phone">Doctor Primary Phone *</Label>
+                <Label htmlFor="doctor_primary_phone">Doctor Primary Phone <span className="text-red-500">*</span></Label>
                 <Input
                   id="doctor_primary_phone"
                   name="doctor_primary_phone"
                   value={formData.doctor_primary_phone}
-                  onChange={handleChange}
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/\D/g, "");
+                    const processedValue = digitsOnly.substring(0, 10);
+                    setFormData({ ...formData, doctor_primary_phone: processedValue });
+                  }}
                   required
-                  placeholder="+91XXXXXXXXXX"
+                  placeholder="9876543210"
+                  maxLength={10}
                 />
               </div>
 
@@ -272,8 +287,13 @@ export default function EditHospital() {
                   id="doctor_alternate_phone"
                   name="doctor_alternate_phone"
                   value={formData.doctor_alternate_phone}
-                  onChange={handleChange}
-                  placeholder="+91XXXXXXXXXX"
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/\D/g, "");
+                    const processedValue = digitsOnly.substring(0, 10);
+                    setFormData({ ...formData, doctor_alternate_phone: processedValue });
+                  }}
+                  placeholder="9876543210"
+                  maxLength={10}
                 />
               </div>
             </div>

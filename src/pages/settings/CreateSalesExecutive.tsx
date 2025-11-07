@@ -9,12 +9,14 @@ import { useToast } from "@/hooks/use-toast";
 import { useDispatch } from "react-redux";
 import { createSalesExecutive } from "@/redux/Action/action";
 import type { AppDispatch } from "@/redux/store";
+import { uploadFile } from "@/services/api/fileUpload"; // Import the upload service
 
 export default function CreateSalesExecutive() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const dispatch = useDispatch<AppDispatch>();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null); // State for the file object
   const [formData, setFormData] = useState({
     full_name: "",
     chp_code: "",
@@ -30,20 +32,41 @@ export default function CreateSalesExecutive() {
     country: "India",
     aadhaar: "",
     pan: "",
-    passport_photo: "",
+    passport_photo: "", // This will hold the URL after upload
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!photoFile) {
+      toast({
+        title: "Error",
+        description: "Passport photograph is required.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
+    let photoUrl = "";
 
     try {
-      await dispatch(createSalesExecutive(formData));
+      // 1. Upload file first
+      toast({ title: "Uploading photo..." });
+      photoUrl = await uploadFile(photoFile, 'sales_executives');
+      
+      // 2. Prepare data and dispatch
+      const finalFormData = { ...formData, passport_photo: photoUrl };
+      
+      toast({ title: "Creating executive..." });
+      await dispatch(createSalesExecutive(finalFormData));
+      
       toast({
         title: "Success",
         description: "Sales executive created successfully",
       });
       navigate("/settings/sales-executives");
+
     } catch (error) {
       toast({
         title: "Error",
@@ -97,6 +120,7 @@ export default function CreateSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="Enter full name"
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -109,6 +133,7 @@ export default function CreateSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="e.g., CHP001"
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -121,6 +146,7 @@ export default function CreateSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="e.g., Mumbai Central"
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -133,6 +159,7 @@ export default function CreateSalesExecutive() {
                   value={formData.join_date}
                   onChange={handleChange}
                   required
+                  disabled={isSubmitting}
                 />
               </div>
             </div>
@@ -155,6 +182,7 @@ export default function CreateSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="+91XXXXXXXXXX"
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -166,6 +194,7 @@ export default function CreateSalesExecutive() {
                   value={formData.alternative_phone}
                   onChange={handleChange}
                   placeholder="+91XXXXXXXXXX"
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -179,6 +208,7 @@ export default function CreateSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="email@example.com"
+                  disabled={isSubmitting}
                 />
               </div>
             </div>
@@ -201,6 +231,7 @@ export default function CreateSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="Street address"
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -213,6 +244,7 @@ export default function CreateSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="City"
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -225,6 +257,7 @@ export default function CreateSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="State"
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -238,6 +271,7 @@ export default function CreateSalesExecutive() {
                   required
                   placeholder="6-digit pincode"
                   maxLength={6}
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -250,6 +284,7 @@ export default function CreateSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="Country"
+                  disabled={isSubmitting}
                 />
               </div>
             </div>
@@ -273,6 +308,7 @@ export default function CreateSalesExecutive() {
                   required
                   placeholder="12-digit Aadhaar number"
                   maxLength={12}
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -287,25 +323,29 @@ export default function CreateSalesExecutive() {
                   placeholder="10-character PAN"
                   maxLength={10}
                   style={{ textTransform: 'uppercase' }}
+                  disabled={isSubmitting}
                 />
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="passport_photo">Passport Size Photograph <span className="text-red-500">*</span></Label>
+                <Label htmlFor="passport_photo_upload">Passport Size Photograph <span className="text-red-500">*</span></Label>
                 <Input
-                  id="passport_photo"
-                  name="passport_photo"
+                  id="passport_photo_upload"
+                  name="passport_photo_upload"
                   type="file"
                   accept="image/*"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) {
-                      // For now, store filename. In production, upload to server
-                      setFormData({ ...formData, passport_photo: file.name });
+                      setPhotoFile(file); // Store the file object
                     }
                   }}
                   required
+                  disabled={isSubmitting}
                 />
+                {photoFile && (
+                  <p className="text-sm text-muted-foreground">Selected: {photoFile.name}</p>
+                )}
                 <p className="text-sm text-muted-foreground">Upload a passport-size photograph</p>
               </div>
             </div>
@@ -317,7 +357,7 @@ export default function CreateSalesExecutive() {
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Creating..." : "Create Executive"}
           </Button>
-          <Button type="button" variant="outline" onClick={() => navigate(-1)}>
+          <Button type="button" variant="outline" onClick={() => navigate(-1)} disabled={isSubmitting}>
             Cancel
           </Button>
         </div>

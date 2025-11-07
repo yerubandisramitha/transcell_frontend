@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useDispatch } from "react-redux";
 import { getScellcareLead, updateScellcareLead } from "@/redux/Action/action";
 import type { AppDispatch } from "@/redux/store";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,202 +15,10 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { CalendarIcon, Check, Phone, Upload, FileCheck, X } from "lucide-react";
+import { CalendarIcon, Check, Phone, Upload, FileCheck, X, Eye } from "lucide-react";
 import "../index.css";
 import type { ScellcareLead } from "@/services/types";
-
-// Mock data matching ScellCare.tsx with completed stage data
-const mockLeads = [
-  {
-    id: 1,
-    motherName: "Priya Sharma",
-    email: "priya.s@email.com",
-    mobile: "9876543210", // Storing only 10 digits
-    age: 32,
-    address: "Mumbai, Maharashtra",
-    hospitalName: "Apollo Hospital",
-    leadType: "In person counseling",
-    stage: "Telecalling & Sales",
-  },
-  {
-    id: 2,
-    motherName: "Anjali Patel",
-    email: "anjali.p@email.com",
-    mobile: "9876543211",
-    age: 28,
-    address: "Ahmedabad, Gujarat",
-    hospitalName: "Fortis Hospital",
-    leadType: "Social media",
-    stage: "Telecalling & Sales",
-  },
-  {
-    id: 3,
-    motherName: "Sunita Kumar",
-    email: "sunita.k@email.com",
-    mobile: "9876543212",
-    age: 35,
-    address: "Bangalore, Karnataka",
-    hospitalName: "Manipal Hospital",
-    leadType: "Referral",
-    stage: "Package Approval",
-    telecalling: {
-      sourceOfData: "Doctor Referral",
-      callOutcome: "interested",
-      salesExecutive: "executive1",
-      telecallingRemarks: "Very interested in cord blood banking services. Scheduled appointment for detailed discussion.",
-    },
-  },
-  {
-    id: 4,
-    motherName: "Sneha Reddy",
-    email: "sneha.r@email.com",
-    mobile: "9876543213",
-    age: 30,
-    address: "Hyderabad, Telangana",
-    hospitalName: "Care Hospital",
-    leadType: "Other",
-    stage: "Payment",
-    telecalling: {
-      sourceOfData: "Social Media Campaign",
-      callOutcome: "interested",
-      salesExecutive: "executive2",
-      telecallingRemarks: "Contacted through Facebook ad. Interested in premium package. Pregnancy in 7th month.",
-    },
-    package: {
-      packageType: "diamond",
-      finalPrice: "100000",
-      approvalStatus: "approved",
-    },
-  },
-  {
-    id: 5,
-    motherName: "Kavita Singh",
-    email: "kavita.s@email.com",
-    mobile: "9876543214",
-    age: 37,
-    address: "Delhi, NCR",
-    hospitalName: "Max Hospital",
-    leadType: "In person counseling",
-    stage: "Documents",
-    telecalling: {
-      sourceOfData: "In-person counseling at hospital",
-      callOutcome: "interested",
-      salesExecutive: "executive3",
-      telecallingRemarks: "Met at hospital counseling session. Very aware of benefits. Ready to proceed immediately.",
-    },
-    package: {
-      packageType: "sapphire",
-      finalPrice: "75000",
-      approvalStatus: "approved",
-    },
-    payment: {
-      paymentMethod: "card",
-      paymentType: "full",
-      paidAmount: "75000",
-      transactionId: "TXN1735123456789",
-      paymentHistory: [
-        {
-          date: "2024-12-25",
-          mode: "card",
-          amount: "75000",
-          status: "Completed"
-        }
-      ],
-    },
-  },
-  {
-    id: 6,
-    motherName: "Meera Joshi",
-    email: "meera.j@email.com",
-    mobile: "9876543215",
-    age: 29,
-    address: "Pune, Maharashtra",
-    hospitalName: "Ruby Hall Clinic",
-    leadType: "Referral",
-    stage: "Generated PDF",
-    telecalling: {
-      sourceOfData: "Doctor Referral",
-      callOutcome: "interested",
-      salesExecutive: "executive1",
-      telecallingRemarks: "Referred by Dr. Patel. Very enthusiastic about cord blood banking. Complete pregnancy wellness observed.",
-    },
-    package: {
-      packageType: "diamond",
-      finalPrice: "100000",
-      approvalStatus: "approved",
-    },
-    payment: {
-      paymentMethod: "upi",
-      paymentType: "full",
-      paidAmount: "100000",
-      transactionId: "TXN1735200000000",
-      paymentHistory: [
-        {
-          date: "2024-12-28",
-          mode: "upi",
-          amount: "100000",
-          status: "Completed"
-        }
-      ],
-    },
-    documents: {
-      aadhaarFather: { uploaded: true, timestamp: "2024-12-29 10:30 AM" },
-      aadhaarMother: { uploaded: true, timestamp: "2024-12-29 10:30 AM" },
-      photoFather: { uploaded: true, timestamp: "2024-12-29 10:35 AM" },
-      photoMother: { uploaded: true, timestamp: "2024-12-29 10:35 AM" },
-      clientAgreement: { uploaded: true, timestamp: "2024-12-29 10:40 AM" },
-    },
-    paramedic: {
-      deliveryDate: "2025-01-15",
-      hospitalName: "Ruby Hall Clinic",
-      paramedicName: "Nurse Anita Desai",
-      contactNumber1: "9876599999",
-      contactNumber2: "9876588888",
-      smsSent: true,
-    },
-    sampleCollection: {
-      dateOfDelivery: "2025-01-15",
-      timeOfDelivery: "08:45 AM",
-      timeInterval: "15", // Storing as number
-      natureOfPregnancy: "normal", // Using 'normal'
-      natureOfDelivery: "normal", // Using 'normal'
-      natureOfCollection: "after", // Using 'after'
-      sexOfBaby: "Female",
-      babyWeight: "3.2", // Storing as number string for input validation
-      hospitalCity: "Pune",
-      obstretricianName: "Dr. Patel",
-    },
-    technicalProcessing: {
-      motherName: "Meera Joshi",
-      fatherName: "Rahul Joshi",
-      clientUniqueId: "CB-2025-01-006",
-      sampleProcessedDate: "2025-01-16",
-      cd34CellCount: "2.8",
-      cd34Viability: "98",
-      cryopreservationDate: "2025-01-17",
-      cryopreservationExpiry: "21 years",
-      hivTest: "non-reactive",
-      hbsagTest: "negative",
-      hcvTest: "negative",
-      vdrlTest: "non-reactive",
-      cmvIgMTest: "negative",
-      leptoIgMTest: "negative",
-      htlvTest: "negative",
-      malariaTest: "negative",
-      preSterilityTest: "sterile",
-      postSterilityTest: "sterile",
-      totalCellCount: "1200",
-      collectedVolume: "85 ml",
-      finalStorageVolume: "25 ml",
-      storagePlan: "21 years",
-      storageTankNo: "T-05",
-      storageQuadrantNo: "Q-2",
-      storageFrameNo: "F-12",
-      storageSlotNo: "S-45",
-      reportGenerated: true,
-    },
-  },
-];
+import { uploadFile } from "@/services/api/fileUpload";
 
 // Stage progression mapping
 const stageOrder = [
@@ -227,6 +35,7 @@ const stageOrder = [
 const ScellCareWorkflow = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const dispatch = useDispatch<AppDispatch>();
   
   // Lead data state
@@ -247,16 +56,128 @@ const ScellCareWorkflow = () => {
   // General Error State
   const [errors, setErrors] = useState<Record<string, string>>({});
   
-  // Step completion states - Initialize based on current stage
-  const [telecallingCompleted, setTelecallingCompleted] = useState(currentStageIndex > 0);
-  const [packageCompleted, setPackageCompleted] = useState(currentStageIndex > 1);
-  const [paymentCompleted, setPaymentCompleted] = useState(currentStageIndex > 2);
-  const [documentsCompleted, setDocumentsCompleted] = useState(currentStageIndex > 3);
-  const [paramedicCompleted, setParamedicCompleted] = useState(currentStageIndex > 4);
-  const [sampleCollectionCompleted, setSampleCollectionCompleted] = useState(currentStageIndex > 5);
-  const [technicalProcessingCompleted, setTechnicalProcessingCompleted] = useState(currentStageIndex > 6);
-  const [technicalDataSaved, setTechnicalDataSaved] = useState(currentStageIndex > 6);
-  const [reportGenerated, setReportGenerated] = useState(currentStageIndex > 7);
+  // Step completion states - Initialize to false, will be set when lead loads
+  const [telecallingCompleted, setTelecallingCompleted] = useState(false);
+  const [packageCompleted, setPackageCompleted] = useState(false);
+  const [paymentCompleted, setPaymentCompleted] = useState(false);
+  const [documentsCompleted, setDocumentsCompleted] = useState(false);
+  const [paramedicCompleted, setParamedicCompleted] = useState(false);
+  const [sampleCollectionCompleted, setSampleCollectionCompleted] = useState(false);
+  const [reportGenerated, setReportGenerated] = useState(false);
+
+  // Update completion states when lead loads
+  useEffect(() => {
+    if (currentLead) {
+      const stageIndex = stageOrder.indexOf(currentLead.status || "Telecalling & Sales");
+      setTelecallingCompleted(stageIndex > 0);
+      setPackageCompleted(stageIndex > 1);
+      setPaymentCompleted(stageIndex > 2);
+      setDocumentsCompleted(stageIndex > 3);
+      setParamedicCompleted(stageIndex > 4);
+      setSampleCollectionCompleted(stageIndex > 5);
+      setReportGenerated(stageIndex > 6);
+    }
+  }, [currentLead?.status]);
+
+  // Populate form fields when lead data loads
+  useEffect(() => {
+    if (currentLead) {
+      // Telecalling data
+      setPhoneNumber(currentLead.mobile_number || "");
+      setSourceOfData(currentLead.source_data || "");
+      setTelecallingRemarks(currentLead.remarks || "");
+
+      // Paramedic data
+      if (currentLead.paramedic_details) {
+        setDeliveryDate(currentLead.paramedic_details.delivery_date ? new Date(currentLead.paramedic_details.delivery_date) : undefined);
+        setHospitalName(currentLead.paramedic_details.hospital_name || (currentLead.hospital_info as any)?.name || "");
+        setParamedicName(currentLead.paramedic_details.paramedic_name || "");
+        setContactNumber1(currentLead.paramedic_details.contact_number_1 || "");
+        setContactNumber2(currentLead.paramedic_details.contact_number_2 || "");
+        setSmsSent(currentLead.paramedic_details.sms_sent || false);
+      }
+
+      // Sample collection data
+      if (currentLead.sample_collection) {
+        setDateOfDelivery(currentLead.sample_collection.date_of_delivery ? new Date(currentLead.sample_collection.date_of_delivery) : undefined);
+        setTimeOfDelivery(currentLead.sample_collection.time_of_delivery || "");
+        setTimeInterval(currentLead.sample_collection.time_interval || "");
+        setNatureOfPregnancy(currentLead.sample_collection.nature_of_pregnancy || "");
+        setNatureOfDelivery(currentLead.sample_collection.nature_of_delivery || "");
+        setNatureOfCollection(currentLead.sample_collection.nature_of_collection || "");
+        setSexOfBaby(currentLead.sample_collection.sex_of_baby || "");
+        setBabyWeight(currentLead.sample_collection.baby_weight || "");
+        setHospitalCity(currentLead.sample_collection.hospital_city || currentLead.address?.city || "");
+        setObstetricianName(currentLead.sample_collection.obstretician_name || "");
+      }
+
+      // Technical processing data
+      setMotherName(currentLead.mother_name || "");
+      setFatherName(currentLead.father_name || "");
+      if (currentLead.technical_processing) {
+        setCd34CellCount(currentLead.technical_processing.cd34_cell_count || "");
+        setCd34Viability(currentLead.technical_processing.cd34_viability || "");
+        setCryopreservationDate(currentLead.technical_processing.cryopreservation_date ? new Date(currentLead.technical_processing.cryopreservation_date) : undefined);
+        setCryopreservationExpiry(currentLead.technical_processing.cryopreservation_expiry || "");
+        setHivTest(currentLead.technical_processing.hiv_test || "");
+        setHbsagTest(currentLead.technical_processing.hbsag_test || "");
+        setHcvTest(currentLead.technical_processing.hcv_test || "");
+        setVdrlTest(currentLead.technical_processing.vdrl_test || "");
+        setCmvIgMTest(currentLead.technical_processing.cmv_igm_test || "");
+        setLeptoIgMTest(currentLead.technical_processing.lepto_igm_test || "");
+        setHtlvTest(currentLead.technical_processing.htlv_test || "");
+        setMalariaTest(currentLead.technical_processing.malaria_test || "");
+        setPreSterilityTest(currentLead.technical_processing.pre_sterility_test || "");
+        setPostSterilityTest(currentLead.technical_processing.post_sterility_test || "");
+        setTotalCellCount(currentLead.technical_processing.total_cell_count || "");
+        setCollectedVolume(currentLead.technical_processing.collected_volume || "");
+        setFinalStorageVolume(currentLead.technical_processing.final_storage_volume || "");
+        setStoragePlan(currentLead.technical_processing.storage_plan || "");
+        setStorageTankNo(currentLead.technical_processing.storage_tank_no || "");
+        setStorageQuadrantNo(currentLead.technical_processing.storage_quadrant_no || "");
+        setStorageFrameNo(currentLead.technical_processing.storage_frame_no || "");
+        setStorageSlotNo(currentLead.technical_processing.storage_slot_no || "");
+      }
+
+      // Documents
+      if (currentLead.documents) {
+        setDocuments({
+          aadhaarFather: { 
+            uploaded: !!currentLead.documents.aadhaar_father, 
+            file: null, 
+            fileLink: currentLead.documents.aadhaar_father || "",
+            timestamp: currentLead.documents.aadhaar_father ? "Uploaded" : "" 
+          },
+          aadhaarMother: { 
+            uploaded: !!currentLead.documents.aadhaar_mother, 
+            file: null, 
+            fileLink: currentLead.documents.aadhaar_mother || "",
+            timestamp: currentLead.documents.aadhaar_mother ? "Uploaded" : "" 
+          },
+          photoFather: { 
+            uploaded: !!currentLead.documents.photo_father, 
+            file: null, 
+            fileLink: currentLead.documents.photo_father || "",
+            timestamp: currentLead.documents.photo_father ? "Uploaded" : "" 
+          },
+          photoMother: { 
+            uploaded: !!currentLead.documents.photo_mother, 
+            file: null, 
+            fileLink: currentLead.documents.photo_mother || "",
+            timestamp: currentLead.documents.photo_mother ? "Uploaded" : "" 
+          },
+          clientAgreement: { 
+            uploaded: !!(currentLead.agreement_signatures?.mother_signature && currentLead.agreement_signatures?.father_signature),
+            file: null, 
+            fileLink: "",
+            timestamp: (currentLead.agreement_signatures?.mother_signature && currentLead.agreement_signatures?.father_signature) ? "Signed" : ""
+          },
+        });
+      }
+    }
+  }, [currentLead]);
+
+  const [technicalDataSaved, setTechnicalDataSaved] = useState(false);
 
   // Fetch lead data on mount
   useEffect(() => {
@@ -330,26 +251,31 @@ const ScellCareWorkflow = () => {
     aadhaarFather: { 
       uploaded: !!currentLead?.documents?.aadhaar_father, 
       file: null as File | null, 
+      fileLink: currentLead?.documents?.aadhaar_father || "",
       timestamp: "" 
     },
     aadhaarMother: { 
       uploaded: !!currentLead?.documents?.aadhaar_mother, 
       file: null as File | null, 
+      fileLink: currentLead?.documents?.aadhaar_mother || "",
       timestamp: "" 
     },
     photoFather: { 
       uploaded: !!currentLead?.documents?.photo_father, 
       file: null as File | null, 
+      fileLink: currentLead?.documents?.photo_father || "",
       timestamp: "" 
     },
     photoMother: { 
       uploaded: !!currentLead?.documents?.photo_mother, 
       file: null as File | null, 
+      fileLink: currentLead?.documents?.photo_mother || "",
       timestamp: "" 
     },
     clientAgreement: { 
       uploaded: currentStageIndex > 3, // Assume signed if past this stage
       file: null as File | null, 
+      fileLink: "",
       timestamp: currentStageIndex > 3 ? new Date().toLocaleString() : ""
     },
   });
@@ -495,27 +421,76 @@ const ScellCareWorkflow = () => {
     }
   };
 
-  const handleFileUpload = (docType: keyof typeof documents, file: File) => {
-    setDocuments(prev => ({
-      ...prev,
-      [docType]: {
-        uploaded: true,
-        file: file,
-        timestamp: new Date().toLocaleString()
-      }
-    }));
-    // Clear error for this specific document on upload
-    clearError(docType);
-    toast.success(`${file.name} uploaded successfully`);
+  const handleFileUpload = async (docType: keyof typeof documents, file: File) => {
+    try {
+      toast.info("Uploading file...");
+      
+      // Upload file to microservice
+      const fileLink = await uploadFile(file, 'scellcare_documents');
+      
+      // Update state
+      setDocuments(prev => ({
+        ...prev,
+        [docType]: {
+          uploaded: true,
+          file: file,
+          fileLink: fileLink, // Store the GCP link
+          timestamp: new Date().toLocaleString()
+        }
+      }));
+      
+      // Immediately save to database using dot notation to avoid replacing entire documents object
+      const docFieldMap: Record<keyof typeof documents, string> = {
+        aadhaarFather: 'documents.aadhaar_father',
+        aadhaarMother: 'documents.aadhaar_mother',
+        photoFather: 'documents.photo_father',
+        photoMother: 'documents.photo_mother',
+        clientAgreement: 'documents.client_agreement'
+      };
+      
+      const updatePayload = {
+        [docFieldMap[docType]]: fileLink
+      };
+      
+      await (dispatch(updateScellcareLead(id!, updatePayload)) as any);
+      
+      // Clear error for this specific document on upload
+      clearError(docType);
+      toast.success(`${file.name} uploaded and saved successfully`);
+    } catch (error: any) {
+      console.error("File upload failed:", error);
+      toast.error(error.message || "Failed to upload file");
+    }
   };
 
-  const handleRemoveFile = (docType: keyof typeof documents) => {
-    if (documentsLocked) return;
-    setDocuments(prev => ({
-      ...prev,
-      [docType]: { uploaded: false, file: null, timestamp: "" }
-    }));
-    toast.info("File removed");
+  const handleRemoveFile = async (docType: keyof typeof documents) => {
+    try {
+      // Update state
+      setDocuments(prev => ({
+        ...prev,
+        [docType]: { uploaded: false, file: null, fileLink: "", timestamp: "" }
+      }));
+      
+      // Immediately remove from database using dot notation
+      const docFieldMap: Record<keyof typeof documents, string> = {
+        aadhaarFather: 'documents.aadhaar_father',
+        aadhaarMother: 'documents.aadhaar_mother',
+        photoFather: 'documents.photo_father',
+        photoMother: 'documents.photo_mother',
+        clientAgreement: 'documents.client_agreement'
+      };
+      
+      const updatePayload = {
+        [docFieldMap[docType]]: ""
+      };
+      
+      await (dispatch(updateScellcareLead(id!, updatePayload)) as any);
+      
+      toast.info("File removed");
+    } catch (error: any) {
+      console.error("File removal failed:", error);
+      toast.error("Failed to remove file from database");
+    }
   };
 
   const handleProceedToParamedic = async () => {
@@ -543,10 +518,10 @@ const ScellCareWorkflow = () => {
       await (dispatch(updateScellcareLead(id!, {
         status: "Paramedic Assignment",
         documents: {
-          aadhaar_father: documents.aadhaarFather.uploaded ? "uploaded" : undefined,
-          aadhaar_mother: documents.aadhaarMother.uploaded ? "uploaded" : undefined,
-          photo_father: documents.photoFather.uploaded ? "uploaded" : undefined,
-          photo_mother: documents.photoMother.uploaded ? "uploaded" : undefined,
+          aadhaar_father: documents.aadhaarFather.fileLink || undefined,
+          aadhaar_mother: documents.aadhaarMother.fileLink || undefined,
+          photo_father: documents.photoFather.fileLink || undefined,
+          photo_mother: documents.photoMother.fileLink || undefined,
         },
       })) as any);
       
@@ -691,12 +666,6 @@ const ScellCareWorkflow = () => {
         setBabyWeight(value);
         clearError("babyWeight");
     }
-  };
-
-
-  const handleCompleteTechnicalProcessing = () => {
-    setTechnicalProcessingCompleted(true);
-    toast.success("Certificate data captured successfully. Processing complete.");
   };
 
   const handleSaveTechnicalData = async () => {
@@ -951,29 +920,98 @@ const ScellCareWorkflow = () => {
     toast.success("Draft saved successfully");
   };
 
-  // Scroll to first incomplete section on mount
-  useEffect(() => {
-    const scrollToFirstIncomplete = () => {
-      if (!telecallingCompleted && telecallingRef.current) {
-        telecallingRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else if (!packageCompleted && packageRef.current) {
-        packageRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else if (!paymentCompleted && paymentRef.current) {
-        paymentRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else if (!documentsCompleted && documentsRef.current) {
-        documentsRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else if (!paramedicCompleted && paramedicRef.current) {
-        paramedicRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else if (!sampleCollectionCompleted && sampleCollectionRef.current) {
-        sampleCollectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-      } else if (!reportGenerated && technicalProcessingRef.current) {
-        technicalProcessingRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
+  // Helper function to scroll to section based on status
+  const scrollToSectionByStatus = (status: string) => {
+    const statusToRefMap: Record<string, React.RefObject<HTMLDivElement>> = {
+      "new": telecallingRef,
+      "Telecalling & Sales": telecallingRef,
+      "Package Approval": packageRef,
+      "Payment": paymentRef,
+      "Documents": documentsRef,
+      "Paramedic Assignment": paramedicRef,
+      "Sample Collection": sampleCollectionRef,
+      "Technical Processing": technicalProcessingRef,
+      "Generated PDF": technicalProcessingRef,
     };
-    
-    // Delay scroll to allow rendering
-    setTimeout(scrollToFirstIncomplete, 100);
-  }, []); // Only run on initial mount
+
+    const targetRef = statusToRefMap[status];
+    if (targetRef?.current) {
+      // Scroll immediately and also with a delay to ensure rendering is complete
+      setTimeout(() => {
+        targetRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        // Try again after a longer delay to ensure it worked
+        setTimeout(() => {
+          targetRef.current?.scrollIntoView({ behavior: "auto", block: "start" });
+        }, 500);
+      }, 100);
+    }
+  };
+
+  // Scroll to section based on URL param or current status
+  useEffect(() => {
+    if (!isLoadingLead && currentLead) {
+      // Check if there's a section parameter in URL
+      const sectionParam = searchParams.get('section');
+      
+      if (sectionParam) {
+        // Scroll to specified section from URL
+        console.log('Scrolling to section from URL:', sectionParam);
+        scrollToSectionByStatus(sectionParam);
+      } else if (currentLead.status) {
+        // Scroll to current status section
+        console.log('Scrolling to current status:', currentLead.status);
+        scrollToSectionByStatus(currentLead.status);
+      } else {
+        // Fallback: scroll to first incomplete section
+        const scrollToFirstIncomplete = () => {
+          if (!telecallingCompleted && telecallingRef.current) {
+            telecallingRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else if (!packageCompleted && packageRef.current) {
+            packageRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else if (!paymentCompleted && paymentRef.current) {
+            paymentRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else if (!documentsCompleted && documentsRef.current) {
+            documentsRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else if (!paramedicCompleted && paramedicRef.current) {
+            paramedicRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else if (!sampleCollectionCompleted && sampleCollectionRef.current) {
+            sampleCollectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else if (!reportGenerated && technicalProcessingRef.current) {
+            technicalProcessingRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        };
+        setTimeout(scrollToFirstIncomplete, 300);
+      }
+    }
+  }, [isLoadingLead, currentLead?.status, searchParams]); // Run when lead loads or params change
+
+  // Show loading state while fetching lead data
+  if (isLoadingLead) {
+    return (
+      <div className="container mx-auto p-3 sm:p-4 md:p-6 flex items-center justify-center min-h-screen">
+        <div className="text-center space-y-4">
+          <div className="inline-block animate-spin rounded-full h-16 w-16 border-b-4 border-primary"></div>
+          <p className="text-lg text-muted-foreground">Loading lead data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state if lead failed to load
+  if (leadError) {
+    return (
+      <div className="container mx-auto p-3 sm:p-4 md:p-6 flex items-center justify-center min-h-screen">
+        <div className="text-center space-y-4">
+          <div className="text-red-500 text-6xl mb-4">⚠️</div>
+          <h2 className="text-2xl font-bold text-foreground">Failed to Load Lead</h2>
+          <p className="text-muted-foreground">{leadError}</p>
+          <Button onClick={() => navigate("/scellcare")} variant="outline">
+            Back to Lead List
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
@@ -983,9 +1021,9 @@ const ScellCareWorkflow = () => {
           <div className="flex-1">
             <h1 className="text-2xl sm:text-3xl font-bold">ScellCare Lead Workflow</h1>
             <div className="flex flex-wrap gap-2 sm:gap-4 mt-2 text-sm">
-              <span className="text-muted-foreground"><strong>Name:</strong> {motherName}</span>
+              <span className="text-muted-foreground"><strong>Mother Name:</strong> {currentLead?.mother_name}</span>
               <span className="text-muted-foreground"><strong>Email:</strong> {currentLead?.email || "N/A"}</span>
-              <span className="text-muted-foreground"><strong>Mobile:</strong> {phoneNumber ? `+91 ${phoneNumber}` : "N/A"}</span>
+              <span className="text-muted-foreground"><strong>Mobile:</strong> {currentLead?.mobile_number || "N/A"}</span>
               <span className="text-muted-foreground"><strong>Client ID:</strong> {clientUniqueId}</span>
             </div>
           </div>
@@ -995,11 +1033,17 @@ const ScellCareWorkflow = () => {
         </div>
       </div>
 
-      <Card ref={telecallingRef}>
+      {/* Telecalling Section - Always show */}
+      <Card ref={telecallingRef} className={telecallingCompleted ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             Telecalling & Sales Engagement
-            {telecallingCompleted && <Check className="w-5 h-5 text-green-500" />}
+            {telecallingCompleted && (
+              <>
+                <Check className="w-5 h-5 text-green-500" />
+                <span className="text-xs font-normal text-green-600 dark:text-green-400 ml-auto">(Completed - View Only)</span>
+              </>
+            )}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
@@ -1017,7 +1061,7 @@ const ScellCareWorkflow = () => {
                       +91
                     </span>
                     <Input
-                      value={phoneNumber}
+                      value={currentLead?.mobile_number || ""}
                       onChange={(e) => {
                         const digitsOnly = e.target.value.replace(/\D/g, "");
                         const processedValue = digitsOnly.substring(0, 10);
@@ -1227,13 +1271,18 @@ const ScellCareWorkflow = () => {
         </CardContent>
       </Card>
 
-      {/* Payment Package Selection & Approval */}
+      {/* Payment Package Selection & Approval - Show if telecalling completed */}
       {telecallingCompleted && (
-        <Card ref={packageRef}>
+        <Card ref={packageRef} className={packageCompleted ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               Payment Package Selection & Approval
-              {packageCompleted && <Check className="w-5 h-5 text-green-500" />}
+              {packageCompleted && (
+                <>
+                  <Check className="w-5 h-5 text-green-500" />
+                  <span className="text-xs font-normal text-green-600 dark:text-green-400 ml-auto">(Completed - View Only)</span>
+                </>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
@@ -1349,13 +1398,18 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
-      {/* Payment Process */}
+      {/* Payment Process - Show if package completed */}
       {packageCompleted && (
-        <Card ref={paymentRef}>
+        <Card ref={paymentRef} className={paymentCompleted ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               Payment Process
-              {paymentCompleted && <Check className="w-5 h-5 text-green-500" />}
+              {paymentCompleted && (
+                <>
+                  <Check className="w-5 h-5 text-green-500" />
+                  <span className="text-xs font-normal text-green-600 dark:text-green-400 ml-auto">(Completed - View Only)</span>
+                </>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
@@ -1554,13 +1608,18 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
-      {/* Document Collection */}
+      {/* Document Collection - Show if payment completed - ALWAYS EDITABLE */}
       {paymentCompleted && (
         <Card ref={documentsRef}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               Document Collection
-              {documentsCompleted && <Check className="w-5 h-5 text-green-500" />}
+              {documentsCompleted && (
+                <>
+                  <Check className="w-5 h-5 text-green-500" />
+                  <span className="text-xs font-normal text-blue-600 dark:text-blue-400 ml-auto">(Completed - Editable)</span>
+                </>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -1596,42 +1655,48 @@ const ScellCareWorkflow = () => {
                           {docData.uploaded && (
                             <div className="mt-1 space-y-1">
                               <p className="text-xs text-muted-foreground font-mono">{docData.file?.name || "Uploaded"}</p>
-                              <p className="text-xs text-muted-foreground">Uploaded: {docData.timestamp}</p>
                             </div>
                           )}
                            {hasError && <p className="text-sm text-red-500 mt-1">{errors[doc.key]}</p>}
                         </div>
                         <div className="flex gap-2">
-                          {!documentsLocked && (
-                            <>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  const input = document.createElement('input');
-                                  input.type = 'file';
-                                  input.accept = 'image/*,.pdf';
-                                  input.onchange = (e) => {
-                                    const file = (e.target as HTMLInputElement).files?.[0];
-                                    if (file) handleFileUpload(doc.key as keyof typeof documents, file);
-                                  };
-                                  input.click();
-                                }}
-                                className="gap-2 flex-1"
-                              >
-                                <Upload className="w-4 h-4" />
-                                {docData.uploaded ? 'Re-upload' : 'Upload'}
-                              </Button>
-                              {docData.uploaded && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleRemoveFile(doc.key as keyof typeof documents)}
-                                >
-                                  <X className="w-4 h-4" />
-                                </Button>
-                              )}
-                            </>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const input = document.createElement('input');
+                              input.type = 'file';
+                              input.accept = 'image/*,.pdf';
+                              input.onchange = (e) => {
+                                const file = (e.target as HTMLInputElement).files?.[0];
+                                if (file) handleFileUpload(doc.key as keyof typeof documents, file);
+                              };
+                              input.click();
+                            }}
+                            className="gap-2 flex-1"
+                          >
+                            <Upload className="w-4 h-4" />
+                            {docData.uploaded ? 'Re-upload' : 'Upload'}
+                          </Button>
+                          {docData.uploaded && docData.fileLink && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => window.open(docData.fileLink, '_blank')}
+                              title="View document"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                          )}
+                          {docData.uploaded && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleRemoveFile(doc.key as keyof typeof documents)}
+                              title="Remove document"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
                           )}
                         </div>
                       </div>
@@ -1666,42 +1731,48 @@ const ScellCareWorkflow = () => {
                           {docData.uploaded && (
                             <div className="mt-1 space-y-1">
                               <p className="text-xs text-muted-foreground font-mono">{docData.file?.name || "Uploaded"}</p>
-                              <p className="text-xs text-muted-foreground">Uploaded: {docData.timestamp}</p>
                             </div>
                           )}
                            {hasError && <p className="text-sm text-red-500 mt-1">{errors[doc.key]}</p>}
                         </div>
                         <div className="flex gap-2">
-                          {!documentsLocked && (
-                            <>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  const input = document.createElement('input');
-                                  input.type = 'file';
-                                  input.accept = 'image/*'; // Photos only
-                                  input.onchange = (e) => {
-                                    const file = (e.target as HTMLInputElement).files?.[0];
-                                    if (file) handleFileUpload(doc.key as keyof typeof documents, file);
-                                  };
-                                  input.click();
-                                }}
-                                className="gap-2 flex-1"
-                              >
-                                <Upload className="w-4 h-4" />
-                                {docData.uploaded ? 'Re-upload' : 'Upload'}
-                              </Button>
-                              {docData.uploaded && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => handleRemoveFile(doc.key as keyof typeof documents)}
-                                >
-                                  <X className="w-4 h-4" />
-                                </Button>
-                              )}
-                            </>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const input = document.createElement('input');
+                              input.type = 'file';
+                              input.accept = 'image/*'; // Photos only
+                              input.onchange = (e) => {
+                                const file = (e.target as HTMLInputElement).files?.[0];
+                                if (file) handleFileUpload(doc.key as keyof typeof documents, file);
+                              };
+                              input.click();
+                            }}
+                            className="gap-2 flex-1"
+                          >
+                            <Upload className="w-4 h-4" />
+                            {docData.uploaded ? 'Re-upload' : 'Upload'}
+                          </Button>
+                          {docData.uploaded && docData.fileLink && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => window.open(docData.fileLink, '_blank')}
+                              title="View photo"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                          )}
+                          {docData.uploaded && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleRemoveFile(doc.key as keyof typeof documents)}
+                              title="Remove photo"
+                            >
+                              <X className="w-4 h-4" />
+                            </Button>
                           )}
                         </div>
                       </div>
@@ -1737,24 +1808,19 @@ const ScellCareWorkflow = () => {
                         </div>
                         {docData.uploaded && (
                           <div className="mt-1 space-y-1">
-                            <p className="text-xs text-muted-foreground">Uploaded: {docData.timestamp}</p>
+                            {/* <p className="text-xs text-muted-foreground">Uploaded: {docData.timestamp}</p> */}
                           </div>
                         )}
                         {hasError && <p className="text-sm text-red-500 mt-1">{errors[doc.key]}</p>}
                       </div>
-                      {!docData.uploaded && !documentsLocked && (
-                         <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                                // Simulate signing and uploading for now, clear error
-                                handleFileUpload('clientAgreement', new File([], "signed_agreement.pdf")); 
-                            }}
-                            className="gap-2 w-full sm:w-auto"
-                          >
-                            Sign Now
-                          </Button>
-                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => navigate(`/scellcare/workflow/${id}/agreement`)}
+                        className="gap-2 w-full sm:w-auto"
+                      >
+                        {docData.uploaded ? 'Edit Agreement' : 'Sign Now'}
+                      </Button>
                     </div>
                   );
                 })}
@@ -1776,13 +1842,20 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
-      {/* Paramedic Assignment */}
+      {/* Paramedic Assignment - Show if documents completed - View only if next section (Sample Collection) is also filled */}
       {documentsCompleted && (
-        <Card ref={paramedicRef}>
+        <Card ref={paramedicRef} className={(paramedicCompleted && sampleCollectionCompleted) ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               Paramedic Assignment
-              {paramedicCompleted && <Check className="w-5 h-5 text-green-500" />}
+              {paramedicCompleted && (
+                <>
+                  <Check className="w-5 h-5 text-green-500" />
+                  <span className="text-xs font-normal text-blue-600 dark:text-blue-400 ml-auto">
+                    {sampleCollectionCompleted ? "(Completed - View Only)" : "(Completed - Editable)"}
+                  </span>
+                </>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -1798,7 +1871,7 @@ const ScellCareWorkflow = () => {
                         variant="outline" 
                         size="sm" 
                         className={`w-full justify-start h-9 ${errors.deliveryDate ? "border-red-500" : ""}`} 
-                        disabled={paramedicCompleted}
+                        disabled={paramedicCompleted && sampleCollectionCompleted}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {deliveryDate ? format(deliveryDate, "PPP") : "Pick a date"}
@@ -1812,6 +1885,7 @@ const ScellCareWorkflow = () => {
                           setDeliveryDate(date);
                           clearError("deliveryDate");
                         }} 
+                        disabled={(date) => date > new Date()}
                         initialFocus 
                         className="pointer-events-auto" 
                       />
@@ -1830,7 +1904,7 @@ const ScellCareWorkflow = () => {
                       setHospitalName(e.target.value);
                       clearError("hospitalName");
                     }}
-                    disabled={paramedicCompleted}
+                    disabled={paramedicCompleted && sampleCollectionCompleted}
                     placeholder="Enter hospital name"
                     className={`h-9 ${errors.hospitalName ? "border-red-500" : ""}`}
                   />
@@ -1847,7 +1921,7 @@ const ScellCareWorkflow = () => {
                       setParamedicName(e.target.value);
                       clearError("paramedicName");
                     }}
-                    disabled={paramedicCompleted}
+                    disabled={paramedicCompleted && sampleCollectionCompleted}
                     placeholder="Enter paramedic name"
                     className={`h-9 ${errors.paramedicName ? "border-red-500" : ""}`}
                   />
@@ -1870,7 +1944,7 @@ const ScellCareWorkflow = () => {
                         setContactNumber1(processedValue);
                         clearError("contactNumber1");
                       }}
-                      disabled={paramedicCompleted}
+                      disabled={paramedicCompleted && sampleCollectionCompleted}
                       placeholder="9876543210"
                       maxLength={10}
                       className={`h-9 rounded-l-none ${errors.contactNumber1 ? "border-red-500" : ""}`}
@@ -1895,7 +1969,7 @@ const ScellCareWorkflow = () => {
                         setContactNumber2(processedValue);
                         clearError("contactNumber2");
                       }}
-                      disabled={paramedicCompleted}
+                      disabled={paramedicCompleted && sampleCollectionCompleted}
                       placeholder="9876543210 (Optional)"
                       maxLength={10}
                       className={`h-9 rounded-l-none ${errors.contactNumber2 ? "border-red-500" : ""}`}
@@ -1921,14 +1995,14 @@ const ScellCareWorkflow = () => {
                 </Card>
               )}
 
-              {!paramedicCompleted && (
+              {!(paramedicCompleted && sampleCollectionCompleted) && (
                 <div className="flex justify-end">
                   <Button 
                     onClick={handleProceedToSampleCollection}
                     size="sm"
                     className="w-auto"
                   >
-                    Proceed to Sample Collection
+                    {paramedicCompleted ? "Update & Proceed" : "Proceed to Sample Collection"}
                   </Button>
                 </div>
               )}
@@ -1937,13 +2011,20 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
-      {/* Sample Collection */}
+      {/* Sample Collection - Show if paramedic completed - View only if technical processing has data */}
       {paramedicCompleted && (
-        <Card ref={sampleCollectionRef}>
+        <Card ref={sampleCollectionRef} className={(sampleCollectionCompleted && technicalDataSaved) ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               Sample Collection
-              {sampleCollectionCompleted && <Check className="w-5 h-5 text-green-500" />}
+              {sampleCollectionCompleted && (
+                <>
+                  <Check className="w-5 h-5 text-green-500" />
+                  <span className="text-xs font-normal text-blue-600 dark:text-blue-400 ml-auto">
+                    {technicalDataSaved ? "(Completed - View Only)" : "(Completed - Editable)"}
+                  </span>
+                </>
+              )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -1959,7 +2040,7 @@ const ScellCareWorkflow = () => {
                         variant="outline" 
                         size="sm" 
                         className={`w-full justify-start h-9 ${errors.dateOfDelivery ? "border-red-500" : ""}`} 
-                        disabled={sampleCollectionCompleted}
+                        disabled={sampleCollectionCompleted && technicalDataSaved}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {dateOfDelivery ? format(dateOfDelivery, "PPP") : "Pick a date"}
@@ -1973,6 +2054,7 @@ const ScellCareWorkflow = () => {
                           setDateOfDelivery(date);
                           clearError("dateOfDelivery");
                         }} 
+                        disabled={(date) => date > new Date()}
                         initialFocus 
                         className="pointer-events-auto" 
                       />
@@ -1992,7 +2074,7 @@ const ScellCareWorkflow = () => {
                       setTimeOfDelivery(e.target.value);
                       clearError("timeOfDelivery");
                     }}
-                    disabled={sampleCollectionCompleted}
+                    disabled={sampleCollectionCompleted && technicalDataSaved}
                     className={`h-9 ${errors.timeOfDelivery ? "border-red-500" : ""}`}
                   />
                   {errors.timeOfDelivery && (
@@ -2009,7 +2091,7 @@ const ScellCareWorkflow = () => {
                       setTimeInterval(e.target.value);
                       clearError("timeInterval");
                     }}
-                    disabled={sampleCollectionCompleted}
+                    disabled={sampleCollectionCompleted && technicalDataSaved}
                     placeholder="Enter time in minutes"
                     className={`h-9 ${errors.timeInterval ? "border-red-500" : ""}`}
                   />
@@ -2026,7 +2108,7 @@ const ScellCareWorkflow = () => {
                       setNatureOfPregnancy(value);
                       clearError("natureOfPregnancy");
                     }} 
-                    disabled={sampleCollectionCompleted}
+                    disabled={sampleCollectionCompleted && technicalDataSaved}
                     className={errors.natureOfPregnancy ? "rounded-lg border border-red-500 p-2" : ""}
                   >
                     <div className="flex items-center space-x-2 p-2 rounded-lg border">
@@ -2051,7 +2133,7 @@ const ScellCareWorkflow = () => {
                       setNatureOfDelivery(value);
                       clearError("natureOfDelivery");
                     }} 
-                    disabled={sampleCollectionCompleted}
+                    disabled={sampleCollectionCompleted && technicalDataSaved}
                     className={errors.natureOfDelivery ? "rounded-lg border border-red-500 p-2" : ""}
                   >
                     <div className="flex items-center space-x-2 p-2 rounded-lg border">
@@ -2076,7 +2158,7 @@ const ScellCareWorkflow = () => {
                       setNatureOfCollection(value);
                       clearError("natureOfCollection");
                     }} 
-                    disabled={sampleCollectionCompleted}
+                    disabled={sampleCollectionCompleted && technicalDataSaved}
                     className={errors.natureOfCollection ? "rounded-lg border border-red-500 p-2" : ""}
                   >
                     <div className="flex items-center space-x-2 p-2 rounded-lg border">
@@ -2101,7 +2183,7 @@ const ScellCareWorkflow = () => {
                       setSexOfBaby(value);
                       clearError("sexOfBaby");
                     }} 
-                    disabled={sampleCollectionCompleted}
+                    disabled={sampleCollectionCompleted && technicalDataSaved}
                     className={errors.sexOfBaby ? "rounded-lg border border-red-500 p-2" : ""}
                   >
                     <div className="flex items-center space-x-2 p-2 rounded-lg border">
@@ -2125,7 +2207,7 @@ const ScellCareWorkflow = () => {
                     inputMode="decimal" // Hint for mobile keyboards
                     value={babyWeight}
                     onChange={handleBabyWeightChange} // Use custom handler
-                    disabled={sampleCollectionCompleted}
+                    disabled={sampleCollectionCompleted && technicalDataSaved}
                     placeholder="e.g., 3.2 or 10.5"
                     className={`h-9 ${errors.babyWeight ? "border-red-500" : ""}`}
                   />
@@ -2142,7 +2224,7 @@ const ScellCareWorkflow = () => {
                       setHospitalCity(e.target.value);
                       clearError("hospitalCity");
                     }}
-                    disabled={sampleCollectionCompleted}
+                    disabled={sampleCollectionCompleted && technicalDataSaved}
                     placeholder="Enter hospital name and city"
                     className={`h-9 ${errors.hospitalCity ? "border-red-500" : ""}`}
                   />
@@ -2159,7 +2241,7 @@ const ScellCareWorkflow = () => {
                       setObstetricianName(e.target.value);
                       clearError("obstretricianName");
                     }}
-                    disabled={sampleCollectionCompleted}
+                    disabled={sampleCollectionCompleted && technicalDataSaved}
                     placeholder="Enter obstetrician name"
                     className={`h-9 ${errors.obstretricianName ? "border-red-500" : ""}`}
                   />
@@ -2169,14 +2251,14 @@ const ScellCareWorkflow = () => {
                 </div>
               </div>
 
-              {!sampleCollectionCompleted && (
+              {!(sampleCollectionCompleted && technicalDataSaved) && (
                 <div className="flex justify-end">
                   <Button 
                     onClick={handleProceedToTechnicalTeam}
                     size="sm"
                     className="w-auto"
                   >
-                    Proceed to Technical Team Processing
+                    {sampleCollectionCompleted ? "Update & Proceed" : "Proceed to Technical Team Processing"}
                   </Button>
                 </div>
               )}
@@ -2199,7 +2281,7 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
-      {/* Technical Team Processing */}
+      {/* Technical Team Processing - Always show if sample collection is completed */}
       {sampleCollectionCompleted && (
         <Card ref={technicalProcessingRef}>
           <CardHeader>
@@ -2222,7 +2304,7 @@ const ScellCareWorkflow = () => {
                         setMotherName(e.target.value);
                         clearError("motherName");
                       }}
-                      disabled={technicalDataSaved}
+                      disabled={false}
                       placeholder="Enter mother's name"
                       className={`h-9 ${errors.motherName ? "border-red-500" : ""}`}
                     />
@@ -2239,7 +2321,7 @@ const ScellCareWorkflow = () => {
                         setFatherName(e.target.value);
                         clearError("fatherName");
                       }}
-                      disabled={technicalDataSaved}
+                      disabled={false}
                       placeholder="Enter father's name"
                       className={`h-9 ${errors.fatherName ? "border-red-500" : ""}`}
                     />
@@ -2256,7 +2338,7 @@ const ScellCareWorkflow = () => {
                           variant="outline" 
                           size="sm" 
                           className={`w-full justify-start h-9 ${errors.sampleProcessedDate ? "border-red-500" : ""}`} 
-                          disabled={technicalDataSaved}
+                          disabled={false}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
                           {sampleProcessedDate ? format(sampleProcessedDate, "PPP") : "Pick a date"}
@@ -2270,6 +2352,7 @@ const ScellCareWorkflow = () => {
                             setSampleProcessedDate(date);
                             clearError("sampleProcessedDate");
                           }} 
+                          disabled={(date) => date > new Date()}
                           initialFocus 
                           className="pointer-events-auto" 
                         />
@@ -2289,7 +2372,7 @@ const ScellCareWorkflow = () => {
                         setCd34CellCount(e.target.value);
                         clearError("cd34CellCount");
                       }}
-                      disabled={technicalDataSaved}
+                      disabled={false}
                       placeholder="Enter cell count"
                       className={`h-9 ${errors.cd34CellCount ? "border-red-500" : ""}`}
                     />
@@ -2308,7 +2391,7 @@ const ScellCareWorkflow = () => {
                         setCd34Viability(e.target.value);
                         clearError("cd34Viability");
                       }}
-                      disabled={technicalDataSaved}
+                      disabled={false}
                       placeholder="Enter viability percentage"
                       className={`h-9 ${errors.cd34Viability ? "border-red-500" : ""}`}
                     />
@@ -2325,7 +2408,7 @@ const ScellCareWorkflow = () => {
                           variant="outline" 
                           size="sm" 
                           className={`w-full justify-start h-9 ${errors.cryopreservationDate ? "border-red-500" : ""}`} 
-                          disabled={technicalDataSaved}
+                          disabled={false}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
                           {cryopreservationDate ? format(cryopreservationDate, "PPP") : "Pick a date"}
@@ -2339,6 +2422,7 @@ const ScellCareWorkflow = () => {
                             setCryopreservationDate(date);
                             clearError("cryopreservationDate");
                           }} 
+                          disabled={(date) => date > new Date()}
                           initialFocus 
                           className="pointer-events-auto" 
                         />
@@ -2357,7 +2441,7 @@ const ScellCareWorkflow = () => {
                         setCryopreservationExpiry(e.target.value);
                         clearError("cryopreservationExpiry");
                       }}
-                      disabled={technicalDataSaved}
+                      disabled={false}
                       placeholder="e.g., Life Time Of The Baby"
                       className={`h-9 ${errors.cryopreservationExpiry ? "border-red-500" : ""}`}
                     />
@@ -2380,7 +2464,7 @@ const ScellCareWorkflow = () => {
                         setHivTest(value);
                         clearError("hivTest");
                       }} 
-                      disabled={technicalDataSaved}
+                      disabled={false}
                     >
                       <SelectTrigger className={`h-9 ${errors.hivTest ? "border-red-500" : ""}`}>
                         <SelectValue placeholder="Select result" />
@@ -2403,7 +2487,7 @@ const ScellCareWorkflow = () => {
                         setHbsagTest(value);
                         clearError("hbsagTest");
                       }} 
-                      disabled={technicalDataSaved}
+                      disabled={false}
                     >
                       <SelectTrigger className={`h-9 ${errors.hbsagTest ? "border-red-500" : ""}`}>
                         <SelectValue placeholder="Select result" />
@@ -2426,7 +2510,7 @@ const ScellCareWorkflow = () => {
                         setHcvTest(value);
                         clearError("hcvTest");
                       }} 
-                      disabled={technicalDataSaved}
+                      disabled={false}
                     >
                       <SelectTrigger className={`h-9 ${errors.hcvTest ? "border-red-500" : ""}`}>
                         <SelectValue placeholder="Select result" />
@@ -2449,7 +2533,7 @@ const ScellCareWorkflow = () => {
                         setVdrlTest(value);
                         clearError("vdrlTest");
                       }} 
-                      disabled={technicalDataSaved}
+                      disabled={false}
                     >
                       <SelectTrigger className={`h-9 ${errors.vdrlTest ? "border-red-500" : ""}`}>
                         <SelectValue placeholder="Select result" />
@@ -2472,7 +2556,7 @@ const ScellCareWorkflow = () => {
                         setCmvIgMTest(value);
                         clearError("cmvIgMTest");
                       }} 
-                      disabled={technicalDataSaved}
+                      disabled={false}
                     >
                       <SelectTrigger className={`h-9 ${errors.cmvIgMTest ? "border-red-500" : ""}`}>
                         <SelectValue placeholder="Select result" />
@@ -2495,7 +2579,7 @@ const ScellCareWorkflow = () => {
                         setLeptoIgMTest(value);
                         clearError("leptoIgMTest");
                       }} 
-                      disabled={technicalDataSaved}
+                      disabled={false}
                     >
                       <SelectTrigger className={`h-9 ${errors.leptoIgMTest ? "border-red-500" : ""}`}>
                         <SelectValue placeholder="Select result" />
@@ -2518,7 +2602,7 @@ const ScellCareWorkflow = () => {
                         setHtlvTest(value);
                         clearError("htlvTest");
                       }} 
-                      disabled={technicalDataSaved}
+                      disabled={false}
                     >
                       <SelectTrigger className={`h-9 ${errors.htlvTest ? "border-red-500" : ""}`}>
                         <SelectValue placeholder="Select result" />
@@ -2541,7 +2625,7 @@ const ScellCareWorkflow = () => {
                         setMalariaTest(value);
                         clearError("malariaTest");
                       }} 
-                      disabled={technicalDataSaved}
+                      disabled={false}
                     >
                       <SelectTrigger className={`h-9 ${errors.malariaTest ? "border-red-500" : ""}`}>
                         <SelectValue placeholder="Select result" />
@@ -2564,7 +2648,7 @@ const ScellCareWorkflow = () => {
                         setPreSterilityTest(value);
                         clearError("preSterilityTest");
                       }} 
-                      disabled={technicalDataSaved}
+                      disabled={false}
                     >
                       <SelectTrigger className={`h-9 ${errors.preSterilityTest ? "border-red-500" : ""}`}>
                         <SelectValue placeholder="Select result" />
@@ -2587,7 +2671,7 @@ const ScellCareWorkflow = () => {
                         setPostSterilityTest(value);
                         clearError("postSterilityTest");
                       }} 
-                      disabled={technicalDataSaved}
+                      disabled={false}
                     >
                       <SelectTrigger className={`h-9 ${errors.postSterilityTest ? "border-red-500" : ""}`}>
                         <SelectValue placeholder="Select result" />
@@ -2611,7 +2695,7 @@ const ScellCareWorkflow = () => {
                         setTotalCellCount(e.target.value);
                         clearError("totalCellCount");
                       }}
-                      disabled={technicalDataSaved}
+                      disabled={false}
                       placeholder="Enter total cell count"
                       className={`h-9 ${errors.totalCellCount ? "border-red-500" : ""}`}
                     />
@@ -2634,7 +2718,7 @@ const ScellCareWorkflow = () => {
                         setCollectedVolume(e.target.value);
                         clearError("collectedVolume");
                       }}
-                      disabled={technicalDataSaved}
+                      disabled={false}
                       placeholder="e.g., 30ML"
                       className={`h-9 ${errors.collectedVolume ? "border-red-500" : ""}`}
                     />
@@ -2651,7 +2735,7 @@ const ScellCareWorkflow = () => {
                         setFinalStorageVolume(e.target.value);
                         clearError("finalStorageVolume");
                       }}
-                      disabled={technicalDataSaved}
+                      disabled={false}
                       placeholder="e.g., 30 ML including Cryoprotectant"
                       className={`h-9 ${errors.finalStorageVolume ? "border-red-500" : ""}`}
                     />
@@ -2668,7 +2752,7 @@ const ScellCareWorkflow = () => {
                         setStoragePlan(e.target.value);
                         clearError("storagePlan");
                       }}
-                      disabled={technicalDataSaved}
+                      disabled={false}
                       placeholder="e.g., Life Time"
                       className={`h-9 ${errors.storagePlan ? "border-red-500" : ""}`}
                     />
@@ -2685,7 +2769,7 @@ const ScellCareWorkflow = () => {
                         setStorageTankNo(e.target.value);
                         clearError("storageTankNo");
                       }}
-                      disabled={technicalDataSaved}
+                      disabled={false}
                       placeholder="Enter tank number"
                       className={`h-9 ${errors.storageTankNo ? "border-red-500" : ""}`}
                     />
@@ -2702,7 +2786,7 @@ const ScellCareWorkflow = () => {
                         setStorageQuadrantNo(e.target.value);
                         clearError("storageQuadrantNo");
                       }}
-                      disabled={technicalDataSaved}
+                      disabled={false}
                       placeholder="Enter quadrant"
                       className={`h-9 ${errors.storageQuadrantNo ? "border-red-500" : ""}`}
                     />
@@ -2719,7 +2803,7 @@ const ScellCareWorkflow = () => {
                         setStorageFrameNo(e.target.value);
                         clearError("storageFrameNo");
                       }}
-                      disabled={technicalDataSaved}
+                      disabled={false}
                       placeholder="Enter frame number"
                       className={`h-9 ${errors.storageFrameNo ? "border-red-500" : ""}`}
                     />
@@ -2736,7 +2820,7 @@ const ScellCareWorkflow = () => {
                         setStorageSlotNo(e.target.value);
                         clearError("storageSlotNo");
                       }}
-                      disabled={technicalDataSaved}
+                      disabled={false}
                       placeholder="Enter slot number"
                       className={`h-9 ${errors.storageSlotNo ? "border-red-500" : ""}`}
                     />
