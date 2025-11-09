@@ -27,6 +27,12 @@ import {
   AUTH_LOGIN_SUCCESS,
   AUTH_LOGIN_FAIL,
   AUTH_LOGOUT,
+  AUTH_SEND_OTP_REQUEST,
+  AUTH_SEND_OTP_SUCCESS,
+  AUTH_SEND_OTP_FAIL,
+  AUTH_VERIFY_OTP_REQUEST,
+  AUTH_VERIFY_OTP_SUCCESS,
+  AUTH_VERIFY_OTP_FAIL,
   USER_PROFILE_REQUEST,
   USER_PROFILE_SUCCESS,
   USER_PROFILE_FAIL,
@@ -416,6 +422,58 @@ export const logout = () => (dispatch: Dispatch) => {
   dispatch({ type: AUTH_LOGOUT });
 };
 
+export const sendOTP = (payload: { email: string; role: string }) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: AUTH_SEND_OTP_REQUEST });
+    const response = await apiCall(`/user/send-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    dispatch({ type: AUTH_SEND_OTP_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: AUTH_SEND_OTP_FAIL, payload: error?.message || "Failed to send OTP" });
+    throw error;
+  }
+};
+
+export const verifyOTP = (payload: { email: string; otp: string; role: string; keep_logged_in?: boolean }) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: AUTH_VERIFY_OTP_REQUEST });
+    const response: LoginResponse = await apiCall(`/user/verify-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    
+    const token = response.data.token;
+    const userData: User = {
+      id: response.data.id,
+      name: response.data.name || "",
+      user_name: payload.email,
+      email: response.data.email || payload.email,
+      mobile_number: response.data.mobile_number || "",
+      role: response.data.role,
+    };
+    
+    const storage = payload.keep_logged_in ? localStorage : sessionStorage;
+    storage.setItem("auth_token", token);
+    storage.setItem("auth_user", JSON.stringify(userData));
+    
+    // Clear alternate storage
+    const other = payload.keep_logged_in ? sessionStorage : localStorage;
+    other.removeItem("auth_token");
+    other.removeItem("auth_user");
+    
+    dispatch({ type: AUTH_VERIFY_OTP_SUCCESS, payload: { token, user: userData, meta: response.meta } });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: AUTH_VERIFY_OTP_FAIL, payload: error?.message || "OTP verification failed" });
+    throw error;
+  }
+};
+
 export const getProfile = () => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: USER_PROFILE_REQUEST });
@@ -446,6 +504,12 @@ export type AuthActions =
   | { type: typeof AUTH_LOGIN_SUCCESS; payload: any }
   | { type: typeof AUTH_LOGIN_FAIL; payload: string }
   | { type: typeof AUTH_LOGOUT }
+  | { type: typeof AUTH_SEND_OTP_REQUEST }
+  | { type: typeof AUTH_SEND_OTP_SUCCESS; payload: any }
+  | { type: typeof AUTH_SEND_OTP_FAIL; payload: string }
+  | { type: typeof AUTH_VERIFY_OTP_REQUEST }
+  | { type: typeof AUTH_VERIFY_OTP_SUCCESS; payload: any }
+  | { type: typeof AUTH_VERIFY_OTP_FAIL; payload: string }
   | { type: typeof USER_PROFILE_REQUEST }
   | { type: typeof USER_PROFILE_SUCCESS; payload: any }
   | { type: typeof USER_PROFILE_FAIL; payload: string }

@@ -47,6 +47,14 @@ export const AUTH_LOGIN_SUCCESS = "AUTH_LOGIN_SUCCESS" as const;
 export const AUTH_LOGIN_FAIL = "AUTH_LOGIN_FAIL" as const;
 export const AUTH_LOGOUT = "AUTH_LOGOUT" as const;
 
+export const AUTH_SEND_OTP_REQUEST = "AUTH_SEND_OTP_REQUEST" as const;
+export const AUTH_SEND_OTP_SUCCESS = "AUTH_SEND_OTP_SUCCESS" as const;
+export const AUTH_SEND_OTP_FAIL = "AUTH_SEND_OTP_FAIL" as const;
+
+export const AUTH_VERIFY_OTP_REQUEST = "AUTH_VERIFY_OTP_REQUEST" as const;
+export const AUTH_VERIFY_OTP_SUCCESS = "AUTH_VERIFY_OTP_SUCCESS" as const;
+export const AUTH_VERIFY_OTP_FAIL = "AUTH_VERIFY_OTP_FAIL" as const;
+
 export const USER_PROFILE_REQUEST = "USER_PROFILE_REQUEST" as const;
 export const USER_PROFILE_SUCCESS = "USER_PROFILE_SUCCESS" as const;
 export const USER_PROFILE_FAIL = "USER_PROFILE_FAIL" as const;

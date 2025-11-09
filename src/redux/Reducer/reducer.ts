@@ -39,6 +39,12 @@ import {
   AUTH_LOGIN_SUCCESS,
   AUTH_LOGIN_FAIL,
   AUTH_LOGOUT,
+  AUTH_SEND_OTP_REQUEST,
+  AUTH_SEND_OTP_SUCCESS,
+  AUTH_SEND_OTP_FAIL,
+  AUTH_VERIFY_OTP_REQUEST,
+  AUTH_VERIFY_OTP_SUCCESS,
+  AUTH_VERIFY_OTP_FAIL,
   USER_PROFILE_REQUEST,
   USER_PROFILE_SUCCESS,
   USER_PROFILE_FAIL,
@@ -182,6 +188,20 @@ export function authReducer(state: AuthState = initialAuthState, action: AuthAct
       return { ...state, loading: false, error: action.payload, isAuthenticated: false };
     case AUTH_LOGOUT:
       return { ...initialAuthState };
+    case AUTH_SEND_OTP_REQUEST:
+      return { ...state, loading: true, error: null };
+    case AUTH_SEND_OTP_SUCCESS:
+      return { ...state, loading: false, error: null };
+    case AUTH_SEND_OTP_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case AUTH_VERIFY_OTP_REQUEST:
+      return { ...state, loading: true, error: null };
+    case AUTH_VERIFY_OTP_SUCCESS: {
+      const { token, user } = action.payload as any;
+      return { ...state, loading: false, token, user, isAuthenticated: true };
+    }
+    case AUTH_VERIFY_OTP_FAIL:
+      return { ...state, loading: false, error: action.payload, isAuthenticated: false };
     case USER_PROFILE_REQUEST:
       return { ...state, loading: true, error: null };
     case USER_PROFILE_SUCCESS: {
