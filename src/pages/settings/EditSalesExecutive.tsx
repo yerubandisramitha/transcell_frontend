@@ -35,6 +35,10 @@ export default function EditSalesExecutive() {
     aadhaar: "",
     pan: "",
     passport_photo: "", // This holds the existing URL
+    // Payment packages (strings in UI, coerced to numbers on submit)
+    emerald_amount: "",
+    sapphire_amount: "",
+    diamond_amount: "",
   });
 
   useEffect(() => {
@@ -44,6 +48,11 @@ export default function EditSalesExecutive() {
       .then((res: any) => {
         const data = res.data;
         const joinDate = data.join_date ? new Date(data.join_date).toISOString().split('T')[0] : "";
+        const pkg = (data.payment__packages || data.payment_packages || {}) as {
+          emerald?: number;
+          sapphire?: number;
+          diamond?: number;
+        };
         setFormData({
           full_name: data.full_name || "",
           chp_code: data.chp_code || "",
@@ -60,6 +69,9 @@ export default function EditSalesExecutive() {
           aadhaar: data.aadhaar || "",
           pan: data.pan || "",
           passport_photo: data.passport_photo || "",
+          emerald_amount: pkg?.emerald !== undefined ? String(pkg.emerald) : "",
+          sapphire_amount: pkg?.sapphire !== undefined ? String(pkg.sapphire) : "",
+          diamond_amount: pkg?.diamond !== undefined ? String(pkg.diamond) : "",
         });
       })
       .catch(() => {
@@ -88,7 +100,18 @@ export default function EditSalesExecutive() {
         finalFormData.passport_photo = photoUrl; // Update the URL
       }
 
-      await dispatch(updateSalesExecutive(parseInt(id), finalFormData));
+      // Normalize payment packages payload
+      const { emerald_amount, sapphire_amount, diamond_amount, ...rest } = finalFormData as any;
+      const paymentPackages = {
+        emerald: Number(emerald_amount || 0),
+        sapphire: Number(sapphire_amount || 0),
+        diamond: Number(diamond_amount || 0),
+      };
+
+      await dispatch(updateSalesExecutive(parseInt(id), {
+        ...rest,
+        payment_packages: paymentPackages,
+      }));
       toast({
         title: "Success",
         description: "Sales executive updated successfully",
@@ -330,6 +353,61 @@ export default function EditSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="Country"
+                  disabled={isSubmitting}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Payment Packages */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Payment Packages</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="emerald_amount">Emerald (₹)</Label>
+                <Input
+                  id="emerald_amount"
+                  name="emerald_amount"
+                  type="number"
+                  min={0}
+                  step="1"
+                  value={formData.emerald_amount}
+                  onChange={handleChange}
+                  placeholder="0"
+                  disabled={isSubmitting}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="sapphire_amount">Sapphire (Life Time) (₹)</Label>
+                <Input
+                  id="sapphire_amount"
+                  name="sapphire_amount"
+                  type="number"
+                  min={0}
+                  step="1"
+                  value={formData.sapphire_amount}
+                  onChange={handleChange}
+                  placeholder="0"
+                  disabled={isSubmitting}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="diamond_amount">Diamond (Life Time and Genomics) (₹)</Label>
+                <Input
+                  id="diamond_amount"
+                  name="diamond_amount"
+                  type="number"
+                  min={0}
+                  step="1"
+                  value={formData.diamond_amount}
+                  onChange={handleChange}
+                  placeholder="0"
                   disabled={isSubmitting}
                 />
               </div>

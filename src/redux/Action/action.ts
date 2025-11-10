@@ -381,6 +381,25 @@ export type ScellcareLeadActions =
   | { type: typeof SC_LEAD_UPSERT_SUCCESS; payload: any }
   | { type: typeof SC_LEAD_UPSERT_FAIL; payload: string };
 
+// Razorpay thunks
+export const createRazorpayOrder = (payload:any) => async (_dispatch: Dispatch) => {
+  const resp = await apiCall<any>(`/payout/razorpay/create`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return resp;
+};
+
+export const razorpayCallback = (payload: any) => async (_dispatch: Dispatch) => {
+  const resp = await apiCall<any>(`/payout/razorpay/callback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return resp;
+};
+
 // Auth/User thunks
 export const login = (payload: LoginPayload) => async (dispatch: Dispatch) => {
   try {

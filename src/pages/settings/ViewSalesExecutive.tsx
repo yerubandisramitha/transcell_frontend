@@ -9,6 +9,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { getSalesExecutive } from "@/redux/Action/action";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
+import { IndianRupee } from "lucide-react";
 
 export default function ViewSalesExecutive() {
   const { id } = useParams();
@@ -191,6 +192,40 @@ export default function ViewSalesExecutive() {
               </div>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Payment Packages */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <IndianRupee className="h-5 w-5 text-primary" />
+            Payment Packages
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {(() => {
+            const pkg = (executiveData as any)?.payment__packages || (executiveData as any)?.payment_packages || {};
+            const emerald = pkg?.emerald ?? 0;
+            const sapphire = pkg?.sapphire ?? 0;
+            const diamond = pkg?.diamond ?? 0;
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <p className="text-sm text-muted-foreground">Emerald (₹)</p>
+                  <p className="font-medium">{Number(emerald).toLocaleString("en-IN")}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Sapphire (Life Time) (₹)</p>
+                  <p className="font-medium">{Number(sapphire).toLocaleString("en-IN")}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Diamond (Life Time and Genomics) (₹)</p>
+                  <p className="font-medium">{Number(diamond).toLocaleString("en-IN")}</p>
+                </div>
+              </div>
+            );
+          })()}
         </CardContent>
       </Card>
 

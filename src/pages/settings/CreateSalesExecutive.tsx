@@ -33,11 +33,37 @@ export default function CreateSalesExecutive() {
     aadhaar: "",
     pan: "",
     passport_photo: "", // This will hold the URL after upload
+    // Payment packages (as simple string inputs, coerced to numbers on submit)
+    emerald_amount: "",
+    sapphire_amount: "",
+    diamond_amount: "",
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Validate payment packages (mandatory and numeric)
+    const pkgErrors: string[] = [];
+    const isEmpty = (v: unknown) => v === undefined || v === null || String(v).trim() === "";
+    const isNum = (v: unknown) => !Number.isNaN(Number(v));
+    if (isEmpty(formData.emerald_amount) || !isNum(formData.emerald_amount)) {
+      pkgErrors.push("Enter Emerald amount (numbers only).");
+    }
+    if (isEmpty(formData.sapphire_amount) || !isNum(formData.sapphire_amount)) {
+      pkgErrors.push("Enter Sapphire (Life Time) amount (numbers only).");
+    }
+    if (isEmpty(formData.diamond_amount) || !isNum(formData.diamond_amount)) {
+      pkgErrors.push("Enter Diamond (Life Time and Genomics) amount (numbers only).");
+    }
+    if (pkgErrors.length > 0) {
+      toast({
+        title: "Payment packages required",
+        description: pkgErrors.join(" "),
+        variant: "destructive",
+      });
+      return;
+    }
+
     if (!photoFile) {
       toast({
         title: "Error",
@@ -56,7 +82,19 @@ export default function CreateSalesExecutive() {
       photoUrl = await uploadFile(photoFile, 'sales_executives');
       
       // 2. Prepare data and dispatch
-      const finalFormData = { ...formData, passport_photo: photoUrl };
+      const paymentPackages = {
+        emerald: Number(formData.emerald_amount || 0),
+        sapphire: Number(formData.sapphire_amount || 0),
+        diamond: Number(formData.diamond_amount || 0),
+      };
+
+      const { emerald_amount, sapphire_amount, diamond_amount, ...rest } = formData as any;
+
+      const finalFormData = {
+        ...rest,
+        passport_photo: photoUrl,
+        payment_packages: paymentPackages,
+      };
       
       toast({ title: "Creating executive..." });
       await dispatch(createSalesExecutive(finalFormData));
@@ -284,6 +322,64 @@ export default function CreateSalesExecutive() {
                   onChange={handleChange}
                   required
                   placeholder="Country"
+                  disabled={isSubmitting}
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Payment Packages */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Payment Packages</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="emerald_amount">Emerald (₹)</Label>
+                <Input
+                  id="emerald_amount"
+                  name="emerald_amount"
+                  type="number"
+                min={0}
+                step="1"
+                required
+                  value={formData.emerald_amount}
+                  onChange={handleChange}
+                  placeholder="0"
+                  disabled={isSubmitting}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="sapphire_amount">Sapphire (Life Time) (₹)</Label>
+                <Input
+                  id="sapphire_amount"
+                  name="sapphire_amount"
+                  type="number"
+                min={0}
+                step="1"
+                required
+                  value={formData.sapphire_amount}
+                  onChange={handleChange}
+                  placeholder="0"
+                  disabled={isSubmitting}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="diamond_amount">Diamond (Life Time and Genomics) (₹)</Label>
+                <Input
+                  id="diamond_amount"
+                  name="diamond_amount"
+                  type="number"
+                min={0}
+                step="1"
+                required
+                  value={formData.diamond_amount}
+                  onChange={handleChange}
+                  placeholder="0"
                   disabled={isSubmitting}
                 />
               </div>

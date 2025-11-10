@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
-import { useDispatch } from "react-redux";
-import { getScellcareLead, updateScellcareLead } from "@/redux/Action/action";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { getScellcareLead, updateScellcareLead, listSalesExecutives, getSalesExecutive } from "@/redux/Action/action";
 import type { AppDispatch } from "@/redux/store";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,10 +14,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
+import { createRazorpayOrder, razorpayCallback } from "@/redux/Action/action";
 import { format } from "date-fns";
 import { CalendarIcon, Check, Phone, Upload, FileCheck, X, Eye } from "lucide-react";
 import "../index.css";
 import type { ScellcareLead } from "@/services/types";
+import type { RootState } from "@/redux/Reducer/root-reducer";
 import { uploadFile } from "@/services/api/fileUpload";
 
 // Stage progression mapping
@@ -84,8 +86,47 @@ const ScellCareWorkflow = () => {
     if (currentLead) {
       // Telecalling data
       setPhoneNumber(currentLead.mobile_number || "");
-      setSourceOfData(currentLead.source_data || "");
-      setTelecallingRemarks(currentLead.remarks || "");
+      setTelecallingRemarks((currentLead as any).call_remarks || currentLead.remarks || "");
+      setCallOutcome((currentLead as any).call_outcome || "");
+      if ((currentLead as any).follow_up_date) {
+        const d = new Date((currentLead as any).follow_up_date);
+        if (!isNaN(d.getTime())) setFollowUpDate(d);
+      }
+      if ((currentLead as any).assigned_sales_executive) {
+        setSalesExecutive(String((currentLead as any).assigned_sales_executive));
+      }
+      if ((currentLead as any).appointment_date) {
+        const d = new Date((currentLead as any).appointment_date);
+        if (!isNaN(d.getTime())) setAppointmentDate(d);
+      }
+      if ((currentLead as any).appointment_time) {
+        setAppointmentTime((currentLead as any).appointment_time);
+      }
+      const apptAddr = (currentLead as any).appointment_address;
+      if (apptAddr?.full_address) {
+        setAppointmentPlace(apptAddr.full_address);
+      }
+
+      // Prepopulate Payment Package Selection & Approval from lead
+      const leadPaymentPackage = (currentLead as any).payment_package;
+      if (typeof leadPaymentPackage === "string" && leadPaymentPackage) {
+        setPackageType(leadPaymentPackage);
+      }
+      const leadRequested = (currentLead as any).package_amount_requested;
+      const leadAmount = (currentLead as any).package_amount;
+      if (leadRequested !== undefined && leadRequested !== null && String(leadRequested) !== "") {
+        setFinalPrice(String(leadRequested));
+        setPriceEdited(false);
+      } else if (leadAmount !== undefined && leadAmount !== null && String(leadAmount) !== "") {
+        setFinalPrice(String(leadAmount));
+        setPriceEdited(false);
+      }
+
+      // Amount approval status
+      const amtStatus = (currentLead as any).amount_approval_status;
+      if (typeof amtStatus === "string") {
+        setAmountApprovalStatus(amtStatus);
+      }
 
       // Paramedic data
       if (currentLead.paramedic_details) {
@@ -209,34 +250,132 @@ const ScellCareWorkflow = () => {
 
   // Telecalling states - Initialize from lead data
   const [phoneNumber, setPhoneNumber] = useState(currentLead?.mobile_number || ""); // Store only 10 digits
-  const [sourceOfData, setSourceOfData] = useState(currentLead?.source_data || "");
   const [callOutcome, setCallOutcome] = useState("");
   const [followUpDate, setFollowUpDate] = useState<Date>();
   const [salesExecutive, setSalesExecutive] = useState("");
+  const [selectedExecutiveName, setSelectedExecutiveName] = useState("");
+  const [selectedExecutivePackages, setSelectedExecutivePackages] = useState<{ emerald?: number; sapphire?: number; diamond?: number } | null>(null);
   const [telecallingRemarks, setTelecallingRemarks] = useState(currentLead?.remarks || "");
   const [showScheduleModal, setShowScheduleModal] = useState(false);
   const [appointmentDate, setAppointmentDate] = useState<Date>();
   const [appointmentTime, setAppointmentTime] = useState("");
   const [appointmentPlace, setAppointmentPlace] = useState("");
 
+  // Sales Executives from Redux
+  const salesExecLoading = useSelector((state: RootState) => state.salesExecutive.loading);
+  const salesExecList = useSelector((state: RootState) => state.salesExecutive.list);
+  const [salesExecSearch, setSalesExecSearch] = useState("");
+  useEffect(() => {
+    // Load a larger page to populate dropdown
+    dispatch(listSalesExecutives({ per_page: 1000 } as any) as any);
+  }, [dispatch]);
+  // Fetch selected executive details when selection changes
+  useEffect(() => {
+    if (!salesExecutive) {
+      setSelectedExecutiveName("");
+      setSelectedExecutivePackages(null);
+      return;
+    }
+    // Optimistic set from list for faster UI
+    const fromList = salesExecList?.find((se: any) => String(se.id) === String(salesExecutive));
+    if (fromList) {
+      setSelectedExecutiveName(fromList.full_name || "");
+      const pkg = (fromList as any).payment_packages || (fromList as any).payment__packages || null;
+      if (pkg) {
+        setSelectedExecutivePackages({
+          emerald: typeof pkg.emerald === "number" ? pkg.emerald : Number(pkg.emerald) || undefined,
+          sapphire: typeof pkg.sapphire === "number" ? pkg.sapphire : Number(pkg.sapphire) || undefined,
+          diamond: typeof pkg.diamond === "number" ? pkg.diamond : Number(pkg.diamond) || undefined,
+        });
+      } else {
+        setSelectedExecutivePackages(null);
+      }
+    }
+    // Authoritative fetch by id
+    (async () => {
+      try {
+        const res: any = await (dispatch(getSalesExecutive(Number(salesExecutive))) as any);
+        const data = res?.data || {};
+        setSelectedExecutiveName(data.full_name || "");
+        const pkg2 = (data as any).payment_packages || (data as any).payment__packages || null;
+        if (pkg2) {
+          setSelectedExecutivePackages({
+            emerald: typeof pkg2.emerald === "number" ? pkg2.emerald : Number(pkg2.emerald) || undefined,
+            sapphire: typeof pkg2.sapphire === "number" ? pkg2.sapphire : Number(pkg2.sapphire) || undefined,
+            diamond: typeof pkg2.diamond === "number" ? pkg2.diamond : Number(pkg2.diamond) || undefined,
+          });
+        }
+      } catch (_e) {
+        // ignore; keep optimistic name if available
+      }
+    })();
+  }, [salesExecutive, dispatch, salesExecList]);
+  // Debounced search for executives
+  useEffect(() => {
+    const handle = setTimeout(() => {
+      const params: any = { page_no: 1, per_page: 10, is_active: true };
+      if (salesExecSearch.trim()) {
+        params.full_name = salesExecSearch.trim();
+      }
+      dispatch(listSalesExecutives(params) as any);
+    }, 400);
+    return () => clearTimeout(handle);
+  }, [salesExecSearch, dispatch]);
+
   // Payment Package states - Initialize from lead data
   const [packageType, setPackageType] = useState("");
   const [finalPrice, setFinalPrice] = useState("");
   const [approvalStatus, setApprovalStatus] = useState("pending");
+  const [amountApprovalStatus, setAmountApprovalStatus] = useState<string>("");
+  const [priceEdited, setPriceEdited] = useState(false);
+  const [isEditingPackage, setIsEditingPackage] = useState(false);
+
+  // Selected package amount from executive packages
+  const selectedPackageAmount = useMemo(() => {
+    const pkg = selectedExecutivePackages;
+    if (!pkg) return undefined;
+    if (packageType === "emerald") return pkg.emerald;
+    if (packageType === "sapphire") return pkg.sapphire;
+    if (packageType === "diamond") return pkg.diamond;
+    return undefined;
+  }, [selectedExecutivePackages, packageType]);
 
   // Prepopulate finalPrice based on package type
   useEffect(() => {
     // Only set default price if it's not already completed/loaded
-    if (!packageCompleted) {
-      if (packageType === "emerald") {
-        setFinalPrice("50000");
-      } else if (packageType === "sapphire") {
-        setFinalPrice("75000");
-      } else if (packageType === "diamond") {
-        setFinalPrice("100000");
+    if (!packageCompleted && finalPrice === "") {
+      const pkg = selectedExecutivePackages;
+      if (packageType === "emerald" && pkg?.emerald !== undefined) {
+        setFinalPrice(String(pkg.emerald));
+      } else if (packageType === "sapphire" && pkg?.sapphire !== undefined) {
+        setFinalPrice(String(pkg.sapphire));
+      } else if (packageType === "diamond" && pkg?.diamond !== undefined) {
+        setFinalPrice(String(pkg.diamond));
       }
     }
-  }, [packageType, packageCompleted]);
+  }, [packageType, packageCompleted, selectedExecutivePackages, finalPrice]);
+
+  // Validate entered amount against selected package amount
+  useEffect(() => {
+    setErrors((prev) => {
+      const next = { ...prev };
+      if (finalPrice && selectedPackageAmount !== undefined) {
+        const entered = Number(finalPrice);
+        if (!Number.isNaN(entered) && entered > selectedPackageAmount) {
+          next.finalPrice = "Amount cannot be greater than the package amount";
+        } else {
+          if (next.finalPrice === "Amount cannot be greater than the package amount") {
+            next.finalPrice = "";
+          }
+        }
+      } else {
+        if (next.finalPrice === "Amount cannot be greater than the package amount") {
+          next.finalPrice = "";
+        }
+      }
+      return next;
+    });
+  }, [finalPrice, selectedPackageAmount]);
 
   // Payment Process states - Initialize from lead data
   const [paymentMethod, setPaymentMethod] = useState("");
@@ -374,6 +513,99 @@ const ScellCareWorkflow = () => {
     setShowScheduleModal(false);
   };
 
+  // Razorpay integration
+  const loadScript = async (src: string) => {
+    return new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    }) as Promise<boolean>;
+  };
+
+  const handleRazorpayPayment = async () => {
+    try {
+
+      const total = paymentType === "partial" ? Number(partialAmount || 0) : Number(finalPrice || 0);
+      const toastId = toast.loading("Please wait...");
+
+      // Create Razorpay order via Redux
+      const orderResponse: any = await dispatch(createRazorpayOrder({
+        amount: Number((total * 100)?.toPrecision(12)),
+        category: "SCELLCARE",
+      }) as any);
+
+      if (orderResponse?.data?.id) {
+        toast.success("Payment started");
+        const isLoaded = await loadScript("https://checkout.razorpay.com/v1/checkout.js");
+        if (!isLoaded) {
+          toast.error("Razorpay SDK failed to load. Are you online?");
+          return;
+        }
+
+        const razorKey = import.meta.env.VITE_RAZORPAY_KEY as string;
+        const options: any = {
+          key: razorKey,
+          amount: orderResponse.data.amount,
+          currency: orderResponse.data.currency,
+          name: currentLead?.mother_name || '',
+          description: "Payment for your order",
+          order_id: orderResponse.data.id,
+          handler: async (response: any) => {
+            try {
+              const callbackResponse: any = await dispatch(razorpayCallback({
+                payment_transaction_id: orderResponse.data.id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpayOrderId: orderResponse.data.id,
+                razorpaySignature: response.razorpay_signature,
+              }) as any);
+              if (callbackResponse?.meta?.status || callbackResponse?.success) {
+                toast.success("Payment Successful!", { duration: 2000 });
+                try {
+                  await (dispatch(updateScellcareLead(id!, {
+                    status: "Documents",
+                  })) as any);
+                  setPaymentCompleted(true);
+                  setCurrentLead((prev) => prev ? { ...prev, status: "Documents" } : null);
+                  // Scroll to documents section after a short delay
+                  setTimeout(() => {
+                    documentsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }, 500);
+                  toast.success("Payment completed successfully. Notification sent to Finance & Sales Head.");
+                } catch (updateError: any) {
+                  console.error("Failed to update lead status:", updateError);
+                  toast.error("Payment successful but failed to update status. Please refresh the page.");
+                }
+              } else {
+                toast.error("Payment verification failed!", { duration: 2000 });
+              }
+            } catch (err) {
+              console.error("Payment callback error:", err);
+              toast.error("Payment verification failed!");
+            }
+          },
+          prefill: {
+            name: currentLead?.mother_name || '',
+            email: currentLead?.email || '',
+            contact: currentLead?.mobile_number || '',
+          },
+          theme: { color: "#4F46E5" },
+          modal: { ondismiss: function() { toast.error("Payment cancelled"); } }
+        };
+        const rz = new (window as any).Razorpay(options);
+        rz.open();
+        toast.dismiss(toastId);
+      } else {
+        toast.dismiss(toastId);
+        toast.error("Failed to initialize payment", { duration: 3000 });
+      }
+    } catch (error) {
+      console.error("Error in Razorpay payment:", error);
+      toast.error("Failed to initialize payment");
+    }
+  };
+
   const handleMarkTelecallingDone = async () => {
     const newErrors: Record<string, string> = {};
 
@@ -383,16 +615,13 @@ const ScellCareWorkflow = () => {
     } else if (!validatePhone(phoneNumber)) {
       newErrors.phoneNumber = "Phone number must be exactly 10 digits";
     }
-    if (!sourceOfData.trim()) {
-      newErrors.sourceOfData = "Source of data is required";
-    }
     if (!callOutcome) {
       newErrors.callOutcome = "Call outcome is required";
     }
     if (callOutcome === 'follow-up' && !followUpDate) {
       newErrors.followUpDate = "Follow-up date is required";
     }
-    if (!salesExecutive) {
+    if (callOutcome === 'interested' && !salesExecutive) {
       newErrors.salesExecutive = "Sales executive allocation is required";
     }
     if (telecallingRemarks.length > 500) {
@@ -407,13 +636,40 @@ const ScellCareWorkflow = () => {
     }
     
     try {
+      // Build telecalling update payload (new schema)
+      const payload: any = {
+        call_outcome: callOutcome || undefined,
+        call_remarks: telecallingRemarks || undefined,
+      };
+
+      if (callOutcome === 'follow-up' && followUpDate) {
+        payload.follow_up_date = format(followUpDate, "yyyy-MM-dd");
+      }
+
+      if (callOutcome === 'interested') {
+        if (salesExecutive) {
+          payload.assigned_sales_executive = Number(salesExecutive);
+        }
+        if (appointmentDate) {
+          payload.appointment_date = format(appointmentDate, "yyyy-MM-dd");
+        }
+        if (appointmentTime) {
+          payload.appointment_time = appointmentTime;
+        }
+        if (appointmentPlace) {
+          payload.appointment_address = {
+            full_address: appointmentPlace,
+            city: currentLead?.address?.city || "",
+            state: currentLead?.address?.state || "",
+            country: currentLead?.address?.country || "India",
+            postal_code: (currentLead?.address as any)?.postal_code || "",
+          };
+        }
+        payload.status = "Package Approval";
+      }
+
       // Update lead with telecalling data
-      await (dispatch(updateScellcareLead(id!, {
-        mobile_number: phoneNumber,
-        source_data: sourceOfData,
-        remarks: telecallingRemarks,
-        status: "Package Approval",
-      })) as any);
+      await (dispatch(updateScellcareLead(id!, payload)) as any);
       
       setTelecallingCompleted(true);
       toast.success("Telecalling completed successfully. Notification sent to Executive and Sales Head.");
@@ -816,7 +1072,7 @@ const ScellCareWorkflow = () => {
     }
   };
 
-  const handleSendForApproval = () => {
+  const handleSendForApproval = async () => {
     const newErrors: Record<string, string> = {};
 
     if (!packageType) {
@@ -832,9 +1088,23 @@ const ScellCareWorkflow = () => {
       toast.error("Please fill in all required fields correctly");
       return;
     }
-    
-    setApprovalStatus("pending");
-    toast.success("Package details sent to Sales Head for approval");
+
+    try {
+      const pkgAmount = Number(selectedPackageAmount ?? 0);
+      const requested = Number(finalPrice || pkgAmount);
+      const approvalPayload: any = {
+        payment_package: packageType,
+        package_amount: pkgAmount,
+        package_amount_requested: requested,
+        amount_approval_status: "PENDING",
+      };
+      await (dispatch(updateScellcareLead(id!, approvalPayload) as any) as any);
+      setAmountApprovalStatus("PENDING");
+      setIsEditingPackage(false); // Exit edit mode when sending for approval
+      toast.success("Package details sent to Sales Head for approval");
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to send for approval");
+    }
   };
 
   const handleApprove = async () => {
@@ -860,7 +1130,9 @@ const ScellCareWorkflow = () => {
       })) as any);
       
       setApprovalStatus("approved");
+      setAmountApprovalStatus("APPROVED");
       setPackageCompleted(true);
+      setIsEditingPackage(false); // Exit edit mode when proceeding to payment
       toast.success("Package approved successfully");
     } catch (error: any) {
       toast.error(error?.message || "Failed to approve package");
@@ -1094,22 +1366,7 @@ const ScellCareWorkflow = () => {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label className="font-semibold">Source of Data <span className="text-red-500">*</span></Label>
-              <Input
-                value={sourceOfData}
-                onChange={(e) => {
-                  setSourceOfData(e.target.value);
-                  clearError("sourceOfData");
-                }}
-                disabled={telecallingCompleted}
-                placeholder="Enter source of data"
-                className={`h-9 ${errors.sourceOfData ? "border-red-500" : ""}`}
-              />
-              {errors.sourceOfData && (
-                <p className="text-sm text-red-500 mt-1">{errors.sourceOfData}</p>
-              )}
-            </div>
+            {/* Source of Data removed as per requirement */}
 
             <div className="space-y-2">
               <Label className="font-semibold text-sm sm:text-base">Call Outcome <span className="text-red-500">*</span></Label>
@@ -1179,7 +1436,8 @@ const ScellCareWorkflow = () => {
             </div>
           )}
 
-          {/* Section 3: Scheduling the appointment and Allocation to Sales Executive */}
+          {/* Section 3: Scheduling and Allocation (only when interested) */}
+          {callOutcome === "interested" && (
           <div className="space-y-4">
             <h3 className="text-lg font-semibold border-b pb-2 text-primary">Scheduling the appointment of client and redirection/Allocation to the respective Sales Executive</h3>
             
@@ -1190,6 +1448,9 @@ const ScellCareWorkflow = () => {
                   value={salesExecutive} 
                   onValueChange={(value) => {
                     setSalesExecutive(value);
+                    // Best-effort immediate name update from current list
+                    const se = salesExecList?.find((x: any) => String(x.id) === String(value));
+                    setSelectedExecutiveName(se?.full_name || "");
                     clearError("salesExecutive");
                   }} 
                   disabled={telecallingCompleted}
@@ -1198,9 +1459,25 @@ const ScellCareWorkflow = () => {
                     <SelectValue placeholder="Select executive" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="exec1">Executive 1</SelectItem>
-                    <SelectItem value="exec2">Executive 2</SelectItem>
-                    <SelectItem value="exec3">Executive 3</SelectItem>
+                    <div className="p-2 sticky top-0 bg-white">
+                      <Input
+                        placeholder="Search executive name..."
+                        value={salesExecSearch}
+                        onChange={(e) => setSalesExecSearch(e.target.value)}
+                        className="h-8"
+                      />
+                    </div>
+                    {salesExecLoading && (
+                      <SelectItem value="loading" disabled>Loading...</SelectItem>
+                    )}
+                    {!salesExecLoading && salesExecList?.length === 0 && (
+                      <SelectItem value="none" disabled>No executives found</SelectItem>
+                    )}
+                    {!salesExecLoading && salesExecList?.map((se: any) => (
+                      <SelectItem key={se.id} value={String(se.id)}>
+                        {se.full_name || `Executive #${se.id}`}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 {errors.salesExecutive && (
@@ -1215,16 +1492,17 @@ const ScellCareWorkflow = () => {
               </div>
             </div>
           </div>
+          )}
 
           {/* Section 4: Allocated To Executive Name, Place, Date and Time */}
-          {appointmentDate && (
+          {callOutcome === "interested" && appointmentDate && (
             <div className="space-y-4">
               <h3 className="text-lg font-semibold border-b pb-2 text-primary">Allocated To Executive Name, Place, Date and Time</h3>
               <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
                 <CardContent className="pt-4 space-y-3">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-primary">Executive Name:</span>
-                    <span>{salesExecutive}</span>
+                    <span>{selectedExecutiveName || salesExecutive}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-primary">Place:</span>
@@ -1279,15 +1557,56 @@ const ScellCareWorkflow = () => {
       {telecallingCompleted && (
         <Card ref={packageRef} className={packageCompleted ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              Payment Package Selection & Approval
-              {packageCompleted && (
-                <>
-                  <Check className="w-5 h-5 text-green-500" />
-                  <span className="text-xs font-normal text-green-600 dark:text-green-400 ml-auto">(Completed - View Only)</span>
-                </>
-              )}
-            </CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2">
+                Payment Package Selection & Approval
+                {packageCompleted && (
+                  <>
+                    <Check className="w-5 h-5 text-green-500" />
+                    <span className="text-xs font-normal text-green-600 dark:text-green-400">(Completed - View Only)</span>
+                  </>
+                )}
+              </CardTitle>
+              <div className="flex items-center gap-2">
+                {String(amountApprovalStatus).toUpperCase() === "APPROVED" && 
+                 !isEditingPackage && 
+                 currentLead?.status === "Package Approval" && (
+                  <Button
+                    onClick={() => setIsEditingPackage(true)}
+                    variant="outline"
+                    size="sm"
+                    className="h-8"
+                  >
+                    Edit
+                  </Button>
+                )}
+                {isEditingPackage && (
+                  <Button
+                    onClick={() => {
+                      setIsEditingPackage(false);
+                      // Reset to original values from lead
+                      const leadPaymentPackage = (currentLead as any)?.payment_package;
+                      if (leadPaymentPackage) {
+                        setPackageType(leadPaymentPackage);
+                      }
+                      const leadRequested = (currentLead as any)?.package_amount_requested;
+                      const leadAmount = (currentLead as any)?.package_amount;
+                      if (leadRequested !== undefined && leadRequested !== null && String(leadRequested) !== "") {
+                        setFinalPrice(String(leadRequested));
+                      } else if (leadAmount !== undefined && leadAmount !== null && String(leadAmount) !== "") {
+                        setFinalPrice(String(leadAmount));
+                      }
+                      setPriceEdited(false);
+                    }}
+                    variant="outline"
+                    size="sm"
+                    className="h-8"
+                  >
+                    Cancel
+                  </Button>
+                )}
+              </div>
+            </div>
           </CardHeader>
           <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
             <div className="space-y-3 md:space-y-4">
@@ -1296,22 +1615,44 @@ const ScellCareWorkflow = () => {
                 value={packageType} 
                 onValueChange={(value) => {
                   setPackageType(value);
+                  // Set default price immediately to avoid UI flicker and reset edited flag
+                  const pkg = selectedExecutivePackages;
+                  if (value === "emerald" && pkg?.emerald !== undefined) {
+                    setFinalPrice(String(pkg.emerald));
+                    setPriceEdited(false);
+                  } else if (value === "sapphire" && pkg?.sapphire !== undefined) {
+                    setFinalPrice(String(pkg.sapphire));
+                    setPriceEdited(false);
+                  } else if (value === "diamond" && pkg?.diamond !== undefined) {
+                    setFinalPrice(String(pkg.diamond));
+                    setPriceEdited(false);
+                  }
                   clearError("packageType");
                 }} 
-                disabled={packageCompleted}
+                disabled={
+                  packageCompleted || 
+                  String(amountApprovalStatus).toUpperCase() === "PENDING" ||
+                  (String(amountApprovalStatus).toUpperCase() === "APPROVED" && !isEditingPackage)
+                }
                 className={errors.packageType ? "rounded-lg border border-red-500 p-2" : ""}
               >
                 <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border-2 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
                   <RadioGroupItem value="emerald" id="emerald" />
-                  <Label htmlFor="emerald" className="cursor-pointer flex-1 font-medium text-sm">💎 Emerald (21 Years)</Label>
+                  <Label htmlFor="emerald" className="cursor-pointer flex-1 font-medium text-sm">
+                    💎 Emerald (21 Years){selectedExecutivePackages?.emerald !== undefined ? ` — ₹${Number(selectedExecutivePackages.emerald).toLocaleString("en-IN")}` : ""}
+                  </Label>
                 </div>
                 <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border-2 border-blue-500/30 hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors">
                   <RadioGroupItem value="sapphire" id="sapphire" />
-                  <Label htmlFor="sapphire" className="cursor-pointer flex-1 font-medium text-sm">💠 Sapphire (Life Time)</Label>
+                  <Label htmlFor="sapphire" className="cursor-pointer flex-1 font-medium text-sm">
+                    💠 Sapphire (Life Time){selectedExecutivePackages?.sapphire !== undefined ? ` — ₹${Number(selectedExecutivePackages.sapphire).toLocaleString("en-IN")}` : ""}
+                  </Label>
                 </div>
                 <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border-2 border-purple-500/30 hover:bg-purple-50 dark:hover:bg-purple-950/20 transition-colors">
                   <RadioGroupItem value="diamond" id="diamond" />
-                  <Label htmlFor="diamond" className="cursor-pointer flex-1 font-medium text-sm">💎 Diamond (Life Time and Genomics)</Label>
+                  <Label htmlFor="diamond" className="cursor-pointer flex-1 font-medium text-sm">
+                    💎 Diamond (Life Time and Genomics){selectedExecutivePackages?.diamond !== undefined ? ` — ₹${Number(selectedExecutivePackages.diamond).toLocaleString("en-IN")}` : ""}
+                  </Label>
                 </div>
               </RadioGroup>
               {errors.packageType && (
@@ -1328,10 +1669,19 @@ const ScellCareWorkflow = () => {
                     type="number"
                     value={finalPrice}
                     onChange={(e) => {
-                      setFinalPrice(e.target.value);
+                      const digitsOnly = e.target.value.replace(/\\D/g, "");
+                      const trimmed = digitsOnly.slice(0, 10);
+                      setFinalPrice(trimmed);
+                      setPriceEdited(true);
                       clearError("finalPrice");
                     }}
-                    disabled={packageCompleted}
+                    inputMode="numeric"
+                    pattern="\\d*"
+                    disabled={
+                      packageCompleted || 
+                      String(amountApprovalStatus).toUpperCase() === "PENDING" ||
+                      (String(amountApprovalStatus).toUpperCase() === "APPROVED" && !isEditingPackage)
+                    }
                     placeholder="Enter final price"
                     className={`pl-8 h-9 ${errors.finalPrice ? "border-red-500" : ""}`}
                   />
@@ -1342,59 +1692,130 @@ const ScellCareWorkflow = () => {
               </div>
 
               <div className="flex items-end">
-                <Button 
-                  onClick={handleSendForApproval} 
-                  disabled={packageCompleted || approvalStatus !== "pending"}
-                  size="sm"
-                  className="w-auto h-9"
-                >
-                  Send for Approval
-                </Button>
+                {(() => {
+                  const upperAmtStatus = String(amountApprovalStatus || "").toUpperCase();
+                  const hasAmtStatus = upperAmtStatus !== "";
+                  const isRejected = upperAmtStatus === "REJECTED";
+                  const isApproved = upperAmtStatus === "APPROVED";
+                  // When editing approved package, allow same flow as starting
+                  const allowEditFlow = isApproved && isEditingPackage;
+                  const canSendForApproval =
+                    !packageCompleted &&
+                    approvalStatus === "pending" &&
+                    selectedPackageAmount !== undefined &&
+                    finalPrice !== "" &&
+                    priceEdited &&
+                    Number(finalPrice) < Number(selectedPackageAmount) &&
+                    (!hasAmtStatus || isRejected || allowEditFlow);
+                  const canProceedDirect =
+                    !packageCompleted &&
+                    selectedPackageAmount !== undefined &&
+                    finalPrice !== "" &&
+                    (
+                      (!hasAmtStatus && !priceEdited) ||
+                      (allowEditFlow && !priceEdited) ||
+                      (allowEditFlow && Number(finalPrice) === Number(selectedPackageAmount))
+                    );
+                  if (canSendForApproval) {
+                    return (
+                      <Button 
+                        onClick={handleSendForApproval} 
+                        disabled={false}
+                        size="sm"
+                        className="w-auto h-9"
+                      >
+                        Send for Approval
+                      </Button>
+                    );
+                  }
+                  if (canProceedDirect) {
+                    return (
+                      <Button 
+                        onClick={handleApprove} 
+                        disabled={false}
+                        size="sm"
+                        className="w-auto h-9"
+                      >
+                        Proceed to Payment
+                      </Button>
+                    );
+                  }
+                  return null;
+                })()}
               </div>
             </div>
 
-            {approvalStatus === "pending" && (
+            {amountApprovalStatus !== "" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                 <div className="space-y-2">
                   <Label className="font-semibold">Approval Status</Label>
                   <div className="flex items-center gap-2">
-                    <span className="px-4 py-2 rounded-lg text-sm font-semibold shadow-sm bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">
-                      Pending
-                    </span>
+                    {(() => {
+                      const s = String(amountApprovalStatus).toUpperCase();
+                      if (s === "PENDING") {
+                        return (
+                          <span className="px-4 py-2 rounded-lg text-sm font-semibold shadow-sm bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">
+                            Pending
+                          </span>
+                        );
+                      }
+                      if (s === "REJECTED") {
+                        return (
+                          <span className="px-4 py-2 rounded-lg text-sm font-semibold shadow-sm bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400">
+                            Rejected
+                          </span>
+                        );
+                      }
+                      return (
+                        <span className="px-4 py-2 rounded-lg text-sm font-semibold shadow-sm bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
+                          {String(amountApprovalStatus).charAt(0).toUpperCase() + String(amountApprovalStatus).slice(1).toLowerCase()}
+                        </span>
+                      );
+                    })()}
                   </div>
                 </div>
-                <div className="flex justify-end">
+                <div className="flex flex-col items-end gap-2">
                   <Button 
                     onClick={handleApprove} 
-                    disabled={packageCompleted}
+                    disabled={
+                      packageCompleted ||
+                      (
+                        !packageCompleted &&
+                        approvalStatus === "pending" &&
+                        selectedPackageAmount !== undefined &&
+                        finalPrice !== "" &&
+                        priceEdited &&
+                        Number(finalPrice) < Number(selectedPackageAmount)
+                      ) ||
+                      (String(amountApprovalStatus).toUpperCase() === "PENDING") ||
+                      (
+                        String(amountApprovalStatus).toUpperCase() === "REJECTED" &&
+                        (
+                          selectedPackageAmount === undefined ||
+                          finalPrice === "" ||
+                          Number(finalPrice) !== Number(selectedPackageAmount)
+                        )
+                      ) ||
+                      (String(amountApprovalStatus).toUpperCase() === "APPROVED" && isEditingPackage)
+                    }
                     size="sm"
                     className="w-auto"
                   >
                     Proceed to Payment
                   </Button>
-                </div>
-              </div>
-            )}
-
-            {approvalStatus === "approved" && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                <div className="space-y-2">
-                  <Label className="font-semibold">Approval Status</Label>
-                  <div className="flex items-center gap-2">
-                    <span className="px-4 py-2 rounded-lg text-sm font-semibold shadow-sm bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
-                      Approved
-                    </span>
-                  </div>
-                </div>
-                <div className="flex justify-end">
-                  <Button 
-                    onClick={handleApprove} 
-                    disabled={packageCompleted}
-                    size="sm"
-                    className="w-auto"
-                  >
-                    Proceed to Payment
-                  </Button>
+                  {String(amountApprovalStatus).toUpperCase() === "PENDING" && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd"/></svg>
+                      Waiting for the Amount Approval
+                    </p>
+                  )}
+                  {String(amountApprovalStatus).toUpperCase() === "REJECTED" && 
+                   (selectedPackageAmount === undefined || finalPrice === "" || Number(finalPrice) !== Number(selectedPackageAmount)) && (
+                    <p className="text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd"/></svg>
+                      Amount approval is rejected. Change the amount.
+                    </p>
+                  )}
                 </div>
               </div>
             )}
@@ -1441,31 +1862,6 @@ const ScellCareWorkflow = () => {
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-3">
-                  <Label className="font-semibold text-sm">Payment Method <span className="text-red-500">*</span></Label>
-                  <RadioGroup 
-                    value={paymentMethod} 
-                    onValueChange={(value) => {
-                      setPaymentMethod(value);
-                      clearError("paymentMethod");
-                    }} 
-                    disabled={paymentCompleted}
-                    className={errors.paymentMethod ? "rounded-lg border border-red-500 p-2" : ""}
-                  >
-                    <div className="flex items-center space-x-2 p-2 rounded-lg border hover:bg-accent/50 transition-colors">
-                      <RadioGroupItem value="online" id="online" />
-                      <Label htmlFor="online" className="cursor-pointer flex-1 text-sm">💳 Online</Label>
-                    </div>
-                    <div className="flex items-center space-x-2 p-2 rounded-lg border hover:bg-accent/50 transition-colors">
-                      <RadioGroupItem value="bank-transfer" id="bank-transfer" />
-                      <Label htmlFor="bank-transfer" className="cursor-pointer flex-1 text-sm">🏦 Bank Transfer</Label>
-                    </div>
-                  </RadioGroup>
-                  {errors.paymentMethod && (
-                    <p className="text-sm text-red-500 mt-1">{errors.paymentMethod}</p>
-                  )}
-                </div>
-
-                <div className="space-y-3">
                   <Label className="font-semibold text-sm">Payment Type <span className="text-red-500">*</span></Label>
                   <RadioGroup 
                     value={paymentType} 
@@ -1487,6 +1883,19 @@ const ScellCareWorkflow = () => {
                   </RadioGroup>
                   {errors.paymentType && (
                     <p className="text-sm text-red-500 mt-1">{errors.paymentType}</p>
+                  )}
+                </div>
+
+                <div className="space-y-3 flex items-end">
+                  {!paymentCompleted &&  paymentType === "full" && (
+                    <Button
+                      onClick={handleRazorpayPayment}
+                      size="sm"
+                      className="w-full md:w-auto"
+                      disabled={!paymentType}
+                    >
+                      Pay Now
+                    </Button>
                   )}
                 </div>
               </div>
@@ -1525,7 +1934,8 @@ const ScellCareWorkflow = () => {
                 </div>
                 <div className="flex justify-end">
                   <Button 
-                    onClick={handleInitiatePayment} 
+                    // onClick={handleInitiatePayment} 
+                    onClick={handleRazorpayPayment}
                     disabled={paymentCompleted}
                     size="sm"
                     className="w-auto"
@@ -1536,7 +1946,7 @@ const ScellCareWorkflow = () => {
               </div>
             )}
             
-            {paymentType === "full" && !paymentCompleted && (
+            {/* {paymentType === "full" && !paymentCompleted && (
               <div className="flex justify-end">
                 <Button 
                   onClick={handleInitiatePayment} 
@@ -1547,7 +1957,7 @@ const ScellCareWorkflow = () => {
                   Proceed to Document Collection
                 </Button>
               </div>
-            )}
+            )} */}
 
             {/* Payment History */}
             {paymentHistory.length > 0 && (
