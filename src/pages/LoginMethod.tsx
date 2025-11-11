@@ -92,12 +92,8 @@ const LoginMethod = () => {
 
       toast.success(response?.meta?.message || "Login successful");
 
-      // Navigate based on department
-      if (department === "Master") {
-        setShowHospitalDialog(true);
-      } else {
-        navigate("/");
-      }
+
+      window.location.href = "/dashboard";
     } catch (error) {
       toast.error(error instanceof Error ? error.message : authError || "Invalid OTP. Please try again.");
     } finally {

@@ -67,7 +67,7 @@ const App = () => (
             <Route path="/auth" element={<LoginMethod />} />
             <Route element={<ProtectedRoute />}>
               <Route element={<Layout />}>
-            <Route path="/" element={<Dashboard />} />
+            <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/scellcare" element={<ScellCare />} />
             <Route path="/scellcare/create" element={<CreateLead />} />

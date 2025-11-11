@@ -467,13 +467,16 @@ export const verifyOTP = (payload: { email: string; otp: string; role: string; k
     });
     
     const token = response.data.token;
+    const roleValue = typeof response.data.role === "object" && response.data.role !== null
+      ? response.data.role?.name || response.data.role?.code || ""
+      : response.data.role || "";
     const userData: User = {
       id: response.data.id,
       name: response.data.name || "",
       user_name: payload.email,
       email: response.data.email || payload.email,
       mobile_number: response.data.mobile_number || "",
-      role: response.data.role,
+      role: roleValue,
     };
     
     const storage = payload.keep_logged_in ? localStorage : sessionStorage;

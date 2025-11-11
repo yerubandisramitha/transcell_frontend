@@ -15,7 +15,7 @@ export interface LoginResponse {
   data: {
     id: number;
     token: string;
-    role?: string;
+    role?: object;
     name?: string;
     email?: string;
     mobile_number?: string;
