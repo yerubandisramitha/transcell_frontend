@@ -128,6 +128,28 @@ const ScellCareWorkflow = () => {
         setAmountApprovalStatus(amtStatus);
       }
 
+      // Payment data - pre-fill partialAmount and remainingAmount based on payment_status
+      const paymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
+      const remainingAmt = (currentLead as any)?.remaining_amount;
+      
+      // Pre-fill remainingAmount if available
+      if (remainingAmt !== undefined && remainingAmt !== null && remainingAmt > 0) {
+        setRemainingAmount(String(remainingAmt));
+      }
+      
+      if (paymentStatus === "NOT-PAID") {
+        // Initial partial payment - default to 10,000
+        setPartialAmount("10000");
+      } else {
+        // Subsequent partial payment - use remaining_amount (editable)
+        if (remainingAmt !== undefined && remainingAmt !== null && remainingAmt > 0) {
+          setPartialAmount(String(remainingAmt));
+        } else {
+          // Fallback to 10,000 if remaining_amount is not available
+          setPartialAmount("10000");
+        }
+      }
+
       // Paramedic data
       if (currentLead.paramedic_details) {
         setDeliveryDate(currentLead.paramedic_details.delivery_date ? new Date(currentLead.paramedic_details.delivery_date) : undefined);
@@ -382,6 +404,7 @@ const ScellCareWorkflow = () => {
   const [paymentType, setPaymentType] = useState("");
   const [paidAmount, setPaidAmount] = useState("");
   const [partialAmount, setPartialAmount] = useState("");
+  const [remainingAmount, setRemainingAmount] = useState("");
   const [paymentHistory, setPaymentHistory] = useState<Array<{date: string, mode: string, amount: string, status: string}>>([]);
   const [transactionId, setTransactionId] = useState("");
   const [paymentDate, setPaymentDate] = useState<Date>();
@@ -526,8 +549,17 @@ const ScellCareWorkflow = () => {
 
   const handleRazorpayPayment = async () => {
     try {
-
-      const total = paymentType === "partial" ? Number(partialAmount || 0) : Number(finalPrice || 0);
+      // Check if we're in remaining payment flow
+      const leadPaymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
+      const leadPaymentType = (currentLead as any)?.payment_type;
+      const isRemainingPayment = leadPaymentStatus === "PARTIALLY_PAID" && 
+                                  leadPaymentType === "PARTIAL_PAYMENT" && 
+                                  (currentLead as any)?.remaining_amount > 0;
+      
+      // Use partialAmount if in remaining payment flow or if paymentType is partial
+      const total = (isRemainingPayment || paymentType === "partial") 
+        ? Number(partialAmount || 0) 
+        : Number(finalPrice || 0);
       const toastId = toast.loading("Please wait...");
 
       // Create Razorpay order via Redux
@@ -563,16 +595,59 @@ const ScellCareWorkflow = () => {
               if (callbackResponse?.meta?.status || callbackResponse?.success) {
                 toast.success("Payment Successful!", { duration: 2000 });
                 try {
-                  await (dispatch(updateScellcareLead(id!, {
-                    status: "Documents",
-                  })) as any);
+                  // Determine payment_type and payment_status
+                  const paymentTypeValue = paymentType === "full" ? "FULL_PAYMENT" : "PARTIAL_PAYMENT";
+                  const currentPaymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
+                  
+                  const updatePayload: any = {
+                    payment_type: paymentTypeValue,
+                  };
+
+                  if (paymentType === "full") {
+                    // Full payment - set status to PAID and move to Documents
+                    updatePayload.payment_status = "PAID";
+                    updatePayload.status = "Documents";
+                  } else {
+                    // Partial payment - calculate remaining_amount and move to Documents
+                    const partialAmountValue = Number(partialAmount || 0);
+                    const currentRemaining = (currentLead as any)?.remaining_amount;
+                    
+                    // If there's already a remaining_amount, subtract from it (subsequent payment)
+                    // Otherwise, subtract from finalPrice (first partial payment)
+                    const baseAmount = (currentRemaining !== undefined && currentRemaining !== null && currentRemaining > 0) 
+                      ? Number(currentRemaining) 
+                      : Number(finalPrice || 0);
+                    
+                    const newRemainingAmount = baseAmount - partialAmountValue;
+                    updatePayload.remaining_amount = Math.max(0, newRemainingAmount);
+                    
+                    // If remaining amount becomes 0, payment is complete
+                    if (updatePayload.remaining_amount === 0) {
+                      updatePayload.payment_status = "PAID";
+                    } else {
+                      // Still has remaining amount
+                      updatePayload.payment_status = "PARTIALLY_PAID";
+                    }
+                    // Always move to Documents stage for partial payments
+                    updatePayload.status = "Documents";
+                  }
+
+                  await (dispatch(updateScellcareLead(id!, updatePayload)) as any);
+                  
+                  // Set paymentCompleted and move to documents for both full and partial payments
                   setPaymentCompleted(true);
-                  setCurrentLead((prev) => prev ? { ...prev, status: "Documents" } : null);
+                  setCurrentLead((prev) => prev ? { ...prev, ...updatePayload } : null);
+                  setRemainingAmount(String(updatePayload.remaining_amount || 0));
                   // Scroll to documents section after a short delay
                   setTimeout(() => {
                     documentsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
                   }, 500);
-                  toast.success("Payment completed successfully. Notification sent to Finance & Sales Head.");
+                  
+                  if (updatePayload.payment_status === "PAID") {
+                    toast.success("Payment completed successfully. Notification sent to Finance & Sales Head.");
+                  } else {
+                    toast.success("Partial payment successful. Remaining amount: ₹" + updatePayload.remaining_amount.toLocaleString("en-IN") + ". Notification sent to Finance & Sales Head.");
+                  }
                 } catch (updateError: any) {
                   console.error("Failed to update lead status:", updateError);
                   toast.error("Payment successful but failed to update status. Please refresh the page.");
@@ -1125,9 +1200,27 @@ const ScellCareWorkflow = () => {
     }
     
     try {
-      await (dispatch(updateScellcareLead(id!, {
+      // Check if package fields are missing from current lead
+      const hasPackageAmount = (currentLead as any)?.package_amount !== undefined && (currentLead as any)?.package_amount !== null;
+      const hasPackageAmountRequested = (currentLead as any)?.package_amount_requested !== undefined && (currentLead as any)?.package_amount_requested !== null;
+      const hasPaymentPackage = (currentLead as any)?.payment_package !== undefined && (currentLead as any)?.payment_package !== null && (currentLead as any)?.payment_package !== "";
+
+      const updatePayload: any = {
         status: "Payment",
-      })) as any);
+      };
+
+      // Only include fields if they're missing from the current lead
+      if (!hasPaymentPackage) {
+        updatePayload.payment_package = packageType;
+      }
+      if (!hasPackageAmount && selectedPackageAmount !== undefined) {
+        updatePayload.package_amount = Number(selectedPackageAmount);
+      }
+      if (!hasPackageAmountRequested) {
+        updatePayload.package_amount_requested = Number(finalPrice);
+      }
+
+      await (dispatch(updateScellcareLead(id!, updatePayload)) as any);
       
       setApprovalStatus("approved");
       setAmountApprovalStatus("APPROVED");
@@ -1855,96 +1948,261 @@ const ScellCareWorkflow = () => {
                     <span className="font-semibold text-primary">Approved Amount:</span>
                     <span className="font-bold text-xl">₹{finalPrice}</span>
                   </div>
+                  {(() => {
+                    const leadPaymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
+                    const leadRemainingAmount = (currentLead as any)?.remaining_amount;
+                    const finalPriceNum = Number(finalPrice || 0);
+                    const remainingAmountNum = leadRemainingAmount !== undefined && leadRemainingAmount !== null ? Number(leadRemainingAmount) : 0;
+                    
+                    if (leadPaymentStatus === "PAID" || leadPaymentStatus === "PARTIALLY_PAID") {
+                      const paidAmount = finalPriceNum - remainingAmountNum;
+                      return (
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-primary">Paid Amount:</span>
+                          <span className="font-bold text-lg text-green-600 dark:text-green-400">₹{paidAmount.toLocaleString("en-IN")}</span>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
+                  {(() => {
+                    const leadPaymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
+                    const leadRemainingAmount = (currentLead as any)?.remaining_amount;
+                    const remainingAmountNum = leadRemainingAmount !== undefined && leadRemainingAmount !== null ? Number(leadRemainingAmount) : 0;
+                    
+                    if (leadPaymentStatus === "PARTIALLY_PAID" && remainingAmountNum > 0) {
+                      return (
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-primary">Remaining Amount:</span>
+                          <span className="font-bold text-lg text-orange-600 dark:text-orange-400">₹{remainingAmountNum.toLocaleString("en-IN")}</span>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
                 </CardContent>
               </Card>
             </div>
 
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-3">
-                  <Label className="font-semibold text-sm">Payment Type <span className="text-red-500">*</span></Label>
-                  <RadioGroup 
-                    value={paymentType} 
-                    onValueChange={(value) => {
-                      setPaymentType(value);
-                      clearError("paymentType");
-                    }} 
-                    disabled={paymentCompleted}
-                    className={errors.paymentType ? "rounded-lg border border-red-500 p-2" : ""}
-                  >
-                    <div className="flex items-center space-x-2 p-2 rounded-lg border hover:bg-accent/50 transition-colors">
-                      <RadioGroupItem value="partial" id="partial" />
-                      <Label htmlFor="partial" className="cursor-pointer flex-1 text-sm">📊 Partial Payment</Label>
+            {(() => {
+              const leadPaymentType = (currentLead as any)?.payment_type;
+              const leadPaymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
+              const leadRemainingAmount = (currentLead as any)?.remaining_amount;
+              const hasRemainingAmount = leadRemainingAmount !== undefined && leadRemainingAmount !== null && Number(leadRemainingAmount) > 0;
+              
+              // Skip payment selection if FULL_PAYMENT + PAID
+              if (leadPaymentType === "FULL_PAYMENT" && leadPaymentStatus === "PAID") {
+                return null;
+              }
+              
+              // Show remaining payment section if PARTIALLY_PAID + PARTIAL_PAYMENT + remaining_amount > 0
+              if (leadPaymentStatus === "PARTIALLY_PAID" && 
+                  leadPaymentType === "PARTIAL_PAYMENT" && 
+                  hasRemainingAmount) {
+                return (
+                  <div className="space-y-3 md:space-y-4">
+                    <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Pay Remaining Amount</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+                      <div className="space-y-2">
+                        <Label className="text-sm sm:text-base">Remaining Amount <span className="text-red-500">*</span></Label>
+                        <Input
+                          type="number"
+                          value={remainingAmount}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            setRemainingAmount(value);
+                            clearError("remainingAmount");
+                          }}
+                          disabled={true}
+                          placeholder="Remaining amount"
+                          className="h-9 bg-muted"
+                        />
+                        {errors.remainingAmount && (
+                          <p className="text-sm text-red-500 mt-1">{errors.remainingAmount}</p>
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm sm:text-base">Partial Amount <span className="text-red-500">*</span></Label>
+                        <Input
+                          type="number"
+                          value={partialAmount}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            if (Number(value) > 0 || value === "") {
+                              setPartialAmount(value);
+                              clearError("partialAmount");
+                              
+                              // Validate if partialAmount > remainingAmount
+                              const partialNum = Number(value);
+                              const remainingNum = Number(remainingAmount || 0);
+                              if (value !== "" && partialNum > remainingNum) {
+                                setErrors((prev) => ({ ...prev, partialAmount: "Partial amount cannot be greater than remaining amount" }));
+                                toast.error("Partial amount cannot be greater than remaining amount");
+                              } else {
+                                setErrors((prev) => {
+                                  const next = { ...prev };
+                                  if (next.partialAmount === "Partial amount cannot be greater than remaining amount") {
+                                    delete next.partialAmount;
+                                  }
+                                  return next;
+                                });
+                              }
+                            }
+                          }}
+                          disabled={false}
+                          placeholder="Enter partial amount"
+                          min={1}
+                          className={`h-9 ${errors.partialAmount ? "border-red-500" : ""}`}
+                        />
+                        {errors.partialAmount && (
+                          <p className="text-sm text-red-500 mt-1">{errors.partialAmount}</p>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center space-x-2 p-2 rounded-lg border hover:bg-accent/50 transition-colors">
-                      <RadioGroupItem value="full" id="full" />
-                      <Label htmlFor="full" className="cursor-pointer flex-1 text-sm">✅ Full Payment</Label>
+                    {(() => {
+                      const partialNum = Number(partialAmount || 0);
+                      const remainingNum = Number(remainingAmount || 0);
+                      const isPartialGreaterThanRemaining = partialNum > remainingNum;
+                      
+                      if (isPartialGreaterThanRemaining) {
+                        return (
+                          <div className="flex justify-end">
+                            <p className="text-sm text-red-500">Partial amount cannot be greater than remaining amount</p>
+                          </div>
+                        );
+                      }
+                      
+                      return (
+                        <div className="flex justify-end">
+                          <Button 
+                            onClick={() => {
+                              // Validate before payment
+                              if (!partialAmount || Number(partialAmount) <= 0) {
+                                setErrors((prev) => ({ ...prev, partialAmount: "Partial amount must be greater than 0" }));
+                                toast.error("Partial amount must be greater than 0");
+                                return;
+                              }
+                              if (Number(partialAmount) > Number(remainingAmount)) {
+                                setErrors((prev) => ({ ...prev, partialAmount: "Partial amount cannot be greater than remaining amount" }));
+                                toast.error("Partial amount cannot be greater than remaining amount");
+                                return;
+                              }
+                              setPaymentType("partial");
+                              handleRazorpayPayment();
+                            }}
+                            disabled={!partialAmount || Number(partialAmount) <= 0 || Number(partialAmount) > Number(remainingAmount)}
+                            size="sm"
+                            className="w-auto"
+                          >
+                            Pay Amount
+                          </Button>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                );
+              }
+              
+              // Show normal payment type selection (existing partial payment flow)
+              // Don't show Payment Type if payment_status is "PAID"
+              if (leadPaymentStatus === "PAID") {
+                return null;
+              }
+              
+              return (
+                <>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-3">
+                        <Label className="font-semibold text-sm">Payment Type <span className="text-red-500">*</span></Label>
+                        <RadioGroup 
+                          value={paymentType} 
+                          onValueChange={(value) => {
+                            setPaymentType(value);
+                            clearError("paymentType");
+                          }} 
+                          disabled={paymentCompleted}
+                          className={errors.paymentType ? "rounded-lg border border-red-500 p-2" : ""}
+                        >
+                          <div className="flex items-center space-x-2 p-2 rounded-lg border hover:bg-accent/50 transition-colors">
+                            <RadioGroupItem value="partial" id="partial" />
+                            <Label htmlFor="partial" className="cursor-pointer flex-1 text-sm">📊 Partial Payment</Label>
+                          </div>
+                          <div className="flex items-center space-x-2 p-2 rounded-lg border hover:bg-accent/50 transition-colors">
+                            <RadioGroupItem value="full" id="full" />
+                            <Label htmlFor="full" className="cursor-pointer flex-1 text-sm">✅ Full Payment</Label>
+                          </div>
+                        </RadioGroup>
+                        {errors.paymentType && (
+                          <p className="text-sm text-red-500 mt-1">{errors.paymentType}</p>
+                        )}
+                      </div>
+
+                      <div className="space-y-3 flex items-end">
+                        {!paymentCompleted && paymentType === "full" && (
+                          <Button
+                            onClick={handleRazorpayPayment}
+                            size="sm"
+                            className="w-full md:w-auto"
+                            disabled={!paymentType}
+                          >
+                            Pay Now
+                          </Button>
+                        )}
+                      </div>
                     </div>
-                  </RadioGroup>
-                  {errors.paymentType && (
-                    <p className="text-sm text-red-500 mt-1">{errors.paymentType}</p>
-                  )}
-                </div>
-
-                <div className="space-y-3 flex items-end">
-                  {!paymentCompleted &&  paymentType === "full" && (
-                    <Button
-                      onClick={handleRazorpayPayment}
-                      size="sm"
-                      className="w-full md:w-auto"
-                      disabled={!paymentType}
-                    >
-                      Pay Now
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {paymentType === "partial" && (
-              <div className="space-y-3 md:space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm sm:text-base">Actual Amount</Label>
-                    <Input
-                      type="number"
-                      value={finalPrice}
-                      disabled
-                      placeholder="Actual amount"
-                      className="h-9 bg-muted"
-                    />
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm sm:text-base">Partial Amount <span className="text-red-500">*</span></Label>
-                    <Input
-                      type="number"
-                      value={partialAmount}
-                      onChange={(e) => {
-                        setPartialAmount(e.target.value);
-                        clearError("partialAmount");
-                      }}
-                      disabled={paymentCompleted}
-                      placeholder="Enter partial amount"
-                      className={`h-9 ${errors.partialAmount ? "border-red-500" : ""}`}
-                    />
-                    {errors.partialAmount && (
-                      <p className="text-sm text-red-500 mt-1">{errors.partialAmount}</p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex justify-end">
-                  <Button 
-                    // onClick={handleInitiatePayment} 
-                    onClick={handleRazorpayPayment}
-                    disabled={paymentCompleted}
-                    size="sm"
-                    className="w-auto"
-                  >
-                    Initiate Partial Payment
-                  </Button>
-                </div>
-              </div>
-            )}
+
+                  {paymentType === "partial" && (
+                    <div className="space-y-3 md:space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+                        <div className="space-y-2">
+                          <Label className="text-sm sm:text-base">Actual Amount</Label>
+                          <Input
+                            type="number"
+                            value={finalPrice}
+                            disabled
+                            placeholder="Actual amount"
+                            className="h-9 bg-muted"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-sm sm:text-base">Partial Amount <span className="text-red-500">*</span></Label>
+                          <Input
+                            type="number"
+                            value={partialAmount}
+                            onChange={(e) => {
+                              setPartialAmount(e.target.value);
+                              clearError("partialAmount");
+                            }}
+                            disabled={
+                              paymentCompleted || 
+                              ((currentLead as any)?.payment_status === "PAID") ||
+                              ((currentLead as any)?.payment_status === "NOT-PAID")
+                            }
+                            placeholder="Enter partial amount"
+                            className={`h-9 ${errors.partialAmount ? "border-red-500" : ""}`}
+                          />
+                          {errors.partialAmount && (
+                            <p className="text-sm text-red-500 mt-1">{errors.partialAmount}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex justify-end">
+                        <Button 
+                          onClick={handleRazorpayPayment}
+                          disabled={paymentCompleted || !partialAmount || Number(partialAmount) <= 0}
+                          size="sm"
+                          className="w-auto"
+                        >
+                          Initiate Partial Payment
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
             
             {/* {paymentType === "full" && !paymentCompleted && (
               <div className="flex justify-end">
@@ -1993,7 +2251,7 @@ const ScellCareWorkflow = () => {
             )}
 
             {/* Receipt Section */}
-            {paymentCompleted && (
+            {/* {paymentCompleted && (
               <div className="space-y-3 md:space-y-4">
                 <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Payment Receipt</h3>
                 <Card className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-green-300 dark:border-green-700">
@@ -2016,7 +2274,7 @@ const ScellCareWorkflow = () => {
                   </CardContent>
                 </Card>
               </div>
-            )}
+            )} */}
 
           </CardContent>
         </Card>

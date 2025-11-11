@@ -42,18 +42,28 @@ export default function CreateSalesExecutive() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate payment packages (mandatory and numeric)
+    // Validate payment packages (mandatory and numeric, minimum 10,000)
     const pkgErrors: string[] = [];
     const isEmpty = (v: unknown) => v === undefined || v === null || String(v).trim() === "";
     const isNum = (v: unknown) => !Number.isNaN(Number(v));
+    const MIN_AMOUNT = 10000;
+    
     if (isEmpty(formData.emerald_amount) || !isNum(formData.emerald_amount)) {
       pkgErrors.push("Enter Emerald amount (numbers only).");
+    } else if (Number(formData.emerald_amount) < MIN_AMOUNT) {
+      pkgErrors.push(`Emerald amount must be at least ₹${MIN_AMOUNT.toLocaleString()}.`);
     }
+    
     if (isEmpty(formData.sapphire_amount) || !isNum(formData.sapphire_amount)) {
       pkgErrors.push("Enter Sapphire (Life Time) amount (numbers only).");
+    } else if (Number(formData.sapphire_amount) < MIN_AMOUNT) {
+      pkgErrors.push(`Sapphire (Life Time) amount must be at least ₹${MIN_AMOUNT.toLocaleString()}.`);
     }
+    
     if (isEmpty(formData.diamond_amount) || !isNum(formData.diamond_amount)) {
       pkgErrors.push("Enter Diamond (Life Time and Genomics) amount (numbers only).");
+    } else if (Number(formData.diamond_amount) < MIN_AMOUNT) {
+      pkgErrors.push(`Diamond (Life Time and Genomics) amount must be at least ₹${MIN_AMOUNT.toLocaleString()}.`);
     }
     if (pkgErrors.length > 0) {
       toast({
@@ -342,12 +352,12 @@ export default function CreateSalesExecutive() {
                   id="emerald_amount"
                   name="emerald_amount"
                   type="number"
-                min={0}
+                min={10000}
                 step="1"
                 required
                   value={formData.emerald_amount}
                   onChange={handleChange}
-                  placeholder="0"
+                  placeholder="10000"
                   disabled={isSubmitting}
                 />
               </div>
@@ -358,12 +368,12 @@ export default function CreateSalesExecutive() {
                   id="sapphire_amount"
                   name="sapphire_amount"
                   type="number"
-                min={0}
+                min={10000}
                 step="1"
                 required
                   value={formData.sapphire_amount}
                   onChange={handleChange}
-                  placeholder="0"
+                  placeholder="10000"
                   disabled={isSubmitting}
                 />
               </div>
@@ -374,12 +384,12 @@ export default function CreateSalesExecutive() {
                   id="diamond_amount"
                   name="diamond_amount"
                   type="number"
-                min={0}
+                min={10000}
                 step="1"
                 required
                   value={formData.diamond_amount}
                   onChange={handleChange}
-                  placeholder="0"
+                  placeholder="10000"
                   disabled={isSubmitting}
                 />
               </div>

@@ -89,6 +89,33 @@ export default function EditSalesExecutive() {
     e.preventDefault();
     if (!id) return;
     
+    // Validate payment packages (minimum 10,000)
+    const pkgErrors: string[] = [];
+    const isEmpty = (v: unknown) => v === undefined || v === null || String(v).trim() === "";
+    const isNum = (v: unknown) => !Number.isNaN(Number(v));
+    const MIN_AMOUNT = 10000;
+    
+    if (!isEmpty(formData.emerald_amount) && isNum(formData.emerald_amount) && Number(formData.emerald_amount) < MIN_AMOUNT) {
+      pkgErrors.push(`Emerald amount must be at least ₹${MIN_AMOUNT.toLocaleString()}.`);
+    }
+    
+    if (!isEmpty(formData.sapphire_amount) && isNum(formData.sapphire_amount) && Number(formData.sapphire_amount) < MIN_AMOUNT) {
+      pkgErrors.push(`Sapphire (Life Time) amount must be at least ₹${MIN_AMOUNT.toLocaleString()}.`);
+    }
+    
+    if (!isEmpty(formData.diamond_amount) && isNum(formData.diamond_amount) && Number(formData.diamond_amount) < MIN_AMOUNT) {
+      pkgErrors.push(`Diamond (Life Time and Genomics) amount must be at least ₹${MIN_AMOUNT.toLocaleString()}.`);
+    }
+    
+    if (pkgErrors.length > 0) {
+      toast({
+        title: "Invalid payment package amounts",
+        description: pkgErrors.join(" "),
+        variant: "destructive",
+      });
+      return;
+    }
+    
     setIsSubmitting(true);
     let finalFormData = { ...formData }; // Start with existing form data
 
@@ -373,11 +400,11 @@ export default function EditSalesExecutive() {
                   id="emerald_amount"
                   name="emerald_amount"
                   type="number"
-                  min={0}
+                  min={10000}
                   step="1"
                   value={formData.emerald_amount}
                   onChange={handleChange}
-                  placeholder="0"
+                  placeholder="10000"
                   disabled={isSubmitting}
                 />
               </div>
@@ -388,11 +415,11 @@ export default function EditSalesExecutive() {
                   id="sapphire_amount"
                   name="sapphire_amount"
                   type="number"
-                  min={0}
+                  min={10000}
                   step="1"
                   value={formData.sapphire_amount}
                   onChange={handleChange}
-                  placeholder="0"
+                  placeholder="10000"
                   disabled={isSubmitting}
                 />
               </div>
@@ -403,11 +430,11 @@ export default function EditSalesExecutive() {
                   id="diamond_amount"
                   name="diamond_amount"
                   type="number"
-                  min={0}
+                  min={10000}
                   step="1"
                   value={formData.diamond_amount}
                   onChange={handleChange}
-                  placeholder="0"
+                  placeholder="10000"
                   disabled={isSubmitting}
                 />
               </div>
