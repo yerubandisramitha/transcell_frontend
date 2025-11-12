@@ -2,6 +2,7 @@ import type { Dispatch } from "redux";
 import type { Hospital, HospitalListParams, PaginatedApiResponse, ApiResponse } from "@/services/types";
 import type { SalesExecutive, SalesExecutiveListParams } from "@/services/types";
 import type { LoginPayload, LoginResponse, User, ScellcareLead, ScellcareLeadListParams, CreateLeadPayload } from "@/services/types";
+import type { Payout, PayoutListParams } from "@/services/types";
 import {
   HOSPITAL_LIST_REQUEST,
   HOSPITAL_LIST_SUCCESS,
@@ -19,6 +20,9 @@ import {
   HOSPITAL_DELETE_REQUEST,
   HOSPITAL_DELETE_SUCCESS,
   HOSPITAL_DELETE_FAIL,
+  PAYOUT_LIST_REQUEST,
+  PAYOUT_LIST_SUCCESS,
+  PAYOUT_LIST_FAIL,
 } from "@/redux/Action/actionType";
 
 // Auth/User constants (re-added if removed)
@@ -79,6 +83,18 @@ import {
 } from "@/redux/Action/actionType";
 
 import { apiCall, scellcareCall } from "@/redux/http";
+import { useMemo } from 'react';
+
+const normalizeRoleValue = (role: unknown): string => {
+  if (typeof role === "string") {
+    return role;
+  }
+  if (role && typeof role === "object") {
+    const roleObj = role as { name?: string; code?: string };
+    return roleObj.name || roleObj.code || "";
+  }
+  return "";
+};
 
 export const listHospitals = (params?: HospitalListParams) => async (dispatch: Dispatch) => {
   try {
@@ -416,7 +432,7 @@ export const login = (payload: LoginPayload) => async (dispatch: Dispatch) => {
       user_name: payload.user_name,
       email: response.data.email || payload.user_name,
       mobile_number: response.data.mobile_number || "",
-      role: response.data.role,
+      role: normalizeRoleValue(response.data.role),
     };
     const storage = payload.keep_logged_in ? localStorage : sessionStorage;
     storage.setItem("auth_token", token);
@@ -467,9 +483,7 @@ export const verifyOTP = (payload: { email: string; otp: string; role: string; k
     });
     
     const token = response.data.token;
-    const roleValue = typeof response.data.role === "object" && response.data.role !== null
-      ? response.data.role?.name || response.data.role?.code || ""
-      : response.data.role || "";
+    const roleValue = normalizeRoleValue(response.data.role);
     const userData: User = {
       id: response.data.id,
       name: response.data.name || "",
@@ -538,4 +552,30 @@ export type AuthActions =
   | { type: typeof USER_PROFILE_UPDATE_REQUEST }
   | { type: typeof USER_PROFILE_UPDATE_SUCCESS; payload: any }
   | { type: typeof USER_PROFILE_UPDATE_FAIL; payload: string };
+
+// Payout thunks
+export const listPayouts = (params?: PayoutListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PAYOUT_LIST_REQUEST });
+    const queryParams = new URLSearchParams();
+    if (params?.page_no) queryParams.append('page_no', String(params.page_no));
+    if (params?.per_page) queryParams.append('per_page', String(params.per_page));
+    if (params?.category) queryParams.append('category', params.category);
+    if (params?.payment_status) queryParams.append('payment_status', params.payment_status);
+    if (params?.search) queryParams.append('search', params.search);
+    const qs = queryParams.toString();
+    const response = await apiCall(`/payout${qs ? `?${qs}` : ''}`);
+    dispatch({ type: PAYOUT_LIST_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch payouts";
+    dispatch({ type: PAYOUT_LIST_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export type PayoutActions =
+  | { type: typeof PAYOUT_LIST_REQUEST }
+  | { type: typeof PAYOUT_LIST_SUCCESS; payload: any }
+  | { type: typeof PAYOUT_LIST_FAIL; payload: string };
 

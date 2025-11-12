@@ -120,6 +120,7 @@ export interface SampleCollection {
   nature_of_collection?: string;
   sex_of_baby?: string;
   baby_weight?: string;
+  hospital_name?: string;
   hospital_city?: string;
   obstretician_name?: string;
 }
@@ -186,6 +187,7 @@ export interface ScellcareLead {
   sample_collection?: SampleCollection;
   sample_collection_date?: string;
   sample_processed_date?: string;
+  sample_received_date?: string;
   technical_processing?: TechnicalProcessing;
   status?: string;
   created_by_id?: number;

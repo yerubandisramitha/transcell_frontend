@@ -170,6 +170,7 @@ const ScellCareWorkflow = () => {
         setNatureOfCollection(currentLead.sample_collection.nature_of_collection || "");
         setSexOfBaby(currentLead.sample_collection.sex_of_baby || "");
         setBabyWeight(currentLead.sample_collection.baby_weight || "");
+        setDeliveryHospitalName(currentLead.sample_collection.hospital_name || "");
         setHospitalCity(currentLead.sample_collection.hospital_city || currentLead.address?.city || "");
         setObstetricianName(currentLead.sample_collection.obstretician_name || "");
       }
@@ -178,6 +179,7 @@ const ScellCareWorkflow = () => {
       setMotherName(currentLead.mother_name || "");
       setFatherName(currentLead.father_name || "");
       setSampleProcessedDate(currentLead.sample_processed_date ? new Date(currentLead.sample_processed_date) : undefined);
+      setSampleReceivedDate(currentLead.sample_received_date ? new Date(currentLead.sample_received_date) : undefined);
       if (currentLead.technical_processing) {
         setCd34CellCount(currentLead.technical_processing.cd34_cell_count || "");
         setCd34Viability(currentLead.technical_processing.cd34_viability || "");
@@ -465,6 +467,7 @@ const ScellCareWorkflow = () => {
   const [natureOfCollection, setNatureOfCollection] = useState(currentLead?.sample_collection?.nature_of_collection || "");
   const [sexOfBaby, setSexOfBaby] = useState(currentLead?.sample_collection?.sex_of_baby || "");
   const [babyWeight, setBabyWeight] = useState(currentLead?.sample_collection?.baby_weight || "");
+  const [deliveryHospitalName, setDeliveryHospitalName] = useState(currentLead?.sample_collection?.hospital_name || "");
   const [hospitalCity, setHospitalCity] = useState(currentLead?.sample_collection?.hospital_city || currentLead?.address?.city || "");
   const [obstretricianName, setObstetricianName] = useState(currentLead?.sample_collection?.obstretician_name || "");
 
@@ -474,6 +477,9 @@ const ScellCareWorkflow = () => {
   const [clientUniqueId, setClientUniqueId] = useState(currentLead?.client_unique_id || `CB-${new Date().getFullYear()}-00${currentLead?.id || 'X'}`);
   const [sampleProcessedDate, setSampleProcessedDate] = useState<Date | undefined>(
     currentLead?.sample_processed_date ? new Date(currentLead.sample_processed_date) : undefined
+  );
+  const [sampleReceivedDate, setSampleReceivedDate] = useState<Date | undefined>(
+    currentLead?.sample_received_date ? new Date(currentLead.sample_received_date) : undefined
   );
   const [cd34CellCount, setCd34CellCount] = useState(currentLead?.technical_processing?.cd34_cell_count || "");
   const [cd34Viability, setCd34Viability] = useState(currentLead?.technical_processing?.cd34_viability || "");
@@ -758,7 +764,7 @@ const ScellCareWorkflow = () => {
       toast.info("Uploading file...");
       
       // Upload file to microservice
-      const fileLink = await uploadFile(file, 'scellcare_documents');
+      const fileLink = await uploadFile(file, 'documents');
       
       // Update state
       setDocuments(prev => ({
@@ -949,6 +955,9 @@ const ScellCareWorkflow = () => {
             newErrors.babyWeight = "Format must be XX.XXXX (e.g., 3.2500 or 10.5)";
         }
     }
+    if (!deliveryHospitalName.trim()) {
+      newErrors.deliveryHospitalName = "Delivery hospital name is required";
+    }
     if (!hospitalCity.trim()) {
       newErrors.hospitalCity = "Hospital name & city is required";
     }
@@ -975,6 +984,7 @@ const ScellCareWorkflow = () => {
           nature_of_collection: natureOfCollection,
           sex_of_baby: sexOfBaby,
           baby_weight: babyWeight,
+          hospital_name: deliveryHospitalName,
           hospital_city: hospitalCity,
           obstretician_name: obstretricianName,
         },
@@ -1016,6 +1026,9 @@ const ScellCareWorkflow = () => {
     }
     if (!sampleProcessedDate) {
       newErrors.sampleProcessedDate = "Sample processed date is required";
+    }
+    if (!sampleReceivedDate) {
+      newErrors.sampleReceivedDate = "Sample received date is required";
     }
     if (!cd34CellCount.trim()) {
       newErrors.cd34CellCount = "CD34+ cell count is required";
@@ -1096,6 +1109,7 @@ const ScellCareWorkflow = () => {
         mother_name: motherName,
         father_name: fatherName,
         sample_processed_date: sampleProcessedDate?.toISOString().split('T')[0],
+        sample_received_date: sampleReceivedDate?.toISOString().split('T')[0],
         technical_processing: {
           cd34_cell_count: cd34CellCount,
           cd34_viability: cd34Viability,
@@ -2889,7 +2903,24 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Hospital Name & City <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold">Hospital Name<span className="text-red-500">*</span></Label>
+                  <Input
+                    value={hospitalName}
+                    onChange={(e) => {
+                      setDeliveryHospitalName(e.target.value);
+                      clearError("deliveryHospitalName");
+                    }}
+                    disabled={sampleCollectionCompleted && technicalDataSaved}
+                    placeholder="Enter hospital name and city"
+                    className={`h-9 ${errors.deliveryHospitalName ? "border-red-500" : ""}`}
+                  />
+                  {errors.deliveryHospitalName && (
+                    <p className="text-sm text-red-500 mt-1">{errors.deliveryHospitalName}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Hospital City <span className="text-red-500">*</span></Label>
                   <Input
                     value={hospitalCity}
                     onChange={(e) => {
@@ -2999,6 +3030,39 @@ const ScellCareWorkflow = () => {
                     />
                     {errors.fatherName && (
                       <p className="text-sm text-red-500 mt-1">{errors.fatherName}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Sample Received Date <span className="text-red-500">*</span></Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className={`w-full justify-start h-9 ${errors.sampleProcessedDate ? "border-red-500" : ""}`} 
+                          disabled={false}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {sampleReceivedDate ? format(sampleReceivedDate, "PPP") : "Pick a date"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar 
+                          mode="single" 
+                          selected={sampleReceivedDate} 
+                          onSelect={(date) => {
+                            setSampleReceivedDate(date);
+                            clearError("sampleReceivedDate");
+                          }} 
+                          disabled={(date) => date > new Date()}
+                          initialFocus 
+                          className="pointer-events-auto" 
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {errors.sampleReceivedDate && (
+                      <p className="text-sm text-red-500 mt-1">{errors.sampleReceivedDate}</p>
                     )}
                   </div>
 

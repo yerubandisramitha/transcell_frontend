@@ -4,3 +4,4 @@ export * from './hospital';
 export * from './salesExecutive';
 export * from './user';
 export * from './scellcare';
+export * from './payout';

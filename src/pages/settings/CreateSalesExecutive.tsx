@@ -89,7 +89,8 @@ export default function CreateSalesExecutive() {
     try {
       // 1. Upload file first
       toast({ title: "Uploading photo..." });
-      photoUrl = await uploadFile(photoFile, 'sales_executives');
+      // photoUrl = await uploadFile(photoFile, 'sales_executives');
+      photoUrl = await uploadFile(photoFile, 'documents');
       
       // 2. Prepare data and dispatch
       const paymentPackages = {

@@ -123,7 +123,8 @@ export default function EditSalesExecutive() {
       // Check if a new file was uploaded
       if (photoFile) {
         toast({ title: "Uploading new photo..." });
-        const photoUrl = await uploadFile(photoFile, 'sales_executives');
+        // const photoUrl = await uploadFile(photoFile, 'sales_executives');
+        const photoUrl = await uploadFile(photoFile, 'documents');
         finalFormData.passport_photo = photoUrl; // Update the URL
       }
 

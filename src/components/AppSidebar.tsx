@@ -18,7 +18,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
 const navItems = [
-  { path: "/", icon: LayoutDashboard, label: "Dashboard" },
+  { path: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { path: "/scellcare", icon: Microscope, label: "ScellCare" },
   { path: "/pregen", icon: FlaskConical, label: "Pregen" },
   { path: "/transvidhan", icon: Stethoscope, label: "TransVidhan" },

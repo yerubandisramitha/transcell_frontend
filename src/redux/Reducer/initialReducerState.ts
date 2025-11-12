@@ -1,6 +1,10 @@
 import type { Hospital } from "@/services/types";
 import type { SalesExecutive } from "@/services/types";
 import type { PaginationResponse } from "@/services/types";
+import type { User } from '@/services/types';
+import type { ScellcareLead } from '@/services/types';
+import type { PaginationResponse as Pg } from '@/services/types';
+import type { Payout } from '@/services/types';
 
 export interface HospitalState {
   list: Hospital[];
@@ -42,10 +46,6 @@ export interface AuthState {
   error: string | null;
 }
 
-import type { User } from '@/services/types';
-import type { ScellcareLead } from '@/services/types';
-import type { PaginationResponse as Pg } from '@/services/types';
-
 export const initialAuthState: AuthState = {
   user: null,
   token: null,
@@ -65,6 +65,20 @@ export interface ScellcareLeadState {
 export const initialScellcareLeadState: ScellcareLeadState = {
   list: [],
   selected: null,
+  loading: false,
+  error: null,
+  pagination: null,
+};
+
+export interface PayoutState {
+  list: Payout[];
+  loading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+}
+
+export const initialPayoutState: PayoutState = {
+  list: [],
   loading: false,
   error: null,
   pagination: null,

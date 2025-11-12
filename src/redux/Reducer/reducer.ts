@@ -1,7 +1,7 @@
 import type { ApiResponse, PaginatedApiResponse } from "@/services/types";
 import type { Hospital } from "@/services/types";
-import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState } from "@/redux/Reducer/initialReducerState";
-import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions } from "@/redux/Action/action";
+import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState, initialPayoutState, type PayoutState } from "@/redux/Reducer/initialReducerState";
+import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions, PayoutActions } from "@/redux/Action/action";
 import {
   HOSPITAL_LIST_REQUEST,
   HOSPITAL_LIST_SUCCESS,
@@ -70,6 +70,9 @@ import {
   SC_LEAD_UPSERT_REQUEST,
   SC_LEAD_UPSERT_SUCCESS,
   SC_LEAD_UPSERT_FAIL,
+  PAYOUT_LIST_REQUEST,
+  PAYOUT_LIST_SUCCESS,
+  PAYOUT_LIST_FAIL,
 } from "@/redux/Action/actionType";
 
 export function hospitalReducer(state: HospitalState = initialHospitalState, action: HospitalActions): HospitalState {
@@ -284,6 +287,41 @@ export function scellcareLeadReducer(state: ScellcareLeadState = initialScellcar
     case SC_LEAD_DELETE_FAIL:
       return { ...state, error: action.payload };
 
+    default:
+      return state;
+  }
+}
+
+export function payoutReducer(state: PayoutState = initialPayoutState, action: PayoutActions): PayoutState {
+  switch (action.type) {
+    case PAYOUT_LIST_REQUEST:
+      return { ...state, loading: true, error: null };
+    case PAYOUT_LIST_SUCCESS: {
+      const payload = action.payload as any;
+      const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      const pageNo = paginationSource?.page_no ?? paginationSource?.page ?? 1;
+      const totalPages = paginationSource?.total_pages ?? paginationSource?.totalPages ?? 1;
+      const perPage = paginationSource?.per_page ?? paginationSource?.limit ?? payload?.data?.length ?? 0;
+      const totalRows = paginationSource?.total_rows ?? paginationSource?.total ?? payload?.data?.length ?? 0;
+      const normalizedPagination = paginationSource
+        ? {
+            total: totalRows,
+            page: pageNo,
+            limit: perPage,
+            totalPages,
+            hasNextPage: pageNo < totalPages,
+            hasPrevPage: pageNo > 1,
+          }
+        : null;
+      return {
+        ...state,
+        loading: false,
+        list: Array.isArray(payload?.data) ? payload.data : [],
+        pagination: normalizedPagination,
+      };
+    }
+    case PAYOUT_LIST_FAIL:
+      return { ...state, loading: false, error: action.payload };
     default:
       return state;
   }

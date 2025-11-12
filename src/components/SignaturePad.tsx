@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Upload, Pencil, Eraser, Save, Type } from "lucide-react";
 import { toast } from "sonner";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { uploadBase64 } from "@/services/api/fileUpload";
 
 interface SignaturePadProps {
   onSignatureSave?: (dataUrl: string) => void;
@@ -31,6 +32,7 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
   const [typedName, setTypedName] = useState<string>("");
   const [selectedFont, setSelectedFont] = useState<string>("Dancing Script");
   const [typedSignature, setTypedSignature] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState<boolean>(false);
 
   useEffect(() => {
     if (!canvasRef.current || activeTab !== "draw") return;
@@ -94,25 +96,49 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
     ctx.fillText(typedName, canvas.width / 2, canvas.height / 2);
 
     const dataUrl = canvas.toDataURL("png");
+    console.log("signature dataUrl4", dataUrl);
     setTypedSignature(dataUrl);
     toast.success("Signature generated");
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (activeTab === "draw" && fabricCanvas) {
       const dataUrl = fabricCanvas.toDataURL({
         format: "png",
         quality: 1,
         multiplier: 1,
       });
+      console.log("signature dataUrl1", dataUrl);
       onSignatureSave?.(dataUrl);
       toast.success("Signature saved successfully");
     } else if (activeTab === "upload" && uploadedImage) {
-      onSignatureSave?.(uploadedImage);
-      toast.success("Signature saved successfully");
+      try {
+        setIsUploading(true);
+        const filename = `signature_${Date.now()}.png`;
+        const link = await uploadBase64(uploadedImage, filename, "SCELLCARE");
+        console.log("signature uploaded link", link);
+        onSignatureSave?.(link);
+        toast.success("Signature saved successfully");
+      } catch (error: any) {
+        console.error("Upload error:", error);
+        toast.error(error.message || "Failed to upload signature");
+      } finally {
+        setIsUploading(false);
+      }
     } else if (activeTab === "type" && typedSignature) {
-      onSignatureSave?.(typedSignature);
-      toast.success("Signature saved successfully");
+      try {
+        setIsUploading(true);
+        const filename = `signature_${Date.now()}.png`;
+        const link = await uploadBase64(typedSignature, filename, "SCELLCARE");
+        console.log("signature uploaded link", link);
+        onSignatureSave?.(link);
+        toast.success("Signature saved successfully");
+      } catch (error: any) {
+        console.error("Upload error:", error);
+        toast.error(error.message || "Failed to upload signature");
+      } finally {
+        setIsUploading(false);
+      }
     } else {
       toast.error("Please create a signature first");
     }
@@ -243,9 +269,9 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
             )}
 
             {typedSignature && (
-              <Button onClick={handleSave} size="sm" className="w-full">
+              <Button onClick={handleSave} size="sm" className="w-full" disabled={isUploading}>
                 <Save className="h-4 w-4 mr-2" />
-                Save Signature
+                {isUploading ? "Uploading..." : "Save Signature"}
               </Button>
             )}
           </div>
@@ -272,9 +298,9 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
             </div>
           )}
           {uploadedImage && (
-            <Button onClick={handleSave} size="sm">
+            <Button onClick={handleSave} size="sm" disabled={isUploading}>
               <Save className="h-4 w-4 mr-2" />
-              Save Signature
+              {isUploading ? "Uploading..." : "Save Signature"}
             </Button>
           )}
         </TabsContent>

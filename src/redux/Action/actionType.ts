@@ -88,3 +88,8 @@ export const SC_LEAD_UPSERT_REQUEST = "SC_LEAD_UPSERT_REQUEST" as const;
 export const SC_LEAD_UPSERT_SUCCESS = "SC_LEAD_UPSERT_SUCCESS" as const;
 export const SC_LEAD_UPSERT_FAIL = "SC_LEAD_UPSERT_FAIL" as const;
 
+// Payouts
+export const PAYOUT_LIST_REQUEST = "PAYOUT_LIST_REQUEST" as const;
+export const PAYOUT_LIST_SUCCESS = "PAYOUT_LIST_SUCCESS" as const;
+export const PAYOUT_LIST_FAIL = "PAYOUT_LIST_FAIL" as const;
+
