@@ -24,6 +24,7 @@ export default function ClientAgreementForm() {
   const { id } = useParams();
   const dispatch = useDispatch<AppDispatch>();
   const [isSubmitting, setIsSubmitting] = useStateHook(false);
+  const [isSavingDraft, setIsSavingDraft] = useStateHook(false);
 
   // Agreement Date
   const [agreementDate, setAgreementDate] = useState("");
@@ -248,27 +249,130 @@ export default function ClientAgreementForm() {
     fetchLeadData();
   }, [id, dispatch]);
 
-  // Handle save draft
-  const handleSaveDraft = () => {
-    const draftData = {
-      motherData,
-      fatherData,
-      healthAnswers,
-      explanations,
-      motherName,
-      motherSignatureDate,
-      fatherName,
-      fatherSignatureDate,
-      motherSignature,
-      fatherSignature,
-      lastSaved: new Date().toISOString()
+  const buildAgreementPayload = (overrides: {
+    motherSignature?: string;
+    fatherSignature?: string;
+  } = {}) => {
+    const motherSignatureValue = overrides.motherSignature ?? motherSignature;
+    const fatherSignatureValue = overrides.fatherSignature ?? fatherSignature;
+
+    return {
+      agreement_date: agreementDate || undefined,
+      agreement_client_party: {
+        client_title: clientPartyInfo.clientTitle || undefined,
+        client_full_name: clientPartyInfo.clientFullName || undefined,
+        relation_title: clientPartyInfo.relationTitle || undefined,
+        relation_name: clientPartyInfo.relationName || undefined,
+        residence: clientPartyInfo.residence || undefined,
+        city: clientPartyInfo.city || undefined,
+        state: clientPartyInfo.state || undefined,
+      },
+      agreement_mother_details: {
+        client_name: motherData.clientName || undefined,
+        surname: motherData.surname || undefined,
+        expected_delivery_date: motherData.edd || undefined,
+        occupation: motherData.occupation || undefined,
+        telephone_res: motherData.telephoneRes || undefined,
+        work_phone: motherData.workPhone || undefined,
+        cell_phone_1: motherData.cellPhone1 || undefined,
+        cell_phone_2: motherData.cellPhone2 || undefined,
+        email_1: motherData.email1 || undefined,
+        email_2: motherData.email2 || undefined,
+        scheduled_cesarean: motherData.scheduledCesarean || undefined,
+        multiple_births: motherData.multipleBirths || undefined,
+        multiple_births_specify: motherData.multipleBirthsSpecify || undefined,
+        permanent_address: motherData.permanentAddress || undefined,
+        house_address: motherData.houseAddress || undefined,
+        city: motherData.city || undefined,
+        state: motherData.state || undefined,
+        postal_code: motherData.postalCode || undefined,
+        id_proof: motherData.idProof ?? undefined,
+        address_proof: motherData.addressProof ?? undefined,
+      },
+      agreement_father_details: {
+        first_name: fatherData.firstName || undefined,
+        middle_name: fatherData.middleName || undefined,
+        surname: fatherData.surname || undefined,
+        occupation: fatherData.occupation || undefined,
+        telephone_res: fatherData.telephoneRes || undefined,
+        work_phone: fatherData.workPhone || undefined,
+        cell_phone: fatherData.cellPhone || undefined,
+        email_1: fatherData.email1 || undefined,
+        email_2: fatherData.email2 || undefined,
+      },
+      agreement_delivery_details: {
+        hospital_name: deliveryData.hospitalName || undefined,
+        hospital_location: deliveryData.hospitalLocation || undefined,
+        contact_no: deliveryData.contactNo || undefined,
+        doctor_name: deliveryData.doctorName || undefined,
+        doctor_phone: deliveryData.doctorPhone || undefined,
+      },
+      agreement_health_questionnaire: {
+        feeling_healthy_today: healthAnswers.feelingHealthyToday || undefined,
+        complications_this_pregnancy: healthAnswers.complicationsThisPregnancy || undefined,
+        complications_other_pregnancy: healthAnswers.complicationsOtherPregnancy || undefined,
+        prior_health_issues: healthAnswers.priorHealthIssues || undefined,
+        maternal_medications: healthAnswers.maternalMedications || undefined,
+        donor_conception: healthAnswers.donorConception || undefined,
+        previous_cord_blood_attempt: healthAnswers.previousCordBloodAttempt || undefined,
+        received_growth_hormones: healthAnswers.receivedGrowthHormones || undefined,
+        aware_of_cord_stem_cell: healthAnswers.awareOfCordStemCell || undefined,
+        blood_disorder: healthAnswers.bloodDisorder || undefined,
+        seizures: healthAnswers.seizures || undefined,
+        malaria_rabies: healthAnswers.malariaRabies || undefined,
+        blood_donor_refused: healthAnswers.bloodDonorRefused || undefined,
+        infections_or_surgery: healthAnswers.infectionsOrSurgery || undefined,
+        hepatitis_jaundice: healthAnswers.hepatitisJaundice || undefined,
+        hla_typed: healthAnswers.hlaTyped || undefined,
+        hiv_test: healthAnswers.hivTest || undefined,
+        aids_complications: healthAnswers.aidsComplications || undefined,
+        explanations: explanations || undefined,
+      },
+      agreement_signatures: {
+        mother_name: motherName || undefined,
+        mother_signature: motherSignatureValue || undefined,
+        mother_signature_date: motherSignatureDate || undefined,
+        father_name: fatherName || undefined,
+        father_signature: fatherSignatureValue || undefined,
+        father_signature_date: fatherSignatureDate || undefined,
+      },
     };
-    
-    // Save to local storage
-    localStorage.setItem(`clientAgreementDraft_${id}`, JSON.stringify(draftData));
-    
-    // Show success message
-    toast.success("Draft saved successfully");
+  };
+
+  // Handle save draft
+  const handleSaveDraft = async () => {
+    if (!id || isSavingDraft) {
+      return;
+    }
+    setIsSavingDraft(true);
+    try {
+      const draftData = {
+        motherData,
+        fatherData,
+        healthAnswers,
+        explanations,
+        motherName,
+        motherSignatureDate,
+        fatherName,
+        fatherSignatureDate,
+        motherSignature,
+        fatherSignature,
+        agreementDate,
+        clientPartyInfo,
+        deliveryData,
+        consentAcknowledgements,
+        lastSaved: new Date().toISOString(),
+      };
+      localStorage.setItem(`clientAgreementDraft_${id}`, JSON.stringify(draftData));
+
+      await (dispatch(updateScellcareLead(id, buildAgreementPayload())) as any);
+      toast.success("Draft saved successfully");
+    } catch (error: any) {
+      console.error("Failed to save draft:", error);
+      toast.error(error?.message || "Failed to save draft");
+    } finally {
+      setIsSavingDraft(false);
+    }
   };
 
   // Informed Consent Acknowledgements
@@ -600,88 +704,10 @@ export default function ClientAgreementForm() {
         fatherSignatureLink = await uploadBase64(fatherSignature, `father_signature_${id}`, 'scellcare_signatures');
       }
       
-      // Prepare agreement data for API
-      const agreementData = {
-        agreement_date: agreementDate,
-        agreement_client_party: {
-          client_title: clientPartyInfo.clientTitle,
-          client_full_name: clientPartyInfo.clientFullName,
-          relation_title: clientPartyInfo.relationTitle,
-          relation_name: clientPartyInfo.relationName,
-          residence: clientPartyInfo.residence,
-          city: clientPartyInfo.city,
-          state: clientPartyInfo.state,
-        },
-        agreement_mother_details: {
-          client_name: motherData.clientName,
-          surname: motherData.surname,
-          expected_delivery_date: motherData.edd,
-          occupation: motherData.occupation,
-          telephone_res: motherData.telephoneRes,
-          work_phone: motherData.workPhone,
-          cell_phone_1: motherData.cellPhone1,
-          cell_phone_2: motherData.cellPhone2,
-          email_1: motherData.email1,
-          email_2: motherData.email2,
-          scheduled_cesarean: motherData.scheduledCesarean,
-          multiple_births: motherData.multipleBirths,
-          multiple_births_specify: motherData.multipleBirthsSpecify,
-          permanent_address: motherData.permanentAddress,
-          house_address: motherData.houseAddress,
-          city: motherData.city,
-          state: motherData.state,
-          postal_code: motherData.postalCode,
-          id_proof: motherData.idProof,
-          address_proof: motherData.addressProof,
-        },
-        agreement_father_details: {
-          first_name: fatherData.firstName,
-          middle_name: fatherData.middleName,
-          surname: fatherData.surname,
-          occupation: fatherData.occupation,
-          telephone_res: fatherData.telephoneRes,
-          work_phone: fatherData.workPhone,
-          cell_phone: fatherData.cellPhone,
-          email_1: fatherData.email1,
-          email_2: fatherData.email2,
-        },
-        agreement_delivery_details: {
-          hospital_name: deliveryData.hospitalName,
-          hospital_location: deliveryData.hospitalLocation,
-          contact_no: deliveryData.contactNo,
-          doctor_name: deliveryData.doctorName,
-          doctor_phone: deliveryData.doctorPhone,
-        },
-        agreement_health_questionnaire: {
-          feeling_healthy_today: healthAnswers.feelingHealthyToday,
-          complications_this_pregnancy: healthAnswers.complicationsThisPregnancy,
-          complications_other_pregnancy: healthAnswers.complicationsOtherPregnancy,
-          prior_health_issues: healthAnswers.priorHealthIssues,
-          maternal_medications: healthAnswers.maternalMedications,
-          donor_conception: healthAnswers.donorConception,
-          previous_cord_blood_attempt: healthAnswers.previousCordBloodAttempt,
-          received_growth_hormones: healthAnswers.receivedGrowthHormones,
-          aware_of_cord_stem_cell: healthAnswers.awareOfCordStemCell,
-          blood_disorder: healthAnswers.bloodDisorder,
-          seizures: healthAnswers.seizures,
-          malaria_rabies: healthAnswers.malariaRabies,
-          blood_donor_refused: healthAnswers.bloodDonorRefused,
-          infections_or_surgery: healthAnswers.infectionsOrSurgery,
-          hepatitis_jaundice: healthAnswers.hepatitisJaundice,
-          hla_typed: healthAnswers.hlaTyped,
-          hiv_test: healthAnswers.hivTest,
-          aids_complications: healthAnswers.aidsComplications,
-          explanations: explanations,
-        },
-        agreement_signatures: {
-          mother_name: motherName,
-          mother_signature: motherSignatureLink, // Use uploaded link
-          mother_signature_date: motherSignatureDate,
-          father_name: fatherName,
-          father_signature: fatherSignatureLink, // Use uploaded link
-          father_signature_date: fatherSignatureDate,
-        },
-      };
+      const agreementData = buildAgreementPayload({
+        motherSignature: motherSignatureLink,
+        fatherSignature: fatherSignatureLink,
+      });
 
       const response = await (dispatch(updateScellcareLead(id!, agreementData)) as any);
 
@@ -727,13 +753,16 @@ export default function ClientAgreementForm() {
             </div>
             
             <div className="flex-shrink-0">
-              <Button 
-                variant="outline" 
-                className="gap-2 px-2 sm:px-4 whitespace-nowrap bg-primary"
+              <Button
+                variant="outline"
+                className="gap-2 px-2 sm:px-4 whitespace-nowrap bg-primary disabled:opacity-60"
                 onClick={handleSaveDraft}
+                disabled={isSavingDraft}
               >
                 <Save className="h-4 w-4 text-white" />
-                <span className="hidden text-white sm:inline">Save Draft</span>
+                <span className="hidden text-white sm:inline">
+                  {isSavingDraft ? "Saving..." : "Save Draft"}
+                </span>
               </Button>
             </div>
     </div>

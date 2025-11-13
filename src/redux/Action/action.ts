@@ -80,10 +80,12 @@ import {
   SC_LEAD_UPSERT_REQUEST,
   SC_LEAD_UPSERT_SUCCESS,
   SC_LEAD_UPSERT_FAIL,
+  SC_LEAD_GENERATE_REPORT_REQUEST,
+  SC_LEAD_GENERATE_REPORT_SUCCESS,
+  SC_LEAD_GENERATE_REPORT_FAIL,
 } from "@/redux/Action/actionType";
 
-import { apiCall, scellcareCall } from "@/redux/http";
-import { useMemo } from 'react';
+import { apiCall, scellcareCall, fileUploadCall } from "@/redux/http";
 
 const normalizeRoleValue = (role: unknown): string => {
   if (typeof role === "string") {
@@ -349,6 +351,20 @@ export const updateScellcareLead = (id: string | number, updates: Partial<Scellc
   }
 };
 
+export const generateScellcareLeadReport = (leadId: string | number) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SC_LEAD_GENERATE_REPORT_REQUEST });
+    const response = await fileUploadCall(`/api/v1/transcell/file_upload/sellcare_lead/${leadId}/generate_report`, {
+      method: 'GET',
+    });
+    dispatch({ type: SC_LEAD_GENERATE_REPORT_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: SC_LEAD_GENERATE_REPORT_FAIL, payload: error?.message || "Failed to generate report" });
+    throw error;
+  }
+};
+
 export const upsertScellcareLead = (payload: Partial<ScellcareLead>) => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: SC_LEAD_UPSERT_REQUEST });
@@ -395,7 +411,10 @@ export type ScellcareLeadActions =
   | { type: typeof SC_LEAD_DELETE_FAIL; payload: string }
   | { type: typeof SC_LEAD_UPSERT_REQUEST }
   | { type: typeof SC_LEAD_UPSERT_SUCCESS; payload: any }
-  | { type: typeof SC_LEAD_UPSERT_FAIL; payload: string };
+  | { type: typeof SC_LEAD_UPSERT_FAIL; payload: string }
+  | { type: typeof SC_LEAD_GENERATE_REPORT_REQUEST }
+  | { type: typeof SC_LEAD_GENERATE_REPORT_SUCCESS; payload: any }
+  | { type: typeof SC_LEAD_GENERATE_REPORT_FAIL; payload: string };
 
 // Razorpay thunks
 export const createRazorpayOrder = (payload:any) => async (_dispatch: Dispatch) => {
@@ -562,7 +581,7 @@ export const listPayouts = (params?: PayoutListParams) => async (dispatch: Dispa
     if (params?.per_page) queryParams.append('per_page', String(params.per_page));
     if (params?.category) queryParams.append('category', params.category);
     if (params?.payment_status) queryParams.append('payment_status', params.payment_status);
-    if (params?.search) queryParams.append('search', params.search);
+    if (params?.payment_transaction_id) queryParams.append('payment_transaction_id', params.payment_transaction_id);
     const qs = queryParams.toString();
     const response = await apiCall(`/payout${qs ? `?${qs}` : ''}`);
     dispatch({ type: PAYOUT_LIST_SUCCESS, payload: response });

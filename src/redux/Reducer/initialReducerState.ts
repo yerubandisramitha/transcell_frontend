@@ -60,6 +60,8 @@ export interface ScellcareLeadState {
   loading: boolean;
   error: string | null;
   pagination: Pg | null;
+  reportInfo: { link: string; filename: string } | null;
+  reportGenerating: boolean;
 }
 
 export const initialScellcareLeadState: ScellcareLeadState = {
@@ -68,6 +70,8 @@ export const initialScellcareLeadState: ScellcareLeadState = {
   loading: false,
   error: null,
   pagination: null,
+  reportInfo: null,
+  reportGenerating: false,
 };
 
 export interface PayoutState {

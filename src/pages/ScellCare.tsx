@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Search, Plus, Upload, Eye, Edit } from "lucide-react";
+import { Search, Plus, Upload, Eye, Edit, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
 import type { ScellcareLead } from "@/services/types";
 import { toast } from "sonner";
+import { DataTablePagination } from "@/components/DataTablePagination";
 
 // Helper function to format lead type
 const formatLeadType = (leadType?: string) => {
@@ -24,20 +25,60 @@ const formatLeadType = (leadType?: string) => {
   return types[leadType] || leadType;
 };
 
+const getStatusBadgeClasses = (status?: string) => {
+  const value = (status || "new").toLowerCase();
+  switch (value) {
+    case "telecalling & sales":
+      return "bg-amber-100 text-amber-800 border border-amber-200";
+    case "package approval":
+      return "bg-blue-100 text-blue-800 border border-blue-200";
+    case "payment":
+      return "bg-indigo-100 text-indigo-800 border border-indigo-200";
+    case "documents":
+      return "bg-purple-100 text-purple-800 border border-purple-200";
+    case "paramedic assignment":
+      return "bg-pink-100 text-pink-800 border border-pink-200";
+    case "sample collection":
+      return "bg-emerald-100 text-emerald-800 border border-emerald-200";
+    case "technical processing":
+      return "bg-sky-100 text-sky-800 border border-sky-200";
+    case "generated pdf":
+      return "bg-green-200 text-green-900 border border-green-300";
+    case "documents pending":
+      return "bg-rose-100 text-rose-800 border border-rose-200";
+    default:
+      return "bg-muted text-muted-foreground border border-muted/60";
+  }
+};
+
 export default function ScellCare() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
   const dispatch = useDispatch<AppDispatch>();
   const leads = useSelector((state: RootState) => state.scellcare.list) as ScellcareLead[];
   const isLoading = useSelector((state: RootState) => state.scellcare.loading);
   const error = useSelector((state: RootState) => state.scellcare.error);
+  const pagination = useSelector((state: RootState) => state.scellcare.pagination);
 
-  // Fetch leads on mount and when search changes
+  // Fetch leads on mount and when search, page, or perPage changes
   useEffect(() => {
     const timer = setTimeout(() => {
-      dispatch(listScellcareLeads({ search: searchQuery || undefined, per_page: -1 } as any));
+          dispatch(
+        listScellcareLeads({
+          search: searchQuery.trim() || undefined,
+          page_no: currentPage,
+          per_page: perPage,
+        } as any)
+      );
     }, 300);
     return () => clearTimeout(timer);
-  }, [dispatch, searchQuery]);
+  }, [dispatch, searchQuery, currentPage, perPage]);
+
+  // Reset to page 1 when search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
 
   useEffect(() => {
     if (error) {
@@ -83,8 +124,20 @@ export default function ScellCare() {
           placeholder="Search by mother name, mobile, or email..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10"
+          className="pl-10 pr-9"
         />
+        {searchQuery && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Clear search"
+            onClick={() => setSearchQuery("")}
+            className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-destructive hover:text-destructive/80 hover:bg-transparent"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        )}
       </div>
 
       {/* Loading State */}
@@ -125,99 +178,140 @@ export default function ScellCare() {
             <table className="w-full">
               <thead className="bg-primary/10 border-b">
                 <tr>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Client ID</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Mother Name</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Email</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Mobile</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Age</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Address</th>
+                  {/* <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Address</th> */}
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Hospital Name</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead Type</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Stage</th>
-                  <th className="px-6 py-4 text-right text-sm font-semibold text-foreground">Actions</th>
+                  <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {filteredLeads.map((lead) => (
                   <tr key={lead.id || lead._id} className="hover:bg-muted/30 transition-colors">
+                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead.client_unique_id || "N/A"}</td>
                     <td className="px-6 py-4 text-sm font-medium text-foreground">{lead.mother_name || "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{lead.email || "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{lead.mobile_number ? `+91 ${lead.mobile_number}` : "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{lead.mother_age || "N/A"}</td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead.address?.full_address || lead.address?.city || "N/A"}</td>
+                    {/* <td className="px-6 py-4 text-sm text-muted-foreground">{lead.address?.full_address || lead.address?.city || "N/A"}</td> */}
                     <td className="px-6 py-4 text-sm text-muted-foreground">{(lead.hospital_info as any)?.name || "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{formatLeadType(lead.lead_type)}</td>
                     <td className="px-6 py-4">
-                      <Badge variant="outline" className="text-xs">
+                      <Badge variant="outline" className={`text-xs font-semibold ${getStatusBadgeClasses(lead.status)}`}>
                         {lead.status || "New"}
                       </Badge>
                     </td>
-                    <td className="px-6 py-4 text-right space-x-2">
-                      <Link to={`/scellcare/workflow/${lead.id}${lead.status ? `?section=${encodeURIComponent(lead.status)}` : ''}`}>
-                        <Button variant="ghost" size="sm">
-                          <Eye className="h-4 w-4 mr-1" />
-                          View
-                        </Button>
-                      </Link>
-                      <Link to={`/scellcare/edit/${lead.id}`}>
-                        <Button variant="ghost" size="sm">
-                          <Edit className="h-4 w-4 mr-1" />
-                          Edit
-                        </Button>
-                      </Link>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center justify-center gap-2">
+                        <Link to={`/scellcare/workflow/${lead.id}${lead.status ? `?section=${encodeURIComponent(lead.status)}` : ''}`}>
+                          <Button variant="ghost" size="sm">
+                            <Eye className="h-4 w-4 mr-1" />
+                            View
+                          </Button>
+                        </Link>
+                        <Link to={`/scellcare/edit/${lead.id}`}>
+                          <Button variant="ghost" size="sm">
+                            <Edit className="h-4 w-4 mr-1" />
+                            Edit
+                          </Button>
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          {pagination && (
+            <DataTablePagination
+              pagination={{
+                page_no: pagination.page,
+                per_page: pagination.limit,
+                total_rows: pagination.total,
+                total_pages: pagination.totalPages,
+              }}
+              onPageChange={(page) => setCurrentPage(page)}
+              onPerPageChange={(newPerPage) => {
+                setPerPage(newPerPage);
+                setCurrentPage(1);
+              }}
+            />
+          )}
         </CardContent>
       </Card>
       )}
 
       {/* Mobile Card View */}
       {!isLoading && !error && filteredLeads.length > 0 && (
-      <div className="lg:hidden space-y-4">
-        {filteredLeads.map((lead) => (
-          <Card key={lead.id || lead._id}>
-            <CardContent className="p-4">
-              <div className="space-y-3">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="font-semibold text-foreground">{lead.mother_name || "N/A"}</h3>
-                    <p className="text-sm text-muted-foreground mt-1">{lead.mobile_number ? `+91 ${lead.mobile_number}` : "N/A"}</p>
+      <>
+        <div className="lg:hidden space-y-4">
+          {filteredLeads.map((lead) => (
+            <Card key={lead.id || lead._id}>
+              <CardContent className="p-4">
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h3 className="font-semibold text-foreground">{lead.mother_name || "N/A"}</h3>
+                      <p className="text-sm text-muted-foreground mt-1">{lead.mobile_number ? `+91 ${lead.mobile_number}` : "N/A"}</p>
+                      <p className="text-xs text-muted-foreground">Client ID: {lead.client_unique_id || "N/A"}</p>
+                    </div>
+                    <Badge variant="outline">{lead.mother_age || "N/A"} yrs</Badge>
                   </div>
-                  <Badge variant="outline">{lead.mother_age || "N/A"} yrs</Badge>
+                  <div className="text-sm text-muted-foreground space-y-1">
+                    <p>{lead.email || "N/A"}</p>
+                    <p>{lead.address?.full_address || lead.address?.city || "N/A"}</p>
+                    <p className="font-medium text-foreground">Hospital: {(lead.hospital_info as any)?.name || "N/A"}</p>
+                    <p>Lead Type: {formatLeadType(lead.lead_type)}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className={`text-xs font-semibold ${getStatusBadgeClasses(lead.status)}`}>
+                      {lead.status || "New"}
+                    </Badge>
+                  </div>
+                  <div className="flex gap-2 pt-2">
+                    <Link to={`/scellcare/workflow/${lead.id}${lead.status ? `?section=${encodeURIComponent(lead.status)}` : ''}`} className="flex-1">
+                      <Button variant="outline" size="sm" className="w-full">
+                        <Eye className="h-4 w-4 mr-1" />
+                        View
+                      </Button>
+                    </Link>
+                    <Link to={`/scellcare/edit/${lead.id}`} className="flex-1">
+                      <Button variant="outline" size="sm" className="w-full">
+                        <Edit className="h-4 w-4 mr-1" />
+                        Edit
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
-                <div className="text-sm text-muted-foreground space-y-1">
-                  <p>{lead.email || "N/A"}</p>
-                  <p>{lead.address?.full_address || lead.address?.city || "N/A"}</p>
-                  <p className="font-medium text-foreground">Hospital: {(lead.hospital_info as any)?.name || "N/A"}</p>
-                  <p>Lead Type: {formatLeadType(lead.lead_type)}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="text-xs">
-                    {lead.status || "New"}
-                  </Badge>
-                </div>
-                <div className="flex gap-2 pt-2">
-                  <Link to={`/scellcare/workflow/${lead.id}${lead.status ? `?section=${encodeURIComponent(lead.status)}` : ''}`} className="flex-1">
-                    <Button variant="outline" size="sm" className="w-full">
-                      <Eye className="h-4 w-4 mr-1" />
-                      View
-                    </Button>
-                  </Link>
-                  <Link to={`/scellcare/edit/${lead.id}`} className="flex-1">
-                    <Button variant="outline" size="sm" className="w-full">
-                      <Edit className="h-4 w-4 mr-1" />
-                      Edit
-                    </Button>
-                  </Link>
-                </div>
-              </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+        {pagination && (
+          <Card className="lg:hidden">
+            <CardContent className="p-0">
+              <DataTablePagination
+                pagination={{
+                  page_no: pagination.page,
+                  per_page: pagination.limit,
+                  total_rows: pagination.total,
+                  total_pages: pagination.totalPages,
+                }}
+                onPageChange={(page) => setCurrentPage(page)}
+                onPerPageChange={(newPerPage) => {
+                  setPerPage(newPerPage);
+                  setCurrentPage(1);
+                }}
+              />
             </CardContent>
           </Card>
-        ))}
-      </div>
+        )}
+      </>
       )}
     </div>
   );

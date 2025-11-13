@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, Eye, Calendar, Loader2 } from "lucide-react";
+import { Search, Eye, Calendar, Loader2, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,10 +18,12 @@ import type { AppDispatch } from "@/redux/store";
 import type { Payout } from "@/services/types";
 import { listPayouts } from "@/redux/Action/action";
 import { useToast } from "@/hooks/use-toast";
+import { DataTablePagination } from "@/components/DataTablePagination";
 
 const getStatusColor = (status: string) => {
   switch (status.toLowerCase()) {
     case "paid":
+      return "bg-emerald-500 text-white border-transparent hover:bg-emerald-600";
     case "completed":
       return "bg-success/10 text-success hover:bg-success/20";
     case "pending":
@@ -71,22 +73,38 @@ export default function Payouts() {
   const payouts = useSelector((state: RootState) => state.payouts.list) as Payout[];
   const loading = useSelector((state: RootState) => state.payouts.loading);
   const error = useSelector((state: RootState) => state.payouts.error);
+  const pagination = useSelector((state: RootState) => state.payouts.pagination);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
 
   useEffect(() => {
-    dispatch(listPayouts({ per_page: -1 })).catch(() => {
+    dispatch(
+      listPayouts({
+        page_no: currentPage,
+        per_page: perPage,
+        ...(categoryFilter !== "all" && { category: categoryFilter }),
+        ...(statusFilter !== "all" && { payment_status: statusFilter }),
+        ...(searchQuery && { payment_transaction_id: searchQuery }),
+      })
+    ).catch(() => {
       /* handled via error toast */
     });
-  }, [dispatch]);
+  }, [dispatch, currentPage, perPage, categoryFilter, statusFilter, searchQuery]);
 
   useEffect(() => {
     if (error) {
       toast({ title: "Failed to load payouts", description: error, variant: "destructive" });
     }
   }, [error, toast]);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, categoryFilter, statusFilter]);
 
   const availableCategories = useMemo(() => {
     const unique = new Set<string>();
@@ -104,19 +122,6 @@ export default function Payouts() {
     return Array.from(unique).sort();
   }, [payouts]);
 
-  const filteredPayouts = useMemo(() => {
-    return payouts.filter((payout) => {
-      const matchesSearch = searchQuery
-        ? payout.payment_transaction_id?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          String(payout.id).includes(searchQuery) ||
-          String(payout.created_by_id ?? "").includes(searchQuery)
-        : true;
-      const matchesCategory = categoryFilter === "all" || payout.category === categoryFilter;
-      const matchesStatus = statusFilter === "all" || payout.payment_status === statusFilter;
-      return matchesSearch && matchesCategory && matchesStatus;
-    });
-  }, [payouts, searchQuery, categoryFilter, statusFilter]);
-
   return (
     <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
       {/* Breadcrumb */}
@@ -130,7 +135,7 @@ export default function Payouts() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Payouts</h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            View and manage payment transactions
+            Manage payment transactions
           </p>
         </div>
       </div>
@@ -140,11 +145,21 @@ export default function Payouts() {
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by transaction ID, ID, or creator..."
+            placeholder="Search by transaction ID"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
+            className="pl-10 pr-9"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              aria-label="Clear search"
+            >
+              <X className="h-4 w-4 text-destructive" />
+            </button>
+          )}
         </div>
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
           <SelectTrigger className="w-full sm:w-[180px]">
@@ -159,7 +174,7 @@ export default function Payouts() {
             ))}
           </SelectContent>
         </Select>
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
+        {/* <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-full sm:w-[180px]">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
@@ -171,7 +186,7 @@ export default function Payouts() {
               </SelectItem>
             ))}
           </SelectContent>
-        </Select>
+        </Select> */}
       </div>
 
       {loading ? (
@@ -183,7 +198,7 @@ export default function Payouts() {
             </div>
           </CardContent>
         </Card>
-      ) : filteredPayouts.length === 0 ? (
+      ) : payouts.length === 0 ? (
         <Card>
           <CardContent className="py-16 text-center space-y-2">
             <h3 className="text-lg font-semibold">No payouts found</h3>
@@ -207,11 +222,11 @@ export default function Payouts() {
                       <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Category</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Status</th>
                       <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Created By</th>
-                      <th className="px-6 py-4 text-right text-sm font-semibold text-foreground">Actions</th>
+                      {/* <th className="px-6 py-4 text-right text-sm font-semibold text-foreground">Actions</th> */}
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {filteredPayouts.map((payout) => (
+                    {payouts.map((payout) => (
                       <tr key={payout.id} className="hover:bg-muted/30 transition-colors">
                         <td className="px-6 py-4 text-sm font-medium text-foreground">
                           {payout.payment_transaction_id || `#${payout.id}`}
@@ -235,25 +250,40 @@ export default function Payouts() {
                           </Badge>
                         </td>
                         <td className="px-6 py-4 text-sm text-muted-foreground">{payout.created_by_id ?? "-"}</td>
-                        <td className="px-6 py-4 text-right">
+                        {/* <td className="px-6 py-4 text-right">
                           <Link to={`/settings/payouts/view/${payout.id}`}>
                             <Button variant="ghost" size="sm">
                               <Eye className="h-4 w-4 mr-1" />
                               View
                             </Button>
                           </Link>
-                        </td>
+                        </td> */}
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+              {pagination && (
+                <DataTablePagination
+                  pagination={{
+                    page_no: pagination.page,
+                    per_page: pagination.limit,
+                    total_rows: pagination.total,
+                    total_pages: pagination.totalPages,
+                  }}
+                  onPageChange={(page) => setCurrentPage(page)}
+                  onPerPageChange={(newPerPage) => {
+                    setPerPage(newPerPage);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
             </CardContent>
           </Card>
 
           {/* Mobile Card View */}
           <div className="lg:hidden space-y-4">
-            {filteredPayouts.map((payout) => (
+            {payouts.map((payout) => (
               <Card key={payout.id}>
                 <CardContent className="p-4">
                   <div className="space-y-3">
@@ -296,6 +326,25 @@ export default function Payouts() {
               </Card>
             ))}
           </div>
+          {pagination && (
+            <Card className="lg:hidden">
+              <CardContent className="p-0">
+                <DataTablePagination
+                  pagination={{
+                    page_no: pagination.page,
+                    per_page: pagination.limit,
+                    total_rows: pagination.total,
+                    total_pages: pagination.totalPages,
+                  }}
+                  onPageChange={(page) => setCurrentPage(page)}
+                  onPerPageChange={(newPerPage) => {
+                    setPerPage(newPerPage);
+                    setCurrentPage(1);
+                  }}
+                />
+              </CardContent>
+            </Card>
+          )}
         </>
       )}
     </div>

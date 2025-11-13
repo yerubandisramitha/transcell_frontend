@@ -73,6 +73,9 @@ import {
   PAYOUT_LIST_REQUEST,
   PAYOUT_LIST_SUCCESS,
   PAYOUT_LIST_FAIL,
+  SC_LEAD_GENERATE_REPORT_REQUEST,
+  SC_LEAD_GENERATE_REPORT_SUCCESS,
+  SC_LEAD_GENERATE_REPORT_FAIL,
 } from "@/redux/Action/actionType";
 
 export function hospitalReducer(state: HospitalState = initialHospitalState, action: HospitalActions): HospitalState {
@@ -80,8 +83,25 @@ export function hospitalReducer(state: HospitalState = initialHospitalState, act
     case HOSPITAL_LIST_REQUEST:
       return { ...state, loading: true, error: null };
     case HOSPITAL_LIST_SUCCESS: {
-      const payload = action.payload as PaginatedApiResponse<Hospital>;
-      return { ...state, loading: false, list: payload.data, pagination: payload.pagination };
+      const payload = action.payload as any; // PaginatedApiResponse<Hospital>
+      // Normalize pagination from meta.pagination format (per_page, page_no, total_rows, total_pages)
+      const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      let normalizedPagination = null;
+      if (paginationSource) {
+        const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
+        const totalPages = paginationSource.total_pages ?? paginationSource.totalPages ?? 1;
+        const perPage = paginationSource.per_page ?? paginationSource.limit ?? 10;
+        const totalRows = paginationSource.total_rows ?? paginationSource.total ?? 0;
+        normalizedPagination = {
+          total: totalRows,
+          page: pageNo,
+          limit: perPage,
+          totalPages,
+          hasNextPage: pageNo < totalPages,
+          hasPrevPage: pageNo > 1,
+        };
+      }
+      return { ...state, loading: false, list: payload.data, pagination: normalizedPagination };
     }
     case HOSPITAL_LIST_FAIL:
       return { ...state, loading: false, error: action.payload };
@@ -133,7 +153,24 @@ export function salesExecutiveReducer(state: SalesExecutiveState = initialSalesE
       return { ...state, loading: true, error: null };
     case SALES_EXECUTIVE_LIST_SUCCESS: {
       const payload = action.payload as any; // PaginatedApiResponse<SalesExecutive>
-      return { ...state, loading: false, list: payload.data, pagination: payload.pagination };
+      // Normalize pagination from meta.pagination format (per_page, page_no, total_rows, total_pages)
+      const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      let normalizedPagination = null;
+      if (paginationSource) {
+        const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
+        const totalPages = paginationSource.total_pages ?? paginationSource.totalPages ?? 1;
+        const perPage = paginationSource.per_page ?? paginationSource.limit ?? 10;
+        const totalRows = paginationSource.total_rows ?? paginationSource.total ?? 0;
+        normalizedPagination = {
+          total: totalRows,
+          page: pageNo,
+          limit: perPage,
+          totalPages,
+          hasNextPage: pageNo < totalPages,
+          hasPrevPage: pageNo > 1,
+        };
+      }
+      return { ...state, loading: false, list: payload.data, pagination: normalizedPagination };
     }
     case SALES_EXECUTIVE_LIST_FAIL:
       return { ...state, loading: false, error: action.payload };
@@ -232,10 +269,39 @@ export function scellcareLeadReducer(state: ScellcareLeadState = initialScellcar
       return { ...state, loading: true, error: null };
     case SC_LEAD_LIST_SUCCESS: {
       const payload = action.payload as any; // PaginatedApiResponse<ScellcareLead>
-      return { ...state, loading: false, list: payload.data, pagination: payload.pagination };
+      // Normalize pagination from meta.pagination format (per_page, page_no, total_rows, total_pages)
+      const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      let normalizedPagination = null;
+      if (paginationSource) {
+        const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
+        const totalPages = paginationSource.total_pages ?? paginationSource.totalPages ?? 1;
+        const perPage = paginationSource.per_page ?? paginationSource.limit ?? 10;
+        const totalRows = paginationSource.total_rows ?? paginationSource.total ?? 0;
+        normalizedPagination = {
+          total: totalRows,
+          page: pageNo,
+          limit: perPage,
+          totalPages,
+          hasNextPage: pageNo < totalPages,
+          hasPrevPage: pageNo > 1,
+        };
+      }
+      return { ...state, loading: false, list: payload.data, pagination: normalizedPagination };
     }
     case SC_LEAD_LIST_FAIL:
       return { ...state, loading: false, error: action.payload };
+    case SC_LEAD_GENERATE_REPORT_REQUEST:
+      return { ...state, reportGenerating: true, error: null, reportInfo: null };
+    case SC_LEAD_GENERATE_REPORT_SUCCESS: {
+      const payload = action.payload as any;
+      return {
+        ...state,
+        reportGenerating: false,
+        reportInfo: payload?.data ? { link: payload.data.link, filename: payload.data.filename } : null,
+      };
+    }
+    case SC_LEAD_GENERATE_REPORT_FAIL:
+      return { ...state, reportGenerating: false, error: action.payload };
 
     case SC_LEAD_DETAILS_REQUEST:
       return { ...state, loading: true, error: null, selected: null };

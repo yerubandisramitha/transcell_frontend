@@ -16,7 +16,7 @@ export interface PayoutListParams {
   per_page?: number;
   category?: string;
   payment_status?: string;
-  search?: string;
+  payment_transaction_id?: string;
 }
 
 export interface PayoutListResponse {

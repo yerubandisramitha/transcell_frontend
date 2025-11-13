@@ -11,28 +11,30 @@ import { useDispatch, useSelector } from "react-redux";
 import { listHospitals } from "@/redux/Action/action";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
+import { DataTablePagination } from "@/components/DataTablePagination";
 
 export default function Hospitals() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
   const dispatch = useDispatch<AppDispatch>();
   const hospitals = useSelector((state: RootState) => state.hospital.list) as Hospital[];
   const loading = useSelector((state: RootState) => state.hospital.loading);
   const error = useSelector((state: RootState) => state.hospital.error);
   const pagination = useSelector((state: RootState) => state.hospital.pagination);
-  const [currentPage, setCurrentPage] = useState(1);
   const { toast } = useToast();
 
   // Fetch hospitals via Redux
   useEffect(() => {
     const params: any = {
       page_no: currentPage,
-      per_page: 10,
+      per_page: perPage,
       is_active: true,
     };
     if (searchQuery) params.hospital_name = searchQuery;
     // @ts-ignore - thunk typing
     dispatch(listHospitals(params));
-  }, [dispatch, currentPage, searchQuery]);
+  }, [dispatch, currentPage, perPage, searchQuery]);
 
   // Show any fetch errors
   useEffect(() => {
@@ -164,6 +166,21 @@ export default function Hospitals() {
                   </tbody>
                 </table>
               </div>
+              {pagination && (
+                <DataTablePagination
+                  pagination={{
+                    page_no: pagination.page,
+                    per_page: pagination.limit,
+                    total_rows: pagination.total,
+                    total_pages: pagination.totalPages,
+                  }}
+                  onPageChange={(page) => setCurrentPage(page)}
+                  onPerPageChange={(newPerPage) => {
+                    setPerPage(newPerPage);
+                    setCurrentPage(1);
+                  }}
+                />
+              )}
             </CardContent>
           </Card>
 
@@ -212,28 +229,24 @@ export default function Hospitals() {
               </Card>
             ))}
           </div>
-
-          {/* Pagination */}
-          {(pagination?.totalPages || 1) > 1 && (
-            <div className="flex justify-center gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-              >
-                Previous
-              </Button>
-              <span className="flex items-center px-4 text-sm">
-                Page {currentPage} of {pagination?.totalPages || 1}
-              </span>
-              <Button
-                variant="outline"
-                onClick={() => setCurrentPage(p => Math.min(pagination?.totalPages || 1, p + 1))}
-                disabled={currentPage === (pagination?.totalPages || 1)}
-              >
-                Next
-              </Button>
-            </div>
+          {pagination && (
+            <Card className="lg:hidden">
+              <CardContent className="p-0">
+                <DataTablePagination
+                  pagination={{
+                    page_no: pagination.page,
+                    per_page: pagination.limit,
+                    total_rows: pagination.total,
+                    total_pages: pagination.totalPages,
+                  }}
+                  onPageChange={(page) => setCurrentPage(page)}
+                  onPerPageChange={(newPerPage) => {
+                    setPerPage(newPerPage);
+                    setCurrentPage(1);
+                  }}
+                />
+              </CardContent>
+            </Card>
           )}
         </>
       )}
