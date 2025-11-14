@@ -136,10 +136,10 @@ export default function CreateLead() {
       newErrors.motherAge = "Mother age is required";
     } else if (
       isNaN(Number(formData.motherAge)) ||
-      Number(formData.motherAge) < 1 ||
+      Number(formData.motherAge) < 15 ||
       Number(formData.motherAge) > 99
     ) {
-      newErrors.motherAge = "Age must be a valid number (1-99)";
+      newErrors.motherAge = "Age must be a valid number (15-99)";
     }
 
     // Father's Information
@@ -157,10 +157,10 @@ export default function CreateLead() {
       newErrors.fatherAge = "Father age is required";
     } else if (
       isNaN(Number(formData.fatherAge)) ||
-      Number(formData.fatherAge) < 1 ||
+      Number(formData.fatherAge) < 15 ||
       Number(formData.fatherAge) > 99
     ) {
-      newErrors.fatherAge = "Age must be a valid number (1-99)";
+      newErrors.fatherAge = "Age must be a valid number (15-99)";
     }
 
     // Contact Information
