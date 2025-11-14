@@ -143,7 +143,7 @@ const ScellCareWorkflow = () => {
     if (currentLead) {
       // Telecalling data
       setPhoneNumber(currentLead.mobile_number || "");
-      setTelecallingRemarks((currentLead as any).call_remarks || currentLead.remarks || "");
+      setTelecallingRemarks((currentLead as any).call_remarks || "");
       setCallOutcome((currentLead as any).call_outcome || "");
       if ((currentLead as any).follow_up_date) {
         const d = new Date((currentLead as any).follow_up_date);
@@ -808,7 +808,10 @@ const ScellCareWorkflow = () => {
 
       // Update lead with telecalling data
       await (dispatch(updateScellcareLead(id!, payload)) as any);
-      
+       const refreshedLead: any = await (dispatch(getScellcareLead(id!)) as any);
+      if (refreshedLead?.data) {
+        setCurrentLead(refreshedLead.data);
+      }
       setTelecallingCompleted(true);
       toast.success("Telecalling completed successfully. Notification sent to Executive and Sales Head.");
     } catch (error: any) {
