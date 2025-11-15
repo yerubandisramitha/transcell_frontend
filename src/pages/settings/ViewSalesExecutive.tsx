@@ -1,9 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, User, Phone, Mail, MapPin, Loader2, FileText, CreditCard, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, User, Phone, Mail, MapPin, Loader2, FileText, CreditCard, Image as ImageIcon, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useDispatch, useSelector } from "react-redux";
 import { getSalesExecutive } from "@/redux/Action/action";
@@ -18,6 +19,10 @@ export default function ViewSalesExecutive() {
   const dispatch = useDispatch<AppDispatch>();
   const loading = useSelector((state: RootState) => state.salesExecutive.loading);
   const executiveData = useSelector((state: RootState) => state.salesExecutive.selected);
+  
+  // Image preview modal state
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const [showImagePreview, setShowImagePreview] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -178,14 +183,17 @@ export default function ViewSalesExecutive() {
                   Passport Photo
                 </p>
                 {executiveData.passport_photo ? (
-                  <a 
-                    href={executiveData.passport_photo} 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
-                    className="font-medium text-primary hover:underline"
+                  <Button
+                    variant="link"
+                    className="p-0 h-auto font-medium text-primary hover:underline flex items-center gap-2"
+                    onClick={() => {
+                      setImagePreviewUrl(executiveData.passport_photo || null);
+                      setShowImagePreview(true);
+                    }}
                   >
+                    <Eye className="h-3 w-3" />
                     View Photo
-                  </a>
+                  </Button>
                 ) : (
                   <p className="font-medium text-muted-foreground">Not uploaded</p>
                 )}
@@ -238,6 +246,39 @@ export default function ViewSalesExecutive() {
           Back to List
         </Button>
       </div>
+
+      {/* Image Preview Modal */}
+      <Dialog open={showImagePreview} onOpenChange={setShowImagePreview}>
+        <DialogContent className="w-full max-w-2xl p-0 bg-white rounded-lg flex flex-col items-center justify-center" style={{ maxHeight: '95vh', height: 'auto', overflow: 'visible' }}>
+          <div className="w-full flex justify-between items-center px-4 pt-4">
+            <DialogTitle className="text-lg">Passport Photo Preview</DialogTitle>
+            <div className="flex gap-2 items-start">
+              <Button 
+                onClick={() => window.open(imagePreviewUrl || '', '_blank')}
+                disabled={!imagePreviewUrl}
+                variant="secondary"
+                className="ml-2"
+                style={{ marginRight: 30 }}
+              >
+                Open in New Tab
+              </Button>
+            </div>
+          </div>
+          <div className="flex justify-center items-center w-full p-4" style={{ minHeight: '300px', maxHeight: '70vh' }}>
+            {imagePreviewUrl && (
+              <img 
+                src={imagePreviewUrl} 
+                alt="Passport photo preview" 
+                className="max-h-[65vh] max-w-full h-auto w-auto rounded-lg shadow-lg object-contain"
+                style={{ display: 'block', margin: '0 auto', background: '#f8f8f8' }}
+                onError={(e) => {
+                  e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23f0f0f0' width='400' height='300'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23999' font-family='sans-serif' font-size='18'%3EImage not available%3C/text%3E%3C/svg%3E";
+                }}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

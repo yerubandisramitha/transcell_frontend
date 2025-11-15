@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, Save, Eye } from "lucide-react";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -25,6 +26,10 @@ export default function ClientAgreementForm() {
   const dispatch = useDispatch<AppDispatch>();
   const [isSubmitting, setIsSubmitting] = useStateHook(false);
   const [isSavingDraft, setIsSavingDraft] = useStateHook(false);
+  
+  // Image preview modal state
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const [showImagePreview, setShowImagePreview] = useState(false);
 
   // Agreement Date
   const [agreementDate, setAgreementDate] = useState("");
@@ -877,6 +882,9 @@ export default function ClientAgreementForm() {
                       value={motherData.telephoneRes}
                       onChange={(e) => setMotherData({ ...motherData, telephoneRes: e.target.value })}
                       placeholder="Enter telephone number"
+                      maxLength={10}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                     />
                   </div>
                   <div>
@@ -886,6 +894,9 @@ export default function ClientAgreementForm() {
                       value={motherData.workPhone}
                       onChange={(e) => setMotherData({ ...motherData, workPhone: e.target.value })}
                       placeholder="Enter work phone"
+                      maxLength={10}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                     />
                   </div>
                   <div>
@@ -899,6 +910,9 @@ export default function ClientAgreementForm() {
                       }}
                       placeholder="Enter 10-digit cell phone"
                       className={errors.motherCellPhone1 ? "border-red-500" : ""}
+                      maxLength={10}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                     />
                     {errors.motherCellPhone1 && <p className="text-sm text-red-600 mt-1">{errors.motherCellPhone1}</p>}
                   </div>
@@ -913,6 +927,9 @@ export default function ClientAgreementForm() {
                       }}
                       placeholder="Enter 10-digit cell phone"
                       className={errors.motherCellPhone2 ? "border-red-500" : ""}
+                      maxLength={10}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                     />
                     {errors.motherCellPhone2 && <p className="text-sm text-red-600 mt-1">{errors.motherCellPhone2}</p>}
                   </div>
@@ -1190,6 +1207,9 @@ export default function ClientAgreementForm() {
                       value={fatherData.telephoneRes}
                       onChange={(e) => setFatherData({ ...fatherData, telephoneRes: e.target.value })}
                       placeholder="Enter telephone number"
+                      maxLength={10}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                     />
                   </div>
                   <div>
@@ -1199,6 +1219,9 @@ export default function ClientAgreementForm() {
                       value={fatherData.workPhone}
                       onChange={(e) => setFatherData({ ...fatherData, workPhone: e.target.value })}
                       placeholder="Enter work phone"
+                      maxLength={10}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                     />
                   </div>
                   <div>
@@ -1212,6 +1235,9 @@ export default function ClientAgreementForm() {
                       }}
                       placeholder="Enter 10-digit cell phone"
                       className={errors.fatherCellPhone ? "border-red-500" : ""}
+                      maxLength={10}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                     />
                     {errors.fatherCellPhone && <p className="text-sm text-red-600 mt-1">{errors.fatherCellPhone}</p>}
                   </div>
@@ -1291,6 +1317,9 @@ export default function ClientAgreementForm() {
                       }}
                       placeholder="Enter 10-digit contact number"
                       className={errors.hospitalContactNo ? "border-red-500" : ""}
+                      maxLength={10}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                     />
                     {errors.hospitalContactNo && <p className="text-sm text-red-600 mt-1">{errors.hospitalContactNo}</p>}
                   </div>
@@ -1319,6 +1348,9 @@ export default function ClientAgreementForm() {
                       }}
                       placeholder="Enter 10-digit doctor's phone"
                       className={errors.doctorPhone ? "border-red-500" : ""}
+                      maxLength={10}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                     />
                     {errors.doctorPhone && <p className="text-sm text-red-600 mt-1">{errors.doctorPhone}</p>}
                   </div>
@@ -1887,7 +1919,10 @@ export default function ClientAgreementForm() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => window.open(motherSignature, '_blank')}
+                                onClick={() => {
+                                  setImagePreviewUrl(motherSignature);
+                                  setShowImagePreview(true);
+                                }}
                                 className="gap-2"
                               >
                                 <Eye className="w-4 h-4" />
@@ -1949,7 +1984,10 @@ export default function ClientAgreementForm() {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => window.open(fatherSignature, '_blank')}
+                                onClick={() => {
+                                  setImagePreviewUrl(fatherSignature);
+                                  setShowImagePreview(true);
+                                }}
                                 className="gap-2"
                               >
                                 <Eye className="w-4 h-4" />
@@ -3023,6 +3061,39 @@ export default function ClientAgreementForm() {
           </Button>
         </div>
       </div>
+
+      {/* Image Preview Modal - Updated Style */}
+      <Dialog open={showImagePreview} onOpenChange={setShowImagePreview}>
+        <DialogContent className="max-w-3xl max-h-[90vh] p-0 overflow-hidden flex flex-col">
+          <div className="flex items-center justify-between px-4 pt-4 pb-2">
+            <DialogTitle className="text-lg">Signature Preview</DialogTitle>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="ml-2"
+              onClick={() => imagePreviewUrl && window.open(imagePreviewUrl, '_blank')}
+              disabled={!imagePreviewUrl}
+              tabIndex={-1}
+              aria-label="Open in New Tab"
+              style={{ marginRight: 30 }}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 3h7m0 0v7m0-7L10 14m-4 0v7a2 2 0 002 2h7" /></svg>
+            </Button>
+          </div>
+          <div className="flex-1 flex justify-center items-center bg-white px-4 pb-4">
+            {imagePreviewUrl && (
+              <img
+                src={imagePreviewUrl}
+                alt="Signature preview"
+                className="max-w-full max-h-[60vh] h-auto rounded-lg shadow bg-white"
+                onError={(e) => {
+                  e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23f0f0f0' width='400' height='300'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23999' font-family='sans-serif' font-size='18'%3EImage not available%3C/text%3E%3C/svg%3E";
+                }}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

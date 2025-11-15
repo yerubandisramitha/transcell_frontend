@@ -41,43 +41,70 @@ export default function CreateSalesExecutive() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
+    // Validate phone numbers (10 digits)
+    const phoneRegex = /^\d{10}$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const aadhaarRegex = /^\d{12}$/;
+    const panRegex = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i;
+
+    const errors: string[] = [];
+
+    if (!phoneRegex.test(formData.primary_phone)) {
+      errors.push("Primary phone must be exactly 10 digits.");
+    }
+    if (formData.alternative_phone && !phoneRegex.test(formData.alternative_phone)) {
+      errors.push("Alternative phone must be exactly 10 digits (if provided).");
+    }
+    if (formData.email_address.length > 355) {
+      errors.push("Email address must be 355 characters or less.");
+    }
+    if (!emailRegex.test(formData.email_address)) {
+      errors.push("Enter a valid email address.");
+    }
+    if (!aadhaarRegex.test(formData.aadhaar)) {
+      errors.push("Aadhaar number must be exactly 12 digits.");
+    }
+    if (!panRegex.test(formData.pan)) {
+      errors.push("PAN number must be 10 characters (e.g., ABCDE1234F). Use uppercase letters.");
+    }
+
     // Validate payment packages (mandatory and numeric, minimum 10,000)
     const pkgErrors: string[] = [];
     const isEmpty = (v: unknown) => v === undefined || v === null || String(v).trim() === "";
     const isNum = (v: unknown) => !Number.isNaN(Number(v));
     const MIN_AMOUNT = 10000;
-    
+
     if (isEmpty(formData.emerald_amount) || !isNum(formData.emerald_amount)) {
       pkgErrors.push("Enter Emerald amount (numbers only).");
     } else if (Number(formData.emerald_amount) < MIN_AMOUNT) {
       pkgErrors.push(`Emerald amount must be at least ₹${MIN_AMOUNT.toLocaleString()}.`);
     }
-    
+
     if (isEmpty(formData.sapphire_amount) || !isNum(formData.sapphire_amount)) {
       pkgErrors.push("Enter Sapphire (Life Time) amount (numbers only).");
     } else if (Number(formData.sapphire_amount) < MIN_AMOUNT) {
       pkgErrors.push(`Sapphire (Life Time) amount must be at least ₹${MIN_AMOUNT.toLocaleString()}.`);
     }
-    
+
     if (isEmpty(formData.diamond_amount) || !isNum(formData.diamond_amount)) {
       pkgErrors.push("Enter Diamond (Life Time and Genomics) amount (numbers only).");
     } else if (Number(formData.diamond_amount) < MIN_AMOUNT) {
       pkgErrors.push(`Diamond (Life Time and Genomics) amount must be at least ₹${MIN_AMOUNT.toLocaleString()}.`);
     }
+
     if (pkgErrors.length > 0) {
-      toast({
-        title: "Payment packages required",
-        description: pkgErrors.join(" "),
-        variant: "destructive",
-      });
-      return;
+      errors.push(...pkgErrors);
     }
 
     if (!photoFile) {
+      errors.push("Passport photograph is required.");
+    }
+
+    if (errors.length > 0) {
       toast({
-        title: "Error",
-        description: "Passport photograph is required.",
+        title: "Validation Error",
+        description: errors.join(" "),
         variant: "destructive",
       });
       return;
@@ -89,9 +116,8 @@ export default function CreateSalesExecutive() {
     try {
       // 1. Upload file first
       toast({ title: "Uploading photo..." });
-      // photoUrl = await uploadFile(photoFile, 'sales_executives');
       photoUrl = await uploadFile(photoFile, 'documents');
-      
+
       // 2. Prepare data and dispatch
       const paymentPackages = {
         emerald: Number(formData.emerald_amount || 0),
@@ -106,10 +132,10 @@ export default function CreateSalesExecutive() {
         passport_photo: photoUrl,
         payment_packages: paymentPackages,
       };
-      
+
       toast({ title: "Creating executive..." });
       await dispatch(createSalesExecutive(finalFormData));
-      
+
       toast({
         title: "Success",
         description: "Sales executive created successfully",
@@ -230,7 +256,10 @@ export default function CreateSalesExecutive() {
                   value={formData.primary_phone}
                   onChange={handleChange}
                   required
-                  placeholder="+91XXXXXXXXXX"
+                  placeholder="XXXXXXXXXX"
+                  maxLength={10}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   disabled={isSubmitting}
                 />
               </div>
@@ -242,7 +271,10 @@ export default function CreateSalesExecutive() {
                   name="alternative_phone"
                   value={formData.alternative_phone}
                   onChange={handleChange}
-                  placeholder="+91XXXXXXXXXX"
+                  placeholder="XXXXXXXXXX"
+                  maxLength={10}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   disabled={isSubmitting}
                 />
               </div>

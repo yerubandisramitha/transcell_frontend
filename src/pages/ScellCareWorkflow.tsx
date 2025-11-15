@@ -468,6 +468,41 @@ const ScellCareWorkflow = () => {
   const [transactionId, setTransactionId] = useState("");
   const [paymentDate, setPaymentDate] = useState<Date>();
 
+  // Helper: Check if all required agreement fields are filled (based on ClientAgreementForm validation)
+  function isAgreementFullyFilled(lead: any): boolean {
+    if (!lead) return false;
+    const ag = lead;
+    // Agreement Date
+    if (!ag.agreement_date) return false;
+    // Client Party Info
+    const cp = ag.agreement_client_party || {};
+    if (!cp.client_title || !cp.client_full_name || !cp.relation_title || !cp.relation_name || !cp.residence || !cp.city || !cp.state) return false;
+    // Mother Info
+    const m = ag.agreement_mother_details || {};
+    if (!m.client_name || !m.surname || !m.expected_delivery_date || !m.occupation || !m.cell_phone_1 || !m.email_1 || !m.scheduled_cesarean || !m.multiple_births || !m.permanent_address || !m.house_address || !m.city || !m.state || !m.postal_code || !m.id_proof || !m.address_proof) return false;
+    if (typeof m.cell_phone_1 === 'string' && m.cell_phone_1.replace(/\D/g, '').length !== 10) return false;
+    if (typeof m.postal_code === 'string' && !/^\d{6}$/.test(m.postal_code)) return false;
+    // Father Info
+    const f = ag.agreement_father_details || {};
+    if (!f.first_name || !f.surname || !f.occupation || !f.cell_phone || !f.email_1) return false;
+    if (typeof f.cell_phone === 'string' && f.cell_phone.replace(/\D/g, '').length !== 10) return false;
+    // Delivery Info
+    const d = ag.agreement_delivery_details || {};
+    if (!d.hospital_name || !d.hospital_location || !d.contact_no || !d.doctor_name || !d.doctor_phone) return false;
+    if (typeof d.contact_no === 'string' && d.contact_no.replace(/\D/g, '').length !== 10) return false;
+    if (typeof d.doctor_phone === 'string' && d.doctor_phone.replace(/\D/g, '').length !== 10) return false;
+    // Health Questionnaire
+    const h = ag.agreement_health_questionnaire || {};
+    const healthRequired = [
+      'feeling_healthy_today','complications_this_pregnancy','complications_other_pregnancy','prior_health_issues','maternal_medications','donor_conception','previous_cord_blood_attempt','received_growth_hormones','aware_of_cord_stem_cell','blood_disorder','seizures','malaria_rabies','blood_donor_refused','infections_or_surgery','hepatitis_jaundice','hla_typed','hiv_test','aids_complications'
+    ];
+    for (const key of healthRequired) { if (!h[key]) return false; }
+    // Signatures
+    const s = ag.agreement_signatures || {};
+    if (!s.mother_name || !s.mother_signature || !s.mother_signature_date || !s.father_name || !s.father_signature || !s.father_signature_date) return false;
+    return true;
+  }
+
   // Document Collection states - Initialize from lead data
   const [documents, setDocuments] = useState({
     aadhaarFather: { 
@@ -495,13 +530,28 @@ const ScellCareWorkflow = () => {
       timestamp: "" 
     },
     clientAgreement: { 
-      uploaded: currentStageIndex > 3, // Assume signed if past this stage
+      uploaded: isAgreementFullyFilled(currentLead),
       file: null as File | null, 
       fileLink: "",
-      timestamp: currentStageIndex > 3 ? new Date().toLocaleString() : ""
+      timestamp: isAgreementFullyFilled(currentLead) ? new Date().toLocaleString() : ""
     },
   });
   const [documentsLocked, setDocumentsLocked] = useState(currentStageIndex > 3);
+    // Update clientAgreement uploaded status when currentLead changes
+    useEffect(() => {
+      setDocuments((prev) => ({
+        ...prev,
+        clientAgreement: {
+          ...prev.clientAgreement,
+          uploaded: isAgreementFullyFilled(currentLead),
+          timestamp: isAgreementFullyFilled(currentLead) ? new Date().toLocaleString() : ""
+        }
+      }));
+    }, [currentLead]);
+  
+  // Image preview modal state
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const [showImagePreview, setShowImagePreview] = useState(false);
 
   // Paramedic Assignment states - Initialize from lead data
   const [deliveryDate, setDeliveryDate] = useState<Date | undefined>(
@@ -2453,7 +2503,10 @@ const ScellCareWorkflow = () => {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => window.open(docData.fileLink, '_blank')}
+                              onClick={() => {
+                                setImagePreviewUrl(docData.fileLink);
+                                setShowImagePreview(true);
+                              }}
                               title="View document"
                             >
                               <Eye className="w-4 h-4" />
@@ -2529,7 +2582,10 @@ const ScellCareWorkflow = () => {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => window.open(docData.fileLink, '_blank')}
+                              onClick={() => {
+                                setImagePreviewUrl(docData.fileLink);
+                                setShowImagePreview(true);
+                              }}
                               title="View photo"
                             >
                               <Eye className="w-4 h-4" />
@@ -3820,6 +3876,39 @@ const ScellCareWorkflow = () => {
                 Schedule
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Image Preview Modal */}
+      <Dialog open={showImagePreview} onOpenChange={setShowImagePreview}>
+        <DialogContent className="w-full max-w-2xl p-0 bg-white rounded-lg flex flex-col items-center justify-center" style={{ maxHeight: '95vh', height: 'auto', overflow: 'visible' }}>
+          <div className="w-full flex justify-between items-center px-4 pt-4">
+            <DialogTitle className="text-lg">Document Preview</DialogTitle>
+            <div className="flex gap-2 items-start">
+              <Button 
+                onClick={() => window.open(imagePreviewUrl || '', '_blank')}
+                disabled={!imagePreviewUrl}
+                variant="secondary"
+                className="ml-2"
+                style={{ marginRight: 30 }}
+              >
+                Open in New Tab
+              </Button>
+            </div>
+          </div>
+          <div className="flex justify-center items-center w-full p-4" style={{ minHeight: '300px', maxHeight: '70vh' }}>
+            {imagePreviewUrl && (
+              <img 
+                src={imagePreviewUrl} 
+                alt="Document preview" 
+                className="max-h-[65vh] max-w-full h-auto w-auto rounded-lg shadow-lg object-contain"
+                style={{ display: 'block', margin: '0 auto', background: '#f8f8f8' }}
+                onError={(e) => {
+                  e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23f0f0f0' width='400' height='300'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23999' font-family='sans-serif' font-size='18'%3EImage not available%3C/text%3E%3C/svg%3E";
+                }}
+              />
+            )}
           </div>
         </DialogContent>
       </Dialog>
