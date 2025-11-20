@@ -125,7 +125,7 @@ const LoginMethod = () => {
       <Card className="w-full max-w-md p-8 space-y-6 shadow-lg">
         <div className="text-center space-y-6">
           <h1 className="text-3xl font-bold tracking-tight">
-            <span className="text-foreground">TRANS</span>
+            <span className="text-foreground">TRAN</span>
             <span className="text-primary">SCELL</span>
           </h1>
 
