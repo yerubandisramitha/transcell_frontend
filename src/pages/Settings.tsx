@@ -1,4 +1,4 @@
-import { Users, Stethoscope, Wallet } from "lucide-react";
+import { Users, Stethoscope, Wallet, Users2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -76,6 +76,27 @@ export default function Settings() {
             <CardContent>
               <p className="text-sm text-muted-foreground">
                 View and manage all payment transactions and payout details.
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link to="/settings/role-management">
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <Users2 className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <CardTitle>Role Management</CardTitle>
+                  <CardDescription>Manage and view all role assignments</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                View and manage user roles, permissions, and module access.
               </p>
             </CardContent>
           </Card>

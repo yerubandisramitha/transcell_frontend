@@ -1,7 +1,7 @@
 import type { ApiResponse, PaginatedApiResponse } from "@/services/types";
 import type { Hospital } from "@/services/types";
-import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState, initialPayoutState, type PayoutState } from "@/redux/Reducer/initialReducerState";
-import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions, PayoutActions } from "@/redux/Action/action";
+import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState, initialPayoutState, type PayoutState, initialRoleState, type RoleState } from "@/redux/Reducer/initialReducerState";
+import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions, PayoutActions, RoleActions } from "@/redux/Action/action";
 import {
   HOSPITAL_LIST_REQUEST,
   HOSPITAL_LIST_SUCCESS,
@@ -76,6 +76,9 @@ import {
   SC_LEAD_GENERATE_REPORT_REQUEST,
   SC_LEAD_GENERATE_REPORT_SUCCESS,
   SC_LEAD_GENERATE_REPORT_FAIL,
+  ROLE_LIST_REQUEST,
+  ROLE_LIST_SUCCESS,
+  ROLE_LIST_FAIL,
 } from "@/redux/Action/actionType";
 
 export function hospitalReducer(state: HospitalState = initialHospitalState, action: HospitalActions): HospitalState {
@@ -387,6 +390,42 @@ export function payoutReducer(state: PayoutState = initialPayoutState, action: P
       };
     }
     case PAYOUT_LIST_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    default:
+      return state;
+  }
+}
+
+export function roleReducer(state: RoleState = initialRoleState, action: RoleActions): RoleState {
+  switch (action.type) {
+    case ROLE_LIST_REQUEST:
+      return { ...state, loading: true, error: null };
+    case ROLE_LIST_SUCCESS: {
+      const payload = action.payload as any;
+      const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      let normalizedPagination = null;
+      if (paginationSource) {
+        const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
+        const totalPages = paginationSource.total_pages ?? paginationSource.totalPages ?? 1;
+        const perPage = paginationSource.per_page ?? paginationSource.limit ?? 10;
+        const totalRows = paginationSource.total_rows ?? paginationSource.total ?? 0;
+        normalizedPagination = {
+          total: totalRows,
+          page: pageNo,
+          limit: perPage,
+          totalPages,
+          hasNextPage: pageNo < totalPages,
+          hasPrevPage: pageNo > 1,
+        };
+      }
+      return {
+        ...state,
+        loading: false,
+        list: Array.isArray(payload?.data) ? payload.data : [],
+        pagination: normalizedPagination,
+      };
+    }
+    case ROLE_LIST_FAIL:
       return { ...state, loading: false, error: action.payload };
     default:
       return state;

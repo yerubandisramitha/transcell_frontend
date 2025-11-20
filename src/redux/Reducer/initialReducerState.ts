@@ -88,3 +88,39 @@ export const initialPayoutState: PayoutState = {
   pagination: null,
 };
 
+export interface RoleAssignModule {
+  _id: string;
+  module_id: string;
+  module_name: string;
+  role_name: string;
+  role_id: string;
+  is_view: boolean;
+  is_edit: boolean;
+  is_delete: boolean;
+}
+
+export interface Role {
+  id: string;
+  name: string;
+  code: string;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+  role_assign_module: RoleAssignModule[];
+  user_count: number;
+}
+
+export interface RoleState {
+  list: Role[];
+  loading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+}
+
+export const initialRoleState: RoleState = {
+  list: [],
+  loading: false,
+  error: null,
+  pagination: null,
+};
+

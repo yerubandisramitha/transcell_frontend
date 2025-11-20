@@ -3,6 +3,7 @@
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
 export const SCELLCARE_API_BASE_URL = import.meta.env.VITE_SCELLCARE_API_BASE_URL as string;
 export const FILE_UPLOAD_API_BASE_URL = (import.meta.env.VITE_FILE_UPLOAD_API_BASE_URL as string) || "http://localhost:3004";
+export const TELEPHONY_API_BASE_URL = import.meta.env.VITE_TELEPHONY_API_BASE_URL as string;
 
 export const getAuthToken = (): string => {
   return localStorage.getItem("auth_token") || sessionStorage.getItem("auth_token") || "";
@@ -42,5 +43,9 @@ export async function scellcareCall<T>(url: string, options: RequestInit = {}): 
 
 export async function fileUploadCall<T>(url: string, options: RequestInit = {}): Promise<T> {
   return httpCall<T>(FILE_UPLOAD_API_BASE_URL, url, options);
+
+}
+export async function telephonyCall<T>(url: string, options: RequestInit = {}): Promise<T> {
+  return httpCall<T>(TELEPHONY_API_BASE_URL, url, options);
 }
 

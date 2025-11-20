@@ -51,8 +51,11 @@ import ViewHospital from "./pages/settings/ViewHospital";
 import EditHospital from "./pages/settings/EditHospital";
 import Payouts from "./pages/settings/Payouts";
 import ViewPayout from "./pages/settings/ViewPayout";
+import RoleManagement from "./pages/settings/RoleManagement";
+import EditRole from "./pages/settings/EditRole";
 import ClientAgreementForm from "./pages/scellcare/ClientAgreementForm";
 import Profile from "./pages/Profile";
+import CallLead from "./pages/scellcare/CallLead";
 
 const queryClient = new QueryClient();
 
@@ -75,6 +78,7 @@ const App = () => (
             <Route path="/scellcare/view/:id" element={<ViewLead />} />
             <Route path="/scellcare/workflow/:id" element={<ScellCareWorkflow />} />
             <Route path="/scellcare/workflow/:id/agreement" element={<ClientAgreementForm />} />
+            <Route path="/scellcare/call/:id" element={<CallLead />} />
             <Route path="/scellcare/edit/:id" element={<CreateLead />} />
             <Route path="/pregen" element={<Pregen />} />
             <Route path="/pregen/enrollment" element={<ClientEnrollment />} />
@@ -111,6 +115,8 @@ const App = () => (
             <Route path="/settings/hospitals/edit/:id" element={<EditHospital />} />
             <Route path="/settings/payouts" element={<Payouts />} />
             <Route path="/settings/payouts/view/:id" element={<ViewPayout />} />
+            <Route path="/settings/role-management" element={<RoleManagement />} />
+            <Route path="/settings/role-management/edit/:id" element={<EditRole />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Route>

@@ -631,13 +631,9 @@ const ScellCareWorkflow = () => {
   };
 
   const handleCallLead = () => {
-    if (!validatePhone(phoneNumber)) {
-      setErrors((prev) => ({ ...prev, phoneNumber: "Valid 10-digit phone number is required to call" }));
-      toast.error("Valid 10-digit phone number is required to call");
-      return;
-    }
-    window.open(`tel:+91${phoneNumber}`, '_self');
-    toast.success("Initiating call...");
+    // Navigate to in-app call flow (Voice reference)
+    if (!id) return;
+    navigate(`/scellcare/call/${id}`);
   };
 
   const handleScheduleAppointment = () => {

@@ -23,6 +23,12 @@ import {
   PAYOUT_LIST_REQUEST,
   PAYOUT_LIST_SUCCESS,
   PAYOUT_LIST_FAIL,
+  ROLE_LIST_REQUEST,
+  ROLE_LIST_SUCCESS,
+  ROLE_LIST_FAIL,
+  ROLE_UPDATE_REQUEST,
+  ROLE_UPDATE_SUCCESS,
+  ROLE_UPDATE_FAIL,
 } from "@/redux/Action/actionType";
 
 // Auth/User constants (re-added if removed)
@@ -85,7 +91,7 @@ import {
   SC_LEAD_GENERATE_REPORT_FAIL,
 } from "@/redux/Action/actionType";
 
-import { apiCall, scellcareCall, fileUploadCall } from "@/redux/http";
+import { apiCall, scellcareCall, fileUploadCall,telephonyCall } from "@/redux/http";
 
 const normalizeRoleValue = (role: unknown): string => {
   if (typeof role === "string") {
@@ -435,6 +441,23 @@ export const razorpayCallback = (payload: any) => async (_dispatch: Dispatch) =>
   return resp;
 };
 
+// Voice / LiveKit token via Redux thunk
+type LivekitTokenPayload = {
+  lead_id: number | string;
+  mobile_number: string;
+};
+
+export const getLivekitToken = (payload: LivekitTokenPayload) => async (_dispatch: Dispatch) => {
+  // Always post to /telephony/livekit/token on the TELEPHONY base (e.g., http://localhost:3005/api/v1/transcell)
+  console.log('TELEPHONY_API_BASE_URL', telephonyCall);
+  const resp = await telephonyCall<any>(`/livekit/token`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  const data = resp?.data ?? resp;
+  return { url: data.url, accessToken: data.accessToken } as { url: string; accessToken: string };
+};
+
 // Auth/User thunks
 export const login = (payload: LoginPayload) => async (dispatch: Dispatch) => {
   try {
@@ -597,4 +620,51 @@ export type PayoutActions =
   | { type: typeof PAYOUT_LIST_REQUEST }
   | { type: typeof PAYOUT_LIST_SUCCESS; payload: any }
   | { type: typeof PAYOUT_LIST_FAIL; payload: string };
+
+// Role Management actions
+export const listRoles = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: ROLE_LIST_REQUEST });
+    const response = await apiCall(`/access_module/role`);
+    dispatch({ type: ROLE_LIST_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch roles";
+    dispatch({ type: ROLE_LIST_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export interface RolePermissionUpdate {
+  module_id: string;
+  role_id: string;
+  is_view: boolean;
+  is_edit: boolean;
+  is_delete: boolean;
+}
+
+export const updateRolePermissions = (payload: RolePermissionUpdate[]) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: ROLE_UPDATE_REQUEST });
+    const response = await apiCall(`/access_module/role_assign_module/update`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    dispatch({ type: ROLE_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to update role permissions";
+    dispatch({ type: ROLE_UPDATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export type RoleActions =
+  | { type: typeof ROLE_LIST_REQUEST }
+  | { type: typeof ROLE_LIST_SUCCESS; payload: any }
+  | { type: typeof ROLE_LIST_FAIL; payload: string }
+  | { type: typeof ROLE_UPDATE_REQUEST }
+  | { type: typeof ROLE_UPDATE_SUCCESS; payload: any }
+  | { type: typeof ROLE_UPDATE_FAIL; payload: string };
 

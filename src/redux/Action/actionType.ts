@@ -96,3 +96,11 @@ export const PAYOUT_LIST_REQUEST = "PAYOUT_LIST_REQUEST" as const;
 export const PAYOUT_LIST_SUCCESS = "PAYOUT_LIST_SUCCESS" as const;
 export const PAYOUT_LIST_FAIL = "PAYOUT_LIST_FAIL" as const;
 
+// Role Management
+export const ROLE_LIST_REQUEST = "ROLE_LIST_REQUEST" as const;
+export const ROLE_LIST_SUCCESS = "ROLE_LIST_SUCCESS" as const;
+export const ROLE_LIST_FAIL = "ROLE_LIST_FAIL" as const;
+export const ROLE_UPDATE_REQUEST = "ROLE_UPDATE_REQUEST" as const;
+export const ROLE_UPDATE_SUCCESS = "ROLE_UPDATE_SUCCESS" as const;
+export const ROLE_UPDATE_FAIL = "ROLE_UPDATE_FAIL" as const;
+
