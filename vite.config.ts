@@ -10,6 +10,10 @@ export default defineConfig(({ mode }) => ({
     port: 8081,
     strictPort: true,
   },
+  preview: {
+    port: 4173,
+    strictPort: true,
+  },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   resolve: {
     alias: {
