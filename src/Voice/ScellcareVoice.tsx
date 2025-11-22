@@ -53,14 +53,23 @@ export default function ScellcareVoice() {
     try {
       setIsLoading(true);
       const token = await (dispatch(getLivekitToken({ lead_id: leadId, mobile_number: mobileNumber })) as any);
+      console.log("Token received:", token);
+      if (!token?.url || !token?.accessToken) {
+        throw new Error("Invalid token response: missing url or accessToken");
+      }
       setConnectionDetails(token);
+      console.log("Connection details set:", token);
     } catch (e) {
       console.error("Failed to get LiveKit token", e);
       toast.error((e as Error)?.message || "Failed to initiate voice call.");
-    } finally {
       setIsLoading(false);
     }
   }, [leadId, mobileNumber, dispatch]);
+  
+  useEffect(() => {
+    console.log("Connection Details:", connectionDetails);
+    console.log("Agent State:", agentState);
+  }, [connectionDetails, agentState]);
 
   return (
     <div className="w-full">
@@ -75,7 +84,12 @@ export default function ScellcareVoice() {
         className="items-center justify-center flex flex-col gap-3 w-full"
       >
         <VoiceVisualizer onStateChange={setAgentState} />
-        <Controls onConnect={onConnect} state={agentState} loading={isLoading} />
+        <Controls 
+          onConnect={onConnect} 
+          state={agentState} 
+          loading={isLoading}
+          hasConnection={!!connectionDetails}
+        />
         <RoomAudioRenderer />
       </LiveKitRoom>
     </div>
@@ -84,7 +98,10 @@ export default function ScellcareVoice() {
 
 function VoiceVisualizer({ onStateChange }: { onStateChange: (s: string) => void }) {
   const { state, audioTrack } = useVoiceAssistant();
-  useEffect(() => onStateChange(state), [state, onStateChange]);
+  useEffect(() => {
+    console.log("VoiceVisualizer - State changed to:", state);
+    onStateChange(state);
+  }, [state, onStateChange]);
   return (
     <div className="h-[160px] w-full">
       <BarVisualizer state={state} barCount={5} trackRef={audioTrack} className="agent-visualizer" />
@@ -92,10 +109,26 @@ function VoiceVisualizer({ onStateChange }: { onStateChange: (s: string) => void
   );
 }
 
-function Controls({ onConnect, state, loading }: { onConnect: () => void; state: string; loading: boolean }) {
+function Controls({ 
+  onConnect, 
+  state, 
+  loading, 
+  hasConnection 
+}: { 
+  onConnect: () => void; 
+  state: string; 
+  loading: boolean;
+  hasConnection?: boolean;
+}) {
+  console.log("Controls - Current state:", state, "Loading:", loading, "HasConnection:", hasConnection);
+  
+  // Show buttons when state is any connected state (speaking, listening, thinking, etc.)
+  // OR when we have connection details (fallback in case state doesn't update)
+  const isConnected = (state !== "disconnected" && state !== "connecting") || (hasConnection && state !== "disconnected");
+  
   return (
     <div className="relative h-[72px] w-full flex items-center justify-center">
-      {state === "disconnected" && (
+      {state === "disconnected" && !hasConnection && (
         <Button onClick={onConnect} disabled={loading}>
           {loading ? (
             <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Obtaining Access…</span>
@@ -104,16 +137,16 @@ function Controls({ onConnect, state, loading }: { onConnect: () => void; state:
           )}
         </Button>
       )}
-      {state === "connecting" && (
+      {(state === "connecting" || (loading && hasConnection)) && (
         <div className="flex items-center gap-2 bg-muted rounded-md p-2 text-sm">
           <Loader2 className="h-4 w-4 animate-spin" /> Connecting to your Lead…
         </div>
       )}
-      {state !== "disconnected" && state !== "connecting" && (
+      {isConnected && (
         <div className="flex items-center gap-2 bg-muted rounded-md p-2">
           <VoiceAssistantControlBar controls={{ leave: false }} className="p-0" />
-          <DisconnectButton>
-            <CloseIcon />
+          <DisconnectButton className="flex items-center justify-center h-8 w-8 p-0 hover:bg-muted-foreground/10 rounded">
+            <CloseIcon className="h-4 w-4" />
           </DisconnectButton>
         </div>
       )}
@@ -127,6 +160,3 @@ function onDeviceFailure(error: unknown) {
     "Error acquiring microphone permissions. Please grant access and reload the tab"
   );
 }
-
-
-
