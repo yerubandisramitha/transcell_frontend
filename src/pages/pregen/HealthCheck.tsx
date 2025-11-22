@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Heart, Activity, Save, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Heart, Activity, Save, Upload, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -32,6 +32,16 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { toast } from "sonner";
+import type { PregenClient, PregenFamilyHistoryEntry } from "@/services/types";
+import { getStagePath } from "./workflowConfig";
+import { useDispatch, useSelector } from "react-redux";
+import type { AppDispatch, RootState } from "@/redux/store";
+import {
+  clearSelectedPregenClient,
+  getPregenClient,
+  updatePregenClient,
+} from "@/redux/Action/action";
+import { uploadFile } from "@/services/api/fileUpload";
 
 // Define error state types
 type HealthCheckErrors = {
@@ -64,8 +74,98 @@ type FamilyHistoryRow = {
   errors: FamilyHistoryRowErrors; // Row-level errors
 };
 
+const buildDefaultFamilyHistory = (): FamilyHistoryRow[] => [
+  { id: 1, relationship: "Father", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 2, relationship: "Mother", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 3, relationship: "Brother", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 4, relationship: "Sister", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 5, relationship: "Son", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 6, relationship: "Daughter", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 7, relationship: "Maternal Aunt", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 8, relationship: "Maternal Uncle", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 9, relationship: "Paternal Aunt", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 10, relationship: "Paternal Uncle", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 11, relationship: "Maternal Grandfather", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 12, relationship: "Maternal Grandmother", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 13, relationship: "Paternal Grandfather", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 14, relationship: "Paternal Grandmother", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 15, relationship: "Cousins", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 16, relationship: "Half-brother/sister", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 17, relationship: "Any other relative", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+  { id: 18, relationship: "Any other relation", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
+];
+
+const mergeFamilyHistory = (
+  baseRows: FamilyHistoryRow[],
+  apiRows?: PregenFamilyHistoryEntry[]
+) => {
+  if (!apiRows?.length) return baseRows;
+  const updated = baseRows.map((row) => {
+    const match = apiRows.find((entry) => entry.relationship === row.relationship);
+    if (!match) return row;
+    return {
+      ...row,
+      numbers: typeof match.numbers === "number" ? String(match.numbers) : "",
+      chronicDisease: match.chronic_disease || "",
+      ageAtDiagnosis:
+        typeof match.age_at_diagnosis === "number"
+          ? String(match.age_at_diagnosis)
+          : "",
+      currentAge:
+        typeof match.current_age === "number" ? String(match.current_age) : "",
+      ageAtDeath:
+        typeof match.age_at_death === "number" ? String(match.age_at_death) : "",
+      errors: {},
+    };
+  });
+
+  const remaining = apiRows.filter(
+    (entry) => !baseRows.some((row) => row.relationship === entry.relationship)
+  );
+
+  const extras = remaining.map((entry, index) => ({
+    id: baseRows.length + index + 1,
+    relationship: entry.relationship || `Relative ${index + 1}`,
+    numbers: entry.numbers ? String(entry.numbers) : "",
+    chronicDisease: entry.chronic_disease || "",
+    ageAtDiagnosis: entry.age_at_diagnosis
+      ? String(entry.age_at_diagnosis)
+      : "",
+    currentAge: entry.current_age ? String(entry.current_age) : "",
+    ageAtDeath: entry.age_at_death ? String(entry.age_at_death) : "",
+    errors: {},
+  }));
+
+  return [...updated, ...extras];
+};
+
 export default function HealthCheck() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const clientId = searchParams.get("id") || "";
+  const dispatch = useDispatch<AppDispatch>();
+  const { selected, selectedId, detailsLoading, error } = useSelector(
+    (state: RootState) => state.pregen
+  );
+  const client =
+    clientId && selected && String(selected.id) === clientId ? selected : null;
+  const [isSaving, setIsSaving] = useState(false);
+  const isClientLoading =
+    Boolean(clientId) &&
+    detailsLoading &&
+    (!selectedId || String(selectedId) === clientId ? !client : true);
+
+  useEffect(() => {
+    if (clientId) {
+      dispatch(getPregenClient(clientId));
+    } else {
+      dispatch(clearSelectedPregenClient());
+    }
+    return () => {
+      dispatch(clearSelectedPregenClient());
+    };
+  }, [dispatch, clientId]);
+
   // Form states
   const [hasChronicDisease, setHasChronicDisease] = useState<string>("yes");
   const [chronicDiseaseWhen, setChronicDiseaseWhen] =
@@ -75,37 +175,86 @@ export default function HealthCheck() {
   const [hasGeneticTesting, setHasGeneticTesting] = useState<string>("no");
   const [geneticTestingAge, setGeneticTestingAge] = useState<string>("");
   const [reportFile, setReportFile] = useState<File | null>(null);
+  const [existingReportUrl, setExistingReportUrl] = useState<string | null>(null);
   const [relativeGeneticTesting, setRelativeGeneticTesting] =
     useState<string>("yes");
   const [relationship, setRelationship] = useState<string>("Father");
 
   // Error state
   const [errors, setErrors] = useState<HealthCheckErrors>({});
-  
+
   // State to track if we should show all family members
   const [showAllFamilyMembers, setShowAllFamilyMembers] = useState(false);
 
   // Family Health History state with row-level errors
-  const [familyHistory, setFamilyHistory] = useState<FamilyHistoryRow[]>([
-    { id: 1, relationship: "Father", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 2, relationship: "Mother", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 3, relationship: "Brother", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 4, relationship: "Sister", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 5, relationship: "Son", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 6, relationship: "Daughter", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 7, relationship: "Maternal Aunt", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 8, relationship: "Maternal Uncle", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 9, relationship: "Paternal Aunt", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 10, relationship: "Paternal Uncle", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 11, relationship: "Maternal Grandfather", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 12, relationship: "Maternal Grandmother", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 13, relationship: "Paternal Grandfather", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 14, relationship: "Paternal Grandmother", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 15, relationship: "Cousins", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 16, relationship: "Half-brother/sister", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 17, relationship: "Any other relative", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-    { id: 18, relationship: "Any other relation", numbers: "", chronicDisease: "", ageAtDiagnosis: "", currentAge: "", ageAtDeath: "", errors: {} },
-  ]);
+  const [familyHistory, setFamilyHistory] = useState<FamilyHistoryRow[]>(
+    buildDefaultFamilyHistory()
+  );
+
+  useEffect(() => {
+    if (!client) return;
+    const medical = client.medical_details || {};
+    const biological = client.biological_details || {};
+
+    setHasChronicDisease(medical.has_chronic_disease || "no");
+    setChronicDiseaseWhen(medical.chronic_disease_when || "");
+    setChronicDetails(medical.chronic_details || "");
+    setOtherMedicalInfo(medical.other_medical_info || "");
+    setHasGeneticTesting(biological.has_genetic_testing || "no");
+    setGeneticTestingAge(biological.genetic_testing_age || "");
+    setExistingReportUrl(biological.genetic_testing_report_url || null);
+    setRelativeGeneticTesting(biological.relative_genetic_testing || "no");
+    setRelationship(biological.relative_genetic_relationship || "");
+    setFamilyHistory((prev) =>
+      mergeFamilyHistory(buildDefaultFamilyHistory(), client.family_history)
+    );
+  }, [client]);
+
+  if (!clientId) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="p-6 space-y-4">
+            <p className="font-semibold text-lg text-foreground">
+              Select a client to continue
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Please complete enrollment and payment before the health check step.
+            </p>
+            <Button onClick={() => navigate("/pregen/enrollment")}>
+              Go to Enrollment
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (isClientLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (error && !client) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="p-6 space-y-4">
+            <p className="text-lg font-semibold text-destructive">
+              Failed to load client
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {error}
+            </p>
+            <Button onClick={() => navigate("/pregen")}>Back to list</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const updateFamilyHistory = (
     id: number,
@@ -193,7 +342,7 @@ export default function HealthCheck() {
       if (!geneticTestingAge) {
         newErrors.geneticTestingAge = "Age is required.";
       }
-      if (!reportFile) {
+      if (!reportFile && !existingReportUrl) {
         newErrors.reportFile = "Report upload is required.";
       }
     }
@@ -243,13 +392,83 @@ export default function HealthCheck() {
     return Object.keys(newErrors).length === 0 && isFamilyHistoryValid;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      toast.success("Health information saved!");
-      navigate("/pregen/detailed-medical-history");
-    } else {
+    if (!clientId) {
+      toast.error("Missing client reference. Start from enrollment.");
+      return;
+    }
+    if (!validateForm()) {
       toast.error("Please correct the errors in the form.");
+      return;
+    }
+
+    const formattedFamilyHistory = familyHistory
+      .map((row) => {
+        const count = parseInt(row.numbers, 10) || 0;
+        if (!count) return null;
+        return {
+          relationship: row.relationship,
+          numbers: count,
+          chronic_disease: row.chronicDisease || undefined,
+          age_at_diagnosis: row.ageAtDiagnosis
+            ? parseInt(row.ageAtDiagnosis, 10)
+            : undefined,
+          current_age: row.currentAge ? parseInt(row.currentAge, 10) : undefined,
+          age_at_death: row.ageAtDeath ? parseInt(row.ageAtDeath, 10) : undefined,
+        };
+      })
+      .filter(Boolean) as PregenFamilyHistoryEntry[];
+
+    const payload: Partial<PregenClient> = {
+      medical_details: {
+        has_chronic_disease: hasChronicDisease,
+        chronic_disease_when:
+          hasChronicDisease === "yes" ? chronicDiseaseWhen : undefined,
+        chronic_details: chronicDetails,
+        other_medical_info: otherMedicalInfo,
+      },
+      biological_details: {
+        has_genetic_testing: hasGeneticTesting,
+        genetic_testing_age:
+          hasGeneticTesting === "yes" ? geneticTestingAge : undefined,
+        genetic_testing_report_url: existingReportUrl || undefined,
+        relative_genetic_testing: relativeGeneticTesting,
+        relative_genetic_relationship:
+          relativeGeneticTesting === "yes" ? relationship : undefined,
+      },
+      family_history: formattedFamilyHistory,
+      enrollment_step: "detailed-medical-history",
+      status: "Health Check Completed",
+    };
+
+    try {
+      if (!clientId) {
+        throw new Error("Missing client reference");
+      }
+      let geneticReportUrl = existingReportUrl || undefined;
+      if (reportFile) {
+        try {
+          geneticReportUrl = await uploadFile(reportFile, "pregen_health_check");
+        } catch (uploadErr) {
+          toast.error("Failed to upload the health report.");
+          return;
+        }
+        payload.biological_details = {
+          ...payload.biological_details,
+          genetic_testing_report_url: geneticReportUrl,
+        };
+      }
+      setIsSaving(true);
+      await dispatch(updatePregenClient(clientId, payload) as any);
+      toast.success("Health information saved!");
+      navigate(getStagePath("detailed-medical-history", clientId));
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to save health details"
+      );
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -272,7 +491,7 @@ export default function HealthCheck() {
 
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Link to="/pregen/payment">
+        <Link to={getStagePath("payment", clientId)}>
           <Button variant="ghost" size="icon">
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -574,12 +793,19 @@ export default function HealthCheck() {
                       className="cursor-pointer"
                       onChange={(e) => {
                         setReportFile(e.target.files ? e.target.files[0] : null);
+                        setExistingReportUrl(null);
                         clearError("reportFile");
                       }}
+                      disabled={isSaving}
                     />
                     {reportFile && (
                       <p className="text-sm text-muted-foreground mt-1">
                         Selected: {reportFile.name}
+                      </p>
+                    )}
+                    {!reportFile && existingReportUrl && (
+                      <p className="text-sm text-muted-foreground mt-1">
+                        A previous report is already uploaded.
                       </p>
                     )}
                     {errors.reportFile && (
@@ -847,7 +1073,10 @@ export default function HealthCheck() {
         <Card>
           <CardContent className="pt-6">
             <div className="flex flex-col sm:flex-row gap-3">
-              <Button type="submit" className="w-full sm:flex-1">
+              <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
+                {isSaving && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
                 Proceed to Medical History
               </Button>
               <Button
@@ -855,6 +1084,7 @@ export default function HealthCheck() {
                 variant="outline"
                 className="w-full sm:w-auto"
                 onClick={handleSaveDraft}
+                disabled={isSaving}
               >
                 <Save className="h-4 w-4 mr-2" />
                 Save Draft

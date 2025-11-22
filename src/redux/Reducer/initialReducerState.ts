@@ -5,6 +5,7 @@ import type { User } from '@/services/types';
 import type { ScellcareLead } from '@/services/types';
 import type { PaginationResponse as Pg } from '@/services/types';
 import type { Payout } from '@/services/types';
+import type { PregenClient } from "@/services/types";
 
 export interface HospitalState {
   list: Hospital[];
@@ -84,6 +85,26 @@ export interface PayoutState {
 export const initialPayoutState: PayoutState = {
   list: [],
   loading: false,
+  error: null,
+  pagination: null,
+};
+
+export interface PregenState {
+  list: PregenClient[];
+  selected: PregenClient | null;
+  selectedId: number | string | null;
+  listLoading: boolean;
+  detailsLoading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+}
+
+export const initialPregenState: PregenState = {
+  list: [],
+  selected: null,
+  selectedId: null,
+  listLoading: false,
+  detailsLoading: false,
   error: null,
   pagination: null,
 };

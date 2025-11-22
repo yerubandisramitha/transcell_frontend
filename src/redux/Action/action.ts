@@ -1,5 +1,14 @@
 import type { Dispatch } from "redux";
-import type { Hospital, HospitalListParams, PaginatedApiResponse, ApiResponse } from "@/services/types";
+import type {
+  Hospital,
+  HospitalListParams,
+  PaginatedApiResponse,
+  ApiResponse,
+  PregenClient,
+  PregenListParams,
+  CreatePregenClientPayload,
+  UpdatePregenClientPayload,
+} from "@/services/types";
 import type { SalesExecutive, SalesExecutiveListParams } from "@/services/types";
 import type { LoginPayload, LoginResponse, User, ScellcareLead, ScellcareLeadListParams, CreateLeadPayload } from "@/services/types";
 import type { Payout, PayoutListParams } from "@/services/types";
@@ -23,6 +32,19 @@ import {
   PAYOUT_LIST_REQUEST,
   PAYOUT_LIST_SUCCESS,
   PAYOUT_LIST_FAIL,
+  PREGEN_LIST_REQUEST,
+  PREGEN_LIST_SUCCESS,
+  PREGEN_LIST_FAIL,
+  PREGEN_DETAILS_REQUEST,
+  PREGEN_DETAILS_SUCCESS,
+  PREGEN_DETAILS_FAIL,
+  PREGEN_CLEAR_SELECTED,
+  PREGEN_CREATE_REQUEST,
+  PREGEN_CREATE_SUCCESS,
+  PREGEN_CREATE_FAIL,
+  PREGEN_UPDATE_REQUEST,
+  PREGEN_UPDATE_SUCCESS,
+  PREGEN_UPDATE_FAIL,
 } from "@/redux/Action/actionType";
 
 // Auth/User constants (re-added if removed)
@@ -86,6 +108,7 @@ import {
 } from "@/redux/Action/actionType";
 
 import { apiCall, scellcareCall, fileUploadCall } from "@/redux/http";
+import { pregenApi } from "@/services/api/pregen";
 
 const normalizeRoleValue = (role: unknown): string => {
   if (typeof role === "string") {
@@ -593,8 +616,78 @@ export const listPayouts = (params?: PayoutListParams) => async (dispatch: Dispa
   }
 };
 
+// Pregen workflow thunks
+export const listPregenClients = (params?: PregenListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PREGEN_LIST_REQUEST });
+    const response = await pregenApi.list(params);
+    dispatch({ type: PREGEN_LIST_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch pregen clients";
+    dispatch({ type: PREGEN_LIST_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const getPregenClient = (id: number | string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PREGEN_DETAILS_REQUEST });
+    const response = await pregenApi.get(id);
+    dispatch({ type: PREGEN_DETAILS_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch pregen client";
+    dispatch({ type: PREGEN_DETAILS_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const clearSelectedPregenClient = () => ({ type: PREGEN_CLEAR_SELECTED });
+
+export const createPregenClient = (payload: CreatePregenClientPayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PREGEN_CREATE_REQUEST });
+    const response = await pregenApi.create(payload);
+    dispatch({ type: PREGEN_CREATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to create pregen client";
+    dispatch({ type: PREGEN_CREATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const updatePregenClient = (id: number | string, payload: UpdatePregenClientPayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PREGEN_UPDATE_REQUEST });
+    const response = await pregenApi.update(id, payload);
+    dispatch({ type: PREGEN_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to update pregen client";
+    dispatch({ type: PREGEN_UPDATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
 export type PayoutActions =
   | { type: typeof PAYOUT_LIST_REQUEST }
   | { type: typeof PAYOUT_LIST_SUCCESS; payload: any }
   | { type: typeof PAYOUT_LIST_FAIL; payload: string };
+
+export type PregenActions =
+  | { type: typeof PREGEN_LIST_REQUEST }
+  | { type: typeof PREGEN_LIST_SUCCESS; payload: PaginatedApiResponse<PregenClient> | { data: PregenClient[]; pagination?: any; meta?: any } }
+  | { type: typeof PREGEN_LIST_FAIL; payload: string }
+  | { type: typeof PREGEN_DETAILS_REQUEST }
+  | { type: typeof PREGEN_DETAILS_SUCCESS; payload: ApiResponse<PregenClient> }
+  | { type: typeof PREGEN_DETAILS_FAIL; payload: string }
+  | { type: typeof PREGEN_CLEAR_SELECTED }
+  | { type: typeof PREGEN_CREATE_REQUEST }
+  | { type: typeof PREGEN_CREATE_SUCCESS; payload: ApiResponse<PregenClient> }
+  | { type: typeof PREGEN_CREATE_FAIL; payload: string }
+  | { type: typeof PREGEN_UPDATE_REQUEST }
+  | { type: typeof PREGEN_UPDATE_SUCCESS; payload: ApiResponse<PregenClient> }
+  | { type: typeof PREGEN_UPDATE_FAIL; payload: string };
 

@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from "react"; // Added useRef, useEffect
-import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, FileText, Save } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, FileText, Save, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,16 @@ import {
 } from "@/components/ui/breadcrumb";
 import { SignaturePad } from "@/components/SignaturePad"; // Using the imported component
 import { toast } from "sonner";
+import type { PregenClient } from "@/services/types";
+import { getStagePath } from "./workflowConfig";
+import { useDispatch, useSelector } from "react-redux";
+import type { AppDispatch, RootState } from "@/redux/store";
+import {
+  clearSelectedPregenClient,
+  getPregenClient,
+  updatePregenClient,
+} from "@/redux/Action/action";
+import { uploadBase64 } from "@/services/api/fileUpload";
 
 // Define error state types
 type FormErrors = {
@@ -33,6 +43,19 @@ type FormErrors = {
 
 export default function DetailedMedicalHistory() {
   const navigate = useNavigate();
+  const dispatch = useDispatch<AppDispatch>();
+  const [searchParams] = useSearchParams();
+  const clientId = searchParams.get("id") || "";
+  const { selected, selectedId, detailsLoading, error } = useSelector(
+    (state: RootState) => state.pregen
+  );
+  const client =
+    clientId && selected && String(selected.id) === clientId ? selected : null;
+  const [isSaving, setIsSaving] = useState(false);
+  const isClientLoading =
+    Boolean(clientId) &&
+    detailsLoading &&
+    (!selectedId || String(selectedId) === clientId ? !client : true);
   // Form states
   const [presentComplaints, setPresentComplaints] = useState(
     "Occasional headaches and fatigue for the past 2 months"
@@ -54,17 +77,64 @@ export default function DetailedMedicalHistory() {
   const [dietLifestyle, setDietLifestyle] = useState(
     "3 meals per day (8AM, 1PM, 8PM), non-smoker, social drinker (occasional), walks 30 minutes daily"
   );
-  const [signature, setSignature] = useState<string>("");
+  const [signaturePreview, setSignaturePreview] = useState<string>("");
+  const [storedSignatureUrl, setStoredSignatureUrl] = useState<string | null>(null);
 
   // Error state
   const [errors, setErrors] = useState<FormErrors>({});
-
+  useEffect(() => {
+    if (clientId) {
+      dispatch(getPregenClient(clientId));
+    } else {
+      dispatch(clearSelectedPregenClient());
+    }
+    return () => {
+      dispatch(clearSelectedPregenClient());
+    };
+  }, [dispatch, clientId]);
   const handleSignatureSave = (dataUrl: string) => {
-    setSignature(dataUrl);
+    setSignaturePreview(dataUrl);
+    setStoredSignatureUrl(null);
     if (errors.signature) {
       setErrors((prev) => ({ ...prev, signature: undefined }));
     }
   };
+
+  useEffect(() => {
+    if (!client) return;
+    const history = client.medical_history || {};
+    setPresentComplaints(
+      history.present_complaints ||
+        "Occasional headaches and fatigue for the past 2 months"
+    );
+    setPastMedicalHistory(
+      history.past_medical_history ||
+        "Hypertension diagnosed in 2020, managed with medication"
+    );
+    setMedications(
+      history.medications ||
+        "Amlodipine 5mg once daily, Metformin 500mg twice daily"
+    );
+    setPastSurgeryHistory(history.past_surgery_history || "Appendectomy in 2015");
+    setFamilyHealthHistory(
+      history.family_health_history ||
+        "Father has type 2 diabetes, mother has hypertension"
+    );
+    setAllergies(
+      history.allergies || "Penicillin allergy, mild lactose intolerance"
+    );
+    setDietLifestyle(
+      history.diet_lifestyle ||
+        "3 meals per day (8AM, 1PM, 8PM), non-smoker, social drinker (occasional), walks 30 minutes daily"
+    );
+    if (history.signature_url) {
+      setSignaturePreview(history.signature_url);
+      setStoredSignatureUrl(history.signature_url);
+    } else {
+      setSignaturePreview("");
+      setStoredSignatureUrl(null);
+    }
+  }, [client]);
 
   const handleSaveDraft = () => {
     toast.success("Draft saved successfully!");
@@ -110,7 +180,7 @@ export default function DetailedMedicalHistory() {
     checkField("allergies", allergies, "Allergies");
     checkField("dietLifestyle", dietLifestyle, "Diet and Lifestyle");
 
-    if (!signature) {
+    if (!signaturePreview && !storedSignatureUrl) {
       newErrors.signature = "A signature is required.";
     }
 
@@ -118,15 +188,110 @@ export default function DetailedMedicalHistory() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      toast.success("Medical history saved!");
-      navigate("/pregen/sample-collection");
-    } else {
+    if (!clientId) {
+      toast.error("Missing client reference. Start from enrollment.");
+      return;
+    }
+    if (!validateForm()) {
       toast.error("Please correct the errors in the form.");
+      return;
+    }
+
+    let signatureUrl = storedSignatureUrl || "";
+    if (signaturePreview) {
+      if (signaturePreview.startsWith("data:")) {
+        try {
+          signatureUrl = await uploadBase64(
+            signaturePreview,
+            `pregen_medical_history_signature_${clientId}`
+          );
+        } catch (err) {
+          toast.error("Failed to upload signature. Please try again.");
+          return;
+        }
+      } else {
+        signatureUrl = signaturePreview;
+      }
+    }
+
+    const payload: Partial<PregenClient> = {
+      medical_history: {
+        present_complaints: presentComplaints,
+        past_medical_history: pastMedicalHistory,
+        medications,
+        past_surgery_history: pastSurgeryHistory,
+        family_health_history: familyHealthHistory,
+        allergies,
+        diet_lifestyle: dietLifestyle,
+        signature_url: signatureUrl,
+      },
+      enrollment_step: "consent",
+      status: "Medical History Captured",
+    };
+
+    try {
+      setIsSaving(true);
+      await dispatch(updatePregenClient(clientId, payload) as any);
+      toast.success("Medical history saved!");
+      navigate(getStagePath("consent", clientId));
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to save medical history"
+      );
+    } finally {
+      setIsSaving(false);
     }
   };
+
+  if (!clientId) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="p-6 space-y-4">
+            <p className="font-semibold text-lg text-foreground">
+              Select a client to continue
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Please complete previous steps before entering medical history.
+            </p>
+            <Button onClick={() => navigate("/pregen/enrollment")}>
+              Go to Enrollment
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (isClientLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (error && !client) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="p-6 space-y-4">
+            <p className="text-lg font-semibold text-destructive">
+              Failed to load client
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {error}
+            </p>
+            <Button onClick={() => navigate("/pregen")}>Back to list</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const signatureSrc = signaturePreview || storedSignatureUrl || "";
 
   return (
     <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
@@ -147,7 +312,7 @@ export default function DetailedMedicalHistory() {
 
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Link to="/pregen/health-check">
+        <Link to={getStagePath("health-check", clientId)}>
           <Button variant="ghost" size="icon">
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -336,13 +501,13 @@ export default function DetailedMedicalHistory() {
                 onSignatureSave={handleSignatureSave}
                 enabledTabs={["type", "upload"]}
               />
-              {signature && (
+            {signatureSrc && (
                 <div className="mt-4">
                   <p className="text-sm text-muted-foreground mb-2">
                     Saved Signature:
                   </p>
                   <img
-                    src={signature}
+                    src={signatureSrc}
                     alt="Signature"
                     className="border rounded-lg max-w-xs bg-white"
                   />
@@ -357,14 +522,18 @@ export default function DetailedMedicalHistory() {
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
-              <Button type="submit" className="w-full sm:flex-1">
-                Proceed to Sample Collection
+              <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
+                {isSaving && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                Proceed to Consent Form
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 className="w-full sm:w-auto"
                 onClick={handleSaveDraft}
+                disabled={isSaving}
               >
                 <Save className="h-4 w-4 mr-2" />
                 Save Draft
