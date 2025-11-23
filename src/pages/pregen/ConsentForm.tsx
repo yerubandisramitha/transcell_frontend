@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, FileText, Upload, PenTool } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, FileText, Upload, PenTool, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -16,6 +17,9 @@ import {
 } from "@/components/ui/breadcrumb";
 import { SignaturePad } from "@/components/SignaturePad"; // Assuming this component exists
 import { toast } from "sonner";
+import { pregenApi } from "@/services/api";
+import type { PregenClient } from "@/services/types";
+import { getStagePath } from "./workflowConfig";
 
 // Define error state type
 type FormErrors = {
@@ -26,12 +30,35 @@ type FormErrors = {
 
 export default function ConsentForm() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const clientId = searchParams.get("id");
+  const {
+    data: clientResponse,
+    isLoading: isClientLoading,
+    isError: isClientError,
+    error: clientError,
+  } = useQuery({
+    queryKey: ["pregen-client", clientId],
+    queryFn: () => pregenApi.get(clientId!),
+    select: (response) => response.data,
+    enabled: Boolean(clientId),
+  });
   const [consentChecked, setConsentChecked] = useState(true);
   const [medicalHistory, setMedicalHistory] = useState(
     "I understand and consent to genetic testing and data sharing for research purposes."
   );
   const [signature, setSignature] = useState<string>("");
   const [errors, setErrors] = useState<FormErrors>({});
+  const updateMutation = useMutation({
+    mutationFn: (payload: Partial<PregenClient>) =>
+      pregenApi.update(clientId!, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["pregen-clients"] });
+      queryClient.invalidateQueries({ queryKey: ["pregen-client", clientId] });
+    },
+  });
+  const isSaving = updateMutation.isPending;
 
   const handleSignatureSave = (dataUrl: string) => {
     setSignature(dataUrl);
@@ -39,6 +66,14 @@ export default function ConsentForm() {
       setErrors((prev) => ({ ...prev, signature: undefined }));
     }
   };
+
+  useEffect(() => {
+    if (!clientResponse) return;
+    setMedicalHistory(
+      clientResponse.report_summary ||
+        "I understand and consent to genetic testing and data sharing for research purposes."
+    );
+  }, [clientResponse]);
 
   const validateForm = (): boolean => {
     const newErrors: FormErrors = {};
@@ -62,24 +97,80 @@ export default function ConsentForm() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      toast.success(
-        "Consent submitted! Notification sent to Technical Department."
+    const isValid = validateForm();
+    if (!clientId) {
+      toast.error("Missing client reference. Start from enrollment.");
+      return;
+    }
+    if (!isValid) {
+      toast.error(errors.consentChecked || "Please correct the errors in the form.");
+      return;
+    }
+
+    const payload: Partial<PregenClient> = {
+      report_summary: medicalHistory,
+      enrollment_step: "sample-collection",
+      status: "Consent Recorded",
+    };
+
+    try {
+      await updateMutation.mutateAsync(payload);
+      toast.success("Consent submitted! Notification sent to Technical Department.");
+      navigate(getStagePath("sample-collection", clientId));
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to submit consent"
       );
-      setTimeout(() => {
-        navigate("/pregen/sample-collection");
-      }, 1500);
-    } else {
-      // Use toast for the checkbox error as it's not near an input
-      if (errors.consentChecked) {
-        toast.error(errors.consentChecked);
-      } else {
-        toast.error("Please correct the errors in the form.");
-      }
     }
   };
+
+  if (!clientId) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="p-6 space-y-4">
+            <p className="font-semibold text-lg text-foreground">
+              Select a client to continue
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Please complete previous steps before submitting consent.
+            </p>
+            <Button onClick={() => navigate("/pregen/enrollment")}>
+              Go to Enrollment
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (isClientLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (isClientError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="p-6 space-y-4">
+            <p className="text-lg font-semibold text-destructive">
+              Failed to load client
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {(clientError as Error)?.message || "Unknown error"}
+            </p>
+            <Button onClick={() => navigate("/pregen")}>Back to list</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
@@ -100,7 +191,7 @@ export default function ConsentForm() {
 
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Link to="/pregen/health-check">
+        <Link to={getStagePath("detailed-medical-history", clientId)}>
           <Button variant="ghost" size="icon">
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -247,14 +338,20 @@ export default function ConsentForm() {
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
-              <Button type="submit" className="w-full sm:flex-1">
+              <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
+                {isSaving && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
                 Submit Consent
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 className="w-full sm:w-auto"
-                onClick={() => navigate("/pregen/health-check")}
+                onClick={() =>
+                  navigate(getStagePath("detailed-medical-history", clientId))
+                }
+                disabled={isSaving}
               >
                 Back
               </Button>

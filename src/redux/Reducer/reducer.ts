@@ -1,7 +1,7 @@
 import type { ApiResponse, PaginatedApiResponse } from "@/services/types";
 import type { Hospital } from "@/services/types";
-import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState, initialPayoutState, type PayoutState, initialRoleState, type RoleState } from "@/redux/Reducer/initialReducerState";
-import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions, PayoutActions, RoleActions } from "@/redux/Action/action";
+import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState, initialPayoutState, type PayoutState, initialRoleState, type RoleState, initialPregenState, type PregenState  } from "@/redux/Reducer/initialReducerState";
+import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions, PayoutActions, RoleActions,PregenActions } from "@/redux/Action/action";
 import {
   HOSPITAL_LIST_REQUEST,
   HOSPITAL_LIST_SUCCESS,
@@ -79,6 +79,19 @@ import {
   ROLE_LIST_REQUEST,
   ROLE_LIST_SUCCESS,
   ROLE_LIST_FAIL,
+  PREGEN_LIST_REQUEST,
+  PREGEN_LIST_SUCCESS,
+  PREGEN_LIST_FAIL,
+  PREGEN_DETAILS_REQUEST,
+  PREGEN_DETAILS_SUCCESS,
+  PREGEN_DETAILS_FAIL,
+  PREGEN_CLEAR_SELECTED,
+  PREGEN_CREATE_REQUEST,
+  PREGEN_CREATE_SUCCESS,
+  PREGEN_CREATE_FAIL,
+  PREGEN_UPDATE_REQUEST,
+  PREGEN_UPDATE_SUCCESS,
+  PREGEN_UPDATE_FAIL,
 } from "@/redux/Action/actionType";
 
 export function hospitalReducer(state: HospitalState = initialHospitalState, action: HospitalActions): HospitalState {
@@ -391,6 +404,68 @@ export function payoutReducer(state: PayoutState = initialPayoutState, action: P
     }
     case PAYOUT_LIST_FAIL:
       return { ...state, loading: false, error: action.payload };
+    default:
+      return state;
+  }
+}
+
+export function pregenReducer(state: PregenState = initialPregenState, action: PregenActions): PregenState {
+  switch (action.type) {
+    case PREGEN_LIST_REQUEST:
+      return { ...state, listLoading: true, error: null };
+    case PREGEN_LIST_SUCCESS: {
+      const payload = action.payload as any;
+      const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      let normalizedPagination = null;
+      if (paginationSource) {
+        const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
+        const totalPages = paginationSource.total_pages ?? paginationSource.totalPages ?? 1;
+        const perPage = paginationSource.per_page ?? paginationSource.limit ?? 10;
+        const totalRows = paginationSource.total_rows ?? paginationSource.total ?? payload?.data?.length ?? 0;
+        normalizedPagination = {
+          total: totalRows,
+          page: pageNo,
+          limit: perPage,
+          totalPages,
+          hasNextPage: pageNo < totalPages,
+          hasPrevPage: pageNo > 1,
+        };
+      }
+      return { ...state, listLoading: false, list: payload?.data ?? [], pagination: normalizedPagination };
+    }
+    case PREGEN_LIST_FAIL:
+      return { ...state, listLoading: false, error: action.payload };
+
+    case PREGEN_DETAILS_REQUEST:
+      return { ...state, detailsLoading: true, error: null };
+    case PREGEN_DETAILS_SUCCESS: {
+      const payload = action.payload as any;
+      const client = payload?.data ?? null;
+      return { ...state, detailsLoading: false, selected: client, selectedId: client?.id ?? null };
+    }
+    case PREGEN_DETAILS_FAIL:
+      return { ...state, detailsLoading: false, error: action.payload };
+    case PREGEN_CLEAR_SELECTED:
+      return { ...state, selected: null, selectedId: null };
+
+    case PREGEN_CREATE_REQUEST:
+    case PREGEN_UPDATE_REQUEST:
+      return { ...state, error: null };
+    case PREGEN_CREATE_SUCCESS:
+    case PREGEN_UPDATE_SUCCESS: {
+      const payload = action.payload as any;
+      const client = payload?.data;
+      if (!client) return state;
+      const exists = state.list.some((item) => item.id === client.id);
+      const updatedList = exists
+        ? state.list.map((item) => (item.id === client.id ? client : item))
+        : [client, ...state.list];
+      return { ...state, selected: client, selectedId: client.id, list: updatedList };
+    }
+    case PREGEN_CREATE_FAIL:
+    case PREGEN_UPDATE_FAIL:
+      return { ...state, error: action.payload };
+
     default:
       return state;
   }

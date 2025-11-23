@@ -103,4 +103,21 @@ export const ROLE_LIST_FAIL = "ROLE_LIST_FAIL" as const;
 export const ROLE_UPDATE_REQUEST = "ROLE_UPDATE_REQUEST" as const;
 export const ROLE_UPDATE_SUCCESS = "ROLE_UPDATE_SUCCESS" as const;
 export const ROLE_UPDATE_FAIL = "ROLE_UPDATE_FAIL" as const;
+// Pregen workflow
+export const PREGEN_LIST_REQUEST = "PREGEN_LIST_REQUEST" as const;
+export const PREGEN_LIST_SUCCESS = "PREGEN_LIST_SUCCESS" as const;
+export const PREGEN_LIST_FAIL = "PREGEN_LIST_FAIL" as const;
+
+export const PREGEN_DETAILS_REQUEST = "PREGEN_DETAILS_REQUEST" as const;
+export const PREGEN_DETAILS_SUCCESS = "PREGEN_DETAILS_SUCCESS" as const;
+export const PREGEN_DETAILS_FAIL = "PREGEN_DETAILS_FAIL" as const;
+export const PREGEN_CLEAR_SELECTED = "PREGEN_CLEAR_SELECTED" as const;
+
+export const PREGEN_CREATE_REQUEST = "PREGEN_CREATE_REQUEST" as const;
+export const PREGEN_CREATE_SUCCESS = "PREGEN_CREATE_SUCCESS" as const;
+export const PREGEN_CREATE_FAIL = "PREGEN_CREATE_FAIL" as const;
+
+export const PREGEN_UPDATE_REQUEST = "PREGEN_UPDATE_REQUEST" as const;
+export const PREGEN_UPDATE_SUCCESS = "PREGEN_UPDATE_SUCCESS" as const;
+export const PREGEN_UPDATE_FAIL = "PREGEN_UPDATE_FAIL" as const;
 

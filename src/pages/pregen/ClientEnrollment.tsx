@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, User, Phone, Mail, MapPin, Calendar } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowLeft, User, Phone, Mail, Calendar, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,8 +22,20 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { toast } from "sonner";
+import type {
+  CreatePregenClientPayload,
+  PregenClient,
+} from "@/services/types";
+import { getStagePath } from "./workflowConfig";
+import { useDispatch, useSelector } from "react-redux";
+import type { AppDispatch, RootState } from "@/redux/store";
+import {
+  clearSelectedPregenClient,
+  createPregenClient,
+  getPregenClient,
+  updatePregenClient,
+} from "@/redux/Action/action";
 
-// Define a type for the form data
 type FormData = {
   firstName: string;
   middleName: string;
@@ -36,44 +48,104 @@ type FormData = {
   address: string;
 };
 
-// Define a type for the errors
 type FormErrors = {
   [key in keyof FormData]?: string;
 };
 
+const DEFAULT_FORM: FormData = {
+  firstName: "",
+  middleName: "",
+  lastName: "",
+  dob: "",
+  gender: "",
+  mobileNumber: "",
+  alternateNumber: "",
+  email: "",
+  address: "",
+};
+
+const normalizePhone = (value?: string) =>
+  value ? value.replace(/^\+?91/, "").replace(/\D/g, "") : "";
+
+const formatPhone = (value?: string) => {
+  if (!value) return undefined;
+  const digitsOnly = value.replace(/\D/g, "");
+  if (!digitsOnly) return undefined;
+  if (digitsOnly.startsWith("91") && digitsOnly.length === 12) {
+    return `+${digitsOnly}`;
+  }
+  if (digitsOnly.startsWith("91") && digitsOnly.length === 10) {
+    return `+${digitsOnly}`;
+  }
+  if (digitsOnly.startsWith("91") && digitsOnly.length > 12) {
+    return `+${digitsOnly.slice(0, 12)}`;
+  }
+  return digitsOnly.startsWith("+91")
+    ? digitsOnly
+    : `+91${digitsOnly.slice(-10)}`;
+};
+
 export default function ClientEnrollment() {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState<FormData>({
-    firstName: "Arjun",
-    middleName: "Kumar",
-    lastName: "Mehta",
-    dob: "1990-05-15",
-    gender: "male",
-    mobileNumber: "9876543210", // Store only 10 digits
-    alternateNumber: "9876543211", // Store only 10 digits
-    email: "arjun.mehta@example.com",
-    address: "123, MG Road, Bangalore, Karnataka 560001",
-  });
-  const [errors, setErrors] = useState<FormErrors>({});
+  const dispatch = useDispatch<AppDispatch>();
+  const { selected, selectedId, detailsLoading, error: pregenError } = useSelector(
+    (state: RootState) => state.pregen
+  );
+  const [searchParams] = useSearchParams();
+  const clientId = searchParams.get("id");
+  const isEditing = Boolean(clientId);
 
-  // Generic change handler for text inputs and textareas
+  const [formData, setFormData] = useState<FormData>(DEFAULT_FORM);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [isSaving, setIsSaving] = useState(false);
+
+  const clientResponse =
+    clientId && selected && String(selected.id) === clientId ? selected : null;
+  const isClientLoading =
+    Boolean(clientId) &&
+    detailsLoading &&
+    (!selectedId || String(selectedId) === clientId ? !clientResponse : true);
+
+  useEffect(() => {
+    if (clientId) {
+      dispatch(getPregenClient(clientId));
+    } else {
+      dispatch(clearSelectedPregenClient());
+    }
+    return () => {
+      dispatch(clearSelectedPregenClient());
+    };
+  }, [dispatch, clientId]);
+
+  useEffect(() => {
+    if (!clientResponse) return;
+    setFormData({
+      firstName: clientResponse.first_name || "",
+      middleName: clientResponse.middle_name || "",
+      lastName: clientResponse.last_name || "",
+      dob: clientResponse.dob
+        ? new Date(clientResponse.dob).toISOString().split("T")[0]
+        : "",
+      gender: clientResponse.gender || "",
+      mobileNumber: normalizePhone(clientResponse.mobile_number),
+      alternateNumber: normalizePhone(clientResponse.alternate_number),
+      email: clientResponse.email || "",
+      address: clientResponse.address?.full_address || "",
+    });
+  }, [clientResponse]);
+
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
-
     let processedValue = value;
-    // Handle phone number inputs (only digits)
     if (name === "mobileNumber" || name === "alternateNumber") {
-      processedValue = value.replace(/\D/g, ""); // Remove non-digits
+      processedValue = value.replace(/\D/g, "");
     }
-
     setFormData((prev) => ({
       ...prev,
       [name]: processedValue,
     }));
-
-    // Clear error on change
     if (errors[name as keyof FormErrors]) {
       setErrors((prev) => ({
         ...prev,
@@ -82,13 +154,11 @@ export default function ClientEnrollment() {
     }
   };
 
-  // Handler for select component
   const handleSelectChange = (name: string, value: string) => {
     setFormData((prev) => ({
       ...prev,
       [name]: value,
     }));
-    // Clear error on change
     if (errors[name as keyof FormErrors]) {
       setErrors((prev) => ({
         ...prev,
@@ -97,7 +167,6 @@ export default function ClientEnrollment() {
     }
   };
 
-  // Validation function
   const validateForm = (): boolean => {
     const newErrors: FormErrors = {};
     const phoneRegex = /^\d{10}$/;
@@ -156,28 +225,79 @@ export default function ClientEnrollment() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      toast.success("Client enrollment information saved!");
-      // Optionally format data for backend
-      const dataToSend = {
-        ...formData,
-        mobileNumber: `+91${formData.mobileNumber}`,
-        alternateNumber: formData.alternateNumber
-          ? `+91${formData.alternateNumber}`
-          : "",
-      };
-      console.log("Submitting:", dataToSend);
-      navigate("/pregen/health-check");
-    } else {
+    if (!validateForm()) {
       toast.error("Please correct the errors in the form.");
+      return;
+    }
+
+    const payload: CreatePregenClientPayload = {
+      first_name: formData.firstName.trim(),
+      middle_name: formData.middleName.trim() || undefined,
+      last_name: formData.lastName.trim(),
+      dob: formData.dob ? new Date(formData.dob).toISOString() : undefined,
+      gender: formData.gender || undefined,
+      mobile_number: formatPhone(formData.mobileNumber) || "",
+      alternate_number: formatPhone(formData.alternateNumber),
+      email: formData.email.trim(),
+      address: formData.address
+        ? {
+            full_address: formData.address,
+          }
+        : undefined,
+      enrollment_step: "payment",
+      status: "Payment Pending",
+      source: "portal",
+    };
+
+    try {
+      setIsSaving(true);
+      if (isEditing && clientId) {
+        await dispatch(updatePregenClient(clientId, payload) as any);
+        toast.success("Client enrollment updated");
+        navigate(getStagePath("payment", clientId));
+      } else {
+        const response = await dispatch(createPregenClient(payload) as any);
+        const newId = response?.data?.id;
+        toast.success("Client enrollment created");
+        navigate(getStagePath("payment", newId));
+      }
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to save enrollment details"
+      );
+    } finally {
+      setIsSaving(false);
     }
   };
 
+  if (isEditing && isClientLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (isEditing && pregenError && !clientResponse) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="p-6 space-y-4">
+            <p className="text-lg font-semibold text-destructive">
+              Failed to load client
+            </p>
+            <p className="text-sm text-muted-foreground">{pregenError}</p>
+            <Button onClick={() => navigate("/pregen")}>Back to list</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
-      {/* Breadcrumb */}
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
@@ -192,7 +312,6 @@ export default function ClientEnrollment() {
         </BreadcrumbList>
       </Breadcrumb>
 
-      {/* Header */}
       <div className="flex items-center gap-4">
         <Link to="/pregen">
           <Button variant="ghost" size="icon">
@@ -209,7 +328,6 @@ export default function ClientEnrollment() {
         </div>
       </div>
 
-      {/* Form */}
       <Card className="mx-auto">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -219,9 +337,7 @@ export default function ClientEnrollment() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Desktop: Two-column layout */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* First Name */}
               <div className="space-y-2">
                 <Label htmlFor="firstName">
                   First Name <span className="text-red-500">*</span>
@@ -233,6 +349,7 @@ export default function ClientEnrollment() {
                   value={formData.firstName}
                   onChange={handleChange}
                   maxLength={100}
+                  disabled={isSaving}
                 />
                 {errors.firstName && (
                   <p className="text-sm text-red-500 mt-1">
@@ -241,7 +358,6 @@ export default function ClientEnrollment() {
                 )}
               </div>
 
-              {/* Middle Name */}
               <div className="space-y-2">
                 <Label htmlFor="middleName">Middle Name</Label>
                 <Input
@@ -251,6 +367,7 @@ export default function ClientEnrollment() {
                   value={formData.middleName}
                   onChange={handleChange}
                   maxLength={100}
+                  disabled={isSaving}
                 />
                 {errors.middleName && (
                   <p className="text-sm text-red-500 mt-1">
@@ -259,7 +376,6 @@ export default function ClientEnrollment() {
                 )}
               </div>
 
-              {/* Last Name */}
               <div className="space-y-2">
                 <Label htmlFor="lastName">
                   Last Name <span className="text-red-500">*</span>
@@ -271,6 +387,7 @@ export default function ClientEnrollment() {
                   value={formData.lastName}
                   onChange={handleChange}
                   maxLength={100}
+                  disabled={isSaving}
                 />
                 {errors.lastName && (
                   <p className="text-sm text-red-500 mt-1">
@@ -279,7 +396,6 @@ export default function ClientEnrollment() {
                 )}
               </div>
 
-              {/* Date of Birth */}
               <div className="space-y-2">
                 <Label htmlFor="dob">
                   Date of Birth <span className="text-red-500">*</span>
@@ -293,6 +409,7 @@ export default function ClientEnrollment() {
                     className="pl-10"
                     value={formData.dob}
                     onChange={handleChange}
+                    disabled={isSaving}
                   />
                 </div>
                 {errors.dob && (
@@ -300,7 +417,6 @@ export default function ClientEnrollment() {
                 )}
               </div>
 
-              {/* Gender */}
               <div className="space-y-2 lg:col-span-2">
                 <Label htmlFor="gender">
                   Gender <span className="text-red-500">*</span>
@@ -308,6 +424,7 @@ export default function ClientEnrollment() {
                 <Select
                   value={formData.gender}
                   onValueChange={(value) => handleSelectChange("gender", value)}
+                  disabled={isSaving}
                 >
                   <SelectTrigger id="gender">
                     <SelectValue placeholder="Select gender" />
@@ -323,7 +440,6 @@ export default function ClientEnrollment() {
                 )}
               </div>
 
-              {/* Mobile Number */}
               <div className="space-y-2">
                 <Label htmlFor="mobileNumber">
                   Mobile Number <span className="text-red-500">*</span>
@@ -342,6 +458,7 @@ export default function ClientEnrollment() {
                     value={formData.mobileNumber}
                     onChange={handleChange}
                     maxLength={10}
+                    disabled={isSaving}
                   />
                 </div>
                 {errors.mobileNumber && (
@@ -351,7 +468,6 @@ export default function ClientEnrollment() {
                 )}
               </div>
 
-              {/* Alternate Number */}
               <div className="space-y-2">
                 <Label htmlFor="alternateNumber">Alternate Number</Label>
                 <div className="relative flex items-center">
@@ -368,6 +484,7 @@ export default function ClientEnrollment() {
                     value={formData.alternateNumber}
                     onChange={handleChange}
                     maxLength={10}
+                    disabled={isSaving}
                   />
                 </div>
                 {errors.alternateNumber && (
@@ -377,7 +494,6 @@ export default function ClientEnrollment() {
                 )}
               </div>
 
-              {/* Email ID */}
               <div className="space-y-2">
                 <Label htmlFor="email">
                   Email <span className="text-red-500">*</span>
@@ -392,48 +508,40 @@ export default function ClientEnrollment() {
                     className="pl-10"
                     value={formData.email}
                     onChange={handleChange}
+                    disabled={isSaving}
                   />
                 </div>
                 {errors.email && (
                   <p className="text-sm text-red-500 mt-1">{errors.email}</p>
                 )}
               </div>
-
-              {/* Address */}
-              <div className="space-y-2 lg:col-span-3">
-                <Label htmlFor="address">
-                  Address <span className="text-red-500">*</span>
-                </Label>
-                <div className="relative">
-                  <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Textarea
-                    id="address"
-                    name="address"
-                    placeholder="Complete residential address"
-                    className="pl-10 min-h-[80px]"
-                    value={formData.address}
-                    onChange={handleChange}
-                    maxLength={500}
-                  />
-                </div>
-                {errors.address && (
-                  <p className="text-sm text-red-500 mt-1">{errors.address}</p>
-                )}
-              </div>
             </div>
 
-            {/* Action Buttons */}
+            <div className="space-y-2">
+              <Label htmlFor="address">
+                Address <span className="text-red-500">*</span>
+              </Label>
+              <Textarea
+                id="address"
+                name="address"
+                placeholder="123, MG Road, Bangalore, Karnataka 560001"
+                value={formData.address}
+                onChange={handleChange}
+                rows={3}
+                maxLength={500}
+                disabled={isSaving}
+              />
+              {errors.address && (
+                <p className="text-sm text-red-500 mt-1">{errors.address}</p>
+              )}
+            </div>
+
             <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
-              <Button type="submit" className="w-full sm:w-auto">
-                Proceed to Health Check
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full sm:w-auto"
-                onClick={() => navigate("/pregen")}
-              >
-                Cancel
+              <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
+                {isSaving && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                Proceed to Payment
               </Button>
             </div>
           </form>
@@ -442,3 +550,4 @@ export default function ClientEnrollment() {
     </div>
   );
 }
+

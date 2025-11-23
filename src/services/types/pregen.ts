@@ -1,0 +1,118 @@
+export type PregenStage =
+  | "enrollment"
+  | "payment"
+  | "health-check"
+  | "detailed-medical-history"
+  | "consent"
+  | "sample-collection"
+  | "omics-data"
+  | "report";
+
+export interface PregenAddress {
+  full_address?: string;
+  street_address?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+  country?: string;
+}
+
+export interface PregenMedicalDetails {
+  has_chronic_disease?: string;
+  chronic_disease_when?: string;
+  chronic_diseases?: string[];
+  other_chronic_diseases?: string;
+  chronic_details?: string;
+  other_medical_info?: string;
+}
+
+export interface PregenBiologicalDetails {
+  has_genetic_testing?: string;
+  genetic_testing_age?: string;
+  genetic_testing_report_url?: string;
+  relative_genetic_testing?: string;
+  relative_genetic_relationship?: string;
+}
+
+export interface PregenFamilyHistoryEntry {
+  relationship?: string;
+  numbers?: number;
+  chronic_disease?: string;
+  age_at_diagnosis?: number;
+  current_age?: number;
+  age_at_death?: number;
+}
+
+export interface PregenMedicalHistory {
+  present_complaints?: string;
+  past_medical_history?: string;
+  medications?: string;
+  past_surgery_history?: string;
+  family_health_history?: string;
+  allergies?: string;
+  diet_lifestyle?: string;
+  signature_url?: string;
+}
+
+export interface PregenSampleCollectionAddress {
+  full_address: string;
+  street_address?: string;
+  city?: string;
+  state?: string;
+  postal_code?: string;
+}
+
+export interface PregenSampleCollection {
+  sample_type?: string;
+  collection_date_time?: string;
+  collection_address?: PregenSampleCollectionAddress;
+  storage_condition?: string;
+}
+
+export interface PregenClient {
+  id: number;
+  first_name: string;
+  middle_name?: string;
+  last_name: string;
+  dob?: string;
+  gender?: string;
+  mobile_number: string;
+  alternate_number?: string;
+  email: string;
+  address?: PregenAddress;
+  medical_details?: PregenMedicalDetails;
+  biological_details?: PregenBiologicalDetails;
+  family_history?: PregenFamilyHistoryEntry[];
+  medical_history?: PregenMedicalHistory;
+  sample_collection?: PregenSampleCollection;
+  omics_data_url?: string;
+  final_report_url?: string;
+  report_summary?: string;
+  source?: string;
+  enrollment_step?: PregenStage;
+  status?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PregenListParams {
+  page_no?: number;
+  per_page?: number;
+  search?: string;
+  status?: string;
+}
+
+export interface CreatePregenClientPayload
+  extends Pick<PregenClient, "first_name" | "last_name" | "mobile_number" | "email"> {
+  middle_name?: string;
+  dob?: string;
+  gender?: string;
+  alternate_number?: string;
+  address?: PregenAddress;
+  source?: string;
+  enrollment_step?: PregenStage;
+  status?: string;
+}
+
+export type UpdatePregenClientPayload = Partial<Omit<PregenClient, "id">>;
+

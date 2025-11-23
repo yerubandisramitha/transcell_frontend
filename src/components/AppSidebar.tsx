@@ -1,4 +1,5 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo } from "react";
 import { LayoutDashboard, Microscope, FlaskConical, Stethoscope, LogOut, User, Settings, UserCircle } from "lucide-react";
 import {
   Sidebar,
@@ -16,12 +17,17 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { useDispatch, useSelector } from "react-redux";
+import { listRoles } from "@/redux/Action/action";
+import type { AppDispatch } from "@/redux/store";
+import type { RootState } from "@/redux/Reducer/root-reducer";
 
-const navItems = [
-  { path: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-  { path: "/scellcare", icon: Microscope, label: "ScellCare" },
-  { path: "/pregen", icon: FlaskConical, label: "Pregen" },
-  { path: "/transvidhan", icon: Stethoscope, label: "TransVidhan" },
+// Map of module names from API to navigation items
+const allNavItems = [
+  { path: "/dashboard", icon: LayoutDashboard, label: "Dashboard", moduleName: "Dashboard" },
+  { path: "/scellcare", icon: Microscope, label: "ScellCare", moduleName: "Scellcare" },
+  { path: "/pregen", icon: FlaskConical, label: "Pregen", moduleName: "Pregen" },
+  { path: "/transvidhan", icon: Stethoscope, label: "TransVidhan", moduleName: "TransVidhan" },
 ];
 
 export function AppSidebar() {
@@ -30,6 +36,60 @@ export function AppSidebar() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const collapsed = state === "collapsed";
+  const dispatch = useDispatch<AppDispatch>();
+  const { list: roles, loading: rolesLoading } = useSelector((state: RootState) => state.role);
+
+  // Get role from localStorage
+  const userRole = useMemo(() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        return parsedUser?.role;
+      }
+      return user?.role;
+    } catch (error) {
+      console.error("Failed to parse user from storage:", error);
+      return user?.role;
+    }
+  }, [user]);
+
+  // Fetch role permissions
+  useEffect(() => {
+    if (userRole) {
+      dispatch(listRoles(userRole) as any).catch((error) => {
+        console.error("Failed to fetch role permissions:", error);
+      });
+    }
+  }, [userRole, dispatch]);
+
+  // Get module permissions from role data
+  const modulePermissions = useMemo(() => {
+    if (roles.length > 0) {
+      const role = roles[0]; // API returns array with single role when role query param is used
+      if (role?.role_assign_module) {
+        // Create a map of module_name -> is_view
+        const permissions: Record<string, boolean> = {};
+        role.role_assign_module.forEach((module: any) => {
+          permissions[module.module_name] = module.is_view === true;
+        });
+        return permissions;
+      }
+    }
+    return {};
+  }, [roles]);
+
+  // Filter nav items based on permissions - only show items where is_view is true
+  const navItems = useMemo(() => {
+    return allNavItems.filter((item) => {
+      if (!item.moduleName) {
+        // If no moduleName is specified, show by default (for backward compatibility)
+        return true;
+      }
+      // Check if the module has view permission
+      return modulePermissions[item.moduleName] === true;
+    });
+  }, [modulePermissions]);
 
   const handleLogout = () => {
     logout();

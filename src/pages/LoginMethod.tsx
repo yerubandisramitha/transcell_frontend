@@ -161,6 +161,22 @@ const LoginMethod = () => {
               </div>
             </div>
 
+            <div className="space-y-2 text-left">
+              <Label htmlFor="department" className="text-muted-foreground">Select Department</Label>
+              <Select value={department} onValueChange={setDepartment} disabled={otpSent}>
+                <SelectTrigger className="h-12" disabled={otpSent}>
+                  <SelectValue placeholder="Select department" />
+                </SelectTrigger>
+                <SelectContent>
+                  {departments.map((dept) => (
+                    <SelectItem key={dept} value={dept}>
+                      {dept}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             {otpSent && (
               <div className="space-y-2 text-left">
                 <div className="flex justify-between items-center">
@@ -189,22 +205,6 @@ const LoginMethod = () => {
                 </div>
               </div>
             )}
-
-            <div className="space-y-2 text-left">
-              <Label htmlFor="department" className="text-muted-foreground">Select Department</Label>
-              <Select value={department} onValueChange={setDepartment}>
-                <SelectTrigger className="h-12">
-                  <SelectValue placeholder="Select department" />
-                </SelectTrigger>
-                <SelectContent>
-                  {departments.map((dept) => (
-                    <SelectItem key={dept} value={dept}>
-                      {dept}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
 
             <div className="flex items-center justify-between pt-4">
               <div className="flex items-center space-x-2">

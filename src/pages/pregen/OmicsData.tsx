@@ -1,5 +1,7 @@
-import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Upload, FileText, CheckCircle2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Upload, FileText, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -21,34 +23,139 @@ import {
 } from "@/components/ui/breadcrumb";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input"; // Import Input
-import { useState } from "react";
+import { pregenApi } from "@/services/api";
+import type { PregenClient } from "@/services/types";
+import { fileToDataUrl } from "@/lib/utils";
+import { getStagePath } from "./workflowConfig";
 
 export default function OmicsData() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const clientId = searchParams.get("id");
+  const {
+    data: clientResponse,
+    isLoading: isClientLoading,
+    isError: isClientError,
+    error: clientError,
+  } = useQuery({
+    queryKey: ["pregen-client", clientId],
+    queryFn: () => pregenApi.get(clientId!),
+    select: (response) => response.data,
+    enabled: Boolean(clientId),
+  });
   const [omicsFile, setOmicsFile] = useState<File | null>(null);
+  const [existingOmicsUrl, setExistingOmicsUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const updateMutation = useMutation({
+    mutationFn: (payload: Partial<PregenClient>) =>
+      pregenApi.update(clientId!, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["pregen-clients"] });
+      queryClient.invalidateQueries({ queryKey: ["pregen-client", clientId] });
+    },
+  });
+  const isSaving = updateMutation.isPending;
+
+  useEffect(() => {
+    if (!clientResponse) return;
+    setExistingOmicsUrl(clientResponse.omics_data_url || null);
+  }, [clientResponse]);
+
+  if (!clientId) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="p-6 space-y-4">
+            <p className="font-semibold text-lg text-foreground">
+              Select a client to continue
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Please complete sample collection before uploading omics data.
+            </p>
+            <Button onClick={() => navigate("/pregen/enrollment")}>
+              Go to Enrollment
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (isClientLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (isClientError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="p-6 space-y-4">
+            <p className="text-lg font-semibold text-destructive">
+              Failed to load client
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {(clientError as Error)?.message || "Unknown error"}
+            </p>
+            <Button onClick={() => navigate("/pregen")}>Back to list</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files ? e.target.files[0] : null;
     setOmicsFile(file);
+    if (file) {
+      setExistingOmicsUrl(null);
+    }
     if(file) {
       setError(null); // Clear error when file is selected
       toast.success(`${file.name} selected.`);
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!omicsFile) {
+    if (!omicsFile && !existingOmicsUrl) {
       const msg = "Please upload the omics data file.";
       setError(msg);
       toast.error(msg);
       return;
     }
-    
-    // Proceed if file exists
-    toast.success("Omics data uploaded successfully!");
-    navigate("/pregen/report");
+
+    let omicsUrl = existingOmicsUrl || undefined;
+    if (omicsFile) {
+      try {
+        omicsUrl = await fileToDataUrl(omicsFile);
+      } catch (err) {
+        const msg = "Failed to read the selected file.";
+        setError(msg);
+        toast.error(msg);
+        return;
+      }
+    }
+
+    const payload: Partial<PregenClient> = {
+      omics_data_url: omicsUrl,
+      enrollment_step: "report",
+      status: "Omics Data Uploaded",
+    };
+
+    try {
+      await updateMutation.mutateAsync(payload);
+      toast.success("Omics data uploaded successfully!");
+      navigate(getStagePath("report", clientId));
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to upload omics data"
+      );
+    }
   };
 
   return (
@@ -70,7 +177,7 @@ export default function OmicsData() {
 
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Link to="/pregen/sample-collection">
+        <Link to={getStagePath("sample-collection", clientId)}>
           <Button variant="ghost" size="icon">
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -147,18 +254,29 @@ export default function OmicsData() {
               {error && (
                 <p className="text-sm text-red-500 mt-1">{error}</p>
               )}
+              {!omicsFile && existingOmicsUrl && !error && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  A previous omics file is already uploaded.
+                </p>
+              )}
             </div>
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
-              <Button type="submit" className="w-full sm:flex-1">
+              <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
+                {isSaving && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
                 Save Data & Proceed to Report Generation
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 className="w-full sm:w-auto"
-                onClick={() => navigate("/pregen/sample-collection")}
+                onClick={() =>
+                  navigate(getStagePath("sample-collection", clientId))
+                }
+                disabled={isSaving}
               >
                 Back
               </Button>

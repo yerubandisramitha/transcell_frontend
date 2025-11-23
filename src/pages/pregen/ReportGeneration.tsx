@@ -1,8 +1,10 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   FileText,
+  Loader2,
   Upload,
   Download,
   CheckCircle2,
@@ -23,6 +25,10 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input"; // Import Input
+import { pregenApi } from "@/services/api";
+import type { PregenClient } from "@/services/types";
+import { fileToDataUrl } from "@/lib/utils";
+import { getStagePath } from "./workflowConfig";
 
 // Define error state type
 type FormErrors = {
@@ -32,18 +38,49 @@ type FormErrors = {
 
 export default function ReportGeneration() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const clientId = searchParams.get("id");
+  const {
+    data: clientResponse,
+    isLoading: isClientLoading,
+    isError: isClientError,
+    error: clientError,
+  } = useQuery({
+    queryKey: ["pregen-client", clientId],
+    queryFn: () => pregenApi.get(clientId!),
+    select: (response) => response.data,
+    enabled: Boolean(clientId),
+  });
   const [reportFile, setReportFile] = useState<File | null>(null);
   const [summary, setSummary] = useState<string>("");
   const [errors, setErrors] = useState<FormErrors>({});
 
   // Mock upload success state
   const [uploadSuccess, setUploadSuccess] = useState(false);
+  const [existingReportUrl, setExistingReportUrl] = useState<string | null>(null);
+  const updateMutation = useMutation({
+    mutationFn: (payload: Partial<PregenClient>) =>
+      pregenApi.update(clientId!, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["pregen-clients"] });
+      queryClient.invalidateQueries({ queryKey: ["pregen-client", clientId] });
+    },
+  });
+  const isSaving = updateMutation.isPending;
+
+  useEffect(() => {
+    if (!clientResponse) return;
+    setSummary(clientResponse.report_summary || "");
+    setExistingReportUrl(clientResponse.final_report_url || null);
+    setUploadSuccess(Boolean(clientResponse.final_report_url));
+  }, [clientResponse]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files ? e.target.files[0] : null;
     setReportFile(file);
     if (file) {
-      // Simulate upload
+      setExistingReportUrl(null);
       toast.success("Report uploaded successfully!");
       setUploadSuccess(true);
       if (errors.reportFile) {
@@ -52,10 +89,56 @@ export default function ReportGeneration() {
     }
   };
 
+  if (!clientId) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="p-6 space-y-4">
+            <p className="font-semibold text-lg text-foreground">
+              Select a client to continue
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Please complete earlier steps before uploading the final report.
+            </p>
+            <Button onClick={() => navigate("/pregen/enrollment")}>
+              Go to Enrollment
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (isClientLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (isClientError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="p-6 space-y-4">
+            <p className="text-lg font-semibold text-destructive">
+              Failed to load client
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {(clientError as Error)?.message || "Unknown error"}
+            </p>
+            <Button onClick={() => navigate("/pregen")}>Back to list</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   const validateForm = (): boolean => {
     const newErrors: FormErrors = {};
 
-    if (!reportFile && !uploadSuccess) { // Only require if not already uploaded
+    if (!reportFile && !uploadSuccess && !existingReportUrl) { // Only require if not already uploaded
       newErrors.reportFile = "A report file is required.";
     }
 
@@ -71,12 +154,37 @@ export default function ReportGeneration() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSendReport = () => {
-    if (validateForm()) {
+  const handleSendReport = async () => {
+    if (!clientId) {
+      toast.error("Missing client reference. Start from enrollment.");
+      return;
+    }
+    if (!validateForm()) {
+      toast.error("Please correct the errors in the form.");
+      return;
+    }
+    let reportUrl = existingReportUrl || undefined;
+    if (reportFile) {
+      try {
+        reportUrl = await fileToDataUrl(reportFile);
+      } catch (err) {
+        toast.error("Failed to read the selected report file.");
+        return;
+      }
+    }
+    const payload: Partial<PregenClient> = {
+      final_report_url: reportUrl,
+      report_summary: summary,
+      status: "Completed",
+    };
+    try {
+      await updateMutation.mutateAsync(payload);
       toast.success("Report sent to client via email!");
       navigate("/pregen");
-    } else {
-      toast.error("Please correct the errors in the form.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to send report"
+      );
     }
   };
 
@@ -99,7 +207,7 @@ export default function ReportGeneration() {
 
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Link to="/pregen/omics-data">
+        <Link to={getStagePath("omics-data", clientId)}>
           <Button variant="ghost" size="icon">
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -184,6 +292,11 @@ export default function ReportGeneration() {
             {errors.reportFile && (
               <p className="text-sm text-red-500 mt-1">{errors.reportFile}</p>
             )}
+            {!reportFile && existingReportUrl && !errors.reportFile && (
+              <p className="text-sm text-muted-foreground mt-1">
+                A previous report is already uploaded.
+              </p>
+            )}
             <p className="text-xs text-muted-foreground">
               The report should include genetic insights, health risk
               predictions, and personalized recommendations.
@@ -243,14 +356,23 @@ export default function ReportGeneration() {
 
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
-            <Button onClick={handleSendReport} className="w-full sm:flex-1">
-              <Send className="h-4 w-4 mr-2" />
+            <Button
+              onClick={handleSendReport}
+              className="w-full sm:flex-1"
+              disabled={isSaving}
+            >
+              {isSaving ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4 mr-2" />
+              )}
               Send Report to Client
             </Button>
             <Button
               variant="outline"
               className="w-full sm:w-auto"
-              onClick={() => navigate("/pregen/omics-data")}
+              onClick={() => navigate(getStagePath("omics-data", clientId))}
+              disabled={isSaving}
             >
               Back
             </Button>

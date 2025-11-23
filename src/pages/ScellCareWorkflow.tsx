@@ -75,6 +75,43 @@ const ScellCareWorkflow = () => {
 
   const isTechnicalViewMode = reportGenerated && !technicalEditOverrideRef.current;
 
+  // Get user role from localStorage
+  const userRole = useMemo(() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        return parsedUser?.role;
+      }
+      return null;
+    } catch (error) {
+      console.error("Failed to parse user from storage:", error);
+      return null;
+    }
+  }, []);
+
+  // Check if user is SCELLCARE_LEAD
+  const isScellcareLead = userRole === "SCELLCARE_LEAD";
+  // Check if user is SALES_EXECUTIVE
+  const isSalesExecutive = userRole === "SALES_EXECUTIVE";
+
+  const isSalesHead = userRole === "SALES_HEAD";
+  // Check if user is SCELLCARE_TECHNICAL
+  const isScellcareTechnical = userRole === "SCELLCARE_TECHNICAL";
+  // Check if user is ADMIN
+  const isAdmin = userRole === "ADMIN";
+
+  // Check if telecalling section should be shown
+  const shouldShowTelecalling = useMemo(() => {
+    // For SCELLCARE_LEAD, never show telecalling section
+    if (isScellcareLead) {
+      return false;
+    }
+    const telecallingRequired = (currentLead as any)?.tele_calling_required === "yes";
+    const isAllowedRole = userRole === "ADMIN" || userRole === "TELE_CALLER";
+    return telecallingRequired && isAllowedRole;
+  }, [currentLead, userRole, isScellcareLead]);
+
   // Update completion states when lead loads
   useEffect(() => {
     if (currentLead) {
@@ -83,7 +120,28 @@ const ScellCareWorkflow = () => {
 
       const effectiveStage = stageIndex >= 0 ? stageIndex : 0;
 
-      setTelecallingCompleted(effectiveStage >= 1);
+      // If telecalling is not required or user doesn't have permission, treat it as completed
+      const telecallingRequired = (currentLead as any)?.tele_calling_required === "yes";
+      const isAllowedRole = userRole === "ADMIN" || userRole === "TELE_CALLER";
+      const shouldShowTelecallingSection = telecallingRequired && isAllowedRole;
+      
+      // For SCELLCARE_LEAD: if status is "new" and tele_calling_required is "no", treat telecalling as completed
+      // Otherwise, if status is "new" and tele_calling_required is "yes", telecalling is not completed (waiting)
+      if (isScellcareLead) {
+        const isNewStatus = currentStatus === "new";
+        if (isNewStatus && !telecallingRequired) {
+          // Status is new and telecalling not required - skip telecalling
+          setTelecallingCompleted(true);
+        } else if (isNewStatus && telecallingRequired) {
+          // Status is new and telecalling required - waiting for telecalling
+          setTelecallingCompleted(false);
+        } else {
+          // Status is not new - use normal logic
+          setTelecallingCompleted(effectiveStage >= 1);
+        }
+      } else {
+        setTelecallingCompleted(effectiveStage >= 1 || !shouldShowTelecallingSection);
+      }
       setPackageCompleted(effectiveStage >= 2);
       setPaymentCompleted(effectiveStage >= 3);
       setDocumentsCompleted(effectiveStage >= 4);
@@ -124,7 +182,7 @@ const ScellCareWorkflow = () => {
       setReportLink(null);
       technicalEditOverrideRef.current = false;
     }
-  }, [currentLead]);
+  }, [currentLead, userRole]);
 
   useEffect(() => {
     if (reportInfo?.link) {
@@ -802,9 +860,9 @@ const ScellCareWorkflow = () => {
     if (!callOutcome) {
       newErrors.callOutcome = "Call outcome is required";
     }
-    if (callOutcome === 'follow-up' && !followUpDate) {
-      newErrors.followUpDate = "Follow-up date is required";
-    }
+    // if (callOutcome === 'follow-up' && !followUpDate) {
+    //   newErrors.followUpDate = "Follow-up date is required";
+    // }
     if (callOutcome === 'interested' && !salesExecutive) {
       newErrors.salesExecutive = "Sales executive allocation is required";
     }
@@ -1433,8 +1491,69 @@ const ScellCareWorkflow = () => {
     }
   };
 
-  const handleSaveDraft = () => {
-    toast.success("Draft saved successfully");
+  const handleSaveDraft = async () => {
+    try {
+      // Build draft payload - save current form data without validation
+      const payload: any = {};
+      
+      // Save phone number if entered
+      if (phoneNumber.trim()) {
+        payload.mobile_number = phoneNumber.trim();
+      }
+      
+      // Save call outcome if selected
+      if (callOutcome) {
+        payload.call_outcome = callOutcome;
+      }
+      
+      // Save call remarks if entered
+      if (telecallingRemarks.trim()) {
+        payload.call_remarks = telecallingRemarks.trim();
+      }
+      
+      // Save follow-up date if selected and call outcome is follow-up
+      if (callOutcome === 'follow-up' && followUpDate) {
+        payload.follow_up_date = format(followUpDate, "yyyy-MM-dd");
+      }
+      
+      // Save sales executive if selected (for interested leads)
+      if (callOutcome === 'interested' && salesExecutive) {
+        payload.assigned_sales_executive = Number(salesExecutive);
+      }
+      
+      // Save appointment details if entered (for interested leads)
+      if (callOutcome === 'interested') {
+        if (appointmentDate) {
+          payload.appointment_date = format(appointmentDate, "yyyy-MM-dd");
+        }
+        if (appointmentTime) {
+          payload.appointment_time = appointmentTime;
+        }
+        if (appointmentPlace) {
+          payload.appointment_address = {
+            full_address: appointmentPlace,
+            city: currentLead?.address?.city || "",
+            state: currentLead?.address?.state || "",
+            country: currentLead?.address?.country || "India",
+            postal_code: (currentLead?.address as any)?.postal_code || "",
+          };
+        }
+      }
+      
+      // Only update if there's data to save
+      if (Object.keys(payload).length > 0) {
+        await (dispatch(updateScellcareLead(id!, payload)) as any);
+        const refreshedLead: any = await (dispatch(getScellcareLead(id!)) as any);
+        if (refreshedLead?.data) {
+          setCurrentLead(refreshedLead.data);
+        }
+        toast.success("Draft saved successfully");
+      } else {
+        toast.info("No data to save");
+      }
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to save draft");
+    }
   };
 
   // Helper function to scroll to section based on status
@@ -1550,7 +1669,8 @@ const ScellCareWorkflow = () => {
         </div>
       </div>
 
-      {/* Telecalling Section - Always show */}
+      {/* Telecalling Section - Show only if tele_calling_required is "yes" and user role is ADMIN or TELE_CALLER */}
+      {shouldShowTelecalling && (
       <Card ref={telecallingRef} className={telecallingCompleted ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -1579,16 +1699,10 @@ const ScellCareWorkflow = () => {
                     </span>
                     <Input
                       value={currentLead?.mobile_number || ""}
-                      onChange={(e) => {
-                        const digitsOnly = e.target.value.replace(/\D/g, "");
-                        const processedValue = digitsOnly.substring(0, 10);
-                        setPhoneNumber(processedValue);
-                        clearError("phoneNumber");
-                      }}
-                      disabled={telecallingCompleted}
+                      readOnly
+                      disabled
                       placeholder="9876543210"
-                      maxLength={10}
-                      className={`flex-1 h-9 rounded-l-none ${errors.phoneNumber ? "border-red-500" : ""}`}
+                      className="flex-1 h-9 rounded-l-none bg-muted cursor-not-allowed"
                     />
                   </div>
                   {errors.phoneNumber && (
@@ -1640,7 +1754,7 @@ const ScellCareWorkflow = () => {
           </div>
 
           {/* Section 2: Received Client Data Follow-up */}
-          {callOutcome === "follow-up" && (
+          {/* {callOutcome === "follow-up" && (
             <div className="space-y-4 p-4 bg-accent/20 rounded-lg border">
               <h3 className="text-lg font-semibold border-b pb-2 text-primary">Received Client Data Follow-up</h3>
               <div className="space-y-2">
@@ -1675,7 +1789,7 @@ const ScellCareWorkflow = () => {
                   )}
               </div>
             </div>
-          )}
+          )} */}
 
           {/* Section 3: Scheduling and Allocation (only when interested) */}
           {callOutcome === "interested" && (
@@ -1788,14 +1902,47 @@ const ScellCareWorkflow = () => {
               Save Draft
             </Button>
             <Button onClick={handleMarkTelecallingDone} disabled={telecallingCompleted} size="sm" className="flex-1">
-              Proceed to Payment Package Selection
+              {callOutcome === "not-interested" || callOutcome === "follow-up" ? "Save" : "Proceed to Payment Package Selection"}
             </Button>
           </div>
         </CardContent>
       </Card>
+      )}
 
-      {/* Payment Package Selection & Approval - Show if telecalling completed */}
-      {telecallingCompleted && (
+      {/* For SCELLCARE_LEAD: Show waiting message if status is "new" and tele_calling_required is "yes" */}
+      {isScellcareLead && currentLead?.status === "new" && (currentLead as any)?.tele_calling_required === "yes" && (
+        <Card className="border-yellow-200 bg-yellow-50/30 dark:bg-yellow-950/10">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Waiting for Telecalling & Sales Engagement
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-4 md:p-6">
+            <div className="flex items-center gap-3 text-yellow-800 dark:text-yellow-400">
+              <Loader2 className="h-5 w-5 animate-spin" />
+              <p className="text-sm sm:text-base">
+                This lead is waiting for the Telecalling & Sales Engagement step to be completed by an Admin or Tele Caller.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Payment Package Selection & Approval - Show if telecalling completed OR if telecalling is not required OR if SCELLCARE_LEAD and status is new and tele_calling_required is no */}
+      {/* For roles other than SCELLCARE_LEAD: if completed, only ADMIN can view */}
+      {(() => {
+        if (isScellcareLead || isAdmin) {
+          // For SCELLCARE_LEAD: show if telecalling is completed OR (status is new and tele_calling_required is no)
+          const isNewStatus = currentLead?.status === "new";
+          const telecallingRequired = (currentLead as any)?.tele_calling_required === "yes";
+          return telecallingCompleted || (isNewStatus && !telecallingRequired);
+        }
+        // For other roles: if package is completed, only show to ADMIN
+        // if (packageCompleted) {
+        //   return isAdmin;
+        // }
+        // return telecallingCompleted || !shouldShowTelecalling;
+      })() && (
         <Card ref={packageRef} className={packageCompleted ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -2064,8 +2211,141 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
+      {/* Sales Executive Approval Section - Show only for SALES_EXECUTIVE */}
+      {isSalesHead && (currentLead as any)?.package_amount && (currentLead as any)?.package_amount_requested && (currentLead as any)?.payment_package && (
+        <Card className="border-blue-200 bg-blue-50/30 dark:bg-blue-950/10">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Package Approval Request
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold border-b pb-2 text-primary">Package Details</h3>
+              
+              <Card className="bg-gradient-to-br from-primary/10 to-primary/5 border-primary/30">
+                <CardContent className="pt-4 space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Payment Package</p>
+                      <p className="text-lg font-semibold text-foreground capitalize">
+                        {(() => {
+                          const pkg = (currentLead as any)?.payment_package;
+                          if (pkg === "emerald") return "💎 Emerald (21 Years)";
+                          if (pkg === "sapphire") return "💠 Sapphire (Life Time)";
+                          if (pkg === "diamond") return "💎 Diamond (Life Time and Genomics)";
+                          return pkg || "N/A";
+                        })()}
+                      </p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Package Amount</p>
+                      <p className="text-lg font-semibold text-foreground">
+                        ₹{Number((currentLead as any)?.package_amount || 0).toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium text-muted-foreground">Requested Amount</p>
+                      <p className="text-lg font-semibold text-foreground">
+                        ₹{Number((currentLead as any)?.package_amount_requested || 0).toLocaleString("en-IN")}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  {(() => {
+                    const approvalStatus = String((currentLead as any)?.amount_approval_status || "").toUpperCase();
+                    if (approvalStatus === "PENDING") {
+                      return (
+                        <div className="flex items-center gap-2 pt-2">
+                          <span className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400">
+                            Pending Approval
+                          </span>
+                        </div>
+                      );
+                    }
+                    if (approvalStatus === "APPROVED") {
+                      return (
+                        <div className="flex items-center gap-2 pt-2">
+                          <Check className="w-5 h-5 text-green-600 dark:text-green-400" />
+                          <span className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
+                            Approved
+                          </span>
+                        </div>
+                      );
+                    }
+                    if (approvalStatus === "REJECTED") {
+                      return (
+                        <div className="flex items-center gap-2 pt-2">
+                          <X className="w-5 h-5 text-red-600 dark:text-red-400" />
+                          <span className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400">
+                            Rejected
+                          </span>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
+                </CardContent>
+              </Card>
+
+              {/* Approve/Reject Buttons - Only enabled when status is PENDING */}
+              {String((currentLead as any)?.amount_approval_status || "").toUpperCase() === "PENDING" && (
+                <div className="flex flex-col sm:flex-row gap-3 pt-4">
+                  <Button
+                    onClick={async () => {
+                      try {
+                        await (dispatch(updateScellcareLead(id!, {
+                          amount_approval_status: "APPROVED",
+                        } as Partial<ScellcareLead>)) as any);
+                        const refreshedLead: any = await (dispatch(getScellcareLead(id!)) as any);
+                        if (refreshedLead?.data) {
+                          setCurrentLead(refreshedLead.data);
+                        }
+                        setAmountApprovalStatus("APPROVED");
+                        toast.success("Package approved successfully");
+                      } catch (error: any) {
+                        toast.error(error?.message || "Failed to approve package");
+                      }
+                    }}
+                    className="flex-1 bg-green-600 hover:bg-green-700"
+                    size="lg"
+                  >
+                    <Check className="w-4 h-4 mr-2" />
+                    Approve
+                  </Button>
+                  <Button
+                    onClick={async () => {
+                      try {
+                        await (dispatch(updateScellcareLead(id!, {
+                          amount_approval_status: "REJECTED",
+                        } as Partial<ScellcareLead>)) as any);
+                        const refreshedLead: any = await (dispatch(getScellcareLead(id!)) as any);
+                        if (refreshedLead?.data) {
+                          setCurrentLead(refreshedLead.data);
+                        }
+                        setAmountApprovalStatus("REJECTED");
+                        toast.success("Package rejected");
+                      } catch (error: any) {
+                        toast.error(error?.message || "Failed to reject package");
+                      }
+                    }}
+                    variant="destructive"
+                    className="flex-1"
+                    size="lg"
+                  >
+                    <X className="w-4 h-4 mr-2" />
+                    Reject
+                  </Button>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Payment Process - Show if package completed */}
-      {packageCompleted && (
+      {/* For roles other than SCELLCARE_LEAD: if completed, only ADMIN can view */}
+      {packageCompleted && (isScellcareLead || isAdmin) && (
         <Card ref={paymentRef} className={paymentCompleted ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -2429,7 +2709,8 @@ const ScellCareWorkflow = () => {
       )}
 
       {/* Document Collection - Show if payment completed - ALWAYS EDITABLE */}
-      {paymentCompleted && (
+      {/* For roles other than SCELLCARE_LEAD: if completed, only ADMIN can view */}
+      {paymentCompleted && (isScellcareLead || isAdmin) && (
         <Card ref={documentsRef}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -2668,8 +2949,8 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
-      {/* Paramedic Assignment - Show if documents completed - View only if next section (Sample Collection) is also filled */}
-      {documentsCompleted && (
+      {/* Paramedic Assignment - Show only for SALES_EXECUTIVE when documents completed */}
+      {documentsCompleted && (isSalesExecutive || isAdmin) && (
         <Card ref={paramedicRef} className={(paramedicCompleted && sampleCollectionCompleted) ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -2837,8 +3118,8 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
-      {/* Sample Collection - Show if paramedic completed - View only if technical processing has data */}
-      {paramedicCompleted && (
+      {/* Sample Collection - Show only for SCELLCARE_TECHNICAL when paramedic completed */}
+      {paramedicCompleted && (isScellcareTechnical || isAdmin) && (
         <Card ref={sampleCollectionRef} className={(sampleCollectionCompleted && technicalDataSaved) ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -3124,8 +3405,8 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
-      {/* Technical Team Processing - Always show if sample collection is completed */}
-      {sampleCollectionCompleted && (
+      {/* Technical Team Processing - Show only for SCELLCARE_TECHNICAL when sample collection is completed */}
+      {sampleCollectionCompleted && (isScellcareTechnical || isAdmin) && (
         <Card ref={technicalProcessingRef}>
           <CardHeader>
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">

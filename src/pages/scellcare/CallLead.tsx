@@ -103,7 +103,7 @@ export default function CallLead() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Call Controls1</CardTitle>
+          <CardTitle>Call Controls</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {VoiceReady ? (

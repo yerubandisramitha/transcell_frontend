@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Syringe, Save } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, Syringe, Save, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,9 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { toast } from "sonner";
+import { pregenApi } from "@/services/api";
+import type { PregenClient } from "@/services/types";
+import { getStagePath } from "./workflowConfig";
 
 // Define state types
 type FormData = {
@@ -33,6 +37,20 @@ type FormErrors = {
 
 export default function SampleCollection() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const clientId = searchParams.get("id");
+  const {
+    data: clientResponse,
+    isLoading: isClientLoading,
+    isError: isClientError,
+    error: clientError,
+  } = useQuery({
+    queryKey: ["pregen-client", clientId],
+    queryFn: () => pregenApi.get(clientId!),
+    select: (response) => response.data,
+    enabled: Boolean(clientId),
+  });
   const [formData, setFormData] = useState<FormData>({
     sampleType: "Blood",
     collectionDateTime: "2025-01-20T10:00",
@@ -43,6 +61,30 @@ export default function SampleCollection() {
     storageCondition: "Refrigerated at 4°C",
   });
   const [errors, setErrors] = useState<FormErrors>({});
+  useEffect(() => {
+    if (!clientResponse?.sample_collection) return;
+    const sample = clientResponse.sample_collection;
+    setFormData({
+      sampleType: sample.sample_type || "",
+      collectionDateTime: sample.collection_date_time
+        ? new Date(sample.collection_date_time).toISOString().slice(0, 16)
+        : "",
+      address: sample.collection_address?.full_address || "",
+      city: sample.collection_address?.city || "",
+      state: sample.collection_address?.state || "",
+      pincode: sample.collection_address?.postal_code || "",
+      storageCondition: sample.storage_condition || "",
+    });
+  }, [clientResponse]);
+  const updateMutation = useMutation({
+    mutationFn: (payload: Partial<PregenClient>) =>
+      pregenApi.update(clientId!, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["pregen-clients"] });
+      queryClient.invalidateQueries({ queryKey: ["pregen-client", clientId] });
+    },
+  });
+  const isSaving = updateMutation.isPending;
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -110,13 +152,81 @@ export default function SampleCollection() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  if (!clientId) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="p-6 space-y-4">
+            <p className="font-semibold text-lg text-foreground">
+              Select a client to continue
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Please complete previous steps before scheduling sample collection.
+            </p>
+            <Button onClick={() => navigate("/pregen/enrollment")}>
+              Go to Enrollment
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (isClientLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (isClientError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="p-6 space-y-4">
+            <p className="text-lg font-semibold text-destructive">
+              Failed to load client
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {(clientError as Error)?.message || "Unknown error"}
+            </p>
+            <Button onClick={() => navigate("/pregen")}>Back to list</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      toast.success("Sample collection details saved!");
-      navigate("/pregen/omics-data");
-    } else {
+    if (!validateForm()) {
       toast.error("Please correct the errors in the form.");
+      return;
+    }
+    const payload: Partial<PregenClient> = {
+      sample_collection: {
+        sample_type: formData.sampleType,
+        collection_date_time: new Date(formData.collectionDateTime).toISOString(),
+        collection_address: {
+          full_address: formData.address,
+          city: formData.city,
+          state: formData.state,
+          postal_code: formData.pincode,
+        },
+        storage_condition: formData.storageCondition,
+      },
+      enrollment_step: "omics-data",
+      status: "Sample Collection Scheduled",
+    };
+    try {
+      await updateMutation.mutateAsync(payload);
+      toast.success("Sample collection details saved!");
+      navigate(getStagePath("omics-data", clientId));
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to save sample details"
+      );
     }
   };
 
@@ -139,7 +249,7 @@ export default function SampleCollection() {
 
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Link to="/pregen/detailed-medical-history">
+        <Link to={getStagePath("consent", clientId)}>
           <Button variant="ghost" size="icon">
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -306,7 +416,10 @@ export default function SampleCollection() {
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
-              <Button type="submit" className="w-full sm:flex-1">
+              <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
+                {isSaving && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
                 Proceed to Omics Data
               </Button>
               <Button
@@ -314,6 +427,7 @@ export default function SampleCollection() {
                 variant="outline"
                 className="w-full sm:w-auto"
                 onClick={handleSaveDraft}
+                disabled={isSaving}
               >
                 <Save className="h-4 w-4 mr-2" />
                 Save Draft

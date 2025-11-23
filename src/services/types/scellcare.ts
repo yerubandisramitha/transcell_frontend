@@ -189,7 +189,19 @@ export interface ScellcareLead {
   sample_processed_date?: string;
   sample_received_date?: string;
   technical_processing?: TechnicalProcessing;
+  technical_report_link?: string;
   status?: string;
+  
+  // Payment & Package Details
+  payment_package?: string;
+  package_amount?: number;
+  package_amount_requested?: number;
+  amount_approval_status?: string;
+  payment_status?: string;
+  payment_type?: string;
+  remaining_amount?: number;
+  call_sid?: string;
+  
   created_by_id?: number;
   created_at?: Date;
   updated_at?: Date;
