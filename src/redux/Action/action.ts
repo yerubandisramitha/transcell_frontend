@@ -38,6 +38,9 @@ import {
   ROLE_UPDATE_REQUEST,
   ROLE_UPDATE_SUCCESS,
   ROLE_UPDATE_FAIL,
+  USER_LIST_REQUEST,
+  USER_LIST_SUCCESS,
+  USER_LIST_FAIL,
   PREGEN_LIST_REQUEST,
   PREGEN_LIST_SUCCESS,
   PREGEN_LIST_FAIL,
@@ -720,10 +723,20 @@ export type PayoutActions =
   | { type: typeof PAYOUT_LIST_FAIL; payload: string };
 
 // Role Management actions
-export const listRoles = (role?: string) => async (dispatch: Dispatch) => {
+export interface RoleListParams {
+  role?: string;
+  page_no?: number;
+  per_page?: number;
+}
+
+export const listRoles = (params?: RoleListParams) => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: ROLE_LIST_REQUEST });
-    const url = role ? `/access_module/role?role=${encodeURIComponent(role)}` : `/access_module/role`;
+    const queryParams = new URLSearchParams();
+    if (params?.role) queryParams.append("role", params.role);
+    if (params?.page_no) queryParams.append("page_no", String(params.page_no));
+    if (params?.per_page) queryParams.append("per_page", String(params.per_page));
+    const url = `/access_module/role${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
     const response = await apiCall(url);
     dispatch({ type: ROLE_LIST_SUCCESS, payload: response });
     return response;
@@ -766,6 +779,34 @@ export type RoleActions =
   | { type: typeof ROLE_UPDATE_REQUEST }
   | { type: typeof ROLE_UPDATE_SUCCESS; payload: any }
   | { type: typeof ROLE_UPDATE_FAIL; payload: string };
+
+// User Management actions
+export interface UserListParams {
+  page_no?: number;
+  per_page?: number;
+}
+
+export const listUsers = (params?: UserListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: USER_LIST_REQUEST });
+    const queryParams = new URLSearchParams();
+    if (params?.page_no) queryParams.append("page_no", String(params.page_no));
+    if (params?.per_page) queryParams.append("per_page", String(params.per_page));
+    const url = `/user${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
+    const response = await apiCall(url);
+    dispatch({ type: USER_LIST_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch users";
+    dispatch({ type: USER_LIST_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export type UserActions =
+  | { type: typeof USER_LIST_REQUEST }
+  | { type: typeof USER_LIST_SUCCESS; payload: any }
+  | { type: typeof USER_LIST_FAIL; payload: string };
 
 export type PregenActions =
   | { type: typeof PREGEN_LIST_REQUEST }

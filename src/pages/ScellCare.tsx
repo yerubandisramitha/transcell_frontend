@@ -102,12 +102,12 @@ export default function ScellCare() {
           <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage and track all your leads</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
-          <Link to="/scellcare/bulk-upload">
+          {/* <Link to="/scellcare/bulk-upload">
             <Button variant="outline" className="w-full sm:w-auto">
               <Upload className="h-4 w-4 mr-2" />
               Bulk Upload
             </Button>
-          </Link>
+          </Link> */}
           <Link to="/scellcare/create">
             <Button className="w-full sm:w-auto">
               <Plus className="h-4 w-4 mr-2" />

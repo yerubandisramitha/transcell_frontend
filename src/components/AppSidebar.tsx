@@ -158,17 +158,20 @@ export function AppSidebar() {
             </div>
           )}
         </div>
-        <Button
-          variant="ghost"
-          className={cn(
-            "w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent",
-            collapsed && "justify-center px-2"
-          )}
-          onClick={() => navigate("/profile")}
-        >
-          <UserCircle className="h-4 w-4" />
-          {!collapsed && <span className="ml-2">Profile</span>}
-        </Button>
+        {userRole === "SCELLCARE_LEAD" && (
+          <Button
+            variant="ghost"
+            className={cn(
+              "w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent",
+              collapsed && "justify-center px-2"
+            )}
+            onClick={() => navigate("/profile")}
+          >
+            <UserCircle className="h-4 w-4" />
+            {!collapsed && <span className="ml-2">Profile</span>}
+          </Button>
+        )}
+        {userRole === "ADMIN" && (
         <Button
           variant="ghost"
           className={cn(
@@ -180,6 +183,7 @@ export function AppSidebar() {
           <Settings className="h-4 w-4" />
           {!collapsed && <span className="ml-2">Settings</span>}
         </Button>
+        )}
         <Button
           variant="ghost"
           className={cn(

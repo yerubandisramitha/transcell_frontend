@@ -125,6 +125,35 @@ export const initialRoleState: RoleState = {
   pagination: null,
 };
 
+export interface UserListItem {
+  id: number;
+  role: {
+    id: string;
+    code: string;
+    name: string;
+  };
+  first_name: string;
+  last_name: string;
+  email: string;
+  mobile_number: string;
+  user_name: string;
+  password?: string;
+}
+
+export interface UserState {
+  list: UserListItem[];
+  loading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+}
+
+export const initialUserState: UserState = {
+  list: [],
+  loading: false,
+  error: null,
+  pagination: null,
+};
+
 
 
 export interface PregenState {

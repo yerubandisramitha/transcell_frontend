@@ -21,6 +21,7 @@ import {
 
 export default function CreateHospital() {
   const navigate = useNavigate();
+  const dispatch = useDispatch<AppDispatch>();
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -115,14 +116,11 @@ export default function CreateHospital() {
     setIsSubmitting(true);
 
     try {
-      // @ts-ignore - dispatch typing
-      const response = await dispatch(createHospital(formData))
-        // @ts-ignore unwrap
-        .unwrap();
+      const response = await (dispatch(createHospital(formData)) as any);
 
       toast({
         title: "Success",
-        description: response.meta?.message || "Hospital created successfully",
+        description: response?.meta?.message || "Hospital created successfully",
       });
       navigate("/settings/hospitals");
     } catch (error: any) {
