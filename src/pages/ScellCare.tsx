@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Search, Plus, Upload, Eye, Edit, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,21 @@ export default function ScellCare() {
   const error = useSelector((state: RootState) => state.scellcare.error);
   const pagination = useSelector((state: RootState) => state.scellcare.pagination);
 
+  // Get user role from localStorage/sessionStorage
+  const userRole = useMemo(() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        return parsedUser?.role;
+      }
+      return null;
+    } catch (error) {
+      console.error("Failed to parse user from storage:", error);
+      return null;
+    }
+  }, []);
+
   // Fetch leads on mount and when search, page, or perPage changes
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -108,12 +123,14 @@ export default function ScellCare() {
               Bulk Upload
             </Button>
           </Link> */}
-          <Link to="/scellcare/create">
-            <Button className="w-full sm:w-auto">
-              <Plus className="h-4 w-4 mr-2" />
-              Create Lead
-            </Button>
-          </Link>
+          {userRole === "ADMIN" && (
+            <Link to="/scellcare/create">
+              <Button className="w-full sm:w-auto">
+                <Plus className="h-4 w-4 mr-2" />
+                Create Lead
+              </Button>
+            </Link>
+          )}
         </div>
       </div>
 

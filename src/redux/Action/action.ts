@@ -54,6 +54,12 @@ import {
   PREGEN_UPDATE_REQUEST,
   PREGEN_UPDATE_SUCCESS,
   PREGEN_UPDATE_FAIL,
+  DASHBOARD_DATA_REQUEST,
+  DASHBOARD_DATA_SUCCESS,
+  DASHBOARD_DATA_FAIL,
+  LEAD_DASHBOARD_DATA_REQUEST,
+  LEAD_DASHBOARD_DATA_SUCCESS,
+  LEAD_DASHBOARD_DATA_FAIL,
 } from "@/redux/Action/actionType";
 
 // Auth/User constants (re-added if removed)
@@ -729,6 +735,42 @@ export interface RoleListParams {
   per_page?: number;
 }
 
+export const getDashboardData = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: DASHBOARD_DATA_REQUEST });
+    const response = await apiCall("/dashboard/admin_dashboard", {
+      method: "GET",
+    });
+    dispatch({ type: DASHBOARD_DATA_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch dashboard data";
+    dispatch({ type: DASHBOARD_DATA_FAIL, payload: message });
+    throw error;
+  }
+};
+
+// Lead Dashboard actions
+export const getLeadDashboardData = (userId: number) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: LEAD_DASHBOARD_DATA_REQUEST });
+    const response = await apiCall(`/dashboard/lead_data/${userId}`, {
+      method: "GET",
+    });
+    dispatch({ type: LEAD_DASHBOARD_DATA_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch lead dashboard data";
+    dispatch({ type: LEAD_DASHBOARD_DATA_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export type LeadDashboardActions =
+  | { type: typeof LEAD_DASHBOARD_DATA_REQUEST }
+  | { type: typeof LEAD_DASHBOARD_DATA_SUCCESS; payload: any }
+  | { type: typeof LEAD_DASHBOARD_DATA_FAIL; payload: string };
+
 export const listRoles = (params?: RoleListParams) => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: ROLE_LIST_REQUEST });
@@ -822,4 +864,8 @@ export type PregenActions =
   | { type: typeof PREGEN_UPDATE_REQUEST }
   | { type: typeof PREGEN_UPDATE_SUCCESS; payload: ApiResponse<PregenClient> }
   | { type: typeof PREGEN_UPDATE_FAIL; payload: string };
+export type DashboardActions =
+  | { type: typeof DASHBOARD_DATA_REQUEST }
+  | { type: typeof DASHBOARD_DATA_SUCCESS; payload: any }
+  | { type: typeof DASHBOARD_DATA_FAIL; payload: string };
 

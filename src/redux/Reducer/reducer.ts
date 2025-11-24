@@ -1,7 +1,8 @@
 import type { ApiResponse, PaginatedApiResponse } from "@/services/types";
 import type { Hospital } from "@/services/types";
-import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState, initialPayoutState, type PayoutState, initialRoleState, type RoleState, initialPregenState, type PregenState, initialUserState, type UserState  } from "@/redux/Reducer/initialReducerState";
-import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions, PayoutActions, RoleActions,PregenActions, UserActions } from "@/redux/Action/action";
+import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState, initialPayoutState, type PayoutState, initialRoleState, type RoleState, initialPregenState, type PregenState, initialUserState, type UserState , initialDashboardState, type DashboardState, initialLeadDashboardState, type LeadDashboardState } from "@/redux/Reducer/initialReducerState";
+import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions, PayoutActions, RoleActions,PregenActions, UserActions,DashboardActions, LeadDashboardActions } from "@/redux/Action/action";
+
 import {
   HOSPITAL_LIST_REQUEST,
   HOSPITAL_LIST_SUCCESS,
@@ -95,6 +96,12 @@ import {
   PREGEN_UPDATE_REQUEST,
   PREGEN_UPDATE_SUCCESS,
   PREGEN_UPDATE_FAIL,
+  DASHBOARD_DATA_REQUEST,
+  DASHBOARD_DATA_SUCCESS,
+  DASHBOARD_DATA_FAIL,
+  LEAD_DASHBOARD_DATA_REQUEST,
+  LEAD_DASHBOARD_DATA_SUCCESS,
+  LEAD_DASHBOARD_DATA_FAIL,
 } from "@/redux/Action/actionType";
 
 export function hospitalReducer(state: HospitalState = initialHospitalState, action: HospitalActions): HospitalState {
@@ -546,3 +553,40 @@ export function userReducer(state: UserState = initialUserState, action: UserAct
   }
 }
 
+export function dashboardReducer(state: DashboardState = initialDashboardState, action: DashboardActions): DashboardState {
+  switch (action.type) {
+    case DASHBOARD_DATA_REQUEST:
+      return { ...state, loading: true, error: null };
+    case DASHBOARD_DATA_SUCCESS: {
+      const payload = action.payload as any;
+      return {
+        ...state,
+        loading: false,
+        data: payload?.data || null,
+      };
+    }
+    case DASHBOARD_DATA_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    default:
+      return state;
+  }
+}
+
+export function leadDashboardReducer(state: LeadDashboardState = initialLeadDashboardState, action: LeadDashboardActions): LeadDashboardState {
+  switch (action.type) {
+    case LEAD_DASHBOARD_DATA_REQUEST:
+      return { ...state, loading: true, error: null };
+    case LEAD_DASHBOARD_DATA_SUCCESS: {
+      const payload = action.payload as any;
+      return {
+        ...state,
+        loading: false,
+        data: payload?.data || null,
+      };
+    }
+    case LEAD_DASHBOARD_DATA_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    default:
+      return state;
+  }
+}

@@ -176,3 +176,48 @@ export const initialPregenState: PregenState = {
   pagination: null,
 };
 
+export interface DashboardData {
+  totalLeads: number;
+  totalPayoutAmount: number;
+  totalNewLeadRecords: number;
+  totalTelecallingRecords: number;
+  totalPackageApprovalRecords: number;
+  totalPaymentRecords: number;
+  totalParamedicAssignmentRecords: number;
+  totalDocumentRecords: number;
+  totalSampleCollectionRecords: number;
+  totalTechnicalProcessingRecords: number;
+  totalReportGeneratedRecords: number;
+}
+
+export interface DashboardState {
+  data: DashboardData | null;
+  loading: boolean;
+  error: string | null;
+}
+
+export const initialDashboardState: DashboardState = {
+  data: null,
+  loading: false,
+  error: null,
+};
+
+export interface LeadDashboardData {
+  leadData: {
+    _id: string;
+    status: string;
+  };
+  statusMap: Record<string, string>;
+}
+
+export interface LeadDashboardState {
+  data: LeadDashboardData | null;
+  loading: boolean;
+  error: string | null;
+}
+
+export const initialLeadDashboardState: LeadDashboardState = {
+  data: null,
+  loading: false,
+  error: null,
+};

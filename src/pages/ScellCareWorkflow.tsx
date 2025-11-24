@@ -360,6 +360,27 @@ const ScellCareWorkflow = () => {
 
   const [technicalDataSaved, setTechnicalDataSaved] = useState(false);
 
+  const adminStageVisibility = useMemo(() => ({
+    package: isAdmin && packageCompleted,
+    payment: isAdmin && paymentCompleted,
+    documents: isAdmin && documentsCompleted,
+    paramedic: isAdmin && paramedicCompleted,
+    sample: isAdmin && sampleCollectionCompleted,
+    technical: isAdmin && technicalDataSaved,
+    report: isAdmin && reportGenerated,
+  }), [
+    isAdmin,
+    packageCompleted,
+    paymentCompleted,
+    documentsCompleted,
+    paramedicCompleted,
+    sampleCollectionCompleted,
+    technicalDataSaved,
+    reportGenerated,
+  ]);
+
+  const canEditDocuments = !documentsCompleted;
+
   // Fetch lead data on mount
   useEffect(() => {
     const fetchLead = async () => {
@@ -1931,17 +1952,15 @@ const ScellCareWorkflow = () => {
       {/* Payment Package Selection & Approval - Show if telecalling completed OR if telecalling is not required OR if SCELLCARE_LEAD and status is new and tele_calling_required is no */}
       {/* For roles other than SCELLCARE_LEAD: if completed, only ADMIN can view */}
       {(() => {
-        if (isScellcareLead || isAdmin) {
-          // For SCELLCARE_LEAD: show if telecalling is completed OR (status is new and tele_calling_required is no)
+        if (isAdmin) {
+          return adminStageVisibility.package;
+        }
+        if (isScellcareLead) {
           const isNewStatus = currentLead?.status === "new";
           const telecallingRequired = (currentLead as any)?.tele_calling_required === "yes";
           return telecallingCompleted || (isNewStatus && !telecallingRequired);
         }
-        // For other roles: if package is completed, only show to ADMIN
-        // if (packageCompleted) {
-        //   return isAdmin;
-        // }
-        // return telecallingCompleted || !shouldShowTelecalling;
+        return false;
       })() && (
         <Card ref={packageRef} className={packageCompleted ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
@@ -1955,45 +1974,47 @@ const ScellCareWorkflow = () => {
                   </>
                 )}
               </CardTitle>
-              <div className="flex items-center gap-2">
-                {String(amountApprovalStatus).toUpperCase() === "APPROVED" && 
-                 !isEditingPackage && 
-                 currentLead?.status === "Package Approval" && (
-                  <Button
-                    onClick={() => setIsEditingPackage(true)}
-                    variant="outline"
-                    size="sm"
-                    className="h-8"
-                  >
-                    Edit
-                  </Button>
-                )}
-                {isEditingPackage && (
-                  <Button
-                    onClick={() => {
-                      setIsEditingPackage(false);
-                      // Reset to original values from lead
-                      const leadPaymentPackage = (currentLead as any)?.payment_package;
-                      if (leadPaymentPackage) {
-                        setPackageType(leadPaymentPackage);
-                      }
-                      const leadRequested = (currentLead as any)?.package_amount_requested;
-                      const leadAmount = (currentLead as any)?.package_amount;
-                      if (leadRequested !== undefined && leadRequested !== null && String(leadRequested) !== "") {
-                        setFinalPrice(String(leadRequested));
-                      } else if (leadAmount !== undefined && leadAmount !== null && String(leadAmount) !== "") {
-                        setFinalPrice(String(leadAmount));
-                      }
-                      setPriceEdited(false);
-                    }}
-                    variant="outline"
-                    size="sm"
-                    className="h-8"
-                  >
-                    Cancel
-                  </Button>
-                )}
-              </div>
+              {!isAdmin && (
+                <div className="flex items-center gap-2">
+                  {String(amountApprovalStatus).toUpperCase() === "APPROVED" && 
+                   !isEditingPackage && 
+                   currentLead?.status === "Package Approval" && (
+                    <Button
+                      onClick={() => setIsEditingPackage(true)}
+                      variant="outline"
+                      size="sm"
+                      className="h-8"
+                    >
+                      Edit
+                    </Button>
+                  )}
+                  {isEditingPackage && (
+                    <Button
+                      onClick={() => {
+                        setIsEditingPackage(false);
+                        // Reset to original values from lead
+                        const leadPaymentPackage = (currentLead as any)?.payment_package;
+                        if (leadPaymentPackage) {
+                          setPackageType(leadPaymentPackage);
+                        }
+                        const leadRequested = (currentLead as any)?.package_amount_requested;
+                        const leadAmount = (currentLead as any)?.package_amount;
+                        if (leadRequested !== undefined && leadRequested !== null && String(leadRequested) !== "") {
+                          setFinalPrice(String(leadRequested));
+                        } else if (leadAmount !== undefined && leadAmount !== null && String(leadAmount) !== "") {
+                          setFinalPrice(String(leadAmount));
+                        }
+                        setPriceEdited(false);
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="h-8"
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           </CardHeader>
           <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
@@ -2345,7 +2366,7 @@ const ScellCareWorkflow = () => {
 
       {/* Payment Process - Show if package completed */}
       {/* For roles other than SCELLCARE_LEAD: if completed, only ADMIN can view */}
-      {packageCompleted && (isScellcareLead || isAdmin) && (
+      {(((isScellcareLead && packageCompleted)) || adminStageVisibility.payment) && (
         <Card ref={paymentRef} className={paymentCompleted ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -2710,7 +2731,7 @@ const ScellCareWorkflow = () => {
 
       {/* Document Collection - Show if payment completed - ALWAYS EDITABLE */}
       {/* For roles other than SCELLCARE_LEAD: if completed, only ADMIN can view */}
-      {paymentCompleted && (isScellcareLead || isAdmin) && (
+      {(((isScellcareLead && paymentCompleted)) || adminStageVisibility.documents) && (
         <Card ref={documentsRef}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -2718,7 +2739,7 @@ const ScellCareWorkflow = () => {
               {documentsCompleted && (
                 <>
                   <Check className="w-5 h-5 text-green-500" />
-                  <span className="text-xs font-normal text-blue-600 dark:text-blue-400 ml-auto">(Completed - Editable)</span>
+                  <span className="text-xs font-normal text-blue-600 dark:text-blue-400 ml-auto">(Completed - View Only)</span>
                 </>
               )}
             </CardTitle>
@@ -2765,6 +2786,7 @@ const ScellCareWorkflow = () => {
                             variant="outline"
                             size="sm"
                             onClick={() => {
+                              if (!canEditDocuments) return;
                               const input = document.createElement('input');
                               input.type = 'file';
                               input.accept = 'image/*,.pdf';
@@ -2775,6 +2797,7 @@ const ScellCareWorkflow = () => {
                               input.click();
                             }}
                             className="gap-2 flex-1"
+                            disabled={!canEditDocuments}
                           >
                             <Upload className="w-4 h-4" />
                             {docData.uploaded ? 'Re-upload' : 'Upload'}
@@ -2796,8 +2819,12 @@ const ScellCareWorkflow = () => {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleRemoveFile(doc.key as keyof typeof documents)}
+                              onClick={() => {
+                                if (!canEditDocuments) return;
+                                handleRemoveFile(doc.key as keyof typeof documents);
+                              }}
                               title="Remove document"
+                              disabled={!canEditDocuments}
                             >
                               <X className="w-4 h-4" />
                             </Button>
@@ -2844,6 +2871,7 @@ const ScellCareWorkflow = () => {
                             variant="outline"
                             size="sm"
                             onClick={() => {
+                              if (!canEditDocuments) return;
                               const input = document.createElement('input');
                               input.type = 'file';
                               input.accept = 'image/*'; // Photos only
@@ -2854,6 +2882,7 @@ const ScellCareWorkflow = () => {
                               input.click();
                             }}
                             className="gap-2 flex-1"
+                            disabled={!canEditDocuments}
                           >
                             <Upload className="w-4 h-4" />
                             {docData.uploaded ? 'Re-upload' : 'Upload'}
@@ -2875,8 +2904,12 @@ const ScellCareWorkflow = () => {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleRemoveFile(doc.key as keyof typeof documents)}
+                              onClick={() => {
+                                if (!canEditDocuments) return;
+                                handleRemoveFile(doc.key as keyof typeof documents);
+                              }}
                               title="Remove photo"
+                              disabled={!canEditDocuments}
                             >
                               <X className="w-4 h-4" />
                             </Button>
@@ -2903,7 +2936,14 @@ const ScellCareWorkflow = () => {
                           <Button
                             variant="link"
                             className="p-0 h-auto font-semibold text-primary hover:text-primary/80"
-                            onClick={() => navigate(`/scellcare/workflow/${id}/agreement`)}
+                            onClick={(e) => {
+                              if (!canEditDocuments) {
+                                e.preventDefault();
+                                return;
+                              }
+                              navigate(`/scellcare/workflow/${id}/agreement`);
+                            }}
+                            disabled={!canEditDocuments}
                           >
                             {doc.label} <span className="text-red-500">*</span>
                           </Button>
@@ -2923,8 +2963,12 @@ const ScellCareWorkflow = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => navigate(`/scellcare/workflow/${id}/agreement`)}
+                        onClick={() => {
+                          if (!canEditDocuments) return;
+                          navigate(`/scellcare/workflow/${id}/agreement`);
+                        }}
                         className="gap-2 w-full sm:w-auto"
+                        disabled={!canEditDocuments}
                       >
                         {docData.uploaded ? 'Edit Agreement' : 'Sign Now'}
                       </Button>
@@ -2950,7 +2994,7 @@ const ScellCareWorkflow = () => {
       )}
 
       {/* Paramedic Assignment - Show only for SALES_EXECUTIVE when documents completed */}
-      {documentsCompleted && (isSalesExecutive || isAdmin) && (
+      {((isSalesExecutive && documentsCompleted) || adminStageVisibility.paramedic) && (
         <Card ref={paramedicRef} className={(paramedicCompleted && sampleCollectionCompleted) ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -3096,11 +3140,11 @@ const ScellCareWorkflow = () => {
                       <div>
                         <p className="font-semibold text-green-800 dark:text-green-400">SMS Sent Successfully</p>
                         <p className="text-sm text-green-700 dark:text-green-500">SMS sent to the Paramedic and Client</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
+                </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
               {!(paramedicCompleted && sampleCollectionCompleted) && (
                 <div className="flex justify-end">
@@ -3119,7 +3163,7 @@ const ScellCareWorkflow = () => {
       )}
 
       {/* Sample Collection - Show only for SCELLCARE_TECHNICAL when paramedic completed */}
-      {paramedicCompleted && (isScellcareTechnical || isAdmin) && (
+      {((isScellcareTechnical && paramedicCompleted) || adminStageVisibility.sample) && (
         <Card ref={sampleCollectionRef} className={(sampleCollectionCompleted && technicalDataSaved) ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -3406,7 +3450,7 @@ const ScellCareWorkflow = () => {
       )}
 
       {/* Technical Team Processing - Show only for SCELLCARE_TECHNICAL when sample collection is completed */}
-      {sampleCollectionCompleted && (isScellcareTechnical || isAdmin) && (
+      {((isScellcareTechnical && sampleCollectionCompleted) || adminStageVisibility.technical) && (
         <Card ref={technicalProcessingRef}>
           <CardHeader>
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -3416,6 +3460,7 @@ const ScellCareWorkflow = () => {
               </CardTitle>
               {reportGenerated && (
                 <div className="flex items-center gap-2">
+                  {isScellcareTechnical && (
                   <Button 
                     onClick={() => {
                       technicalEditOverrideRef.current = true;
@@ -3443,6 +3488,7 @@ const ScellCareWorkflow = () => {
                   >
                     Edit
                   </Button>
+                  )}
                   {reportLink && (
                     <Button
                       variant="secondary"
@@ -3453,6 +3499,7 @@ const ScellCareWorkflow = () => {
                       View Report
                     </Button>
                   )}
+                  {isScellcareTechnical && (
                   <Button 
                     onClick={handleGeneratePDF}
                     size="sm"
@@ -3468,6 +3515,7 @@ const ScellCareWorkflow = () => {
                       "Regenerate Report"
                     )}
                   </Button>
+                  )}
                 </div>
               )}
             </div>
@@ -4057,35 +4105,37 @@ const ScellCareWorkflow = () => {
                   </Button>
                 </div>
               ) : !reportGenerated ? (
-                <div className="flex justify-end gap-2">
-                  <Button 
-                    onClick={() => {
-                      technicalEditOverrideRef.current = true;
-                      setTechnicalDataSaved(false);
-                      setErrors({}); // Clear errors when editing
-                    }}
-                    variant="outline"
-                    size="sm"
-                    className="w-auto"
-                  >
-                    Edit
-                  </Button>
-                  <Button 
-                    onClick={handleGeneratePDF}
-                    size="sm"
-                    className="w-auto"
-                    disabled={reportGenerationLoading}
-                  >
-                    {reportGenerationLoading ? (
-                      <span className="flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Generating...
-                      </span>
-                    ) : (
-                      "Generate PDF"
-                    )}
-                  </Button>
-                </div>
+                isScellcareTechnical ? (
+                  <div className="flex justify-end gap-2">
+                    <Button 
+                      onClick={() => {
+                        technicalEditOverrideRef.current = true;
+                        setTechnicalDataSaved(false);
+                        setErrors({}); // Clear errors when editing
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="w-auto"
+                    >
+                      Edit
+                    </Button>
+                    <Button 
+                      onClick={handleGeneratePDF}
+                      size="sm"
+                      className="w-auto"
+                      disabled={reportGenerationLoading}
+                    >
+                      {reportGenerationLoading ? (
+                        <span className="flex items-center gap-2">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Generating...
+                        </span>
+                      ) : (
+                        "Generate PDF"
+                      )}
+                    </Button>
+                  </div>
+                ) : null
               ) : (
                 <div className="space-y-4">
                   <Card className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-green-300 dark:border-green-700">

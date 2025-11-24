@@ -242,10 +242,10 @@ export default function CreateLead() {
       newErrors.teleCallingRequired = "Tele calling status is required";
     }
 
-    if (formData.teleCallingRequired === "no" && !formData.enrollmentDate) {
-      newErrors.enrollmentDate =
-        "Enrollment date is required when tele calling is not required";
-    }
+    // if (formData.teleCallingRequired === "no" && !formData.enrollmentDate) {
+    //   newErrors.enrollmentDate =
+    //     "Enrollment date is required when tele calling is not required";
+    // }
 
     if (formData.remarks && formData.remarks.length > 500) {
       newErrors.remarks = "Remarks must be 500 characters or less";
@@ -887,7 +887,7 @@ export default function CreateLead() {
                     </p>
                   )}
                 </div>
-                {formData.teleCallingRequired === "no" && (
+                {/* {formData.teleCallingRequired === "no" && (
                   <div className="space-y-2">
                     <Label htmlFor="enrollmentDate">
                       Enrollment Date <span className="text-red-500">*</span>
@@ -906,7 +906,7 @@ export default function CreateLead() {
                       </p>
                     )}
                   </div>
-                )}
+                )} */}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="remarks">Remarks (if any)</Label>
