@@ -27,6 +27,8 @@ import {
   clearSelectedPregenClient,
   getPregenClient,
   updatePregenClient,
+  createRazorpayOrder,
+  razorpayCallback,
 } from "@/redux/Action/action";
 import { getStagePath } from "./workflowConfig";
 
@@ -48,6 +50,17 @@ export default function Payment() {
   const client =
     clientId && selected && String(selected.id) === clientId ? selected : null;
 
+  // Razorpay integration helper
+  const loadScript = async (src: string) => {
+    return new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = src;
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    }) as Promise<boolean>;
+  };
+
   useEffect(() => {
     if (clientId) {
       dispatch(getPregenClient(clientId));
@@ -68,22 +81,108 @@ export default function Payment() {
       toast.error("Missing client reference. Start from Enrollment.");
       return;
     }
+
     try {
       setIsSaving(true);
-      await dispatch(
-        updatePregenClient(clientId, {
-          status: "Payment Completed",
-          enrollment_step: "health-check",
-          payment_method: paymentMethod,
+      const toastId = toast.loading("Please wait...");
+
+      // Create Razorpay order via Redux - fixed amount, PREGEN category
+      const orderResponse: any = await dispatch(
+        createRazorpayOrder({
+          amount: Number((enrollmentFee * 100)?.toPrecision(12)),
+          category: "PREGEN",
         }) as any
       );
-      toast.success("Payment recorded");
-      setShowSuccessModal(true);
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Failed to record payment"
-      );
-    } finally {
+
+      if (orderResponse?.data?.id) {
+        const isLoaded = await loadScript(
+          "https://checkout.razorpay.com/v1/checkout.js"
+        );
+        if (!isLoaded) {
+          toast.dismiss(toastId);
+          toast.error("Razorpay SDK failed to load. Are you online?");
+          return;
+        }
+
+        const razorKey = import.meta.env.VITE_RAZORPAY_KEY as string;
+        const options: any = {
+          key: razorKey,
+          amount: orderResponse.data.amount,
+          currency: orderResponse.data.currency,
+          name:
+            (client && `${client.first_name} ${client.last_name}`.trim()) ||
+            "Pregen Client",
+          description: "Pregen Enrollment Fee",
+          order_id: orderResponse.data.id,
+          handler: async (response: any) => {
+            try {
+              const callbackResponse: any = await dispatch(
+                razorpayCallback({
+                  payment_transaction_id: orderResponse.data.id,
+                  razorpayPaymentId: response.razorpay_payment_id,
+                  razorpayOrderId: orderResponse.data.id,
+                  razorpaySignature: response.razorpay_signature,
+                }) as any
+              );
+
+              if (callbackResponse?.meta?.status || callbackResponse?.success) {
+                toast.success("Payment Successful!", { duration: 2000 });
+
+                try {
+                  await dispatch(
+                    updatePregenClient(clientId, {
+                      status: "Payment Completed",
+                      enrollment_step: "health-check",
+                    }) as any
+                  );
+                  setShowSuccessModal(true);
+                } catch (updateError: any) {
+                  console.error(
+                    "Failed to update client payment status:",
+                    updateError
+                  );
+                  toast.error(
+                    "Payment captured but failed to update status. Please refresh."
+                  );
+                }
+              } else {
+                toast.error("Payment verification failed!", { duration: 2000 });
+              }
+            } catch (err) {
+              console.error("Payment callback error:", err);
+              toast.error("Payment verification failed!");
+            } finally {
+              setIsSaving(false);
+            }
+          },
+          prefill: {
+            name:
+              (client && `${client.first_name} ${client.last_name}`.trim()) ||
+              "",
+            email: client?.email || "",
+            contact:
+              client?.mobile_number || client?.alternate_number || "",
+          },
+          theme: { color: "#4F46E5" },
+          modal: {
+            ondismiss: function () {
+              toast.error("Payment cancelled");
+              setIsSaving(false);
+            },
+          },
+        };
+
+        const rz = new (window as any).Razorpay(options);
+        rz.open();
+        toast.dismiss(toastId);
+      } else {
+        toast.dismiss(toastId);
+        toast.error("Failed to initialize payment", { duration: 3000 });
+        setIsSaving(false);
+      }
+    } catch (error) {
+      console.error("Error in Razorpay payment:", error);
+      toast.error("Failed to initialize payment");
       setIsSaving(false);
     }
   };
@@ -196,81 +295,36 @@ export default function Payment() {
                   </p>
                 </div>
               </div>
-              <div className="pt-4 border-t flex justify-between items-center">
-                <span className="text-lg font-semibold text-foreground">
-                  Enrollment Fee
-                </span>
-                <span className="text-2xl font-bold text-primary">
-                  ₹{enrollmentFee.toLocaleString()}
-                </span>
+              <div className="pt-4 border-t flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex flex-col">
+                  <span className="text-lg font-semibold text-foreground">
+                    Enrollment Fee
+                  </span>
+                  <span className="text-2xl font-bold text-primary">
+                    ₹{enrollmentFee.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Button
+                    onClick={handlePayment}
+                    className="w-full sm:w-auto"
+                    disabled={isSaving}
+                  >
+                    {isSaving && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    Pay ₹{enrollmentFee.toLocaleString()}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full sm:w-auto"
+                    onClick={() => navigate(getStagePath("enrollment", clientId))}
+                    disabled={isSaving}
+                  >
+                    Back
+                  </Button>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Select Payment Method</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <RadioGroup
-              value={paymentMethod}
-              onValueChange={setPaymentMethod}
-              className="space-y-4"
-            >
-              <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer">
-                <RadioGroupItem value="upi" id="upi" />
-                <Label htmlFor="upi" className="flex-1 cursor-pointer">
-                  <div className="font-medium">UPI Payment</div>
-                  <div className="text-sm text-muted-foreground">
-                    Pay using Google Pay, PhonePe, Paytm
-                  </div>
-                </Label>
-              </div>
-
-              <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer">
-                <RadioGroupItem value="card" id="card" />
-                <Label htmlFor="card" className="flex-1 cursor-pointer">
-                  <div className="font-medium">Credit / Debit Card</div>
-                  <div className="text-sm text-muted-foreground">
-                    Visa, Mastercard, Rupay accepted
-                  </div>
-                </Label>
-              </div>
-
-              <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer">
-                <RadioGroupItem value="netbanking" id="netbanking" />
-                <Label
-                  htmlFor="netbanking"
-                  className="flex-1 cursor-pointer"
-                >
-                  <div className="font-medium">Net Banking</div>
-                  <div className="text-sm text-muted-foreground">
-                    Pay via your bank account
-                  </div>
-                </Label>
-              </div>
-            </RadioGroup>
-
-            <div className="flex flex-col sm:flex-row gap-3 mt-6 pt-6 border-t">
-              <Button
-                onClick={handlePayment}
-                className="w-full sm:flex-1"
-                disabled={isSaving}
-              >
-                {isSaving && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                )}
-                Pay ₹{enrollmentFee.toLocaleString()}
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full sm:w-auto"
-                onClick={() => navigate(getStagePath("enrollment", clientId))}
-                disabled={isSaving}
-              >
-                Back
-              </Button>
             </div>
           </CardContent>
         </Card>

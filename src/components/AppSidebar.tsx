@@ -57,7 +57,7 @@ export function AppSidebar() {
   // Fetch role permissions
   useEffect(() => {
     if (userRole) {
-      dispatch(listRoles(userRole) as any).catch((error) => {
+      dispatch(listRoles({ role: userRole }) as any).catch((error) => {
         console.error("Failed to fetch role permissions:", error);
       });
     }
