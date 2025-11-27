@@ -6,6 +6,7 @@ import type { ScellcareLead } from '@/services/types';
 import type { PaginationResponse as Pg } from '@/services/types';
 import type { Payout } from '@/services/types';
 import type { PregenClient } from "@/services/types";
+import type { NotificationItem } from "@/services/types";
 
 export interface HospitalState {
   list: Hospital[];
@@ -220,4 +221,20 @@ export const initialLeadDashboardState: LeadDashboardState = {
   data: null,
   loading: false,
   error: null,
+};
+
+export interface NotificationState {
+  list: NotificationItem[];
+  loading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+  unreadCount: number;
+}
+
+export const initialNotificationState: NotificationState = {
+  list: [],
+  loading: false,
+  error: null,
+  pagination: null,
+  unreadCount: 0,
 };

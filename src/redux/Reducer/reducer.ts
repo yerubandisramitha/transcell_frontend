@@ -1,7 +1,7 @@
 import type { ApiResponse, PaginatedApiResponse } from "@/services/types";
 import type { Hospital } from "@/services/types";
-import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState, initialPayoutState, type PayoutState, initialRoleState, type RoleState, initialPregenState, type PregenState, initialUserState, type UserState , initialDashboardState, type DashboardState, initialLeadDashboardState, type LeadDashboardState } from "@/redux/Reducer/initialReducerState";
-import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions, PayoutActions, RoleActions,PregenActions, UserActions,DashboardActions, LeadDashboardActions } from "@/redux/Action/action";
+import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState, initialPayoutState, type PayoutState, initialRoleState, type RoleState, initialPregenState, type PregenState, initialUserState, type UserState , initialDashboardState, type DashboardState, initialLeadDashboardState, type LeadDashboardState, initialNotificationState, type NotificationState } from "@/redux/Reducer/initialReducerState";
+import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions, PayoutActions, RoleActions,PregenActions, UserActions,DashboardActions, LeadDashboardActions, NotificationActions } from "@/redux/Action/action";
 
 import {
   HOSPITAL_LIST_REQUEST,
@@ -102,6 +102,15 @@ import {
   LEAD_DASHBOARD_DATA_REQUEST,
   LEAD_DASHBOARD_DATA_SUCCESS,
   LEAD_DASHBOARD_DATA_FAIL,
+  NOTIFICATION_LIST_REQUEST,
+  NOTIFICATION_LIST_SUCCESS,
+  NOTIFICATION_LIST_FAIL,
+  NOTIFICATION_MARK_ALL_READ_REQUEST,
+  NOTIFICATION_MARK_ALL_READ_SUCCESS,
+  NOTIFICATION_MARK_ALL_READ_FAIL,
+  NOTIFICATION_MARK_READ_REQUEST,
+  NOTIFICATION_MARK_READ_SUCCESS,
+  NOTIFICATION_MARK_READ_FAIL,
 } from "@/redux/Action/actionType";
 
 export function hospitalReducer(state: HospitalState = initialHospitalState, action: HospitalActions): HospitalState {
@@ -585,6 +594,88 @@ export function leadDashboardReducer(state: LeadDashboardState = initialLeadDash
       };
     }
     case LEAD_DASHBOARD_DATA_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    default:
+      return state;
+  }
+}
+
+export function notificationReducer(
+  state: NotificationState = initialNotificationState,
+  action: NotificationActions,
+): NotificationState {
+  switch (action.type) {
+    case NOTIFICATION_LIST_REQUEST:
+      return { ...state, loading: true, error: null };
+    case NOTIFICATION_LIST_SUCCESS: {
+      const payload = action.payload as any;
+      const notifications = Array.isArray(payload?.data) ? payload.data : [];
+      const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      let normalizedPagination = null;
+      if (paginationSource) {
+        const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
+        const totalPages = paginationSource.total_pages ?? paginationSource.totalPages ?? 1;
+        const perPage = paginationSource.per_page ?? paginationSource.limit ?? notifications.length ?? 0;
+        const totalRows = paginationSource.total_rows ?? paginationSource.total ?? notifications.length ?? 0;
+        normalizedPagination = {
+          total: totalRows,
+          page: pageNo,
+          limit: perPage,
+          totalPages,
+          hasNextPage: pageNo < totalPages,
+          hasPrevPage: pageNo > 1,
+        };
+      }
+
+      const unreadCount = notifications.filter((item) => !item?.read_message).length;
+
+      return {
+        ...state,
+        loading: false,
+        list: notifications,
+        pagination: normalizedPagination,
+        unreadCount,
+      };
+    }
+    case NOTIFICATION_LIST_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case NOTIFICATION_MARK_ALL_READ_REQUEST:
+      return { ...state, loading: true, error: null };
+    case NOTIFICATION_MARK_ALL_READ_SUCCESS: {
+      // Update all notifications to read
+      const updatedList = state.list.map((notification) => ({
+        ...notification,
+        read_message: true,
+      }));
+      return {
+        ...state,
+        loading: false,
+        list: updatedList,
+        unreadCount: 0,
+      };
+    }
+    case NOTIFICATION_MARK_ALL_READ_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case NOTIFICATION_MARK_READ_REQUEST:
+      return { ...state, loading: true, error: null };
+    case NOTIFICATION_MARK_READ_SUCCESS: {
+      const payload = action.payload as any;
+      const updatedNotification = payload?.data;
+      // Update the specific notification in the list
+      const updatedList = state.list.map((notification) =>
+        notification.id === updatedNotification?.id
+          ? { ...notification, read_message: true }
+          : notification,
+      );
+      const unreadCount = updatedList.filter((item) => !item?.read_message).length;
+      return {
+        ...state,
+        loading: false,
+        list: updatedList,
+        unreadCount,
+      };
+    }
+    case NOTIFICATION_MARK_READ_FAIL:
       return { ...state, loading: false, error: action.payload };
     default:
       return state;

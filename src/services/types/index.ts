@@ -6,3 +6,4 @@ export * from './user';
 export * from './scellcare';
 export * from './payout';
 export * from './pregen';
+export * from './notification';

@@ -60,6 +60,15 @@ import {
   LEAD_DASHBOARD_DATA_REQUEST,
   LEAD_DASHBOARD_DATA_SUCCESS,
   LEAD_DASHBOARD_DATA_FAIL,
+  NOTIFICATION_LIST_REQUEST,
+  NOTIFICATION_LIST_SUCCESS,
+  NOTIFICATION_LIST_FAIL,
+  NOTIFICATION_MARK_ALL_READ_REQUEST,
+  NOTIFICATION_MARK_ALL_READ_SUCCESS,
+  NOTIFICATION_MARK_ALL_READ_FAIL,
+  NOTIFICATION_MARK_READ_REQUEST,
+  NOTIFICATION_MARK_READ_SUCCESS,
+  NOTIFICATION_MARK_READ_FAIL,
 } from "@/redux/Action/actionType";
 
 // Auth/User constants (re-added if removed)
@@ -849,6 +858,77 @@ export type UserActions =
   | { type: typeof USER_LIST_REQUEST }
   | { type: typeof USER_LIST_SUCCESS; payload: any }
   | { type: typeof USER_LIST_FAIL; payload: string };
+
+// Notification History
+export interface NotificationListParams {
+  page_no?: number;
+  per_page?: number;
+  user_type?: string;
+  read_message?: boolean | string;
+}
+
+export const fetchNotificationHistory = (params?: NotificationListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: NOTIFICATION_LIST_REQUEST });
+    const queryParams = new URLSearchParams();
+    if (params?.page_no) queryParams.append("page_no", String(params.page_no));
+    if (params?.per_page) queryParams.append("per_page", String(params.per_page));
+    if (params?.user_type) queryParams.append("user_type", params.user_type);
+    if (params?.read_message !== undefined) {
+      queryParams.append("read_message", String(params.read_message));
+    }
+    const url = `/notification_history${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
+    const response = await apiCall(url);
+    dispatch({ type: NOTIFICATION_LIST_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch notifications";
+    dispatch({ type: NOTIFICATION_LIST_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const markAllNotificationsAsRead = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: NOTIFICATION_MARK_ALL_READ_REQUEST });
+    const response = await apiCall(`/notification_history/mark-as-read`, {
+      method: "POST",
+    });
+    dispatch({ type: NOTIFICATION_MARK_ALL_READ_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to mark all notifications as read";
+    dispatch({ type: NOTIFICATION_MARK_ALL_READ_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const markNotificationAsRead = (notificationId: number | string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: NOTIFICATION_MARK_READ_REQUEST });
+    const response = await apiCall(`/notification_history/${notificationId}/update`, {
+      method: "POST",
+      body: JSON.stringify({ read_message: true }),
+    });
+    dispatch({ type: NOTIFICATION_MARK_READ_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to mark notification as read";
+    dispatch({ type: NOTIFICATION_MARK_READ_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export type NotificationActions =
+  | { type: typeof NOTIFICATION_LIST_REQUEST }
+  | { type: typeof NOTIFICATION_LIST_SUCCESS; payload: any }
+  | { type: typeof NOTIFICATION_LIST_FAIL; payload: string }
+  | { type: typeof NOTIFICATION_MARK_ALL_READ_REQUEST }
+  | { type: typeof NOTIFICATION_MARK_ALL_READ_SUCCESS; payload: any }
+  | { type: typeof NOTIFICATION_MARK_ALL_READ_FAIL; payload: string }
+  | { type: typeof NOTIFICATION_MARK_READ_REQUEST }
+  | { type: typeof NOTIFICATION_MARK_READ_SUCCESS; payload: any }
+  | { type: typeof NOTIFICATION_MARK_READ_FAIL; payload: string };
 
 export type PregenActions =
   | { type: typeof PREGEN_LIST_REQUEST }
