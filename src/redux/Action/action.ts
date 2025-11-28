@@ -129,6 +129,27 @@ import {
   SC_LEAD_GENERATE_REPORT_REQUEST,
   SC_LEAD_GENERATE_REPORT_SUCCESS,
   SC_LEAD_GENERATE_REPORT_FAIL,
+  TEMPLATE_DOWNLOAD_REQUEST,
+  TEMPLATE_DOWNLOAD_SUCCESS,
+  TEMPLATE_DOWNLOAD_FAIL,
+  UPLOAD_HISTORY_REQUEST,
+  UPLOAD_HISTORY_SUCCESS,
+  UPLOAD_HISTORY_FAIL,
+  UPLOAD_EXCEL_REQUEST,
+  UPLOAD_EXCEL_SUCCESS,
+  UPLOAD_EXCEL_FAIL,
+  SALES_EXECUTIVE_TEMPLATE_DOWNLOAD_REQUEST,
+  SALES_EXECUTIVE_TEMPLATE_DOWNLOAD_SUCCESS,
+  SALES_EXECUTIVE_TEMPLATE_DOWNLOAD_FAIL,
+  SALES_EXECUTIVE_UPLOAD_EXCEL_REQUEST,
+  SALES_EXECUTIVE_UPLOAD_EXCEL_SUCCESS,
+  SALES_EXECUTIVE_UPLOAD_EXCEL_FAIL,
+  HOSPITAL_TEMPLATE_DOWNLOAD_REQUEST,
+  HOSPITAL_TEMPLATE_DOWNLOAD_SUCCESS,
+  HOSPITAL_TEMPLATE_DOWNLOAD_FAIL,
+  HOSPITAL_UPLOAD_EXCEL_REQUEST,
+  HOSPITAL_UPLOAD_EXCEL_SUCCESS,
+  HOSPITAL_UPLOAD_EXCEL_FAIL,
 } from "@/redux/Action/actionType";
 
 import { apiCall, scellcareCall, fileUploadCall,telephonyCall } from "@/redux/http";
@@ -408,6 +429,163 @@ export const generateScellcareLeadReport = (leadId: string | number) => async (d
     return response;
   } catch (error: any) {
     dispatch({ type: SC_LEAD_GENERATE_REPORT_FAIL, payload: error?.message || "Failed to generate report" });
+    throw error;
+  }
+};
+
+export const downloadScellcareLeadTemplate = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TEMPLATE_DOWNLOAD_REQUEST });
+    const response = await fileUploadCall<{
+      meta: { status: boolean; message: string };
+      data: { url: string };
+    }>("/api/v1/transcell/file_upload/scellcare_lead_create/download_excel", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    dispatch({ type: TEMPLATE_DOWNLOAD_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to download template";
+    dispatch({ type: TEMPLATE_DOWNLOAD_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export interface UploadHistoryItem {
+  id: number;
+  uploaded_file: string;
+  error_log_file: string;
+  succes_count: number;
+  failure_count: number;
+  total: number;
+  module_name: string;
+  created_by_id?: number;
+  is_active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const fetchUploadHistory = (params?: { module_name?: string }) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: UPLOAD_HISTORY_REQUEST });
+    const queryParams = new URLSearchParams();
+    if (params?.module_name) {
+      queryParams.append("module_name", params.module_name);
+    }
+    const url = `/csv${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
+    const response = await apiCall<{
+      meta: { status: boolean; message: string; pagination?: any };
+      data: UploadHistoryItem[];
+    }>(url);
+    dispatch({ type: UPLOAD_HISTORY_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch upload history";
+    dispatch({ type: UPLOAD_HISTORY_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const uploadScellcareLeadExcel = (fileLink: string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: UPLOAD_EXCEL_REQUEST });
+    const response = await fileUploadCall<{
+      meta: { status: boolean; message: string };
+      data: {};
+    }>("/api/v1/transcell/file_upload/scellcare_lead_create/upload_excel", {
+      method: "POST",
+      body: JSON.stringify({
+        link: fileLink,
+      }),
+    });
+    dispatch({ type: UPLOAD_EXCEL_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to upload Excel file";
+    dispatch({ type: UPLOAD_EXCEL_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const downloadSalesExecutiveTemplate = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SALES_EXECUTIVE_TEMPLATE_DOWNLOAD_REQUEST });
+    const response = await fileUploadCall<{
+      meta: { status: boolean; message: string };
+      data: {
+        url: string;
+      };
+    }>("/api/v1/transcell/file_upload/sales_executive_create/download_excel", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    dispatch({ type: SALES_EXECUTIVE_TEMPLATE_DOWNLOAD_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to download template";
+    dispatch({ type: SALES_EXECUTIVE_TEMPLATE_DOWNLOAD_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const uploadSalesExecutiveExcel = (fileLink: string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SALES_EXECUTIVE_UPLOAD_EXCEL_REQUEST });
+    const response = await fileUploadCall<{
+      meta: { status: boolean; message: string };
+      data: {};
+    }>("/api/v1/transcell/file_upload/sales_executive_create/upload_excel", {
+      method: "POST",
+      body: JSON.stringify({
+        link: fileLink,
+      }),
+    });
+    dispatch({ type: SALES_EXECUTIVE_UPLOAD_EXCEL_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to upload Excel file";
+    dispatch({ type: SALES_EXECUTIVE_UPLOAD_EXCEL_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const downloadHospitalTemplate = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: HOSPITAL_TEMPLATE_DOWNLOAD_REQUEST });
+    const response = await fileUploadCall<{
+      meta: { status: boolean; message: string };
+      data: { url: string };
+    }>("/api/v1/transcell/file_upload/hospital_create/download_excel", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    dispatch({ type: HOSPITAL_TEMPLATE_DOWNLOAD_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to download template";
+    dispatch({ type: HOSPITAL_TEMPLATE_DOWNLOAD_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const uploadHospitalExcel = (fileLink: string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: HOSPITAL_UPLOAD_EXCEL_REQUEST });
+    const response = await fileUploadCall<{
+      meta: { status: boolean; message: string };
+      data: {};
+    }>("/api/v1/transcell/file_upload/hospital_create/upload_excel", {
+      method: "POST",
+      body: JSON.stringify({
+        link: fileLink,
+      }),
+    });
+    dispatch({ type: HOSPITAL_UPLOAD_EXCEL_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to upload Excel file";
+    dispatch({ type: HOSPITAL_UPLOAD_EXCEL_FAIL, payload: message });
     throw error;
   }
 };

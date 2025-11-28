@@ -1,24 +1,131 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Upload, FileSpreadsheet, Download } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { ArrowLeft, Upload, Download, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { toast } from "sonner";
+import { useDispatch } from "react-redux";
+import type { AppDispatch } from "@/redux/store";
+import { fetchUploadHistory, downloadHospitalTemplate, uploadHospitalExcel, type UploadHistoryItem } from "@/redux/Action/action";
+import { format } from "date-fns";
+import { uploadFile } from "@/services/api/fileUpload";
 
 export default function BulkUploadHospital() {
   const navigate = useNavigate();
+  const dispatch = useDispatch<AppDispatch>();
   const [file, setFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [downloading, setDownloading] = useState(false);
+  const [uploadHistory, setUploadHistory] = useState<UploadHistoryItem[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+  // Fetch upload history on component mount
+  useEffect(() => {
+    const loadUploadHistory = async () => {
+      try {
+        setLoadingHistory(true);
+        const response = await dispatch(fetchUploadHistory({ module_name: "Hospital Upload" }));
+        if (response.data) {
+          setUploadHistory(response.data);
+        }
+      } catch (error: any) {
+        console.error("Failed to fetch upload history:", error);
+        // Don't show error toast on initial load, just log it
+      } finally {
+        setLoadingHistory(false);
+      }
+    };
+
+    loadUploadHistory();
+  }, [dispatch]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setFile(e.target.files[0]);
+      setProgress(0);
     }
   };
 
-  const handleUpload = () => {
-    if (file) {
-      toast.success("Hospital data uploaded successfully!");
-      navigate("/settings/hospitals");
+  const handleUpload = async () => {
+    if (!file) {
+      toast.error("Please select a file first");
+      return;
+    }
+
+    setUploading(true);
+    setProgress(0);
+    
+    try {
+      // Step 1: Upload file to get a link
+      toast.info("Uploading file...");
+      setProgress(30);
+      
+      const fileLink = await uploadFile(file, "hospital_upload");
+      setProgress(60);
+      
+      // Step 2: Call the upload_excel API with the file link
+      const response = await dispatch(uploadHospitalExcel(fileLink));
+      
+      setProgress(100);
+      
+      if (response.meta.status) {
+        toast.success(response.meta.message || "File uploaded successfully! Processing hospitals...");
+        
+        // Clear the selected file
+        setFile(null);
+        
+        // Refresh upload history after successful upload
+        try {
+          const historyResponse = await dispatch(fetchUploadHistory({ module_name: "Hospital Upload" }));
+          if (historyResponse.data) {
+            setUploadHistory(historyResponse.data);
+          }
+        } catch (error) {
+          console.error("Failed to refresh upload history:", error);
+        }
+        
+        // Navigate after successful upload
+        setTimeout(() => {
+          navigate("/settings/hospitals");
+        }, 1500);
+      } else {
+        throw new Error(response.meta.message || "Upload failed");
+      }
+    } catch (error: any) {
+      console.error("Upload failed:", error);
+      toast.error(error?.message || "Failed to upload file");
+    } finally {
+      setUploading(false);
+      setProgress(0);
+    }
+  };
+
+  const handleDownloadTemplate = async () => {
+    try {
+      setDownloading(true);
+      const response = await dispatch(downloadHospitalTemplate());
+
+      if (response.data?.url) {
+        // Create a temporary anchor element to trigger download
+        const link = document.createElement("a");
+        link.href = response.data.url;
+        link.download = "hospital_template.xlsx";
+        link.style.display = "none";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast.success("Template downloaded successfully");
+      } else {
+        throw new Error("Download URL not found in response");
+      }
+    } catch (error: any) {
+      console.error("Failed to download template:", error);
+      toast.error(error?.message || "Failed to download template");
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -26,48 +133,64 @@ export default function BulkUploadHospital() {
     <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
       {/* Breadcrumb */}
       <div className="text-sm text-muted-foreground">
-        <button onClick={() => navigate("/settings")} className="hover:text-foreground">
-          Settings
-        </button>
-        {" > "}
-        <button onClick={() => navigate("/settings/hospitals")} className="hover:text-foreground">
-          Hospitals
-        </button>
-        {" > "}
-        <span className="text-foreground font-medium">Bulk Upload</span>
+        <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; 
+        <Link to="/settings/hospitals" className="hover:text-foreground"> Hospitals</Link> &gt; 
+        <span className="text-foreground font-medium"> Bulk Upload</span>
       </div>
 
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/settings/hospitals")}>
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
+        <Link to="/settings/hospitals">
+          <Button variant="ghost" size="icon">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+        </Link>
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Bulk Upload Hospitals</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Upload multiple hospital records at once using CSV or Excel
-          </p>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Upload multiple hospitals at once using CSV or Excel</p>
         </div>
       </div>
 
-      {/* Upload Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Upload File</CardTitle>
-          <CardDescription>Select a CSV or Excel file containing hospital information</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-8 text-center hover:border-primary/50 transition-colors">
-            <div className="flex flex-col items-center gap-4">
-              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
-                <Upload className="h-8 w-8 text-primary" />
-              </div>
-              <div>
-                <p className="text-base font-medium text-foreground mb-1">
-                  {file ? file.name : "Choose a file or drag & drop it here"}
-                </p>
-                <p className="text-sm text-muted-foreground">CSV or Excel format, up to 10MB</p>
-              </div>
+      <div className="space-y-6">
+        {/* Download Template Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Download Template</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Click the download template button that will help you download the correct .csv file with correct fields and make your work easy and flow smoother to upload your hospitals.
+            </p>
+            <Button
+              onClick={handleDownloadTemplate}
+              disabled={downloading}
+              className="w-full sm:w-auto"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              {downloading ? "Downloading..." : "Download Template"}
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Upload File Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Upload the file</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <p className="text-sm text-muted-foreground">
+              Uploaded file will be verified and we will not accept the hospitals that are not according to the standards of the .csv file, we can have a look at the upload history section and move forward.
+            </p>
+
+            {/* Upload Area */}
+            <div className="border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-primary transition-colors">
+              <Upload className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-sm font-medium text-foreground mb-2">
+                Drag and drop your file here, or click to browse
+              </p>
+              <p className="text-xs text-muted-foreground mb-4">
+                Supported formats: CSV, XLSX (Max size: 10MB)
+              </p>
               <input
                 type="file"
                 accept=".csv,.xlsx,.xls"
@@ -76,63 +199,137 @@ export default function BulkUploadHospital() {
                 id="file-upload"
               />
               <label htmlFor="file-upload">
-                <Button variant="outline" type="button" asChild>
-                  <span className="cursor-pointer">
-                    <FileSpreadsheet className="h-4 w-4 mr-2" />
-                    Browse Files
-                  </span>
+                <Button variant="outline" asChild>
+                  <span>Choose File</span>
                 </Button>
               </label>
             </div>
-          </div>
-        </CardContent>
-      </Card>
 
-      {/* Instructions Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Instructions</CardTitle>
-          <CardDescription>Follow these guidelines for successful upload</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
-            <li>Download the template file and fill in hospital information</li>
-            <li>Include all required fields: Name, Registration Number, Type, Phone, Email, City, State</li>
-            <li>Optional fields: Alternate Phone, Website, Fax, Emergency Contact, Address Details, Beds, Departments, etc.</li>
-            <li>For facilities (Ambulance, Blood Bank, etc.), use TRUE/FALSE or YES/NO</li>
-            <li>Use comma-separated values for multiple departments or accreditations</li>
-            <li>Ensure phone numbers include country code (e.g., +91 for India)</li>
-            <li>Hospital type should be one of: Government, Private, Multi-Specialty, Super-Specialty, Teaching, Charitable</li>
-            <li>Date format should be YYYY-MM-DD (e.g., 2001-05-15)</li>
-            <li>Maximum file size: 10MB</li>
-            <li>Accepted formats: CSV (.csv), Excel (.xlsx, .xls)</li>
-          </ol>
-        </CardContent>
-      </Card>
+            {/* Selected File */}
+            {file && (
+              <div className="flex items-center gap-3 p-4 bg-muted rounded-lg">
+                <FileText className="h-8 w-8 text-primary" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{file.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {(file.size / 1024).toFixed(2)} KB
+                  </p>
+                </div>
+              </div>
+            )}
 
-      {/* Template Download Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Download Template</CardTitle>
-          <CardDescription>Get the standard template with all required fields</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button variant="outline" className="w-full sm:w-auto">
-            <Download className="h-4 w-4 mr-2" />
-            Download Hospital Template (CSV)
-          </Button>
-        </CardContent>
-      </Card>
+            {/* Progress */}
+            {uploading && (
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Uploading...</span>
+                  <span className="text-foreground font-medium">{progress}%</span>
+                </div>
+                <Progress value={progress} className="h-2" />
+              </div>
+            )}
 
-      {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row justify-end gap-3">
-        <Button variant="outline" onClick={() => navigate("/settings/hospitals")} className="w-full sm:w-auto">
-          Cancel
-        </Button>
-        <Button onClick={handleUpload} disabled={!file} className="w-full sm:w-auto">
-          <Upload className="h-4 w-4 mr-2" />
-          Upload Hospital Data
-        </Button>
+            {/* Upload Button */}
+            <Button
+              onClick={handleUpload}
+              disabled={!file || uploading}
+              className="w-full sm:w-auto"
+            >
+              <Upload className="h-4 w-4 mr-2" />
+              {uploading ? "Uploading..." : "Upload Template"}
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Upload History Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Upload History</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Upload File Name</TableHead>
+                    <TableHead>Upload Date</TableHead>
+                    <TableHead>Errors</TableHead>
+                    <TableHead>Accepted Hospitals</TableHead>
+                    <TableHead>Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {loadingHistory ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                        Loading...
+                      </TableCell>
+                    </TableRow>
+                  ) : uploadHistory.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                        No upload history found
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    uploadHistory.map((row) => (
+                      <TableRow key={row.id}>
+                        <TableCell>
+                          {row.uploaded_file.split("/").pop() || "Unknown"}
+                        </TableCell>
+                        <TableCell>
+                          {format(new Date(row.createdAt), "yyyy-MM-dd HH:mm:ss")}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            {row.failure_count}
+                            {row.failure_count !== 0 && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6"
+                                onClick={() => {
+                                  const link = document.createElement("a");
+                                  link.href = row.error_log_file;
+                                  link.download = `error_log_${row.id}.xlsx`;
+                                  link.style.display = "none";
+                                  document.body.appendChild(link);
+                                  link.click();
+                                  document.body.removeChild(link);
+                                }}
+                                title="Download error log"
+                              >
+                                <Download className="h-3.5 w-3.5" />
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>{row.succes_count}</TableCell>
+                        <TableCell>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const link = document.createElement("a");
+                              link.href = row.uploaded_file;
+                              link.download = row.uploaded_file.split("/").pop() || "uploaded_file.xlsx";
+                              link.style.display = "none";
+                              document.body.appendChild(link);
+                              link.click();
+                              document.body.removeChild(link);
+                            }}
+                          >
+                            Download Uploaded File
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
