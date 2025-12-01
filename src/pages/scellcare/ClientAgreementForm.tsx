@@ -139,13 +139,56 @@ export default function ClientAgreementForm() {
       try {
         const response = await (dispatch(getScellcareLead(id)) as any);
         const leadData = response.data;
-        
-        // Populate agreement date
+
+        // Prefill from base lead data when agreement fields are not yet saved
+        // Mother basic details
+        setMotherData((prev) => ({
+          ...prev,
+          clientName: leadData.mother_name || prev.clientName,
+          edd: leadData.delivery_due_date || prev.edd,
+          cellPhone1: leadData.mobile_number || prev.cellPhone1,
+          email1: leadData.email || prev.email1,
+          permanentAddress: leadData.address?.full_address || prev.permanentAddress,
+          houseAddress: leadData.address?.full_address || prev.houseAddress,
+          city: leadData.address?.city || prev.city,
+          state: leadData.address?.state || prev.state,
+          postalCode: leadData.address?.postal_code || prev.postalCode,
+        }));
+
+        // Father basic details
+        setFatherData((prev) => ({
+          ...prev,
+          firstName: leadData.father_name || prev.firstName,
+          cellPhone: leadData.mobile_number || prev.cellPhone,
+          email1: leadData.email || prev.email1,
+        }));
+
+        // Delivery / hospital information
+        setDeliveryData((prev) => ({
+          ...prev,
+          hospitalName: leadData.hospital_info?.name || prev.hospitalName,
+          hospitalLocation: leadData.hospital_info?.address || prev.hospitalLocation,
+          contactNo: leadData.hospital_info?.phone || prev.contactNo,
+        }));
+
+        // Client party info – use mother & father + address as defaults
+        setClientPartyInfo((prev) => ({
+          ...prev,
+          clientFullName: leadData.mother_name || prev.clientFullName,
+          relationName: leadData.father_name || prev.relationName,
+          residence: leadData.address?.full_address || prev.residence,
+          city: leadData.address?.city || prev.city,
+          state: leadData.address?.state || prev.state,
+        }));
+
+        // Agreement date – prefer saved value, else fall back to delivery due date
         if (leadData.agreement_date) {
           setAgreementDate(leadData.agreement_date);
+        } else if (leadData.delivery_due_date) {
+          setAgreementDate(leadData.delivery_due_date);
         }
-        
-        // Populate client party information
+
+        // Populate agreement-specific client party information (overrides defaults)
         if (leadData.agreement_client_party) {
           setClientPartyInfo({
             clientTitle: leadData.agreement_client_party.client_title || "",
@@ -157,8 +200,8 @@ export default function ClientAgreementForm() {
             state: leadData.agreement_client_party.state || "",
           });
         }
-        
-        // Populate mother's information
+
+        // Populate mother's information from saved agreement (overrides defaults)
         if (leadData.agreement_mother_details) {
           setMotherData({
             clientName: leadData.agreement_mother_details.client_name || "",
@@ -183,8 +226,8 @@ export default function ClientAgreementForm() {
             addressProof: leadData.agreement_mother_details.address_proof || false,
           });
         }
-        
-        // Populate father's information
+
+        // Populate father's information from saved agreement (overrides defaults)
         if (leadData.agreement_father_details) {
           setFatherData({
             firstName: leadData.agreement_father_details.first_name || "",
@@ -198,8 +241,8 @@ export default function ClientAgreementForm() {
             email2: leadData.agreement_father_details.email_2 || "",
           });
         }
-        
-        // Populate delivery information
+
+        // Populate delivery information from saved agreement (overrides defaults)
         if (leadData.agreement_delivery_details) {
           setDeliveryData({
             hospitalName: leadData.agreement_delivery_details.hospital_name || "",
@@ -237,10 +280,10 @@ export default function ClientAgreementForm() {
         
         // Populate signatures
         if (leadData.agreement_signatures) {
-          setMotherName(leadData.agreement_signatures.mother_name || "");
+          setMotherName(leadData.agreement_signatures.mother_name || leadData.mother_name || "");
           setMotherSignature(leadData.agreement_signatures.mother_signature || "");
           setMotherSignatureDate(leadData.agreement_signatures.mother_signature_date || "");
-          setFatherName(leadData.agreement_signatures.father_name || "");
+          setFatherName(leadData.agreement_signatures.father_name || leadData.father_name ||"");
           setFatherSignature(leadData.agreement_signatures.father_signature || "");
           setFatherSignatureDate(leadData.agreement_signatures.father_signature_date || "");
         }
@@ -1104,7 +1147,7 @@ export default function ClientAgreementForm() {
                   </div>
                 </div>
 
-                <div className="mt-6 space-y-3">
+                {/* <div className="mt-6 space-y-3">
                   <div className={`flex items-center space-x-2 ${errors.motherIdProof ? "rounded-lg border border-red-500 p-2" : ""}`}>
                     <Checkbox
                       id="motherIdProof"
@@ -1132,7 +1175,7 @@ export default function ClientAgreementForm() {
                     <Label htmlFor="motherAddressProof" className="cursor-pointer">Address Proof (Photocopies to be attached) <span className="text-red-600">*</span></Label>
                   </div>
                   {errors.motherAddressProof && <p className="text-sm text-red-600 -mt-2 pl-2 pb-2">{errors.motherAddressProof}</p>}
-                </div>
+                </div> */}
               </div>
 
               {/* 2. Father's Information */}

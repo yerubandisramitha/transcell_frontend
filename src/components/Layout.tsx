@@ -66,9 +66,6 @@ export default function Layout() {
                         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                       ) : (
                         <>
-                          {/* <Badge variant="outline" className="text-xs">
-                            Latest {Math.min(unreadCount, 20)}
-                          </Badge> */}
                           <Button
                             variant="ghost"
                             size="sm"
