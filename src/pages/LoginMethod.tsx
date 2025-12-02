@@ -167,7 +167,7 @@ const LoginMethod = () => {
                 <SelectTrigger className="h-12" disabled={otpSent}>
                   <SelectValue placeholder="Select department" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="max-h-[250px] overflow-y-auto">
                   {departments.map((dept) => (
                     <SelectItem key={dept} value={dept}>
                       {dept}
@@ -212,10 +212,11 @@ const LoginMethod = () => {
                   id="keep-logged-in" 
                   checked={keepLoggedIn}
                   onCheckedChange={(checked) => setKeepLoggedIn(checked as boolean)}
+                  disabled={otpSent}
                 />
                 <label
                   htmlFor="keep-logged-in"
-                  className="text-sm text-muted-foreground cursor-pointer"
+                  className={`text-sm text-muted-foreground ${otpSent ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
                 >
                   Keep me logged in
                 </label>

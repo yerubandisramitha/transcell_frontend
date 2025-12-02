@@ -56,15 +56,33 @@ export default function LeadDashboard() {
     }
   }, [error]);
 
+  // Steps that the user needs to complete
+  const userActionSteps = ["Package Approval", "Payment", "Documents"];
+
   // Convert statusMap to array for display
   const statusItems = useMemo(() => {
     if (!leadDashboardData?.statusMap) return [];
-    
-    return Object.entries(leadDashboardData.statusMap).map(([key, value]) => ({
-      stage: key,
-      label: stageLabels[key] || key,
-      status: value as string,
-    }));
+
+    const telecallingRequired =
+      (leadDashboardData.leadData as any)?.tele_calling_required === "yes";
+
+    return Object.entries(leadDashboardData.statusMap).map(([key, value]) => {
+      let label = stageLabels[key] || key;
+
+      // For Telecalling stage, dynamically show label based on tele_calling_required
+      if (key === "Telecalling & Sales") {
+        label = telecallingRequired
+          ? "Telecalling & Sales Engagement"
+          : "Sales Engagement";
+      }
+
+      return {
+        stage: key,
+        label,
+        status: value as string,
+        isUserAction: userActionSteps.includes(key),
+      };
+    });
   }, [leadDashboardData]);
 
   if (isLoading) {
@@ -99,10 +117,10 @@ export default function LeadDashboard() {
             <CardContent>
               <div className="flex items-center gap-3">
                 <Badge variant="outline" className="text-lg px-4 py-2">
-                  {leadDashboardData.leadData.status}
+                  {leadDashboardData?.leadData?.status}
                 </Badge>
                 <span className="text-sm text-muted-foreground">
-                  Lead ID: {leadDashboardData.leadData._id}
+                  Client ID: {leadDashboardData?.leadData?.client_unique_id}
                 </span>
               </div>
             </CardContent>
@@ -154,7 +172,19 @@ export default function LeadDashboard() {
                           )}
                         </div>
                         <div className="flex-1">
-                          <h3 className="font-semibold text-foreground">{item.label}</h3>
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-semibold text-foreground">{item.label}</h3>
+                            {item.isUserAction && (
+                              <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+                                Your Action
+                              </Badge>
+                            )}
+                            {/* {!item.isUserAction && (
+                              <Badge variant="outline" className="text-xs bg-muted text-muted-foreground border-muted-foreground/20">
+                                Handled by others
+                              </Badge>
+                            )} */}
+                          </div>
                         </div>
                       </div>
                       <div className="flex-shrink-0">

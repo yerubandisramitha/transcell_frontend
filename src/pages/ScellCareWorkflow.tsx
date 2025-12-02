@@ -103,14 +103,24 @@ const ScellCareWorkflow = () => {
 
   // Check if telecalling section should be shown
   const shouldShowTelecalling = useMemo(() => {
-    // For SCELLCARE_LEAD, never show telecalling section
+    const telecallingRequiredValue = (currentLead as any)?.tele_calling_required;
+    const isAllowedRole = userRole === "ADMIN" || userRole === "TELE_CALLER";
+    
+    // For SCELLCARE_LEAD, never show the telecalling section (they only see waiting message)
     if (isScellcareLead) {
       return false;
     }
-    const telecallingRequired = (currentLead as any)?.tele_calling_required === "yes";
-    const isAllowedRole = userRole === "ADMIN" || userRole === "TELE_CALLER";
-    return telecallingRequired && isAllowedRole;
+    
+    // For ADMIN/TELE_CALLER, show section if tele_calling_required is "yes" OR "no"
+    if (isAllowedRole) {
+      return telecallingRequiredValue === "yes" || telecallingRequiredValue === "no";
+    }
+    
+    return false;
   }, [currentLead, userRole, isScellcareLead]);
+
+  // Check if telecalling is required (for conditional rendering)
+  const telecallingRequired = (currentLead as any)?.tele_calling_required === "yes";
 
   // Update completion states when lead loads
   useEffect(() => {
@@ -120,10 +130,8 @@ const ScellCareWorkflow = () => {
 
       const effectiveStage = stageIndex >= 0 ? stageIndex : 0;
 
-      // If telecalling is not required or user doesn't have permission, treat it as completed
       const telecallingRequired = (currentLead as any)?.tele_calling_required === "yes";
       const isAllowedRole = userRole === "ADMIN" || userRole === "TELE_CALLER";
-      const shouldShowTelecallingSection = telecallingRequired && isAllowedRole;
       
       // For SCELLCARE_LEAD: if status is "new" and tele_calling_required is "no", treat telecalling as completed
       // Otherwise, if status is "new" and tele_calling_required is "yes", telecalling is not completed (waiting)
@@ -140,7 +148,9 @@ const ScellCareWorkflow = () => {
           setTelecallingCompleted(effectiveStage >= 1);
         }
       } else {
-        setTelecallingCompleted(effectiveStage >= 1 || !shouldShowTelecallingSection);
+        // For ADMIN/TELE_CALLER: mark as completed only based on stage, not on whether telecalling is required
+        // The section should be editable when tele_calling_required is "no"
+        setTelecallingCompleted(effectiveStage >= 1);
       }
       setPackageCompleted(effectiveStage >= 2);
       setPaymentCompleted(effectiveStage >= 3);
@@ -871,22 +881,33 @@ const ScellCareWorkflow = () => {
 
   const handleMarkTelecallingDone = async () => {
     const newErrors: Record<string, string> = {};
+    const telecallingRequiredValue = (currentLead as any)?.tele_calling_required === "yes";
 
-    // Validation for telecalling section
-    if (!phoneNumber.trim()) {
-      newErrors.phoneNumber = "Phone number is required";
-    } else if (!validatePhone(phoneNumber)) {
-      newErrors.phoneNumber = "Phone number must be exactly 10 digits";
+    // Validation for telecalling section - only validate phone and call outcome if telecalling is required
+    if (telecallingRequiredValue) {
+      if (!phoneNumber.trim()) {
+        newErrors.phoneNumber = "Phone number is required";
+      } else if (!validatePhone(phoneNumber)) {
+        newErrors.phoneNumber = "Phone number must be exactly 10 digits";
+      }
+      if (!callOutcome) {
+        newErrors.callOutcome = "Call outcome is required";
+      }
+      // if (callOutcome === 'follow-up' && !followUpDate) {
+      //   newErrors.followUpDate = "Follow-up date is required";
+      // }
+      if (callOutcome === 'interested' && !salesExecutive) {
+        newErrors.salesExecutive = "Sales executive allocation is required";
+      }
+    } else {
+      // When telecalling is not required, validate sales executive if scheduling is being done
+      if (appointmentDate || appointmentTime || appointmentPlace) {
+        if (!salesExecutive) {
+          newErrors.salesExecutive = "Sales executive allocation is required";
+        }
+      }
     }
-    if (!callOutcome) {
-      newErrors.callOutcome = "Call outcome is required";
-    }
-    // if (callOutcome === 'follow-up' && !followUpDate) {
-    //   newErrors.followUpDate = "Follow-up date is required";
-    // }
-    if (callOutcome === 'interested' && !salesExecutive) {
-      newErrors.salesExecutive = "Sales executive allocation is required";
-    }
+    
     if (telecallingRemarks.length > 500) {
       newErrors.telecallingRemarks = "Remarks must be 500 characters or less";
     }
@@ -905,11 +926,35 @@ const ScellCareWorkflow = () => {
         call_remarks: telecallingRemarks || undefined,
       };
 
-      if (callOutcome === 'follow-up' && followUpDate) {
-        payload.follow_up_date = format(followUpDate, "yyyy-MM-dd");
-      }
+      if (telecallingRequiredValue) {
+        // When telecalling is required, use callOutcome logic
+        if (callOutcome === 'follow-up' && followUpDate) {
+          payload.follow_up_date = format(followUpDate, "yyyy-MM-dd");
+        }
 
-      if (callOutcome === 'interested') {
+        if (callOutcome === 'interested') {
+          if (salesExecutive) {
+            payload.assigned_sales_executive = Number(salesExecutive);
+          }
+          if (appointmentDate) {
+            payload.appointment_date = format(appointmentDate, "yyyy-MM-dd");
+          }
+          if (appointmentTime) {
+            payload.appointment_time = appointmentTime;
+          }
+          if (appointmentPlace) {
+            payload.appointment_address = {
+              full_address: appointmentPlace,
+              city: currentLead?.address?.city || "",
+              state: currentLead?.address?.state || "",
+              country: currentLead?.address?.country || "India",
+              postal_code: (currentLead?.address as any)?.postal_code || "",
+            };
+          }
+          payload.status = "Package Approval";
+        }
+      } else {
+        // When telecalling is not required, save scheduling info directly
         if (salesExecutive) {
           payload.assigned_sales_executive = Number(salesExecutive);
         }
@@ -928,7 +973,10 @@ const ScellCareWorkflow = () => {
             postal_code: (currentLead?.address as any)?.postal_code || "",
           };
         }
-        payload.status = "Package Approval";
+        // Update status if appointment is scheduled
+        if (appointmentDate || salesExecutive) {
+          payload.status = "Package Approval";
+        }
       }
 
       // Update lead with telecalling data
@@ -1684,9 +1732,20 @@ const ScellCareWorkflow = () => {
               <span className="text-muted-foreground"><strong>Client ID:</strong> {currentLead?.client_unique_id}</span>
             </div>
           </div>
-          <Button variant="outline" onClick={() => navigate("/scellcare")} className="w-full sm:w-auto">
-            Back to List
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-2">
+            {isScellcareLead && reportLink && (
+              <Button
+                variant="secondary"
+                onClick={() => window.open(reportLink, "_blank", "noopener,noreferrer")}
+                className="w-full sm:w-auto"
+              >
+                View Report
+              </Button>
+            )}
+            <Button variant="outline" onClick={() => navigate("/scellcare")} className="w-full sm:w-auto">
+              Back to List
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -1695,7 +1754,7 @@ const ScellCareWorkflow = () => {
       <Card ref={telecallingRef} className={telecallingCompleted ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            Telecalling & Sales Engagement
+            {telecallingRequired ? "Telecalling & Sales Engagement" : "Sales Engagement"}
             {telecallingCompleted && (
               <>
                 <Check className="w-5 h-5 text-green-500" />
@@ -1705,7 +1764,8 @@ const ScellCareWorkflow = () => {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
-          {/* Section 1: Cold Calling Data Insertion */}
+          {/* Section 1: Cold Calling Data Insertion - Only show if telecalling is required */}
+          {telecallingRequired && (
           <div className="space-y-3 md:space-y-4">
             <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Cold Calling Data Insertion</h3>
             
@@ -1773,6 +1833,7 @@ const ScellCareWorkflow = () => {
               )}
             </div>
           </div>
+          )}
 
           {/* Section 2: Received Client Data Follow-up */}
           {/* {callOutcome === "follow-up" && (
@@ -1812,8 +1873,8 @@ const ScellCareWorkflow = () => {
             </div>
           )} */}
 
-          {/* Section 3: Scheduling and Allocation (only when interested) */}
-          {callOutcome === "interested" && (
+          {/* Section 3: Scheduling and Allocation (show when interested OR when telecalling is not required) */}
+          {(callOutcome === "interested" || !telecallingRequired) && (
           <div className="space-y-4">
             <h3 className="text-lg font-semibold border-b pb-2 text-primary">Scheduling the appointment of client and redirection/Allocation to the respective Sales Executive</h3>
             
@@ -1871,7 +1932,7 @@ const ScellCareWorkflow = () => {
           )}
 
           {/* Section 4: Allocated To Executive Name, Place, Date and Time */}
-          {callOutcome === "interested" && appointmentDate && (
+          {(callOutcome === "interested" || !telecallingRequired) && appointmentDate && (
             <div className="space-y-4">
               <h3 className="text-lg font-semibold border-b pb-2 text-primary">Allocated To Executive Name, Place, Date and Time</h3>
               <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
@@ -1923,42 +1984,51 @@ const ScellCareWorkflow = () => {
               Save Draft
             </Button>
             <Button onClick={handleMarkTelecallingDone} disabled={telecallingCompleted} size="sm" className="flex-1">
-              {callOutcome === "not-interested" || callOutcome === "follow-up" ? "Save" : "Proceed to Payment Package Selection"}
+              {(!telecallingRequired || callOutcome === "not-interested" || callOutcome === "follow-up") ? "Save" : "Proceed to Payment Package Selection"}
             </Button>
           </div>
         </CardContent>
       </Card>
       )}
 
-      {/* For SCELLCARE_LEAD: Show waiting message if status is "new" and tele_calling_required is "yes" */}
-      {isScellcareLead && currentLead?.status === "new" && (currentLead as any)?.tele_calling_required === "yes" && (
+      {/* For SCELLCARE_LEAD: Show waiting message if status is "new" and tele_calling_required is "yes" or "no" */}
+      {isScellcareLead && currentLead?.status === "new" && ((currentLead as any)?.tele_calling_required === "yes" || (currentLead as any)?.tele_calling_required === "no") && (
         <Card className="border-yellow-200 bg-yellow-50/30 dark:bg-yellow-950/10">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              Waiting for Telecalling & Sales Engagement
+              {((currentLead as any)?.tele_calling_required === "no") 
+                ? "Waiting for Sales Engagement" 
+                : "Waiting for Telecalling & Sales Engagement"}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 md:p-6">
             <div className="flex items-center gap-3 text-yellow-800 dark:text-yellow-400">
               <Loader2 className="h-5 w-5 animate-spin" />
               <p className="text-sm sm:text-base">
-                This lead is waiting for the Telecalling & Sales Engagement step to be completed by an Admin or Tele Caller.
+                {((currentLead as any)?.tele_calling_required === "no")
+                  ? "This lead is waiting for the Sales Engagement step to be completed by an Admin or Tele Caller."
+                  : "This lead is waiting for the Telecalling & Sales Engagement step to be completed by an Admin or Tele Caller."}
               </p>
             </div>
           </CardContent>
         </Card>
       )}
 
-      {/* Payment Package Selection & Approval - Show if telecalling completed OR if telecalling is not required OR if SCELLCARE_LEAD and status is new and tele_calling_required is no */}
+      {/* Payment Package Selection & Approval - Show if telecalling completed OR if SCELLCARE_LEAD and status is Package Approval and tele_calling_required is no */}
       {/* For roles other than SCELLCARE_LEAD: if completed, only ADMIN can view */}
       {(() => {
         if (isAdmin) {
           return adminStageVisibility.package;
         }
         if (isScellcareLead) {
-          const isNewStatus = currentLead?.status === "new";
+          const currentStatus = currentLead?.status;
           const telecallingRequired = (currentLead as any)?.tele_calling_required === "yes";
-          return telecallingCompleted || (isNewStatus && !telecallingRequired);
+          // If telecalling is not required, only show when status is "Package Approval"
+          // Otherwise, show if telecalling is completed
+          if (!telecallingRequired) {
+            return currentStatus === "Package Approval";
+          }
+          return telecallingCompleted;
         }
         return false;
       })() && (
@@ -4173,7 +4243,18 @@ const ScellCareWorkflow = () => {
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
-                  <Calendar mode="single" selected={appointmentDate} onSelect={setAppointmentDate} initialFocus className="pointer-events-auto" />
+                  <Calendar 
+                    mode="single" 
+                    selected={appointmentDate} 
+                    onSelect={setAppointmentDate} 
+                    initialFocus 
+                    className="pointer-events-auto"
+                    disabled={(date) => {
+                      const today = new Date();
+                      today.setHours(0, 0, 0, 0);
+                      return date < today;
+                    }}
+                  />
                 </PopoverContent>
               </Popover>
             </div>

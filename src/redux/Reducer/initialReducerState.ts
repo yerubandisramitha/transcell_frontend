@@ -206,6 +206,8 @@ export const initialDashboardState: DashboardState = {
 export interface LeadDashboardData {
   leadData: {
     _id: string;
+    client_unique_id: string;
+    tele_calling_required: string;
     status: string;
   };
   statusMap: Record<string, string>;
