@@ -249,7 +249,7 @@ export default function Payouts() {
                             {payout.payment_status || "-"}
                           </Badge>
                         </td>
-                        <td className="px-6 py-4 text-sm text-muted-foreground">{payout.created_by_id ?? "-"}</td>
+                        <td className="px-6 py-4 text-sm text-muted-foreground">{payout.created_by_name ?? "-"}</td>
                         {/* <td className="px-6 py-4 text-right">
                           <Link to={`/settings/payouts/view/${payout.id}`}>
                             <Button variant="ghost" size="sm">

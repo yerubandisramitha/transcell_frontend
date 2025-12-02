@@ -7,6 +7,7 @@ export interface Payout {
   category: string;
   payment_status: string;
   created_by_id: number | null;
+  created_by_name: string | null;
   createdAt: string;
   updatedAt: string;
 }
