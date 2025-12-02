@@ -1147,7 +1147,7 @@ export default function ClientAgreementForm() {
                   </div>
                 </div>
 
-                {/* <div className="mt-6 space-y-3">
+                <div className="mt-6 space-y-3">
                   <div className={`flex items-center space-x-2 ${errors.motherIdProof ? "rounded-lg border border-red-500 p-2" : ""}`}>
                     <Checkbox
                       id="motherIdProof"
@@ -1175,7 +1175,7 @@ export default function ClientAgreementForm() {
                     <Label htmlFor="motherAddressProof" className="cursor-pointer">Address Proof (Photocopies to be attached) <span className="text-red-600">*</span></Label>
                   </div>
                   {errors.motherAddressProof && <p className="text-sm text-red-600 -mt-2 pl-2 pb-2">{errors.motherAddressProof}</p>}
-                </div> */}
+                </div>
               </div>
 
               {/* 2. Father's Information */}
