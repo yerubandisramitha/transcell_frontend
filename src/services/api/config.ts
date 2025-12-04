@@ -5,7 +5,7 @@ export const PREGEN_API_BASE_URL = import.meta.env.VITE_PREGEN_API_BASE_URL;
 
 // Helper function to get auth token
 export const getAuthToken = () => {
-  return localStorage.getItem('auth_token') || '';
+  return localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token') || '';
 };
 
 // Standard API Response Interface
