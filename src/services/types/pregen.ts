@@ -91,6 +91,7 @@ export interface PregenClient {
   source?: string;
   enrollment_step?: PregenStage;
   status?: string;
+  payment_status?: 'pending' | 'completed' | 'failed';
   createdAt?: string;
   updatedAt?: string;
 }

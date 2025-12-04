@@ -132,6 +132,7 @@ export default function Payment() {
                   await dispatch(
                     updatePregenClient(clientId, {
                       status: "Payment Completed",
+                      payment_status: "completed",
                       enrollment_step: "health-check",
                     }) as any
                   );
@@ -217,6 +218,68 @@ export default function Payment() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  // If payment is already completed, don't show payment UI again
+  if (client && client.payment_status === "completed") {
+    return (
+      <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link to="/pregen">Pregen / TransGENID</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>Payment</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        <div className="flex items-center gap-4">
+          <Link to={getStagePath("enrollment", clientId)}>
+            <Button variant="ghost" size="icon">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+              Enrollment Payment
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Genetic Counseling Workflow - Step 2 of 7
+            </p>
+          </div>
+        </div>
+
+        <div className="mx-auto flex items-center justify-center min-h-[400px]">
+          <Card className="max-w-md">
+            <CardContent className="p-6 space-y-4 text-center">
+              <div className="mx-auto w-16 h-16 rounded-full bg-success/10 flex items-center justify-center mb-2">
+                <CheckCircle2 className="h-10 w-10 text-success" />
+              </div>
+              <h2 className="text-lg font-semibold">Payment already completed</h2>
+              <p className="text-sm text-muted-foreground">
+                Your enrollment payment has already been processed. Continue to the next step.
+              </p>
+              <div className="flex flex-col gap-3 mt-6">
+                <Button onClick={() => navigate(getStagePath("health-check", clientId))}>
+                  Continue to Health Check
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => navigate(getStagePath("enrollment", clientId))}
+                >
+                  Back to Enrollment
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }
