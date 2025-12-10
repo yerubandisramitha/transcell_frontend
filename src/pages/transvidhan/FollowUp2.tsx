@@ -1,5 +1,9 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import type { AppDispatch, RootState } from "@/redux/store";
+import { getTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
+import { uploadFile } from "@/services/api/fileUpload";
 import { ArrowLeft, Save, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,9 +30,11 @@ type FormErrors = {
 
 export default function FollowUp2() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const caseData = location.state?.caseData;
-  const viewMode = location.state?.viewMode;
+  const { id: caseId } = useParams<{ id: string }>();
+  const dispatch = useDispatch<AppDispatch>();
+  const { selected: existingCase, detailsLoading } = useSelector(
+    (state: RootState) => state.transvidan
+  );
 
   const [formData, setFormData] = useState({
     followUpDate: "",
@@ -39,19 +45,27 @@ export default function FollowUp2() {
   });
   
   const [errors, setErrors] = useState<FormErrors>({});
+  const [labResultsFile, setLabResultsFile] = useState<File | null>(null);
+  const [labResultsPreview, setLabResultsPreview] = useState<string | null>(null);
 
   useEffect(() => {
-    if (caseData && viewMode && caseData.followUps?.second) {
+    if (caseId) {
+      dispatch(getTransvidanCase(caseId));
+    }
+  }, [dispatch, caseId]);
+
+  useEffect(() => {
+    if (existingCase) {
+      // Reset form when case loads
       setFormData({
-        followUpDate: caseData.followUps.second.followUpDate || "",
-        observations: caseData.followUps.second.observations || "",
-        testResults: caseData.followUps.second.testResults || "",
-        prescriptions: caseData.followUps.second.prescriptions || "",
-        additionalFractions:
-          caseData.followUps.second.additionalFractions || "",
+        followUpDate: "",
+        observations: "",
+        testResults: "",
+        prescriptions: "",
+        additionalFractions: "",
       });
     }
-  }, [caseData, viewMode]);
+  }, [existingCase]);
 
   const handleChange = (
     field: keyof typeof formData,
@@ -59,6 +73,15 @@ export default function FollowUp2() {
   ) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     setErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setLabResultsFile(file);
+      const preview = URL.createObjectURL(file);
+      setLabResultsPreview(preview);
+    }
   };
 
   const validateForm = (): boolean => {
@@ -88,15 +111,38 @@ export default function FollowUp2() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      toast.success("2nd Follow-up Recorded", {
-        description: "Follow-up data saved successfully.",
-      });
-      navigate("/transvidhan/follow-up-3");
-    } else {
-        toast.error("Please correct the errors in the form.");
+    if (!validateForm()) {
+      toast.error("Please correct the errors in the form.");
+      return;
+    }
+
+    try {
+      let labResultsUrl = "";
+      if (labResultsFile) {
+        labResultsUrl = await uploadFile(labResultsFile, "transvidan");
+      }
+
+      const payload = {
+        enrollment_step: "follow-up-2" as const,
+        status: "follow-up-2",
+      };
+
+      if (caseId && existingCase) {
+        await dispatch(updateTransvidanCase(caseId, payload));
+        toast.success("2nd Follow-up Saved", {
+          description: "Follow-up details and lab results recorded.",
+        });
+        setTimeout(() => {
+          navigate(`/transvidhan/follow-up-3/${caseId}`);
+        }, 1000);
+      } else {
+        toast.error("Case not found. Please start from patient enrollment.");
+        navigate("/transvidhan");
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Failed to save follow-up details");
     }
   };
 
@@ -118,7 +164,7 @@ export default function FollowUp2() {
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => navigate("/transvidhan/follow-up-1")}
+          onClick={() => navigate(`/transvidhan/follow-up-1/${caseId}`)}
         >
           <ArrowLeft className="h-5 w-5" />
         </Button>
@@ -147,7 +193,7 @@ export default function FollowUp2() {
                 type="date"
                 value={formData.followUpDate}
                 onChange={(e) => handleChange("followUpDate", e.target.value)}
-                disabled={viewMode}
+                disabled={detailsLoading}
               />
               {errors.followUpDate && (
                 <p className="text-sm text-red-500 mt-1">
@@ -167,7 +213,7 @@ export default function FollowUp2() {
                 onChange={(e) => handleChange("observations", e.target.value)}
                 className="min-h-[120px]"
                 maxLength={500}
-                disabled={viewMode}
+                disabled={detailsLoading}
               />
               {errors.observations && (
                 <p className="text-sm text-red-500 mt-1">
@@ -185,7 +231,7 @@ export default function FollowUp2() {
                 onChange={(e) => handleChange("testResults", e.target.value)}
                 className="min-h-[100px]"
                 maxLength={500}
-                disabled={viewMode}
+                disabled={detailsLoading}
               />
               {errors.testResults && (
                 <p className="text-sm text-red-500 mt-1">
@@ -193,9 +239,14 @@ export default function FollowUp2() {
                 </p>
               )}
               <div className="mt-2">
-                <Button type="button" variant="outline" size="sm" disabled={viewMode}>
+                <Button type="button" variant="outline" size="sm" disabled={detailsLoading}>
                   <Upload className="h-4 w-4 mr-2" />
                   Upload Lab Results
+                  <input
+                    type="file"
+                    onChange={handleFileChange}
+                    className="hidden"
+                  />
                 </Button>
               </div>
             </div>
@@ -209,7 +260,7 @@ export default function FollowUp2() {
                 onChange={(e) => handleChange("prescriptions", e.target.value)}
                 className="min-h-[100px]"
                 maxLength={500}
-                disabled={viewMode}
+                disabled={detailsLoading}
               />
               {errors.prescriptions && (
                 <p className="text-sm text-red-500 mt-1">
@@ -231,7 +282,7 @@ export default function FollowUp2() {
                 }
                 className="min-h-[80px]"
                 maxLength={500}
-                disabled={viewMode}
+                disabled={detailsLoading}
               />
               {errors.additionalFractions && (
                 <p className="text-sm text-red-500 mt-1">
@@ -241,23 +292,17 @@ export default function FollowUp2() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 pt-4">
-              {!viewMode && (
-                <Button type="submit" className="flex-1 sm:flex-none">
-                  <Save className="h-4 w-4 mr-2" />
-                  Save & Continue to 3rd Follow-up
-                </Button>
-              )}
+              <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none">
+                <Save className="h-4 w-4 mr-2" />
+                Save & Continue to 3rd Follow-up
+              </Button>
               <Button
                 type="button"
                 variant="outline"
-                onClick={() =>
-                  viewMode
-                    ? navigate(`/transvidhan/case-view/${caseData?.id}`)
-                    : navigate("/transvidhan/follow-up-1")
-                }
+                onClick={() => navigate(`/transvidhan/follow-up-1/${caseId}`)}
                 className="flex-1 sm:flex-none"
               >
-                {viewMode ? "Back to Case View" : "Back"}
+                Back
               </Button>
             </div>
           </form>

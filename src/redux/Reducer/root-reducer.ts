@@ -1,5 +1,5 @@
 import { combineReducers } from "redux";
-import { hospitalReducer, salesExecutiveReducer, authReducer, scellcareLeadReducer, payoutReducer, pregenReducer,roleReducer, userReducer, dashboardReducer, leadDashboardReducer, notificationReducer } from "@/redux/Reducer/reducer";
+import { hospitalReducer, salesExecutiveReducer, authReducer, scellcareLeadReducer, payoutReducer, pregenReducer, transvidanReducer, roleReducer, userReducer, dashboardReducer, leadDashboardReducer, notificationReducer } from "@/redux/Reducer/reducer";
 
 export const rootReducer = combineReducers({
   hospital: hospitalReducer,
@@ -10,6 +10,7 @@ export const rootReducer = combineReducers({
   role: roleReducer,
   user: userReducer,
   pregen: pregenReducer,
+  transvidan: transvidanReducer,
   dashboard: dashboardReducer,
   leadDashboard: leadDashboardReducer,
   notification: notificationReducer,

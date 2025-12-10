@@ -17,68 +17,49 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import InformedConsentForm from "@/components/InformedConsentForm";
+import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState, AppDispatch } from "@/redux/store";
+import { getTransvidanCase } from "@/redux/Action/action";
 
 export default function PatientView() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const dispatch = useDispatch<AppDispatch>();
+  const { selected, detailsLoading, error } = useSelector(
+    (state: RootState) => state.transvidan
+  );
 
-  // Mock data - replace with actual data fetching
-  const patientData = {
-    // Patient Details
-    patientFirstName: "John",
-    patientMiddleName: "Michael",
-    patientLastName: "Doe",
-    patientId: "TV-2024-001",
-    patientDOB: "1978-05-15",
-    age: "45",
-    gender: "Male",
-    contactNo: "+91 9876543210",
-    email: "john.doe@email.com",
-    address: "123, Main Street, Mumbai, Maharashtra - 400001",
+  useEffect(() => {
+    if (id) {
+      dispatch(getTransvidanCase(id));
+    }
+  }, [dispatch, id]);
 
-    // Nominee Details
-    nomineeName: "Jane Doe",
-    nomineeDOB: "1980-08-20",
-    nomineeRelation: "Spouse",
-    nomineeGender: "Female",
-    nomineeContact: "+91 9876543211",
-    nomineeEmail: "jane.doe@email.com",
-    nomineeAddress: "123, Main Street, Mumbai, Maharashtra - 400001",
+  if (detailsLoading) {
+    return (
+      <div className="min-h-screen p-4 lg:p-8 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-muted-foreground">Loading case details...</p>
+        </div>
+      </div>
+    );
+  }
 
-    // Hospital & Doctor Details
-    doctorName: "Dr. Sarah Johnson",
-    hospitalName: "Apollo Hospital",
-    hospitalContact: "+91 80 26304050",
-    hospitalAddress: "Bannerghatta Road, Bangalore",
+  if (error || !selected) {
+    return (
+      <div className="min-h-screen p-4 lg:p-8">
+        <div className="text-center py-12">
+          <p className="text-red-600 mb-4">{error || "Case not found"}</p>
+          <Button onClick={() => navigate("/transvidhan")}>
+            Back to Cases
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
-    // Attendant Details
-    attendantName: "Robert Smith",
-    attendantRelation: "Friend",
-    attendantContact: "+91 9876543212",
-
-    // Medical Information
-    patientCondition: "Chronic Myeloid Leukemia (CML)",
-
-    // Donor Details
-    donorName: "Michael Doe",
-    donorDOB: "1975-03-10",
-    donorRelation: "Brother",
-    donorGender: "Male",
-    donorEmail: "michael.doe@example.com",
-    donorContact: "+91 9876543213",
-    donorAddress: "456, Park Avenue, Mumbai, Maharashtra - 400002",
-
-    // Part B
-    partBDoctorName: "Dr. Sarah Johnson",
-    partBDoctorMobile: "+91 9876543214",
-    doctorLandline: "022 12345678",
-    doctorAddress: "Apollo Clinic, Mumbai - 400013",
-    partBHospitalName: "Apollo Hospital",
-    partBHospitalAddress: "Apollo Hospital Road, Mumbai - 400013",
-    partBHospitalContact: "+91 22 12345678",
-    pickupDropSame: "Yes",
-    pickupAddress: ""
-  };
+  const patientData = selected;
 
   return (
     <div className="min-h-screen p-4 lg:p-8 space-y-6 bg-slate-50/50 animate-fade-in">
@@ -134,26 +115,26 @@ export default function PatientView() {
                 <User className="h-4 w-4" />
                 First Name
               </p>
-              <p className="text-base font-medium">{patientData.patientFirstName}</p>
+              <p className="text-base font-medium">{patientData.first_name}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Middle Name</p>
-              <p className="text-base font-medium">{patientData.patientMiddleName || "-"}</p>
+              <p className="text-base font-medium">{patientData.middle_name || "-"}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Last Name</p>
-              <p className="text-base font-medium">{patientData.patientLastName}</p>
+              <p className="text-base font-medium">{patientData.last_name}</p>
             </div>
             <div className="space-y-1 bg-muted/30 p-3 rounded-lg">
               <p className="text-sm font-medium text-muted-foreground">Patient ID</p>
-              <p className="text-base font-semibold text-primary">{patientData.patientId}</p>
+              <p className="text-base font-semibold text-primary">{patientData.id}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground flex items-center gap-1">
                 <Calendar className="h-4 w-4" />
                 Date of Birth
               </p>
-              <p className="text-base font-medium">{patientData.patientDOB}</p>
+              <p className="text-base font-medium">{patientData.date_of_birth}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Age</p>
@@ -168,7 +149,7 @@ export default function PatientView() {
                 <Phone className="h-4 w-4" />
                 Contact Number
               </p>
-              <p className="text-base font-medium">{patientData.contactNo}</p>
+              <p className="text-base font-medium">{patientData.mobile_number}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground flex items-center gap-1">
@@ -202,31 +183,23 @@ export default function PatientView() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Nominee Name</p>
-              <p className="text-base font-medium">{patientData.nomineeName}</p>
+              <p className="text-base font-medium">{patientData.nominee_details?.first_name || "-"} {patientData.nominee_details?.last_name || ""}</p>
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-muted-foreground">Relationship</p>
+              <p className="text-base font-medium">{patientData.nominee_details?.relationship_with_patient || "-"}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Date of Birth</p>
-              <p className="text-base font-medium">{patientData.nomineeDOB}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-muted-foreground">Relation</p>
-              <p className="text-base font-medium">{patientData.nomineeRelation}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-muted-foreground">Gender</p>
-              <p className="text-base font-medium">{patientData.nomineeGender}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-muted-foreground">Contact Number</p>
-              <p className="text-base font-medium">{patientData.nomineeContact}</p>
+              <p className="text-base font-medium">{patientData.nominee_details?.date_of_birth || "-"}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Email</p>
-              <p className="text-base font-medium">{patientData.nomineeEmail}</p>
+              <p className="text-base font-medium">{patientData.nominee_details?.email || "-"}</p>
             </div>
             <div className="space-y-1 md:col-span-2">
               <p className="text-sm font-medium text-muted-foreground">Address</p>
-              <p className="text-base font-medium">{patientData.nomineeAddress}</p>
+              <p className="text-base font-medium">{patientData.nominee_details?.address || "-"}</p>
             </div>
           </div>
         </CardContent>
@@ -248,27 +221,27 @@ export default function PatientView() {
               <p className="text-sm font-medium text-muted-foreground">Doctor's Name</p>
               <div className="flex items-center gap-2 p-3 bg-info/10 rounded-lg">
                 <User className="h-5 w-5 text-info" />
-                <p className="text-base font-medium">{patientData.doctorName}</p>
+                <p className="text-base font-medium">{patientData.doctor_details?.name || "-"}</p>
               </div>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Hospital Name</p>
               <div className="p-3 bg-muted/30 rounded-lg">
-                <p className="text-base font-medium">{patientData.hospitalName}</p>
+                <p className="text-base font-medium">{patientData.hospital_details?.name || "-"}</p>
               </div>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Hospital Contact</p>
               <div className="flex items-center gap-2 p-3 bg-muted/30 rounded-lg">
                 <Phone className="h-5 w-5 text-muted-foreground" />
-                <p className="text-base font-medium">{patientData.hospitalContact}</p>
+                <p className="text-base font-medium">{patientData.hospital_details?.contact_number || "-"}</p>
               </div>
             </div>
             <div className="space-y-1 md:col-span-2">
               <p className="text-sm font-medium text-muted-foreground">Hospital Address</p>
               <div className="flex items-start gap-2 p-3 bg-muted/30 rounded-lg">
                 <MapPin className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
-                <p className="text-base font-medium">{patientData.hospitalAddress}</p>
+                <p className="text-base font-medium">{patientData.hospital_details?.address || "-"}</p>
               </div>
             </div>
           </div>
@@ -289,15 +262,15 @@ export default function PatientView() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Attendant Name</p>
-              <p className="text-base font-medium">{patientData.attendantName}</p>
+              <p className="text-base font-medium">{patientData.attendant_details?.name || "-"}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Relation to Patient</p>
-              <p className="text-base font-medium">{patientData.attendantRelation}</p>
+              <p className="text-base font-medium">{patientData.attendant_details?.relationship_with_patient || "-"}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Contact Number</p>
-              <p className="text-base font-medium">{patientData.attendantContact}</p>
+              <p className="text-base font-medium">{patientData.attendant_details?.contact_number || "-"}</p>
             </div>
           </div>
         </CardContent>
@@ -323,7 +296,7 @@ export default function PatientView() {
                   <HeartPulse className="h-5 w-5 text-amber-600" />
                 </div>
                 <div>
-                  <p className="text-base font-medium text-amber-900">{patientData.patientCondition}</p>
+                  <p className="text-base font-medium text-amber-900">{patientData.medical_information?.patient_condition || "-"}</p>
                   <p className="text-xs text-amber-600">Requires regular monitoring</p>
                 </div>
               </div>
@@ -349,32 +322,32 @@ export default function PatientView() {
               <p className="text-sm font-medium text-muted-foreground">Donor Name</p>
               <div className="flex items-center gap-2 p-3 bg-success/10 rounded-lg">
                 <User className="h-5 w-5 text-success" />
-                <p className="text-base font-medium">{patientData.donorName}</p>
+                <p className="text-base font-medium">{patientData.donor_details?.first_name || "-"} {patientData.donor_details?.last_name || ""}</p>
               </div>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Date of Birth</p>
-              <p className="text-base font-medium">{patientData.donorDOB}</p>
+              <p className="text-base font-medium">{patientData.donor_details?.date_of_birth || "-"}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Relation to Patient</p>
-              <p className="text-base font-medium">{patientData.donorRelation}</p>
+              <p className="text-base font-medium">{patientData.donor_details?.relationship_with_patient || "-"}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Gender</p>
-              <p className="text-base font-medium">{patientData.donorGender}</p>
+              <p className="text-base font-medium">{patientData.donor_details?.gender || "-"}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Contact Number</p>
-              <p className="text-base font-medium">{patientData.donorContact}</p>
+              <p className="text-base font-medium">{patientData.donor_details?.contact_number || "-"}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground">Email</p>
-              <p className="text-base font-medium">{patientData.donorEmail}</p>
+              <p className="text-base font-medium">{patientData.donor_details?.email || "-"}</p>
             </div>
             <div className="space-y-1 md:col-span-2">
               <p className="text-sm font-medium text-muted-foreground">Address</p>
-              <p className="text-base font-medium">{patientData.donorAddress}</p>
+              <p className="text-base font-medium">{patientData.donor_details?.address || "-"}</p>
             </div>
           </div>
         </CardContent>
@@ -400,7 +373,7 @@ export default function PatientView() {
                   <p className="text-sm font-medium text-muted-foreground">Doctor Name</p>
                   <div className="flex items-center gap-2 p-3 bg-white rounded-lg border">
                     <User className="h-5 w-5 text-indigo-500" />
-                    <p className="font-medium">{patientData.partBDoctorName}</p>
+                    <p className="font-medium">{patientData.doctor2_details?.name || "-"}</p>
                   </div>
                 </div>
                 <div className="space-y-1">
@@ -408,18 +381,18 @@ export default function PatientView() {
                     <Phone className="h-4 w-4" />
                     Mobile Number
                   </p>
-                  <p className="p-3 bg-white rounded-lg border">{patientData.partBDoctorMobile}</p>
+                  <p className="p-3 bg-white rounded-lg border">{patientData.doctor2_details?.mobile_number || "-"}</p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm font-medium text-muted-foreground">Landline Number</p>
-                  <p className="p-3 bg-white rounded-lg border">{patientData.doctorLandline || "-"}</p>
+                  <p className="p-3 bg-white rounded-lg border">{patientData.doctor2_details?.landline_number || "-"}</p>
                 </div>
                 <div className="space-y-1 md:col-span-2">
                   <p className="text-sm font-medium text-muted-foreground flex items-center gap-1">
                     <MapPin className="h-4 w-4" />
                     Address
                   </p>
-                  <p className="p-3 bg-white rounded-lg border">{patientData.doctorAddress}</p>
+                  <p className="p-3 bg-white rounded-lg border">{patientData.doctor2_details?.address || "-"}</p>
                 </div>
               </div>
             </div>
@@ -432,21 +405,21 @@ export default function PatientView() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-1">
                   <p className="text-sm font-medium text-muted-foreground">Hospital Name</p>
-                  <p className="p-3 bg-white rounded-lg border">{patientData.partBHospitalName}</p>
+                  <p className="p-3 bg-white rounded-lg border">{patientData.hospital2_details?.name || "-"}</p>
                 </div>
                 <div className="space-y-1">
                   <p className="text-sm font-medium text-muted-foreground flex items-center gap-1">
                     <Phone className="h-4 w-4" />
                     Hospital Contact
                   </p>
-                  <p className="p-3 bg-white rounded-lg border">{patientData.partBHospitalContact}</p>
+                  <p className="p-3 bg-white rounded-lg border">{patientData.hospital2_details?.contact_number || "-"}</p>
                 </div>
                 <div className="space-y-1 md:col-span-2">
                   <p className="text-sm font-medium text-muted-foreground flex items-center gap-1">
                     <MapPin className="h-4 w-4" />
                     Hospital Address
                   </p>
-                  <p className="p-3 bg-white rounded-lg border">{patientData.partBHospitalAddress}</p>
+                  <p className="p-3 bg-white rounded-lg border">{patientData.hospital2_details?.address || "-"}</p>
                 </div>
               </div>
             </div>
@@ -459,12 +432,12 @@ export default function PatientView() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-1">
                   <p className="text-sm font-medium text-muted-foreground">Pickup and Drop Same Location</p>
-                  <p className="p-3 bg-white rounded-lg border">{patientData.pickupDropSame}</p>
+                  <p className="p-3 bg-white rounded-lg border">{patientData.is_pickup_drop_same ? "Yes" : "No"}</p>
                 </div>
-                {patientData.pickupDropSame === "No" && patientData.pickupAddress && (
+                {patientData.is_pickup_drop_same === false && patientData.pickup_address && (
                   <div className="md:col-span-2">
                     <p className="text-sm text-muted-foreground">Pickup Address</p>
-                    <p className="font-medium">{patientData.pickupAddress}</p>
+                    <p className="font-medium">{patientData.pickup_address}</p>
                   </div>
                 )}
               </div>

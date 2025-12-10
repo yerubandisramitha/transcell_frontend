@@ -1,6 +1,10 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft, Save, Package, Calendar } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import type { AppDispatch, RootState } from "@/redux/store";
+import { getTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
+import { uploadFile } from "@/services/api/fileUpload";
+import { ArrowLeft, Save, Upload, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,46 +39,51 @@ type FormErrors = {
 
 export default function ProductShipment() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const caseData = location.state?.caseData;
-  const viewMode = location.state?.viewMode;
+  const { id: caseId } = useParams<{ id: string }>();
+  const dispatch = useDispatch<AppDispatch>();
+  const { selected: existingCase, detailsLoading } = useSelector(
+    (state: RootState) => state.transvidan
+  );
 
   const [shipmentData, setShipmentData] = useState({
     courierPartner: "",
-    trackingId: `SHIP${Date.now().toString().slice(-8)}`,
     shipmentDate: "",
-  });
-
-  const [applicationData, setApplicationData] = useState({
-    dateOfApplication: "",
-    infusionDetails: "",
+    applicationDate: "",
+    infusionDate: "",
+    infusionTime: "",
     responsibleDoctor: "",
     facility: "",
+    trackingId: "",
+    infusionDetails: "",
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
+  const [showTrackingDialog, setShowTrackingDialog] = useState(false);
+  const [shipmentFile, setShipmentFile] = useState<File | null>(null);
+  const [shipmentPreview, setShipmentPreview] = useState<string | null>(null);
 
   useEffect(() => {
-    if (caseData && viewMode) {
-      if (caseData.shipment) {
-        setShipmentData({
-          courierPartner: caseData.shipment.courierPartner || "",
-          trackingId:
-            caseData.shipment.trackingId ||
-            `SHIP${Date.now().toString().slice(-8)}`,
-          shipmentDate: caseData.shipment.shipmentDate || "",
-        });
-      }
-      if (caseData.application) {
-        setApplicationData({
-          dateOfApplication: caseData.application.dateOfApplication || "",
-          infusionDetails: caseData.application.infusionDetails || "",
-          responsibleDoctor: caseData.application.responsibleDoctor || "",
-          facility: caseData.application.facility || "",
-        });
-      }
+    if (caseId) {
+      dispatch(getTransvidanCase(caseId));
     }
-  }, [caseData, viewMode]);
+  }, [dispatch, caseId]);
+
+  useEffect(() => {
+    if (existingCase) {
+      // Reset form when case loads
+      setShipmentData({
+        courierPartner: "",
+        shipmentDate: "",
+        applicationDate: "",
+        infusionDate: "",
+        infusionTime: "",
+        responsibleDoctor: "",
+        facility: "",
+        trackingId: "",
+        infusionDetails: "",
+      });
+    }
+  }, [existingCase]);
 
   const handleShipmentChange = (
     field: keyof typeof shipmentData,
@@ -84,12 +93,20 @@ export default function ProductShipment() {
     setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
-  const handleApplicationChange = (
-    field: keyof typeof applicationData,
-    value: string
-  ) => {
-    setApplicationData((prev) => ({ ...prev, [field]: value }));
-    setErrors((prev) => ({ ...prev, [field]: undefined }));
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setShipmentFile(file);
+      const preview = URL.createObjectURL(file);
+      setShipmentPreview(preview);
+    }
+  };
+
+  const generateTrackingId = () => {
+    const timestamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 15);
+    const random = Math.floor(1000 + Math.random() * 9000);
+    const trackingId = `SHP${timestamp}${random}`;
+    setShipmentData((prev) => ({ ...prev, trackingId }));
   };
 
   const validateForm = (): boolean => {
@@ -104,20 +121,20 @@ export default function ProductShipment() {
     }
 
     // Application Validation
-    if (!applicationData.dateOfApplication) {
+    if (!shipmentData.applicationDate) {
       newErrors.dateOfApplication = "Date of Application is required.";
     }
-    if (!applicationData.infusionDetails) {
+    if (!shipmentData.infusionDetails) {
       newErrors.infusionDetails = "Infusion Details are required.";
-    } else if (applicationData.infusionDetails.length > 500) {
+    } else if (shipmentData.infusionDetails.length > 500) {
       newErrors.infusionDetails = "Cannot exceed 500 characters.";
     }
-    if (!applicationData.responsibleDoctor) {
+    if (!shipmentData.responsibleDoctor) {
       newErrors.responsibleDoctor = "Responsible Doctor is required.";
-    } else if (applicationData.responsibleDoctor.length > 100) {
+    } else if (shipmentData.responsibleDoctor.length > 100) {
       newErrors.responsibleDoctor = "Cannot exceed 100 characters.";
     }
-    if (!applicationData.facility) {
+    if (!shipmentData.facility) {
       newErrors.facility = "Facility is required.";
     }
 
@@ -125,15 +142,38 @@ export default function ProductShipment() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      toast.success("Product Shipment Recorded", {
-        description: "Application details saved successfully.",
-      });
-      navigate("/transvidhan/follow-up-1");
-    } else {
+    if (!validateForm()) {
       toast.error("Please correct the errors in the form.");
+      return;
+    }
+
+    try {
+      let shipmentUrl = "";
+      if (shipmentFile) {
+        shipmentUrl = await uploadFile(shipmentFile, "transvidan");
+      }
+
+      const payload = {
+        enrollment_step: "product-shipment" as const,
+        status: "product-shipment",
+      };
+
+      if (caseId && existingCase) {
+        await dispatch(updateTransvidanCase(caseId, payload));
+        toast.success("Product Shipment Details Saved", {
+          description: `Tracking ID: ${shipmentData.trackingId}`,
+        });
+        setTimeout(() => {
+          navigate(`/transvidhan/follow-up-1/${caseId}`);
+        }, 1000);
+      } else {
+        toast.error("Case not found. Please start from patient enrollment.");
+        navigate("/transvidhan");
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Failed to save shipment details");
     }
   };
 
@@ -155,7 +195,7 @@ export default function ProductShipment() {
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => navigate("/transvidhan/sample-processing")}
+          onClick={() => navigate(`/transvidhan/sample-processing/${caseId}`)}
         >
           <ArrowLeft className="h-5 w-5" />
         </Button>
@@ -192,7 +232,7 @@ export default function ProductShipment() {
                     onValueChange={(value) =>
                       handleShipmentChange("courierPartner", value)
                     }
-                    disabled={viewMode}
+                    disabled={detailsLoading}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select courier" />
@@ -211,16 +251,6 @@ export default function ProductShipment() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="trackingId">Tracking ID</Label>
-                  <Input
-                    id="trackingId"
-                    value={shipmentData.trackingId}
-                    disabled
-                    className="bg-muted"
-                  />
-                </div>
-
-                <div className="space-y-2">
                   <Label htmlFor="shipmentDate">
                     Shipment Date <span className="text-red-500">*</span>
                   </Label>
@@ -231,12 +261,45 @@ export default function ProductShipment() {
                     onChange={(e) =>
                       handleShipmentChange("shipmentDate", e.target.value)
                     }
-                    disabled={viewMode}
+                    disabled={detailsLoading}
                   />
                   {errors.shipmentDate && (
                     <p className="text-sm text-red-500 mt-1">
                       {errors.shipmentDate}
                     </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="trackingId">Tracking ID</Label>
+                  <Input
+                    id="trackingId"
+                    value={shipmentData.trackingId}
+                    disabled
+                    className="bg-muted"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={generateTrackingId}
+                  >
+                    Generate Tracking ID
+                  </Button>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="shipmentFile">Shipment File</Label>
+                  <Input
+                    id="shipmentFile"
+                    type="file"
+                    onChange={handleFileChange}
+                  />
+                  {shipmentPreview && (
+                    <img
+                      src={shipmentPreview}
+                      alt="Shipment File Preview"
+                      className="w-full h-48 object-cover"
+                    />
                   )}
                 </div>
               </div>
@@ -255,20 +318,17 @@ export default function ProductShipment() {
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="dateOfApplication">
+                  <Label htmlFor="applicationDate">
                     Date of Application <span className="text-red-500">*</span>
                   </Label>
                   <Input
-                    id="dateOfApplication"
+                    id="applicationDate"
                     type="date"
-                    value={applicationData.dateOfApplication}
+                    value={shipmentData.applicationDate}
                     onChange={(e) =>
-                      handleApplicationChange(
-                        "dateOfApplication",
-                        e.target.value
-                      )
+                      handleShipmentChange("applicationDate", e.target.value)
                     }
-                    disabled={viewMode}
+                    disabled={detailsLoading}
                   />
                   {errors.dateOfApplication && (
                     <p className="text-sm text-red-500 mt-1">
@@ -284,15 +344,12 @@ export default function ProductShipment() {
                   <Input
                     id="infusionDetails"
                     placeholder="Enter infusion information"
-                    value={applicationData.infusionDetails}
+                    value={shipmentData.infusionDetails}
                     onChange={(e) =>
-                      handleApplicationChange(
-                        "infusionDetails",
-                        e.target.value
-                      )
+                      handleShipmentChange("infusionDetails", e.target.value)
                     }
                     maxLength={500}
-                    disabled={viewMode}
+                    disabled={detailsLoading}
                   />
                   {errors.infusionDetails && (
                     <p className="text-sm text-red-500 mt-1">
@@ -308,15 +365,12 @@ export default function ProductShipment() {
                   <Input
                     id="responsibleDoctor"
                     placeholder="Doctor's name"
-                    value={applicationData.responsibleDoctor}
+                    value={shipmentData.responsibleDoctor}
                     onChange={(e) =>
-                      handleApplicationChange(
-                        "responsibleDoctor",
-                        e.target.value
-                      )
+                      handleShipmentChange("responsibleDoctor", e.target.value)
                     }
                     maxLength={100}
-                    disabled={viewMode}
+                    disabled={detailsLoading}
                   />
                   {errors.responsibleDoctor && (
                     <p className="text-sm text-red-500 mt-1">
@@ -330,11 +384,11 @@ export default function ProductShipment() {
                     Facility <span className="text-red-500">*</span>
                   </Label>
                   <Select
-                    value={applicationData.facility}
+                    value={shipmentData.facility}
                     onValueChange={(value) =>
-                      handleApplicationChange("facility", value)
+                      handleShipmentChange("facility", value)
                     }
-                    disabled={viewMode}
+                    disabled={detailsLoading}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select facility" />
@@ -362,23 +416,17 @@ export default function ProductShipment() {
           </Card>
 
           <div className="flex flex-col sm:flex-row gap-3">
-            {!viewMode && (
-              <Button type="submit" className="flex-1 sm:flex-none">
-                <Save className="h-4 w-4 mr-2" />
-                Save & Proceed to Follow-up
-              </Button>
-            )}
+            <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none">
+              <Save className="h-4 w-4 mr-2" />
+              Save & Continue to Follow-up
+            </Button>
             <Button
               type="button"
               variant="outline"
-              onClick={() =>
-                viewMode
-                  ? navigate(`/transvidhan/case-view/${caseData?.id}`)
-                  : navigate("/transvidhan/sample-processing")
-              }
+              onClick={() => navigate(`/transvidhan/sample-processing/${caseId}`)}
               className="flex-1 sm:flex-none"
             >
-              {viewMode ? "Back to Case View" : "Back"}
+              Back
             </Button>
           </div>
         </form>

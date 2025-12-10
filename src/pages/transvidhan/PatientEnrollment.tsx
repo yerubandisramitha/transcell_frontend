@@ -1,5 +1,10 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import type { AppDispatch, RootState } from "@/redux/store";
+import { createTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
+import type { CreateTransvidanPayload, UpdateTransvidanPayload } from "@/services/types";
+import { uploadFile } from "@/services/api/fileUpload";
 import {
   ArrowLeft,
   Save,
@@ -37,9 +42,128 @@ type FormErrors = {
   [key: string]: string | undefined;
 };
 
-export default function PatientEnrollment() {
+interface PatientEnrollmentProps {
+  editMode?: boolean;
+  caseData?: any;
+  onSave?: (formData: any) => void;
+  loading?: boolean;
+}
+
+export default function PatientEnrollment({ 
+  editMode = false, 
+  caseData: externalCaseData, 
+  onSave: externalOnSave,
+  loading: externalLoading 
+}: PatientEnrollmentProps = {}) {
   const navigate = useNavigate();
+  const { id: caseId } = useParams<{ id: string }>();
+  const dispatch = useDispatch<AppDispatch>();
+  const { selected: existingCase, detailsLoading } = useSelector(
+    (state: RootState) => state.transvidan
+  );
+  
+  const isEditMode = !!caseId;
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [medicalRecordsFile, setMedicalRecordsFile] = useState<File | null>(null);
+  const [medicalRecordsPreview, setMedicalRecordsPreview] = useState<string | null>(null);
+
+  // Populate form data when in edit mode
+  useEffect(() => {
+    if (editMode && externalCaseData) {
+      setFormData({
+        patientFirstName: externalCaseData.first_name || "",
+        patientMiddleName: externalCaseData.middle_name || "",
+        patientLastName: externalCaseData.last_name || "",
+        patientDOB: externalCaseData.date_of_birth || "",
+        patientAge: externalCaseData.age?.toString() || "",
+        patientContact: externalCaseData.mobile_number || "",
+        patientEmail: externalCaseData.email || "",
+        patientGender: externalCaseData.gender || "",
+        patientAddress: externalCaseData.address || "",
+        nomineeName: externalCaseData.nominee_details ? 
+          `${externalCaseData.nominee_details.first_name} ${externalCaseData.nominee_details.last_name}`.trim() : "",
+        nomineeDOB: externalCaseData.nominee_details?.date_of_birth || "",
+        nomineeRelationship: externalCaseData.nominee_details?.relationship_with_patient || "",
+        nomineeGender: externalCaseData.nominee_details?.gender || "",
+        nomineeEmail: externalCaseData.nominee_details?.email || "",
+        nomineeContact: externalCaseData.nominee_details?.contact_number || "",
+        nomineeAddress: externalCaseData.nominee_details?.address || "",
+        doctorName: externalCaseData.doctor_details?.name || "",
+        hospitalName: externalCaseData.hospital_details?.name || "",
+        hospitalContact: externalCaseData.hospital_details?.contact_number || "",
+        hospitalAddress: externalCaseData.hospital_details?.address || "",
+        // Add other fields as needed...
+        patientCondition: "",
+        donorName: "",
+        donorDOB: "",
+        donorRelationship: "",
+        donorGender: "",
+        donorEmail: "",
+        donorContact: "",
+        donorAddress: "",
+        partBDoctorName: "",
+        partBDoctorMobile: "",
+        partBLandline: "",
+        partBDoctorAddress: "",
+        partBHospitalName: "",
+        partBHospitalAddress: "",
+        partBHospitalContact: "",
+        isPickupDropSame: "Yes",
+        pickupAddress: "",
+        attendantName: "",
+        attendantContact: "",
+        attendantRelationship: "",
+      });
+      setTermsAccepted(externalCaseData.terms_accepted || false);
+    }
+ else if (existingCase) {
+      // Handle regular edit mode
+      setFormData({
+        patientFirstName: existingCase.first_name || "",
+        patientMiddleName: existingCase.middle_name || "",
+        patientLastName: existingCase.last_name || "",
+        patientDOB: existingCase.date_of_birth || "",
+        patientAge: existingCase.age?.toString() || "",
+        patientContact: existingCase.mobile_number || "",
+        patientEmail: existingCase.email || "",
+        patientGender: existingCase.gender || "",
+        patientAddress: existingCase.address || "",
+        nomineeName: existingCase.nominee_details ? 
+          `${existingCase.nominee_details.first_name} ${existingCase.nominee_details.last_name}`.trim() : "",
+        nomineeDOB: existingCase.nominee_details?.date_of_birth || "",
+        nomineeRelationship: existingCase.nominee_details?.relationship_with_patient || "",
+        nomineeGender: existingCase.nominee_details?.gender || "",
+        nomineeEmail: existingCase.nominee_details?.email || "",
+        nomineeContact: existingCase.nominee_details?.contact_number || "",
+        nomineeAddress: existingCase.nominee_details?.address || "",
+        doctorName: existingCase.doctor_details?.name || "",
+        hospitalName: existingCase.hospital_details?.name || "",
+        hospitalContact: existingCase.hospital_details?.contact_number || "",
+        hospitalAddress: existingCase.hospital_details?.address || "",
+        patientCondition: "",
+        donorName: "",
+        donorDOB: "",
+        donorRelationship: "",
+        donorGender: "",
+        donorEmail: "",
+        donorContact: "",
+        donorAddress: "",
+        partBDoctorName: "",
+        partBDoctorMobile: "",
+        partBLandline: "",
+        partBDoctorAddress: "",
+        partBHospitalName: "",
+        partBHospitalAddress: "",
+        partBHospitalContact: "",
+        isPickupDropSame: "Yes",
+        pickupAddress: "",
+        attendantName: "",
+        attendantContact: "",
+        attendantRelationship: "",
+      });
+      setTermsAccepted(existingCase.terms_accepted || false);
+    }
+  }, [editMode, externalCaseData, existingCase]);
 
   // Use a single state object for form data
   const [formData, setFormData] = useState({
@@ -129,6 +253,36 @@ export default function PatientEnrollment() {
   ) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     clearError(field);
+  };
+
+  // Handler for medical records file upload
+  const handleMedicalRecordsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Check file type and size
+      const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      
+      if (!allowedTypes.includes(file.type)) {
+        setErrors((prev) => ({ 
+          ...prev, 
+          medicalRecords: "Only PDF, JPG, JPEG, and PNG files are allowed." 
+        }));
+        return;
+      }
+      
+      if (file.size > maxSize) {
+        setErrors((prev) => ({ 
+          ...prev, 
+          medicalRecords: "File size must be less than 10MB." 
+        }));
+        return;
+      }
+      
+      setMedicalRecordsFile(file);
+      setMedicalRecordsPreview(file.name);
+      clearError("medicalRecords");
+    }
   };
 
   // Clear a specific error
@@ -248,6 +402,11 @@ export default function PatientEnrollment() {
       checkLength("pickupAddress", "Pickup Address", 500);
     }
     
+    // Medical Records (mandatory)
+    if (!medicalRecordsFile && !editMode) {
+        newErrors.medicalRecords = "Medical records upload is required.";
+    }
+    
     if (!termsAccepted) {
         newErrors.terms = "You must accept the terms and conditions.";
     }
@@ -261,13 +420,107 @@ export default function PatientEnrollment() {
     toast.success("Draft saved successfully!");
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      toast.success("Patient enrolled successfully!");
-      navigate("/transvidhan/donor-selection");
-    } else {
+    if (!validateForm()) {
       toast.error("Please correct the errors in the form.");
+      return;
+    }
+
+    if (!termsAccepted) {
+      toast.error("Please accept the terms and conditions");
+      return;
+    }
+
+    try {
+      // Upload medical records file if present
+      let medicalRecordsUrl = "";
+      if (medicalRecordsFile && !editMode) {
+        medicalRecordsUrl = await uploadFile(medicalRecordsFile, "transvidan");
+      }
+
+      // Map form data to API payload structure
+      const payload = {
+        first_name: formData.patientFirstName,
+        middle_name: formData.patientMiddleName || undefined,
+        last_name: formData.patientLastName,
+        date_of_birth: formData.patientDOB,
+        age: parseInt(formData.patientAge),
+        mobile_number: formData.patientContact,
+        email: formData.patientEmail,
+        gender: formData.patientGender,
+        address: formData.patientAddress,
+        nominee_details: {
+          first_name: formData.nomineeName.split(" ")[0] || "",
+          last_name: formData.nomineeName.split(" ").slice(1).join(" ") || formData.nomineeName,
+          date_of_birth: formData.nomineeDOB,
+          relationship_with_patient: formData.nomineeRelationship,
+          gender: formData.nomineeGender,
+          email: formData.nomineeEmail,
+          contact_number: formData.nomineeContact,
+          address: formData.nomineeAddress,
+        },
+        doctor_details: {
+          name: formData.doctorName,
+          mobile_number: "",
+          landline_number: "",
+          address: "",
+        },
+        hospital_details: {
+          name: formData.hospitalName,
+          contact_number: formData.hospitalContact,
+          address: formData.hospitalAddress,
+        },
+        medical_information: {
+          patient_condition: formData.patientCondition,
+        },
+        attendant_details: {
+          name: formData.attendantName,
+          contact_number: formData.attendantContact,
+          relationship_with_patient: formData.attendantRelationship,
+        },
+        donor_details: {
+          first_name: formData.donorName.split(" ")[0] || "",
+          last_name: formData.donorName.split(" ").slice(1).join(" ") || formData.donorName,
+          date_of_birth: formData.donorDOB,
+          relationship_with_patient: formData.donorRelationship,
+          gender: formData.donorGender,
+          email: formData.donorEmail,
+          contact_number: formData.donorContact,
+          address: formData.donorAddress,
+        },
+        doctor2_details: {
+          name: formData.partBDoctorName,
+          mobile_number: formData.partBDoctorMobile,
+          landline_number: formData.partBLandline,
+          address: formData.partBDoctorAddress,
+        },
+        hospital2_details: {
+          name: formData.partBHospitalName,
+          contact_number: formData.partBHospitalContact,
+          address: formData.partBHospitalAddress,
+        },
+        is_pickup_drop_same: formData.isPickupDropSame === "Yes",
+        pickup_address: formData.pickupAddress,
+        terms_accepted: termsAccepted,
+      };
+
+      if (editMode && externalOnSave) {
+        // Edit mode - call external save handler
+        await externalOnSave(payload);
+      } else if (isEditMode && caseId) {
+        // Update existing case
+        await dispatch(updateTransvidanCase(parseInt(caseId), payload as UpdateTransvidanPayload));
+        toast.success("Patient case updated successfully!");
+        navigate("/transvidhan");
+      } else {
+        // Create new case
+        await dispatch(createTransvidanCase(payload as CreateTransvidanPayload));
+        toast.success("Patient enrolled successfully!");
+        navigate("/transvidhan");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to save case");
     }
   };
 
@@ -874,18 +1127,40 @@ export default function PatientEnrollment() {
               <Label>
                 Upload Medical Records <span className="text-red-500">*</span>
               </Label>
-              <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-primary/50 transition-colors">
+              <input
+                type="file"
+                id="medicalRecordsUpload"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onChange={handleMedicalRecordsChange}
+                className="hidden"
+                disabled={detailsLoading || externalLoading}
+              />
+              <div 
+                className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-primary/50 transition-colors cursor-pointer"
+                onClick={() => document.getElementById('medicalRecordsUpload')?.click()}
+              >
                 <Upload className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
                 <p className="text-sm text-muted-foreground mb-3">
-                  Upload patient's medical records, test reports, and
-                  prescriptions
+                  Upload patient's medical records, test reports, and prescriptions
                 </p>
-                <Button type="button" variant="outline" size="sm">
+                <Button type="button" variant="outline" size="sm" disabled={detailsLoading || externalLoading}>
                   <Upload className="h-4 w-4 mr-2" />
                   Browse Files
                 </Button>
               </div>
-              {/* TODO: Add file upload logic and error handling */}
+              {medicalRecordsPreview && (
+                <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded">
+                  <p className="text-sm text-green-800">
+                    <FileText className="h-4 w-4 inline mr-1" />
+                    Selected: {medicalRecordsPreview}
+                  </p>
+                </div>
+              )}
+              {errors.medicalRecords && (
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.medicalRecords}
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>

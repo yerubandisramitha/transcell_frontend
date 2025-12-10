@@ -1,7 +1,7 @@
 import type { ApiResponse, PaginatedApiResponse } from "@/services/types";
 import type { Hospital } from "@/services/types";
-import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState, initialPayoutState, type PayoutState, initialRoleState, type RoleState, initialPregenState, type PregenState, initialUserState, type UserState , initialDashboardState, type DashboardState, initialLeadDashboardState, type LeadDashboardState, initialNotificationState, type NotificationState } from "@/redux/Reducer/initialReducerState";
-import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions, PayoutActions, RoleActions,PregenActions, UserActions,DashboardActions, LeadDashboardActions, NotificationActions } from "@/redux/Action/action";
+import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState, initialPayoutState, type PayoutState, initialRoleState, type RoleState, initialPregenState, type PregenState, initialTransvidanState, type TransvidanState, initialUserState, type UserState , initialDashboardState, type DashboardState, initialLeadDashboardState, type LeadDashboardState, initialNotificationState, type NotificationState } from "@/redux/Reducer/initialReducerState";
+import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions, PayoutActions, RoleActions,PregenActions, TransvidanActions, UserActions,DashboardActions, LeadDashboardActions, NotificationActions } from "@/redux/Action/action";
 
 import {
   HOSPITAL_LIST_REQUEST,
@@ -96,6 +96,22 @@ import {
   PREGEN_UPDATE_REQUEST,
   PREGEN_UPDATE_SUCCESS,
   PREGEN_UPDATE_FAIL,
+  TRANSVIDAN_LIST_REQUEST,
+  TRANSVIDAN_LIST_SUCCESS,
+  TRANSVIDAN_LIST_FAIL,
+  TRANSVIDAN_DETAILS_REQUEST,
+  TRANSVIDAN_DETAILS_SUCCESS,
+  TRANSVIDAN_DETAILS_FAIL,
+  TRANSVIDAN_CLEAR_SELECTED,
+  TRANSVIDAN_CREATE_REQUEST,
+  TRANSVIDAN_CREATE_SUCCESS,
+  TRANSVIDAN_CREATE_FAIL,
+  TRANSVIDAN_UPDATE_REQUEST,
+  TRANSVIDAN_UPDATE_SUCCESS,
+  TRANSVIDAN_UPDATE_FAIL,
+  TRANSVIDAN_DELETE_REQUEST,
+  TRANSVIDAN_DELETE_SUCCESS,
+  TRANSVIDAN_DELETE_FAIL,
   DASHBOARD_DATA_REQUEST,
   DASHBOARD_DATA_SUCCESS,
   DASHBOARD_DATA_FAIL,
@@ -483,6 +499,77 @@ export function pregenReducer(state: PregenState = initialPregenState, action: P
     }
     case PREGEN_CREATE_FAIL:
     case PREGEN_UPDATE_FAIL:
+      return { ...state, error: action.payload };
+
+    default:
+      return state;
+  }
+}
+
+export function transvidanReducer(state: TransvidanState = initialTransvidanState, action: TransvidanActions): TransvidanState {
+  switch (action.type) {
+    case TRANSVIDAN_LIST_REQUEST:
+      return { ...state, listLoading: true, error: null };
+    case TRANSVIDAN_LIST_SUCCESS: {
+      const payload = action.payload as any;
+      const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      let normalizedPagination = null;
+      if (paginationSource) {
+        const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
+        const totalPages = paginationSource.total_pages ?? paginationSource.totalPages ?? 1;
+        const perPage = paginationSource.per_page ?? paginationSource.limit ?? 10;
+        const totalRows = paginationSource.total_rows ?? paginationSource.total ?? payload?.data?.length ?? 0;
+        normalizedPagination = {
+          total: totalRows,
+          page: pageNo,
+          limit: perPage,
+          totalPages,
+          hasNextPage: pageNo < totalPages,
+          hasPrevPage: pageNo > 1,
+        };
+      }
+      return { ...state, listLoading: false, list: payload?.data ?? [], pagination: normalizedPagination };
+    }
+    case TRANSVIDAN_LIST_FAIL:
+      return { ...state, listLoading: false, error: action.payload };
+
+    case TRANSVIDAN_DETAILS_REQUEST:
+      return { ...state, detailsLoading: true, error: null };
+    case TRANSVIDAN_DETAILS_SUCCESS: {
+      const payload = action.payload as any;
+      const caseData = payload?.data ?? null;
+      return { ...state, detailsLoading: false, selected: caseData, selectedId: caseData?.id ?? null };
+    }
+    case TRANSVIDAN_DETAILS_FAIL:
+      return { ...state, detailsLoading: false, error: action.payload };
+    case TRANSVIDAN_CLEAR_SELECTED:
+      return { ...state, selected: null, selectedId: null };
+
+    case TRANSVIDAN_CREATE_REQUEST:
+    case TRANSVIDAN_UPDATE_REQUEST:
+    case TRANSVIDAN_DELETE_REQUEST:
+      return { ...state, error: null };
+    case TRANSVIDAN_CREATE_SUCCESS:
+    case TRANSVIDAN_UPDATE_SUCCESS: {
+      const payload = action.payload as any;
+      const caseData = payload?.data;
+      if (!caseData) return state;
+      const exists = state.list.some((item) => item.id === caseData.id);
+      const updatedList = exists
+        ? state.list.map((item) => (item.id === caseData.id ? caseData : item))
+        : [caseData, ...state.list];
+      return { ...state, selected: caseData, selectedId: caseData.id, list: updatedList };
+    }
+    case TRANSVIDAN_DELETE_SUCCESS: {
+      const payload = action.payload as any;
+      const caseData = payload?.data;
+      if (!caseData?.id) return state;
+      const updatedList = state.list.filter((item) => item.id !== caseData.id);
+      return { ...state, list: updatedList, selected: null, selectedId: null };
+    }
+    case TRANSVIDAN_CREATE_FAIL:
+    case TRANSVIDAN_UPDATE_FAIL:
+    case TRANSVIDAN_DELETE_FAIL:
       return { ...state, error: action.payload };
 
     default:

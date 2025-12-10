@@ -1,5 +1,9 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import type { AppDispatch, RootState } from "@/redux/store";
+import { getTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
+import { uploadFile } from "@/services/api/fileUpload";
 import { ArrowLeft, Save, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,9 +29,11 @@ type FormErrors = {
 
 export default function DonorSelection() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const caseData = location.state?.caseData;
-  const viewMode = location.state?.viewMode;
+  const { id: caseId } = useParams<{ id: string }>();
+  const dispatch = useDispatch<AppDispatch>();
+  const { selected: existingCase, detailsLoading } = useSelector(
+    (state: RootState) => state.transvidan
+  );
 
   const [isAllogenic, setIsAllogenic] = useState(false);
   const [donorData, setDonorData] = useState({
@@ -36,20 +42,32 @@ export default function DonorSelection() {
     hlaDetails: "",
     contactInfo: "",
   });
-  
+  const [hlaReportFile, setHlaReportFile] = useState<File | null>(null);
+  const [hlaReportPreview, setHlaReportPreview] = useState<string | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
 
   useEffect(() => {
-    if (caseData && viewMode && caseData.donor) {
-      setIsAllogenic(caseData.donor.isAllogenic);
-      setDonorData({
-        donorName: caseData.donor.donorName || "",
-        relation: caseData.donor.relation || "",
-        hlaDetails: caseData.donor.hlaDetails || "",
-        contactInfo: caseData.donor.contactInfo || "",
-      });
+    if (caseId) {
+      dispatch(getTransvidanCase(caseId));
     }
-  }, [caseData, viewMode]);
+  }, [dispatch, caseId]);
+
+  useEffect(() => {
+    if (existingCase) {
+      const donor = existingCase.donor_details;
+      if (donor) {
+        setIsAllogenic(true); // If donor details exist, assume allogenic
+        setDonorData({
+          donorName: `${donor.first_name || ""} ${donor.last_name || ""}`.trim(),
+          relation: donor.relationship_with_patient || "",
+          hlaDetails: "", // Could add new field to backend if needed
+          contactInfo: donor.contact_number || donor.email || "",
+        });
+      } else {
+        setIsAllogenic(false);
+      }
+    }
+  }, [existingCase]);
 
   const handleChange = (field: keyof typeof donorData, value: string) => {
     setDonorData((prev) => ({ ...prev, [field]: value }));
@@ -94,17 +112,54 @@ export default function DonorSelection() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setHlaReportFile(file);
+      const preview = URL.createObjectURL(file);
+      setHlaReportPreview(preview);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      toast.success("Donor Information Saved", {
-        description: isAllogenic
-          ? "Allogenic donor details recorded successfully."
-          : "Autologous transplant selected.",
-      });
-      navigate("/transvidhan/work-orders");
-    } else {
+    if (!validateForm()) {
       toast.error("Please correct the errors in the form.");
+      return;
+    }
+
+    try {
+      let hlaReportUrl = "";
+      if (hlaReportFile) {
+        hlaReportUrl = await uploadFile(hlaReportFile, "transvidan");
+      }
+
+      const payload = {
+        donor_details: isAllogenic ? {
+          first_name: donorData.donorName.split(" ")[0] || "",
+          last_name: donorData.donorName.split(" ").slice(1).join(" ") || donorData.donorName,
+          relationship_with_patient: donorData.relation,
+          contact_number: /^\d{10}$/.test(donorData.contactInfo) ? donorData.contactInfo : undefined,
+          email: !/^\d{10}$/.test(donorData.contactInfo) ? donorData.contactInfo : undefined,
+        } : undefined,
+        enrollment_step: "donor-selection" as const,
+        status: "donor-selection",
+      };
+
+      if (caseId && existingCase) {
+        await dispatch(updateTransvidanCase(caseId, payload));
+        toast.success("Donor Information Saved", {
+          description: isAllogenic
+            ? "Allogenic donor details recorded successfully."
+            : "Autologous transplant selected.",
+        });
+        navigate(`/transvidhan/work-orders/${caseId}`);
+      } else {
+        toast.error("Case not found. Please start from patient enrollment.");
+        navigate("/transvidhan");
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Failed to save donor information");
     }
   };
 
@@ -126,7 +181,7 @@ export default function DonorSelection() {
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => navigate("/transvidhan/patient-enrollment")}
+          onClick={() => navigate(`/transvidhan/patient-enrollment/${caseId}`)}
         >
           <ArrowLeft className="h-5 w-5" />
         </Button>
@@ -160,7 +215,7 @@ export default function DonorSelection() {
                 id="transplant-type"
                 checked={isAllogenic}
                 onCheckedChange={setIsAllogenic}
-                disabled={viewMode}
+                disabled={detailsLoading}
               />
             </div>
 
@@ -188,7 +243,7 @@ export default function DonorSelection() {
                         handleChange("donorName", e.target.value)
                       }
                       maxLength={100}
-                      disabled={viewMode}
+                      disabled={detailsLoading}
                     />
                     {errors.donorName && (
                       <p className="text-sm text-red-500 mt-1">
@@ -209,7 +264,7 @@ export default function DonorSelection() {
                         handleChange("relation", e.target.value)
                       }
                       maxLength={100}
-                      disabled={viewMode}
+                      disabled={detailsLoading}
                     />
                     {errors.relation && (
                       <p className="text-sm text-red-500 mt-1">
@@ -230,7 +285,7 @@ export default function DonorSelection() {
                         handleChange("hlaDetails", e.target.value)
                       }
                       maxLength={500}
-                      disabled={viewMode}
+                      disabled={detailsLoading}
                     />
                     {errors.hlaDetails && (
                       <p className="text-sm text-red-500 mt-1">
@@ -238,10 +293,36 @@ export default function DonorSelection() {
                       </p>
                     )}
                     <div className="mt-2">
-                      <Button type="button" variant="outline" size="sm" disabled={viewMode}>
+                      <input
+                        type="file"
+                        id="hlaReport"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        onChange={handleFileChange}
+                        className="hidden"
+                        disabled={detailsLoading}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => document.getElementById('hlaReport')?.click()}
+                        disabled={detailsLoading}
+                      >
                         <Upload className="h-4 w-4 mr-2" />
                         Upload HLA Report
                       </Button>
+                      {hlaReportPreview && (
+                        <div className="mt-2">
+                          <a
+                            href={hlaReportPreview}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-blue-600 hover:underline"
+                          >
+                            Preview uploaded file
+                          </a>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -257,7 +338,7 @@ export default function DonorSelection() {
                         handleChange("contactInfo", e.target.value)
                       }
                       maxLength={100}
-                      disabled={viewMode}
+                      disabled={detailsLoading}
                     />
                      {errors.contactInfo && (
                       <p className="text-sm text-red-500 mt-1">
@@ -270,23 +351,17 @@ export default function DonorSelection() {
             )}
 
             <div className="flex flex-col sm:flex-row gap-3 pt-4">
-              {!viewMode && (
-                <Button type="submit" className="flex-1 sm:flex-none">
-                  <Save className="h-4 w-4 mr-2" />
-                  Save & Continue to Work Orders
-                </Button>
-              )}
+              <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none">
+                <Save className="h-4 w-4 mr-2" />
+                Save & Continue to Work Orders
+              </Button>
               <Button
                 type="button"
                 variant="outline"
-                onClick={() =>
-                  viewMode
-                    ? navigate(`/transvidhan/case-view/${caseData?.id}`)
-                    : navigate("/transvidhan/patient-enrollment")
-                }
+                onClick={() => navigate(`/transvidhan/patient-enrollment/${caseId}`)}
                 className="flex-1 sm:flex-none"
               >
-                {viewMode ? "Back to Case View" : "Back"}
+                Back
               </Button>
             </div>
           </form>

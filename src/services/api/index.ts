@@ -10,6 +10,7 @@ import { settingsApi, hospitalApi, salesExecutiveApi } from './settings';
 import { scellcareLeadApi } from './scellcare';
 import { fileUploadApi } from './fileUpload';
 import { pregenApi } from './pregen';
+import { transvidanApi } from './transvidan';
 
 // Main API object with all modules (new structure)
 export const api = {
@@ -18,6 +19,7 @@ export const api = {
   scellcare: scellcareLeadApi,
   fileUpload: fileUploadApi,
   pregen: pregenApi,
+  transvidan: transvidanApi,
   // Legacy flat structure for backward compatibility
   login: loginUser,
   hospital: hospitalApi,
@@ -29,4 +31,4 @@ export const api = {
 export default api;
 
 // For backward compatibility, export individual APIs
-export { authApi, settingsApi, scellcareLeadApi, fileUploadApi, pregenApi };
+export { authApi, settingsApi, scellcareLeadApi, fileUploadApi, pregenApi, transvidanApi };// For backward compatibility, export individual APIs

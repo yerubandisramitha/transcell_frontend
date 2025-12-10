@@ -1,5 +1,9 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import type { AppDispatch, RootState } from "@/redux/store";
+import { getTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
+import { uploadFile } from "@/services/api/fileUpload";
 import { ArrowLeft, Save, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,12 +54,16 @@ type FormErrors = {
 
 export default function WorkOrdersPayment() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const caseData = location.state?.caseData;
-  const viewMode = location.state?.viewMode;
+  const { id: caseId } = useParams<{ id: string }>();
+  const dispatch = useDispatch<AppDispatch>();
+  const { selected: existingCase, detailsLoading } = useSelector(
+    (state: RootState) => state.transvidan
+  );
 
   const [selectedFractions, setSelectedFractions] = useState<string[]>([]);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
+  const [invoicePreview, setInvoicePreview] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     stageOfApplication: "",
     amount: "",
@@ -65,16 +73,25 @@ export default function WorkOrdersPayment() {
   const [errors, setErrors] = useState<FormErrors>({});
 
   useEffect(() => {
-    if (caseData && viewMode && caseData.workOrders) {
-      setSelectedFractions(caseData.workOrders.cellFractions || []);
-      setFormData({
-        stageOfApplication: caseData.workOrders.stageOfApplication || "",
-        amount: caseData.workOrders.amount || "",
-        paymentMethod: caseData.workOrders.paymentMethod || "",
-        paymentStatus: caseData.workOrders.paymentStatus || "pending",
-      });
+    if (caseId) {
+      dispatch(getTransvidanCase(caseId));
     }
-  }, [caseData, viewMode]);
+  }, [dispatch, caseId]);
+
+  useEffect(() => {
+    // Reset form when case loads
+    if (existingCase) {
+      // You could extend the backend schema to store these fields if needed
+      // For now, we'll keep the form empty on load
+      setFormData({
+        stageOfApplication: "",
+        amount: "",
+        paymentMethod: "",
+        paymentStatus: "pending",
+      });
+      setSelectedFractions([]);
+    }
+  }, [existingCase]);
 
   const handleFractionToggle = (id: string) => {
     setSelectedFractions((prev) =>
@@ -111,23 +128,54 @@ export default function WorkOrdersPayment() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleInvoiceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setInvoiceFile(file);
+      const preview = URL.createObjectURL(file);
+      setInvoicePreview(preview);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      setShowPaymentModal(true);
-    } else {
-        toast.error("Please correct the errors in the form.");
+    if (!validateForm()) {
+      toast.error("Please correct the errors in the form.");
+      return;
+    }
+
+    try {
+      let invoiceUrl = "";
+      if (invoiceFile) {
+        invoiceUrl = await uploadFile(invoiceFile, "transvidan");
+      }
+
+      // For now, we'll store minimal data in the main case.
+      // You can extend the Transvidan schema with a custom work_orders object if needed.
+      const payload = {
+        enrollment_step: "work-orders" as const,
+        status: "work-orders",
+      };
+
+      if (caseId && existingCase) {
+        await dispatch(updateTransvidanCase(caseId, payload));
+        setShowPaymentModal(true);
+      } else {
+        toast.error("Case not found. Please start from patient enrollment.");
+        navigate("/transvidhan");
+      }
+    } catch (error: any) {
+      toast.error(error.message || "Failed to save work order");
     }
   };
 
   const handlePaymentConfirm = () => {
-    handleChange("paymentStatus", "completed");
     setShowPaymentModal(false);
     toast.success("Payment Successful", {
       description: "Work order created and notification sent to finance team.",
     });
     setTimeout(() => {
-      navigate("/transvidhan/sample-tracking");
+      navigate(`/transvidhan/sample-tracking/${caseId}`);
     }, 1000);
   };
 
@@ -149,7 +197,7 @@ export default function WorkOrdersPayment() {
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => navigate("/transvidhan/donor-selection")}
+          onClick={() => navigate(`/transvidhan/donor-selection/${caseId}`)}
         >
           <ArrowLeft className="h-5 w-5" />
         </Button>
@@ -180,7 +228,7 @@ export default function WorkOrdersPayment() {
                       id={fraction.id}
                       checked={selectedFractions.includes(fraction.id)}
                       onCheckedChange={() => handleFractionToggle(fraction.id)}
-                      disabled={viewMode}
+                      disabled={detailsLoading}
                     />
                     <Label
                       htmlFor={fraction.id}
@@ -204,10 +252,8 @@ export default function WorkOrdersPayment() {
               </Label>
               <Select
                 value={formData.stageOfApplication}
-                onValueChange={(value) =>
-                  handleChange("stageOfApplication", value)
-                }
-                disabled={viewMode}
+                onValueChange={(value) => handleChange("stageOfApplication", value)}
+                disabled={detailsLoading}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select stage" />
@@ -216,6 +262,7 @@ export default function WorkOrdersPayment() {
                   <SelectItem value="pre-procedure">Pre-procedure</SelectItem>
                   <SelectItem value="during-hsct">During HSCT</SelectItem>
                   <SelectItem value="follow-up">Follow-up</SelectItem>
+                  <SelectItem value="post-procedure">Post-procedure</SelectItem>
                 </SelectContent>
               </Select>
               {errors.stageOfApplication && (
@@ -237,42 +284,14 @@ export default function WorkOrdersPayment() {
                     type="number"
                     placeholder="Enter amount"
                     value={formData.amount}
-                    onChange={(e) => handleChange("amount", e.target.value)}
-                    min="0"
-                    disabled={viewMode}
+                    onChange={(e) =>
+                      handleChange("amount", e.target.value)
+                    }
+                    disabled={detailsLoading}
                   />
                   {errors.amount && (
                     <p className="text-sm text-red-500 mt-1">
                       {errors.amount}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="paymentMethod">
-                    Payment Method <span className="text-red-500">*</span>
-                  </Label>
-                  <Select
-                    value={formData.paymentMethod}
-                    onValueChange={(value) =>
-                      handleChange("paymentMethod", value)
-                    }
-                    disabled={viewMode}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select method" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="online">Online Payment</SelectItem>
-                      <SelectItem value="bank-transfer">
-                        Bank Transfer
-                      </SelectItem>
-                      <SelectItem value="cheque">Cheque</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {errors.paymentMethod && (
-                    <p className="text-sm text-red-500 mt-1">
-                      {errors.paymentMethod}
                     </p>
                   )}
                 </div>
@@ -284,7 +303,7 @@ export default function WorkOrdersPayment() {
                     onValueChange={(value) =>
                       handleChange("paymentStatus", value)
                     }
-                    disabled={viewMode}
+                    disabled={detailsLoading}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -300,30 +319,50 @@ export default function WorkOrdersPayment() {
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 pt-4">
-              {!viewMode && (
-                <>
-                  <Button type="button" variant="outline" className="flex-1 sm:flex-none">
-                    <FileText className="h-4 w-4 mr-2" />
-                    Generate Invoice
-                  </Button>
-                  <Button type="submit" className="flex-1 sm:flex-none">
-                    <Save className="h-4 w-4 mr-2" />
-                    Process Payment
-                  </Button>
-                </>
-              )}
-              {viewMode && (
+              <div className="mt-2">
+                <input
+                  type="file"
+                  id="invoiceUpload"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={handleInvoiceChange}
+                  className="hidden"
+                  disabled={detailsLoading}
+                />
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() =>
-                    navigate(`/transvidhan/case-view/${caseData?.id}`)
-                  }
-                  className="flex-1 sm:flex-none"
+                  size="sm"
+                  onClick={() => document.getElementById('invoiceUpload')?.click()}
+                  disabled={detailsLoading}
                 >
-                  Back to Case View
+                  <FileText className="h-4 w-4 mr-2" />
+                  Upload Invoice
                 </Button>
-              )}
+                {invoicePreview && (
+                  <div className="mt-2">
+                    <a
+                      href={invoicePreview}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-blue-600 hover:underline"
+                    >
+                      Preview uploaded invoice
+                    </a>
+                  </div>
+                )}
+              </div>
+              <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none">
+                <Save className="h-4 w-4 mr-2" />
+                Process Payment
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate(`/transvidhan/donor-selection/${caseId}`)}
+                className="flex-1 sm:flex-none"
+              >
+                Back
+              </Button>
             </div>
           </form>
         </CardContent>

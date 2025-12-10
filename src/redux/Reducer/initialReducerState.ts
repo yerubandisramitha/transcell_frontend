@@ -5,7 +5,7 @@ import type { User } from '@/services/types';
 import type { ScellcareLead } from '@/services/types';
 import type { PaginationResponse as Pg } from '@/services/types';
 import type { Payout } from '@/services/types';
-import type { PregenClient } from "@/services/types";
+import type { PregenClient, TransvidanCase } from "@/services/types";
 import type { NotificationItem } from "@/services/types";
 
 export interface HospitalState {
@@ -168,6 +168,26 @@ export interface PregenState {
 }
 
 export const initialPregenState: PregenState = {
+  list: [],
+  selected: null,
+  selectedId: null,
+  listLoading: false,
+  detailsLoading: false,
+  error: null,
+  pagination: null,
+};
+
+export interface TransvidanState {
+  list: TransvidanCase[];
+  selected: TransvidanCase | null;
+  selectedId: number | string | null;
+  listLoading: boolean;
+  detailsLoading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+}
+
+export const initialTransvidanState: TransvidanState = {
   list: [],
   selected: null,
   selectedId: null,

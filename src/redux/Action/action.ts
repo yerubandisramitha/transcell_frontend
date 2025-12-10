@@ -8,6 +8,10 @@ import type {
   PregenListParams,
   CreatePregenClientPayload,
   UpdatePregenClientPayload,
+  TransvidanCase,
+  TransvidanListParams,
+  CreateTransvidanPayload,
+  UpdateTransvidanPayload,
 } from "@/services/types";
 import type { SalesExecutive, SalesExecutiveListParams } from "@/services/types";
 import type { LoginPayload, LoginResponse, User, ScellcareLead, ScellcareLeadListParams, CreateLeadPayload } from "@/services/types";
@@ -54,6 +58,22 @@ import {
   PREGEN_UPDATE_REQUEST,
   PREGEN_UPDATE_SUCCESS,
   PREGEN_UPDATE_FAIL,
+  TRANSVIDAN_LIST_REQUEST,
+  TRANSVIDAN_LIST_SUCCESS,
+  TRANSVIDAN_LIST_FAIL,
+  TRANSVIDAN_DETAILS_REQUEST,
+  TRANSVIDAN_DETAILS_SUCCESS,
+  TRANSVIDAN_DETAILS_FAIL,
+  TRANSVIDAN_CLEAR_SELECTED,
+  TRANSVIDAN_CREATE_REQUEST,
+  TRANSVIDAN_CREATE_SUCCESS,
+  TRANSVIDAN_CREATE_FAIL,
+  TRANSVIDAN_UPDATE_REQUEST,
+  TRANSVIDAN_UPDATE_SUCCESS,
+  TRANSVIDAN_UPDATE_FAIL,
+  TRANSVIDAN_DELETE_REQUEST,
+  TRANSVIDAN_DELETE_SUCCESS,
+  TRANSVIDAN_DELETE_FAIL,
   DASHBOARD_DATA_REQUEST,
   DASHBOARD_DATA_SUCCESS,
   DASHBOARD_DATA_FAIL,
@@ -154,6 +174,7 @@ import {
 
 import { apiCall, scellcareCall, fileUploadCall,telephonyCall } from "@/redux/http";
 import { pregenApi } from "@/services/api/pregen";
+import { transvidanApi } from "@/services/api/transvidan";
 
 const normalizeRoleValue = (role: unknown): string => {
   if (typeof role === "string") {
@@ -910,6 +931,74 @@ export const updatePregenClient = (id: number | string, payload: UpdatePregenCli
   }
 };
 
+// Transvidan workflow thunks
+export const listTransvidanCases = (params?: TransvidanListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDAN_LIST_REQUEST });
+    const response = await transvidanApi.list(params);
+    dispatch({ type: TRANSVIDAN_LIST_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch transvidan cases";
+    dispatch({ type: TRANSVIDAN_LIST_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const getTransvidanCase = (id: number | string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDAN_DETAILS_REQUEST });
+    const response = await transvidanApi.get(id);
+    dispatch({ type: TRANSVIDAN_DETAILS_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch transvidan case";
+    dispatch({ type: TRANSVIDAN_DETAILS_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const clearSelectedTransvidanCase = () => ({ type: TRANSVIDAN_CLEAR_SELECTED });
+
+export const createTransvidanCase = (payload: CreateTransvidanPayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDAN_CREATE_REQUEST });
+    const response = await transvidanApi.create(payload);
+    dispatch({ type: TRANSVIDAN_CREATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to create transvidan case";
+    dispatch({ type: TRANSVIDAN_CREATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const updateTransvidanCase = (id: number | string, payload: UpdateTransvidanPayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDAN_UPDATE_REQUEST });
+    const response = await transvidanApi.update(id, payload);
+    dispatch({ type: TRANSVIDAN_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to update transvidan case";
+    dispatch({ type: TRANSVIDAN_UPDATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const deleteTransvidanCase = (id: number | string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDAN_DELETE_REQUEST });
+    const response = await transvidanApi.delete(id);
+    dispatch({ type: TRANSVIDAN_DELETE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to delete transvidan case";
+    dispatch({ type: TRANSVIDAN_DELETE_FAIL, payload: message });
+    throw error;
+  }
+};
+
 export type PayoutActions =
   | { type: typeof PAYOUT_LIST_REQUEST }
   | { type: typeof PAYOUT_LIST_SUCCESS; payload: any }
@@ -1122,6 +1211,25 @@ export type PregenActions =
   | { type: typeof PREGEN_UPDATE_REQUEST }
   | { type: typeof PREGEN_UPDATE_SUCCESS; payload: ApiResponse<PregenClient> }
   | { type: typeof PREGEN_UPDATE_FAIL; payload: string };
+
+export type TransvidanActions =
+  | { type: typeof TRANSVIDAN_LIST_REQUEST }
+  | { type: typeof TRANSVIDAN_LIST_SUCCESS; payload: any }
+  | { type: typeof TRANSVIDAN_LIST_FAIL; payload: string }
+  | { type: typeof TRANSVIDAN_DETAILS_REQUEST }
+  | { type: typeof TRANSVIDAN_DETAILS_SUCCESS; payload: ApiResponse<TransvidanCase> }
+  | { type: typeof TRANSVIDAN_DETAILS_FAIL; payload: string }
+  | { type: typeof TRANSVIDAN_CLEAR_SELECTED }
+  | { type: typeof TRANSVIDAN_CREATE_REQUEST }
+  | { type: typeof TRANSVIDAN_CREATE_SUCCESS; payload: ApiResponse<TransvidanCase> }
+  | { type: typeof TRANSVIDAN_CREATE_FAIL; payload: string }
+  | { type: typeof TRANSVIDAN_UPDATE_REQUEST }
+  | { type: typeof TRANSVIDAN_UPDATE_SUCCESS; payload: ApiResponse<TransvidanCase> }
+  | { type: typeof TRANSVIDAN_UPDATE_FAIL; payload: string }
+  | { type: typeof TRANSVIDAN_DELETE_REQUEST }
+  | { type: typeof TRANSVIDAN_DELETE_SUCCESS; payload: ApiResponse<TransvidanCase> }
+  | { type: typeof TRANSVIDAN_DELETE_FAIL; payload: string };
+
 export type DashboardActions =
   | { type: typeof DASHBOARD_DATA_REQUEST }
   | { type: typeof DASHBOARD_DATA_SUCCESS; payload: any }
