@@ -97,6 +97,7 @@ export interface TransvidanCase {
 
   // Terms and Status
   terms_accepted?: boolean;
+  consent_signature?: string;
   status?: string;
   submitted_at?: string;
 

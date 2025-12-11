@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner"; // Using sonner for consistency
+import { Barcode } from "lucide-react";
 
 type FormErrors = {
   collectionType?: string;

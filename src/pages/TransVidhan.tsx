@@ -15,19 +15,6 @@ import {
   BreadcrumbPage,
 } from "@/components/ui/breadcrumb";
 
-const getStageColor = (stage: string) => {
-  const colors: Record<string, string> = {
-    "patient-enrollment": "bg-primary/10 text-primary border-primary/20",
-    "donor-selection": "bg-secondary/10 text-secondary border-secondary/20",
-    "work-orders": "bg-warning/10 text-warning border-warning/20",
-    "sample-tracking": "bg-info/10 text-info border-info/20",
-    "sample-processing": "bg-purple-500/10 text-purple-500 border-purple-500/20",
-    "product-shipment": "bg-success/10 text-success border-success/20",
-    "completed": "bg-success text-success-foreground border-success",
-  };
-  return colors[stage] || "bg-muted/10 text-muted-foreground border-muted/20";
-};
-
 export default function TransVidhan() {
   const dispatch = useDispatch<AppDispatch>();
   const { list, listLoading, error, pagination } = useSelector(
@@ -142,7 +129,6 @@ export default function TransVidhan() {
                       <th className="text-left p-4 font-semibold text-sm">Email</th>
                       <th className="text-left p-4 font-semibold text-sm">Contact</th>
                       <th className="text-left p-4 font-semibold text-sm">Hospital</th>
-                      <th className="text-left p-4 font-semibold text-sm">Status</th>
                       <th className="text-left p-4 font-semibold text-sm">Actions</th>
                     </tr>
                   </thead>
@@ -161,13 +147,6 @@ export default function TransVidhan() {
                         <td className="p-4 text-sm">{case_.mobile_number}</td>
                         <td className="p-4 text-sm">
                           {case_.hospital_details?.name || "-"}
-                        </td>
-                        <td className="p-4">
-                          <span className={`px-2 py-1 rounded text-xs font-medium border ${getStageColor(
-                            case_.status || "patient-enrollment"
-                          )}`}>
-                            {case_.status || "pending"}
-                          </span>
                         </td>
                         <td className="p-4">
                           <div className="flex gap-2">

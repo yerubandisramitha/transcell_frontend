@@ -34,7 +34,7 @@ export default function PatientEdit() {
     
     try {
       await dispatch(updateTransvidanCase(id, formData));
-      navigate(`/transvidhan/case-view/${id}`);
+      navigate(`/transvidhan`);
     } catch (error: any) {
       console.error("Failed to update patient:", error);
     }
@@ -57,7 +57,7 @@ export default function PatientEdit() {
 
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" onClick={() => navigate(`/transvidhan/case-view/${id}`)}>
+        <Button variant="outline" size="icon" onClick={() => navigate(`/transvidhan`)}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div>

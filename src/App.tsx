@@ -31,7 +31,6 @@ import ProductShipment from "./pages/transvidhan/ProductShipment";
 import FollowUp1 from "./pages/transvidhan/FollowUp1";
 import FollowUp2 from "./pages/transvidhan/FollowUp2";
 import FollowUp3 from "./pages/transvidhan/FollowUp3";
-import CaseView from "./pages/transvidhan/CaseView";
 import PatientView from "./pages/transvidhan/PatientView";
 import PatientEdit from "./pages/transvidhan/PatientEdit";
 import Auth from "./pages/Auth";
@@ -101,8 +100,7 @@ const App = () => (
             <Route path="/transvidhan/follow-up-1" element={<FollowUp1 />} />
             <Route path="/transvidhan/follow-up-2" element={<FollowUp2 />} />
             <Route path="/transvidhan/follow-up-3" element={<FollowUp3 />} />
-            <Route path="/transvidhan/case-view/:id" element={<CaseView />} />
-            <Route path="/transvidhan/patient-view/:id" element={<PatientView />} />
+                        <Route path="/transvidhan/patient-view/:id" element={<PatientView />} />
             <Route path="/transvidhan/patient-edit/:id" element={<PatientEdit />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/settings/sales-executives" element={<SalesExecutives />} />

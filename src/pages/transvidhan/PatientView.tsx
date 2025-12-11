@@ -83,7 +83,7 @@ export default function PatientView() {
             variant="outline" 
             size="icon" 
             onClick={() => navigate("/transvidhan")}
-            className="border-slate-200 hover:bg-slate-50"
+            className="border-slate-200"
           >
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -301,6 +301,29 @@ export default function PatientView() {
                 </div>
               </div>
             </div>
+            {patientData.medical_information?.medical_records?.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground flex items-center gap-1">
+                  <FileText className="h-4 w-4" />
+                  Medical Records
+                </p>
+                <div className="space-y-2">
+                  {patientData.medical_information.medical_records.map((record: string, index: number) => (
+                    <div key={index} className="flex items-center gap-2 p-3 bg-blue-50 rounded-lg border border-blue-100">
+                      <FileText className="h-5 w-5 text-blue-600" />
+                      <a 
+                        href={record} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-blue-700 hover:text-blue-900 underline text-sm font-medium"
+                      >
+                        View Medical Record {index + 1}
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -449,7 +472,7 @@ export default function PatientView() {
       {/* Informed Consent Form */}
       <div className="space-y-4">
         <h2 className="text-xl font-semibold text-foreground">Hemato Consent Form</h2>
-        <InformedConsentForm />
+        <InformedConsentForm patientData={patientData} isViewMode={false} />
       </div>
     </div>
   );

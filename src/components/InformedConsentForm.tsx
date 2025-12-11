@@ -1,18 +1,142 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SignaturePad } from "@/components/SignaturePad";
+import { uploadBase64 } from "@/services/api/fileUpload";
+import { toast } from "sonner";
+import { useDispatch } from "react-redux";
+import { updateTransvidanCase } from "@/redux/Action/action";
+import type { AppDispatch } from "@/redux/store";
+import { api } from "@/services/api";
 
-export default function InformedConsentForm() {
+interface InformedConsentFormProps {
+  patientData?: any;
+  isViewMode?: boolean;
+}
+
+export default function InformedConsentForm({ patientData, isViewMode = false }: InformedConsentFormProps) {
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
   const [mobileNo, setMobileNo] = useState("");
   const [signature, setSignature] = useState("");
+  const [isUploading, setIsUploading] = useState(false);
+  const [lastSignatureData, setLastSignatureData] = useState("");
+  const dispatch = useDispatch<AppDispatch>();
 
-  const handleSignatureSave = (dataUrl: string) => {
-    setSignature(dataUrl);
-  };
+  useEffect(() => {
+    if (patientData) {
+      setName(patientData.first_name || "");
+      setMobileNo(patientData.mobile_number || "");
+      setDate(new Date().toISOString().split('T')[0]);
+      
+      // Load existing signature if available
+      if (patientData.consent_signature) {
+        setSignature(patientData.consent_signature);
+        console.log("Loaded existing signature:", patientData.consent_signature);
+      }
+    }
+  }, [patientData]);
+
+  // Robust signature save with duplicate prevention
+  const handleSignatureSave = useCallback(async (dataUrl: string) => {
+    if (isViewMode || isUploading) {
+      console.log("Ignoring save - view mode or uploading");
+      return;
+    }
+    
+    // Check if this is the same data as last time (duplicate prevention)
+    if (dataUrl === lastSignatureData) {
+      console.log("Ignoring duplicate signature data");
+      return;
+    }
+    
+    let uploadedUrl: string;
+    
+    // Check if it's already an uploaded URL (starts with https://) or a data URL
+    if (dataUrl.startsWith('https://')) {
+      console.log("Received uploaded URL directly:", dataUrl);
+      uploadedUrl = dataUrl;
+    } else if (dataUrl.startsWith('data:image/')) {
+      // It's a data URL, need to upload it
+      console.log("Received data URL, uploading...");
+      
+      // Check if signature is too small (likely incomplete)
+      const base64Data = dataUrl.split(',')[1];
+      if (base64Data && base64Data.length < 100) {
+        console.log("Signature data too small, likely incomplete. Length:", base64Data.length);
+        return;
+      }
+      
+      console.log("Processing new signature data... Data length:", base64Data?.length);
+      
+      try {
+        uploadedUrl = await uploadBase64(dataUrl, "signature.png", "transvidan");
+        console.log("Signature uploaded to:", uploadedUrl);
+      } catch (uploadError) {
+        console.error("Failed to upload signature:", uploadError);
+        toast.error("Failed to upload signature");
+        return;
+      }
+    } else {
+      console.log("Invalid signature data URL:", dataUrl.substring(0, 100));
+      return;
+    }
+    
+    setLastSignatureData(dataUrl);
+    setIsUploading(true);
+    
+    try {
+      setSignature(uploadedUrl);
+      
+      // Save signature to backend
+      console.log("About to save signature - patientData:", patientData);
+      console.log("patientData.id:", patientData?.id);
+      console.log("patientData keys:", Object.keys(patientData || {}));
+      
+      if (patientData?.id) {
+        console.log("Saving signature to patient record:", patientData.id);
+        try {
+          console.log("Attempting Redux dispatch...");
+          const result = await dispatch(updateTransvidanCase(patientData.id, { consent_signature: uploadedUrl }));
+          console.log("Redux dispatch completed, result:", result);
+          toast.success("Signature saved to patient record!");
+        } catch (apiError) {
+          console.error("Redux update failed, trying direct API call:", apiError);
+          try {
+            // Fallback: Direct API call using transvidan API
+            console.log("Attempting direct API call...");
+            const response = await api.transvidan.update(patientData.id, { consent_signature: uploadedUrl });
+            console.log("Direct API call result:", response);
+            toast.success("Signature saved to patient record!");
+          } catch (directApiError) {
+            console.error("Direct API call also failed:", directApiError);
+            console.error("Direct API error details:", directApiError.response?.data || directApiError.message);
+            toast.error("Signature uploaded but failed to save to patient record");
+          }
+        }
+      } else {
+        console.log("No patient ID available - patientData:", patientData);
+        console.log("Available fields:", Object.keys(patientData || {}));
+        toast.error("Cannot save signature - patient ID not found");
+      }
+    } catch (error: any) {
+      console.error("Signature save error:", error);
+      toast.error("Failed to save signature: " + error.message);
+      // Reset on error to allow retry
+      setLastSignatureData("");
+    } finally {
+      setIsUploading(false);
+    }
+  }, [isViewMode, isUploading, lastSignatureData, patientData, dispatch]);
+
+  // Reset duplicate data when user starts new signature
+  const handleSignatureStart = useCallback(() => {
+    if (!isUploading) {
+      setLastSignatureData("");
+      console.log("Signature started - reset duplicate tracking");
+    }
+  }, [isUploading]);
 
   return (
     <Card>
@@ -105,11 +229,72 @@ export default function InformedConsentForm() {
         {/* Signature Section */}
         <div className="space-y-2 pt-4 border-t">
           <Label>Signature of the Client/Guardian in case of a minor:</Label>
-          <SignaturePad onSignatureSave={handleSignatureSave} enabledTabs={["type", "upload"]} />
-          {signature && (
-            <div className="mt-4">
-              <p className="text-sm text-muted-foreground mb-2">Saved Signature:</p>
-              <img src={signature} alt="Signature" className="border rounded-lg max-w-xs" />
+          {signature && !isViewMode ? (
+            <div className="mb-4">
+              <p className="text-sm text-muted-foreground mb-2">Current Signature:</p>
+              <div className="border rounded-lg bg-white" style={{width: '300px', height: '150px'}}>
+                <img 
+                  src={signature} 
+                  alt="Current Signature" 
+                  className="w-full h-full object-contain"
+                  onError={(e) => {
+                    console.error("Failed to load current signature:", signature);
+                    // Hide broken image
+                    e.currentTarget.style.display = 'none';
+                    // Show fallback
+                    const fallback = document.createElement('div');
+                    fallback.className = 'text-xs text-muted-foreground italic p-4';
+                    fallback.textContent = 'Signature image unavailable - click link below to view';
+                    e.currentTarget.parentNode?.appendChild(fallback);
+                  }}
+                  onLoad={() => {
+                    console.log("Current signature loaded successfully");
+                  }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">You can draw or upload a new signature to replace the current one</p>
+              {/* Always show fallback link */}
+              <a 
+                href={signature} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="block text-xs text-blue-600 hover:text-blue-800 underline mt-2"
+              >
+                View current signature in new tab
+              </a>
+            </div>
+          ) : null}
+          {!isViewMode ? (
+            <>
+              <SignaturePad 
+                onSignatureSave={handleSignatureSave} 
+                enabledTabs={["type", "upload"]} 
+              />
+              {isUploading && (
+                <p className="text-sm text-muted-foreground">Uploading signature...</p>
+              )}
+            </>
+          ) : (
+            <div className="p-4 bg-gray-50 rounded-lg border">
+              <p className="text-sm text-muted-foreground mb-2">Signature:</p>
+              {signature ? (
+                <div className="border rounded-lg bg-white" style={{width: '300px', height: '150px'}}>
+                  <img 
+                    src={signature} 
+                    alt="Signature" 
+                    className="w-full h-full object-contain"
+                    onError={(e) => {
+                      console.error("Failed to load signature:", signature);
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    onLoad={() => {
+                      console.log("Signature loaded successfully");
+                    }}
+                  />
+                </div>
+              ) : (
+                <p className="text-muted-foreground italic">No signature on record</p>
+              )}
             </div>
           )}
         </div>

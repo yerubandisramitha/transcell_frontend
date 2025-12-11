@@ -15,18 +15,13 @@ import {
   FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -64,8 +59,8 @@ export default function PatientEnrollment({
   
   const isEditMode = !!caseId;
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [medicalRecordsFile, setMedicalRecordsFile] = useState<File | null>(null);
-  const [medicalRecordsPreview, setMedicalRecordsPreview] = useState<string | null>(null);
+  const [medicalRecordsFiles, setMedicalRecordsFiles] = useState<File[]>([]);
+  const [medicalRecordsPreviews, setMedicalRecordsPreviews] = useState<string[]>([]);
 
   // Populate form data when in edit mode
   useEffect(() => {
@@ -92,31 +87,35 @@ export default function PatientEnrollment({
         hospitalName: externalCaseData.hospital_details?.name || "",
         hospitalContact: externalCaseData.hospital_details?.contact_number || "",
         hospitalAddress: externalCaseData.hospital_details?.address || "",
-        // Add other fields as needed...
-        patientCondition: "",
-        donorName: "",
-        donorDOB: "",
-        donorRelationship: "",
-        donorGender: "",
-        donorEmail: "",
-        donorContact: "",
-        donorAddress: "",
-        partBDoctorName: "",
-        partBDoctorMobile: "",
-        partBLandline: "",
-        partBDoctorAddress: "",
-        partBHospitalName: "",
-        partBHospitalAddress: "",
-        partBHospitalContact: "",
-        isPickupDropSame: "Yes",
-        pickupAddress: "",
-        attendantName: "",
-        attendantContact: "",
-        attendantRelationship: "",
+        patientCondition: externalCaseData.medical_information?.patient_condition || "",
+        donorName: externalCaseData.donor_details ? 
+          `${externalCaseData.donor_details.first_name || ""} ${externalCaseData.donor_details.last_name || ""}`.trim() : "",
+        donorDOB: externalCaseData.donor_details?.date_of_birth || "",
+        donorRelationship: externalCaseData.donor_details?.relationship_with_patient || "",
+        donorGender: externalCaseData.donor_details?.gender || "",
+        donorEmail: externalCaseData.donor_details?.email || "",
+        donorContact: externalCaseData.donor_details?.contact_number || "",
+        donorAddress: externalCaseData.donor_details?.address || "",
+        partBDoctorName: externalCaseData.doctor2_details?.name || "",
+        partBDoctorMobile: externalCaseData.doctor2_details?.mobile_number || "",
+        partBLandline: externalCaseData.doctor2_details?.landline_number || "",
+        partBDoctorAddress: externalCaseData.doctor2_details?.address || "",
+        partBHospitalName: externalCaseData.hospital2_details?.name || "",
+        partBHospitalAddress: externalCaseData.hospital2_details?.address || "",
+        partBHospitalContact: externalCaseData.hospital2_details?.contact_number || "",
+        isPickupDropSame: externalCaseData.is_pickup_drop_same ? "yes" : "no",
+        pickupAddress: externalCaseData.pickup_address || "",
+        attendantName: externalCaseData.attendant_details?.name || "",
+        attendantContact: externalCaseData.attendant_details?.contact_number || "",
+        attendantRelationship: externalCaseData.attendant_details?.relationship_with_patient || "",
       });
       setTermsAccepted(externalCaseData.terms_accepted || false);
-    }
- else if (existingCase) {
+      
+      // Set existing medical records preview
+      if (externalCaseData.medical_information?.medical_records?.length > 0) {
+        setMedicalRecordsPreviews(externalCaseData.medical_information.medical_records);
+      }
+    } else if (isEditMode && existingCase && caseId) {
       // Handle regular edit mode
       setFormData({
         patientFirstName: existingCase.first_name || "",
@@ -140,7 +139,64 @@ export default function PatientEnrollment({
         hospitalName: existingCase.hospital_details?.name || "",
         hospitalContact: existingCase.hospital_details?.contact_number || "",
         hospitalAddress: existingCase.hospital_details?.address || "",
+        patientCondition: existingCase.medical_information?.patient_condition || "",
+        donorName: existingCase.donor_details ? 
+          `${existingCase.donor_details.first_name || ""} ${existingCase.donor_details.last_name || ""}`.trim() : "",
+        donorDOB: existingCase.donor_details?.date_of_birth || "",
+        donorRelationship: existingCase.donor_details?.relationship_with_patient || "",
+        donorGender: existingCase.donor_details?.gender || "",
+        donorEmail: existingCase.donor_details?.email || "",
+        donorContact: existingCase.donor_details?.contact_number || "",
+        donorAddress: existingCase.donor_details?.address || "",
+        partBDoctorName: existingCase.doctor2_details?.name || "",
+        partBDoctorMobile: existingCase.doctor2_details?.mobile_number || "",
+        partBLandline: existingCase.doctor2_details?.landline_number || "",
+        partBDoctorAddress: existingCase.doctor2_details?.address || "",
+        partBHospitalName: existingCase.hospital2_details?.name || "",
+        partBHospitalAddress: existingCase.hospital2_details?.address || "",
+        partBHospitalContact: existingCase.hospital2_details?.contact_number || "",
+        isPickupDropSame: existingCase.is_pickup_drop_same ? "yes" : "no",
+        pickupAddress: existingCase.pickup_address || "",
+        attendantName: existingCase.attendant_details?.name || "",
+        attendantContact: existingCase.attendant_details?.contact_number || "",
+        attendantRelationship: existingCase.attendant_details?.relationship_with_patient || "",
+      });
+      setTermsAccepted(existingCase.terms_accepted || false);
+      
+      // Set existing medical records preview
+      if (existingCase.medical_information?.medical_records?.length > 0) {
+        setMedicalRecordsPreviews(existingCase.medical_information.medical_records);
+      }
+    } else if (editMode && !externalCaseData) {
+      // Edit mode but data not loaded yet - don't reset the form
+      return;
+    } else if (!isEditMode && !editMode && !externalCaseData) {
+      // Reset form when creating new case
+      setFormData({
+        patientFirstName: "",
+        patientMiddleName: "",
+        patientLastName: "",
+        patientDOB: "",
+        patientAge: "",
+        patientContact: "",
+        patientEmail: "",
+        patientGender: "",
+        patientAddress: "",
+        nomineeName: "",
+        nomineeDOB: "",
+        nomineeRelationship: "",
+        nomineeGender: "",
+        nomineeEmail: "",
+        nomineeContact: "",
+        nomineeAddress: "",
+        doctorName: "",
+        hospitalName: "",
+        hospitalContact: "",
+        hospitalAddress: "",
         patientCondition: "",
+        attendantName: "",
+        attendantContact: "",
+        attendantRelationship: "",
         donorName: "",
         donorDOB: "",
         donorRelationship: "",
@@ -155,13 +211,11 @@ export default function PatientEnrollment({
         partBHospitalName: "",
         partBHospitalAddress: "",
         partBHospitalContact: "",
-        isPickupDropSame: "Yes",
+        isPickupDropSame: "",
         pickupAddress: "",
-        attendantName: "",
-        attendantContact: "",
-        attendantRelationship: "",
       });
-      setTermsAccepted(existingCase.terms_accepted || false);
+      setTermsAccepted(false);
+      setMedicalRecordsPreviews([]);
     }
   }, [editMode, externalCaseData, existingCase]);
 
@@ -257,32 +311,37 @@ export default function PatientEnrollment({
 
   // Handler for medical records file upload
   const handleMedicalRecordsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      // Check file type and size
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0) {
+      // Check file type and size for each file
       const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
       const maxSize = 10 * 1024 * 1024; // 10MB
       
-      if (!allowedTypes.includes(file.type)) {
+      const invalidFiles = files.filter(file => 
+        !allowedTypes.includes(file.type) || file.size > maxSize
+      );
+      
+      if (invalidFiles.length > 0) {
         setErrors((prev) => ({ 
           ...prev, 
-          medicalRecords: "Only PDF, JPG, JPEG, and PNG files are allowed." 
+          medicalRecords: "Only PDF, JPG, JPEG, and PNG files under 10MB are allowed." 
         }));
         return;
       }
       
-      if (file.size > maxSize) {
-        setErrors((prev) => ({ 
-          ...prev, 
-          medicalRecords: "File size must be less than 10MB." 
-        }));
-        return;
-      }
-      
-      setMedicalRecordsFile(file);
-      setMedicalRecordsPreview(file.name);
+      setMedicalRecordsFiles(files);
       clearError("medicalRecords");
     }
+  };
+
+  // Handler to remove a medical record file
+  const handleRemoveMedicalRecord = (index: number) => {
+    setMedicalRecordsFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Handler to remove an existing medical record (from backend)
+  const handleRemoveExistingMedicalRecord = (index: number) => {
+    setMedicalRecordsPreviews(prev => prev.filter((_, i) => i !== index));
   };
 
   // Clear a specific error
@@ -403,7 +462,7 @@ export default function PatientEnrollment({
     }
     
     // Medical Records (mandatory)
-    if (!medicalRecordsFile && !editMode) {
+    if (medicalRecordsFiles.length === 0 && medicalRecordsPreviews.length === 0 && !editMode) {
         newErrors.medicalRecords = "Medical records upload is required.";
     }
     
@@ -433,11 +492,17 @@ export default function PatientEnrollment({
     }
 
     try {
-      // Upload medical records file if present
-      let medicalRecordsUrl = "";
-      if (medicalRecordsFile && !editMode) {
-        medicalRecordsUrl = await uploadFile(medicalRecordsFile, "transvidan");
+      // Upload medical records files if present
+      const uploadedMedicalRecords: string[] = [];
+      
+      // Upload new files
+      for (const file of medicalRecordsFiles) {
+        const url = await uploadFile(file, "transvidan");
+        uploadedMedicalRecords.push(url);
       }
+      
+      // Combine with existing medical records
+      const allMedicalRecords = [...medicalRecordsPreviews, ...uploadedMedicalRecords];
 
       // Map form data to API payload structure
       const payload = {
@@ -473,6 +538,7 @@ export default function PatientEnrollment({
         },
         medical_information: {
           patient_condition: formData.patientCondition,
+          medical_records: allMedicalRecords,
         },
         attendant_details: {
           name: formData.attendantName,
@@ -500,7 +566,7 @@ export default function PatientEnrollment({
           contact_number: formData.partBHospitalContact,
           address: formData.partBHospitalAddress,
         },
-        is_pickup_drop_same: formData.isPickupDropSame === "Yes",
+        is_pickup_drop_same: formData.isPickupDropSame === "yes",
         pickup_address: formData.pickupAddress,
         terms_accepted: termsAccepted,
       };
@@ -1131,6 +1197,7 @@ export default function PatientEnrollment({
                 type="file"
                 id="medicalRecordsUpload"
                 accept=".pdf,.jpg,.jpeg,.png"
+                multiple
                 onChange={handleMedicalRecordsChange}
                 className="hidden"
                 disabled={detailsLoading || externalLoading}
@@ -1148,13 +1215,69 @@ export default function PatientEnrollment({
                   Browse Files
                 </Button>
               </div>
-              {medicalRecordsPreview && (
-                <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded">
-                  <p className="text-sm text-green-800">
+              {/* Display existing medical records */}
+              {medicalRecordsPreviews.length > 0 && (
+                <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded">
+                  <p className="text-sm text-green-800 mb-2">
                     <FileText className="h-4 w-4 inline mr-1" />
-                    Selected: {medicalRecordsPreview}
+                    {editMode ? "Current Medical Records:" : "Existing Records:"}
                   </p>
+                  {medicalRecordsPreviews.map((record, index) => (
+                    <div key={index} className="flex items-center justify-between py-1">
+                      {record.startsWith('http') ? (
+                        <a 
+                          href={record} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="text-blue-600 hover:text-blue-800 underline text-sm flex-1"
+                        >
+                          View Medical Record {index + 1}
+                        </a>
+                      ) : (
+                        <p className="text-xs text-green-700 flex-1">{record}</p>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRemoveExistingMedicalRecord(index)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  ))}
                 </div>
+              )}
+
+              {/* Display new uploaded files */}
+              {medicalRecordsFiles.length > 0 && (
+                <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded">
+                  <p className="text-sm text-blue-800 mb-2">
+                    <Upload className="h-4 w-4 inline mr-1" />
+                    New Files to Upload:
+                  </p>
+                  {medicalRecordsFiles.map((file, index) => (
+                    <div key={index} className="flex items-center justify-between py-1">
+                      <p className="text-xs text-blue-700 flex-1">{file.name}</p>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRemoveMedicalRecord(index)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {editMode && medicalRecordsPreviews.length > 0 && (
+                <p className="text-xs text-muted-foreground mt-2">
+                  You can upload additional files or remove existing ones
+                </p>
               )}
               {errors.medicalRecords && (
                 <p className="text-sm text-red-500 mt-1">

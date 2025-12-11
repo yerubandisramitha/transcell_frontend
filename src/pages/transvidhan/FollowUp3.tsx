@@ -134,7 +134,7 @@ export default function FollowUp3() {
           description: "Follow-up details and lab results recorded. Case completed.",
         });
         setTimeout(() => {
-          navigate(`/transvidhan/case-view/${caseId}`);
+          navigate(`/transvidhan`);
         }, 1000);
       } else {
         toast.error("Case not found. Please start from patient enrollment.");
