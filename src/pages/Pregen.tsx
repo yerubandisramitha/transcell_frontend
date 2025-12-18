@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -34,10 +35,24 @@ import {
 
 export default function Pregen() {
   const dispatch = useDispatch<AppDispatch>();
-  const { list, listLoading, error } = useSelector((state: RootState) => state.pregen);
+  const { list, listLoading, error, summary } = useSelector((state: RootState) => state.pregen);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedStage, setSelectedStage] = useState<string>("all");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const isFetching = listLoading;
+
+  // Stage options for filter - using enrollment_step values from database
+  const stageOptions = [
+    { value: "all", label: "All Stages" },
+    { value: "enrollment", label: "Client Enrollment" },
+    { value: "payment", label: "Payment Pending" },
+    { value: "health-check", label: "Health Check" },
+    { value: "detailed-medical-history", label: "Medical History" },
+    { value: "consent", label: "Consent" },
+    { value: "sample-collection", label: "Sample Collection" },
+    { value: "omics-data", label: "Omics Data" },
+    { value: "report", label: "Report Ready" }
+  ];
 
   useEffect(() => {
     const timeout = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
@@ -45,47 +60,19 @@ export default function Pregen() {
   }, [searchQuery]);
 
   useEffect(() => {
-    dispatch(listPregenClients(debouncedSearch ? { search: debouncedSearch } : undefined));
-  }, [dispatch, debouncedSearch]);
+    const params: any = {};
+    if (debouncedSearch) params.search = debouncedSearch;
+    if (selectedStage !== "all") params.status = selectedStage;
+    dispatch(listPregenClients(Object.keys(params).length > 0 ? params : undefined));
+  }, [dispatch, debouncedSearch, selectedStage]);
 
   const clients = list;
 
-  const summary = useMemo(() => {
-    const total = clients.length;
-    let completed = 0;
-    let pending = 0;
-
-    clients.forEach((client) => {
-      const normalizedStatus = (client.status || "").toLowerCase();
-      if (
-        normalizedStatus.includes("complete") ||
-        normalizedStatus.includes("report") ||
-        client.enrollment_step === "report"
-      ) {
-        completed += 1;
-        return;
-      }
-      if (
-        normalizedStatus.includes("pending") ||
-        client.enrollment_step === "payment"
-      ) {
-        pending += 1;
-        return;
-      }
-    });
-
-    const inProgress = Math.max(total - pending - completed, 0);
-
-    return {
-      total,
-      pending,
-      inProgress,
-      completed,
-    };
-  }, [clients]);
-
   const handleRefresh = () => {
-    dispatch(listPregenClients(debouncedSearch ? { search: debouncedSearch } : undefined));
+    const params: any = {};
+    if (debouncedSearch) params.search = debouncedSearch;
+    if (selectedStage !== "all") params.status = selectedStage;
+    dispatch(listPregenClients(Object.keys(params).length > 0 ? params : undefined));
   };
 
   const formatName = (client: PregenClient) =>
@@ -148,14 +135,14 @@ export default function Pregen() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <Card className="border-primary/20 hover:shadow-md transition-shadow">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Clients</p>
                 <p className="text-2xl font-bold text-foreground mt-1">
-                  {summary.total}
+                  {summary?.total || 0}
                 </p>
               </div>
               <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
@@ -169,9 +156,9 @@ export default function Pregen() {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Pending</p>
+                <p className="text-sm text-muted-foreground">Payment Pending</p>
                 <p className="text-2xl font-bold text-foreground mt-1">
-                  {summary.pending}
+                  {summary?.paymentPending || 0}
                 </p>
               </div>
               <div className="w-12 h-12 rounded-full bg-warning/10 flex items-center justify-center">
@@ -181,29 +168,13 @@ export default function Pregen() {
           </CardContent>
         </Card>
 
-        <Card className="border-info/20 hover:shadow-md transition-shadow">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">In Progress</p>
-                <p className="text-2xl font-bold text-foreground mt-1">
-                  {summary.inProgress}
-                </p>
-              </div>
-              <div className="w-12 h-12 rounded-full bg-info/10 flex items-center justify-center">
-                <Calendar className="h-6 w-6 text-info" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
         <Card className="border-success/20 hover:shadow-md transition-shadow">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Completed</p>
+                <p className="text-sm text-muted-foreground">Report Generated</p>
                 <p className="text-2xl font-bold text-foreground mt-1">
-                  {summary.completed}
+                  {summary?.reportGenerated || 0}
                 </p>
               </div>
               <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center">
@@ -214,20 +185,37 @@ export default function Pregen() {
         </Card>
       </div>
 
-      {/* Search */}
+      {/* Search and Filters */}
       <Card>
         <CardContent className="p-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by client name or phone number..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
+          <div className="flex flex-col lg:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by client name or phone number..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
               {listLoading && (
                 <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground animate-spin" />
               )}
+            </div>
+            
+            <div className="w-full lg:w-64">
+              <Select value={selectedStage} onValueChange={setSelectedStage}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Filter by stage" />
+                </SelectTrigger>
+                <SelectContent>
+                  {stageOptions.map((stage) => (
+                    <SelectItem key={stage.value} value={stage.value}>
+                      {stage.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardContent>
       </Card>

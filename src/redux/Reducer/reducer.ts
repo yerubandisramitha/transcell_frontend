@@ -1,7 +1,45 @@
 import type { ApiResponse, PaginatedApiResponse } from "@/services/types";
 import type { Hospital } from "@/services/types";
-import { initialHospitalState, type HospitalState, initialSalesExecutiveState, type SalesExecutiveState, initialAuthState, type AuthState, initialScellcareLeadState, type ScellcareLeadState, initialPayoutState, type PayoutState, initialRoleState, type RoleState, initialPregenState, type PregenState, initialTransvidanState, type TransvidanState, initialUserState, type UserState , initialDashboardState, type DashboardState, initialLeadDashboardState, type LeadDashboardState, initialNotificationState, type NotificationState } from "@/redux/Reducer/initialReducerState";
-import type { HospitalActions, SalesExecutiveActions, AuthActions, ScellcareLeadActions, PayoutActions, RoleActions,PregenActions, TransvidanActions, UserActions,DashboardActions, LeadDashboardActions, NotificationActions } from "@/redux/Action/action";
+import { 
+  initialHospitalState, 
+  type HospitalState, 
+  initialSalesExecutiveState, 
+  type SalesExecutiveState, 
+  initialAuthState, 
+  type AuthState, 
+  initialScellcareLeadState, 
+  type ScellcareLeadState, 
+  initialPayoutState, 
+  type PayoutState, 
+  initialRoleState, 
+  type RoleState, 
+  initialPregenState, 
+  type PregenState, 
+  initialTransvidanState, 
+  type TransvidanState, 
+  initialUserState, 
+  type UserState,
+  initialDashboardState, 
+  type DashboardState, 
+  initialLeadDashboardState, 
+  type LeadDashboardState, 
+  initialNotificationState, 
+  type NotificationState 
+} from "@/redux/Reducer/initialReducerState";
+import type { 
+  HospitalActions, 
+  SalesExecutiveActions, 
+  AuthActions, 
+  ScellcareLeadActions, 
+  PayoutActions, 
+  RoleActions,
+  PregenActions, 
+  TransvidanActions, 
+  UserActions,
+  DashboardActions, 
+  LeadDashboardActions, 
+  NotificationActions 
+} from "@/redux/Action/action";
 
 import {
   HOSPITAL_LIST_REQUEST,
@@ -52,37 +90,15 @@ import {
   USER_PROFILE_UPDATE_REQUEST,
   USER_PROFILE_UPDATE_SUCCESS,
   USER_PROFILE_UPDATE_FAIL,
-  SC_LEAD_LIST_REQUEST,
-  SC_LEAD_LIST_SUCCESS,
-  SC_LEAD_LIST_FAIL,
-  SC_LEAD_DETAILS_REQUEST,
-  SC_LEAD_DETAILS_SUCCESS,
-  SC_LEAD_DETAILS_FAIL,
-  SC_LEAD_CLEAR_SELECTED,
-  SC_LEAD_CREATE_REQUEST,
-  SC_LEAD_CREATE_SUCCESS,
-  SC_LEAD_CREATE_FAIL,
-  SC_LEAD_UPDATE_REQUEST,
-  SC_LEAD_UPDATE_SUCCESS,
-  SC_LEAD_UPDATE_FAIL,
-  SC_LEAD_DELETE_REQUEST,
-  SC_LEAD_DELETE_SUCCESS,
-  SC_LEAD_DELETE_FAIL,
-  SC_LEAD_UPSERT_REQUEST,
-  SC_LEAD_UPSERT_SUCCESS,
-  SC_LEAD_UPSERT_FAIL,
-  PAYOUT_LIST_REQUEST,
-  PAYOUT_LIST_SUCCESS,
-  PAYOUT_LIST_FAIL,
-  SC_LEAD_GENERATE_REPORT_REQUEST,
-  SC_LEAD_GENERATE_REPORT_SUCCESS,
-  SC_LEAD_GENERATE_REPORT_FAIL,
-  ROLE_LIST_REQUEST,
-  ROLE_LIST_SUCCESS,
-  ROLE_LIST_FAIL,
   USER_LIST_REQUEST,
   USER_LIST_SUCCESS,
   USER_LIST_FAIL,
+  ROLE_LIST_REQUEST,
+  ROLE_LIST_SUCCESS,
+  ROLE_LIST_FAIL,
+  ROLE_UPDATE_REQUEST,
+  ROLE_UPDATE_SUCCESS,
+  ROLE_UPDATE_FAIL,
   PREGEN_LIST_REQUEST,
   PREGEN_LIST_SUCCESS,
   PREGEN_LIST_FAIL,
@@ -112,6 +128,31 @@ import {
   TRANSVIDAN_DELETE_REQUEST,
   TRANSVIDAN_DELETE_SUCCESS,
   TRANSVIDAN_DELETE_FAIL,
+  PAYOUT_LIST_REQUEST,
+  PAYOUT_LIST_SUCCESS,
+  PAYOUT_LIST_FAIL,
+  SC_LEAD_LIST_REQUEST,
+  SC_LEAD_LIST_SUCCESS,
+  SC_LEAD_LIST_FAIL,
+  SC_LEAD_DETAILS_REQUEST,
+  SC_LEAD_DETAILS_SUCCESS,
+  SC_LEAD_DETAILS_FAIL,
+  SC_LEAD_CLEAR_SELECTED,
+  SC_LEAD_CREATE_REQUEST,
+  SC_LEAD_CREATE_SUCCESS,
+  SC_LEAD_CREATE_FAIL,
+  SC_LEAD_UPDATE_REQUEST,
+  SC_LEAD_UPDATE_SUCCESS,
+  SC_LEAD_UPDATE_FAIL,
+  SC_LEAD_UPSERT_REQUEST,
+  SC_LEAD_UPSERT_SUCCESS,
+  SC_LEAD_UPSERT_FAIL,
+  SC_LEAD_DELETE_REQUEST,
+  SC_LEAD_DELETE_SUCCESS,
+  SC_LEAD_DELETE_FAIL,
+  SC_LEAD_GENERATE_REPORT_REQUEST,
+  SC_LEAD_GENERATE_REPORT_SUCCESS,
+  SC_LEAD_GENERATE_REPORT_FAIL,
   DASHBOARD_DATA_REQUEST,
   DASHBOARD_DATA_SUCCESS,
   DASHBOARD_DATA_FAIL,
@@ -121,12 +162,6 @@ import {
   NOTIFICATION_LIST_REQUEST,
   NOTIFICATION_LIST_SUCCESS,
   NOTIFICATION_LIST_FAIL,
-  NOTIFICATION_MARK_ALL_READ_REQUEST,
-  NOTIFICATION_MARK_ALL_READ_SUCCESS,
-  NOTIFICATION_MARK_ALL_READ_FAIL,
-  NOTIFICATION_MARK_READ_REQUEST,
-  NOTIFICATION_MARK_READ_SUCCESS,
-  NOTIFICATION_MARK_READ_FAIL,
 } from "@/redux/Action/actionType";
 
 export function hospitalReducer(state: HospitalState = initialHospitalState, action: HospitalActions): HospitalState {
@@ -134,8 +169,7 @@ export function hospitalReducer(state: HospitalState = initialHospitalState, act
     case HOSPITAL_LIST_REQUEST:
       return { ...state, loading: true, error: null };
     case HOSPITAL_LIST_SUCCESS: {
-      const payload = action.payload as any; // PaginatedApiResponse<Hospital>
-      // Normalize pagination from meta.pagination format (per_page, page_no, total_rows, total_pages)
+      const payload = action.payload as any;
       const paginationSource = payload?.pagination || payload?.meta?.pagination;
       let normalizedPagination = null;
       if (paginationSource) {
@@ -152,47 +186,47 @@ export function hospitalReducer(state: HospitalState = initialHospitalState, act
           hasPrevPage: pageNo > 1,
         };
       }
-      return { ...state, loading: false, list: payload.data, pagination: normalizedPagination };
+      return {
+        ...state,
+        loading: false,
+        list: Array.isArray(payload?.data) ? payload.data : [],
+        pagination: normalizedPagination,
+      };
     }
     case HOSPITAL_LIST_FAIL:
       return { ...state, loading: false, error: action.payload };
-
     case HOSPITAL_DETAILS_REQUEST:
       return { ...state, loading: true, error: null, selected: null };
     case HOSPITAL_DETAILS_SUCCESS: {
-      const payload = action.payload as ApiResponse<Hospital>;
+      const payload = action.payload as any;
       return { ...state, loading: false, selected: payload.data };
     }
     case HOSPITAL_DETAILS_FAIL:
       return { ...state, loading: false, error: action.payload };
     case HOSPITAL_CLEAR_SELECTED:
       return { ...state, selected: null };
-
     case HOSPITAL_CREATE_REQUEST:
       return { ...state, error: null };
     case HOSPITAL_CREATE_SUCCESS: {
-      const payload = action.payload as ApiResponse<Hospital>;
+      const payload = action.payload as any;
       return { ...state, list: [payload.data, ...state.list] };
     }
     case HOSPITAL_CREATE_FAIL:
       return { ...state, error: action.payload };
-
     case HOSPITAL_UPDATE_REQUEST:
       return { ...state, error: null };
     case HOSPITAL_UPDATE_SUCCESS: {
-      const updated = (action.payload as ApiResponse<Hospital>).data;
-      return { ...state, selected: updated, list: state.list.map((h) => (h.id === updated.id ? updated : h)) };
+      const updated = (action.payload as any).data;
+      return { ...state, selected: updated, list: state.list.map((e) => (e.id === updated.id ? updated : e)) };
     }
     case HOSPITAL_UPDATE_FAIL:
       return { ...state, error: action.payload };
-
     case HOSPITAL_DELETE_REQUEST:
       return { ...state, error: null };
     case HOSPITAL_DELETE_SUCCESS:
       return { ...state };
     case HOSPITAL_DELETE_FAIL:
       return { ...state, error: action.payload };
-
     default:
       return state;
   }
@@ -203,8 +237,7 @@ export function salesExecutiveReducer(state: SalesExecutiveState = initialSalesE
     case SALES_EXECUTIVE_LIST_REQUEST:
       return { ...state, loading: true, error: null };
     case SALES_EXECUTIVE_LIST_SUCCESS: {
-      const payload = action.payload as any; // PaginatedApiResponse<SalesExecutive>
-      // Normalize pagination from meta.pagination format (per_page, page_no, total_rows, total_pages)
+      const payload = action.payload as any;
       const paginationSource = payload?.pagination || payload?.meta?.pagination;
       let normalizedPagination = null;
       if (paginationSource) {
@@ -221,31 +254,33 @@ export function salesExecutiveReducer(state: SalesExecutiveState = initialSalesE
           hasPrevPage: pageNo > 1,
         };
       }
-      return { ...state, loading: false, list: payload.data, pagination: normalizedPagination };
+      return {
+        ...state,
+        loading: false,
+        list: Array.isArray(payload?.data) ? payload.data : [],
+        pagination: normalizedPagination,
+      };
     }
     case SALES_EXECUTIVE_LIST_FAIL:
       return { ...state, loading: false, error: action.payload };
-
     case SALES_EXECUTIVE_DETAILS_REQUEST:
       return { ...state, loading: true, error: null, selected: null };
     case SALES_EXECUTIVE_DETAILS_SUCCESS: {
-      const payload = action.payload as any; // ApiResponse<SalesExecutive>
+      const payload = action.payload as any;
       return { ...state, loading: false, selected: payload.data };
     }
     case SALES_EXECUTIVE_DETAILS_FAIL:
       return { ...state, loading: false, error: action.payload };
     case SALES_EXECUTIVE_CLEAR_SELECTED:
       return { ...state, selected: null };
-
     case SALES_EXECUTIVE_CREATE_REQUEST:
       return { ...state, error: null };
     case SALES_EXECUTIVE_CREATE_SUCCESS: {
-      const payload = action.payload as any; // ApiResponse<SalesExecutive>
+      const payload = action.payload as any;
       return { ...state, list: [payload.data, ...state.list] };
     }
     case SALES_EXECUTIVE_CREATE_FAIL:
       return { ...state, error: action.payload };
-
     case SALES_EXECUTIVE_UPDATE_REQUEST:
       return { ...state, error: null };
     case SALES_EXECUTIVE_UPDATE_SUCCESS: {
@@ -254,14 +289,12 @@ export function salesExecutiveReducer(state: SalesExecutiveState = initialSalesE
     }
     case SALES_EXECUTIVE_UPDATE_FAIL:
       return { ...state, error: action.payload };
-
     case SALES_EXECUTIVE_DELETE_REQUEST:
       return { ...state, error: null };
     case SALES_EXECUTIVE_DELETE_SUCCESS:
       return { ...state };
     case SALES_EXECUTIVE_DELETE_FAIL:
       return { ...state, error: action.payload };
-
     default:
       return state;
   }
@@ -296,7 +329,7 @@ export function authReducer(state: AuthState = initialAuthState, action: AuthAct
     case USER_PROFILE_REQUEST:
       return { ...state, loading: true, error: null };
     case USER_PROFILE_SUCCESS: {
-      const payload = action.payload as any; // ApiResponse<User>
+      const payload = action.payload as any;
       return { ...state, loading: false, user: payload.data };
     }
     case USER_PROFILE_FAIL:
@@ -304,7 +337,7 @@ export function authReducer(state: AuthState = initialAuthState, action: AuthAct
     case USER_PROFILE_UPDATE_REQUEST:
       return { ...state, error: null };
     case USER_PROFILE_UPDATE_SUCCESS: {
-      const payload = action.payload as any; // ApiResponse<User>
+      const payload = action.payload as any;
       return { ...state, user: payload.data };
     }
     case USER_PROFILE_UPDATE_FAIL:
@@ -319,8 +352,7 @@ export function scellcareLeadReducer(state: ScellcareLeadState = initialScellcar
     case SC_LEAD_LIST_REQUEST:
       return { ...state, loading: true, error: null };
     case SC_LEAD_LIST_SUCCESS: {
-      const payload = action.payload as any; // PaginatedApiResponse<ScellcareLead>
-      // Normalize pagination from meta.pagination format (per_page, page_no, total_rows, total_pages)
+      const payload = action.payload as any;
       const paginationSource = payload?.pagination || payload?.meta?.pagination;
       let normalizedPagination = null;
       if (paginationSource) {
@@ -353,18 +385,16 @@ export function scellcareLeadReducer(state: ScellcareLeadState = initialScellcar
     }
     case SC_LEAD_GENERATE_REPORT_FAIL:
       return { ...state, reportGenerating: false, error: action.payload };
-
     case SC_LEAD_DETAILS_REQUEST:
       return { ...state, loading: true, error: null, selected: null };
     case SC_LEAD_DETAILS_SUCCESS: {
-      const payload = action.payload as any; // ApiResponse<ScellcareLead>
+      const payload = action.payload as any;
       return { ...state, loading: false, selected: payload.data };
     }
     case SC_LEAD_DETAILS_FAIL:
       return { ...state, loading: false, error: action.payload };
     case SC_LEAD_CLEAR_SELECTED:
       return { ...state, selected: null };
-
     case SC_LEAD_CREATE_REQUEST:
       return { ...state, error: null };
     case SC_LEAD_CREATE_SUCCESS: {
@@ -373,7 +403,6 @@ export function scellcareLeadReducer(state: ScellcareLeadState = initialScellcar
     }
     case SC_LEAD_CREATE_FAIL:
       return { ...state, error: action.payload };
-
     case SC_LEAD_UPDATE_REQUEST:
       return { ...state, error: null };
     case SC_LEAD_UPDATE_SUCCESS: {
@@ -382,7 +411,6 @@ export function scellcareLeadReducer(state: ScellcareLeadState = initialScellcar
     }
     case SC_LEAD_UPDATE_FAIL:
       return { ...state, error: action.payload };
-
     case SC_LEAD_UPSERT_REQUEST:
       return { ...state, error: null };
     case SC_LEAD_UPSERT_SUCCESS: {
@@ -396,14 +424,12 @@ export function scellcareLeadReducer(state: ScellcareLeadState = initialScellcar
     }
     case SC_LEAD_UPSERT_FAIL:
       return { ...state, error: action.payload };
-
     case SC_LEAD_DELETE_REQUEST:
       return { ...state, error: null };
     case SC_LEAD_DELETE_SUCCESS:
       return { ...state };
     case SC_LEAD_DELETE_FAIL:
       return { ...state, error: action.payload };
-
     default:
       return state;
   }
@@ -451,6 +477,7 @@ export function pregenReducer(state: PregenState = initialPregenState, action: P
     case PREGEN_LIST_SUCCESS: {
       const payload = action.payload as any;
       const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      const summarySource = payload?.summary || payload?.meta?.summary;
       let normalizedPagination = null;
       if (paginationSource) {
         const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
@@ -466,11 +493,21 @@ export function pregenReducer(state: PregenState = initialPregenState, action: P
           hasPrevPage: pageNo > 1,
         };
       }
-      return { ...state, listLoading: false, list: payload?.data ?? [], pagination: normalizedPagination };
+      return { 
+        ...state, 
+        listLoading: false, 
+        list: payload?.data ?? [], 
+        pagination: normalizedPagination,
+        summary: summarySource || {
+          total: 0,
+          paymentPending: 0,
+          reportGenerated: 0,
+          completed: 0
+        }
+      };
     }
     case PREGEN_LIST_FAIL:
       return { ...state, listLoading: false, error: action.payload };
-
     case PREGEN_DETAILS_REQUEST:
       return { ...state, detailsLoading: true, error: null };
     case PREGEN_DETAILS_SUCCESS: {
@@ -482,7 +519,6 @@ export function pregenReducer(state: PregenState = initialPregenState, action: P
       return { ...state, detailsLoading: false, error: action.payload };
     case PREGEN_CLEAR_SELECTED:
       return { ...state, selected: null, selectedId: null };
-
     case PREGEN_CREATE_REQUEST:
     case PREGEN_UPDATE_REQUEST:
       return { ...state, error: null };
@@ -500,7 +536,6 @@ export function pregenReducer(state: PregenState = initialPregenState, action: P
     case PREGEN_CREATE_FAIL:
     case PREGEN_UPDATE_FAIL:
       return { ...state, error: action.payload };
-
     default:
       return state;
   }
@@ -532,7 +567,6 @@ export function transvidanReducer(state: TransvidanState = initialTransvidanStat
     }
     case TRANSVIDAN_LIST_FAIL:
       return { ...state, listLoading: false, error: action.payload };
-
     case TRANSVIDAN_DETAILS_REQUEST:
       return { ...state, detailsLoading: true, error: null };
     case TRANSVIDAN_DETAILS_SUCCESS: {
@@ -544,7 +578,6 @@ export function transvidanReducer(state: TransvidanState = initialTransvidanStat
       return { ...state, detailsLoading: false, error: action.payload };
     case TRANSVIDAN_CLEAR_SELECTED:
       return { ...state, selected: null, selectedId: null };
-
     case TRANSVIDAN_CREATE_REQUEST:
     case TRANSVIDAN_UPDATE_REQUEST:
     case TRANSVIDAN_DELETE_REQUEST:
@@ -571,7 +604,6 @@ export function transvidanReducer(state: TransvidanState = initialTransvidanStat
     case TRANSVIDAN_UPDATE_FAIL:
     case TRANSVIDAN_DELETE_FAIL:
       return { ...state, error: action.payload };
-
     default:
       return state;
   }
@@ -725,44 +757,6 @@ export function notificationReducer(
       };
     }
     case NOTIFICATION_LIST_FAIL:
-      return { ...state, loading: false, error: action.payload };
-    case NOTIFICATION_MARK_ALL_READ_REQUEST:
-      return { ...state, loading: true, error: null };
-    case NOTIFICATION_MARK_ALL_READ_SUCCESS: {
-      // Update all notifications to read
-      const updatedList = state.list.map((notification) => ({
-        ...notification,
-        read_message: true,
-      }));
-      return {
-        ...state,
-        loading: false,
-        list: updatedList,
-        unreadCount: 0,
-      };
-    }
-    case NOTIFICATION_MARK_ALL_READ_FAIL:
-      return { ...state, loading: false, error: action.payload };
-    case NOTIFICATION_MARK_READ_REQUEST:
-      return { ...state, loading: true, error: null };
-    case NOTIFICATION_MARK_READ_SUCCESS: {
-      const payload = action.payload as any;
-      const updatedNotification = payload?.data;
-      // Update the specific notification in the list
-      const updatedList = state.list.map((notification) =>
-        notification.id === updatedNotification?.id
-          ? { ...notification, read_message: true }
-          : notification,
-      );
-      const unreadCount = updatedList.filter((item) => !item?.read_message).length;
-      return {
-        ...state,
-        loading: false,
-        list: updatedList,
-        unreadCount,
-      };
-    }
-    case NOTIFICATION_MARK_READ_FAIL:
       return { ...state, loading: false, error: action.payload };
     default:
       return state;

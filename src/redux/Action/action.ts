@@ -817,8 +817,10 @@ export const getProfile = () => async (dispatch: Dispatch) => {
     dispatch({ type: USER_PROFILE_REQUEST });
     const response = await apiCall(`/user/profile`);
     dispatch({ type: USER_PROFILE_SUCCESS, payload: response });
+    return response;
   } catch (error: any) {
     dispatch({ type: USER_PROFILE_FAIL, payload: error?.message || "Failed to load profile" });
+    throw error;
   }
 };
 

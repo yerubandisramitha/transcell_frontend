@@ -27,7 +27,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input"; // Import Input
 import { pregenApi } from "@/services/api";
 import type { PregenClient } from "@/services/types";
-import { fileToDataUrl } from "@/lib/utils";
+import { uploadFile } from "@/services/api/fileUpload";
 import { getStagePath } from "./workflowConfig";
 
 // Define error state type
@@ -166,9 +166,9 @@ export default function ReportGeneration() {
     let reportUrl = existingReportUrl || undefined;
     if (reportFile) {
       try {
-        reportUrl = await fileToDataUrl(reportFile);
+        reportUrl = await uploadFile(reportFile, "pregen");
       } catch (err) {
-        toast.error("Failed to read the selected report file.");
+        toast.error("Failed to upload the report file.");
         return;
       }
     }

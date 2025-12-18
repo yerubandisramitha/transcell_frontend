@@ -306,8 +306,60 @@ export default function HealthCheck() {
     );
   };
 
-  const handleSaveDraft = () => {
-    toast.success("Draft saved successfully!");
+  const handleSaveDraft = async () => {
+    if (!clientId) {
+      toast.error("Missing client reference. Start from enrollment.");
+      return;
+    }
+
+    const formattedFamilyHistory = familyHistory
+      .map((row) => {
+        const count = parseInt(row.numbers, 10) || 0;
+        if (!count) return null;
+        return {
+          relationship: row.relationship,
+          numbers: count,
+          chronic_disease: row.chronicDisease || undefined,
+          age_at_diagnosis: row.ageAtDiagnosis
+            ? parseInt(row.ageAtDiagnosis, 10)
+            : undefined,
+          current_age: row.currentAge ? parseInt(row.currentAge, 10) : undefined,
+          age_at_death: row.ageAtDeath ? parseInt(row.ageAtDeath, 10) : undefined,
+        };
+      })
+      .filter(Boolean) as PregenFamilyHistoryEntry[];
+
+    const payload: Partial<PregenClient> = {
+      medical_details: {
+        has_chronic_disease: hasChronicDisease,
+        chronic_disease_when:
+          hasChronicDisease === "yes" ? chronicDiseaseWhen : undefined,
+        chronic_details: chronicDetails,
+        other_medical_info: otherMedicalInfo,
+      },
+      biological_details: {
+        has_genetic_testing: hasGeneticTesting,
+        genetic_testing_age:
+          hasGeneticTesting === "yes" ? geneticTestingAge : undefined,
+        genetic_testing_report_url: existingReportUrl || undefined,
+        relative_genetic_testing: relativeGeneticTesting,
+        relative_genetic_relationship:
+          relativeGeneticTesting === "yes" ? relationship : undefined,
+      },
+      family_history: formattedFamilyHistory,
+    };
+
+    try {
+      setIsSaving(true);
+      await dispatch(updatePregenClient(clientId, payload) as any);
+      toast.success("Draft saved successfully!");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to save draft"
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   // Clear error function

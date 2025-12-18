@@ -13,7 +13,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import PatientEnrollmentForm from "./PatientEnrollment";
+import PatientEditForm from "./PatientEditForm";
 
 export default function PatientEdit() {
   const { id } = useParams();
@@ -34,7 +34,8 @@ export default function PatientEdit() {
     
     try {
       await dispatch(updateTransvidanCase(id, formData));
-      navigate(`/transvidhan`);
+      // Don't navigate automatically - let the user stay on edit page
+      // This allows for multiple draft saves without losing context
     } catch (error: any) {
       console.error("Failed to update patient:", error);
     }
@@ -66,9 +67,8 @@ export default function PatientEdit() {
         </div>
       </div>
 
-      {/* Patient Enrollment Form */}
-      <PatientEnrollmentForm 
-        editMode={true}
+      {/* Patient Edit Form */}
+      <PatientEditForm 
         caseData={caseData}
         onSave={handleSave}
         loading={detailsLoading}

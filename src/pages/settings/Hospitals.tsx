@@ -140,13 +140,13 @@ export default function Hospitals() {
                           </div>
                         </td>
                         <td className="px-6 py-4 text-sm text-muted-foreground max-w-xs truncate">
-                          {hospital.hospital_address}
+                          {hospital.hospital_address || "Not available"}
                         </td>
                         <td className="px-6 py-4">
-                          <Badge variant="secondary">{hospital.departments}</Badge>
+                          <Badge variant="secondary">{hospital.departments || "Not specified"}</Badge>
                         </td>
-                        <td className="px-6 py-4 text-sm text-muted-foreground">{hospital.doctor_name}</td>
-                        <td className="px-6 py-4 text-sm text-muted-foreground">{hospital.hospital_primary_phone}</td>
+                        <td className="px-6 py-4 text-sm text-muted-foreground">{hospital.doctor_name || "Not available"}</td>
+                        <td className="px-6 py-4 text-sm text-muted-foreground">{hospital.hospital_primary_phone || "Not available"}</td>
                         <td className="px-6 py-4 text-right space-x-2">
                           <Link to={`/settings/hospitals/view/${hospital.id}`}>
                             <Button variant="ghost" size="sm">
@@ -195,20 +195,20 @@ export default function Hospitals() {
                         <Building2 className="h-5 w-5 text-primary" />
                         <div>
                           <h3 className="font-semibold text-foreground">{hospital.hospital_name}</h3>
-                          <p className="text-sm text-muted-foreground mt-1">{hospital.hospital_address}</p>
+                          <p className="text-sm text-muted-foreground mt-1">{hospital.hospital_address || "Not available"}</p>
                         </div>
                       </div>
-                      <Badge variant="secondary">{hospital.departments}</Badge>
+                      <Badge variant="secondary">{hospital.departments || "Not specified"}</Badge>
                     </div>
                     <div className="text-sm text-muted-foreground space-y-1">
-                      <p><span className="font-medium">Doctor:</span> {hospital.doctor_name}</p>
-                      <p><span className="font-medium">Doctor Email:</span> {hospital.doctor_email}</p>
-                      <p><span className="font-medium">Hospital Phone:</span> {hospital.hospital_primary_phone}</p>
+                      <p><span className="font-medium">Doctor:</span> {hospital.doctor_name || "Not available"}</p>
+                      <p><span className="font-medium">Doctor Email:</span> {hospital.doctor_email || "Not available"}</p>
+                      <p><span className="font-medium">Hospital Phone:</span> {hospital.hospital_primary_phone || "Not available"}</p>
                       {hospital.hospital_alternate_phone && (
                         <p><span className="font-medium">Alt Phone:</span> {hospital.hospital_alternate_phone}</p>
                       )}
-                      <p><span className="font-medium">Doctor Phone:</span> {hospital.doctor_primary_phone}</p>
-                      <p><span className="font-medium">Hospital Email:</span> {hospital.hospital_email}</p>
+                      <p><span className="font-medium">Doctor Phone:</span> {hospital.doctor_primary_phone || "Not available"}</p>
+                      <p><span className="font-medium">Hospital Email:</span> {hospital.hospital_email || "Not available"}</p>
                     </div>
                     <div className="flex gap-2 pt-2">
                       <Link to={`/settings/hospitals/view/${hospital.id}`} className="flex-1">

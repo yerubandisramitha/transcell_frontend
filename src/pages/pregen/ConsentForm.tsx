@@ -19,6 +19,7 @@ import { SignaturePad } from "@/components/SignaturePad"; // Assuming this compo
 import { toast } from "sonner";
 import { pregenApi } from "@/services/api";
 import type { PregenClient } from "@/services/types";
+import { uploadBase64 } from "@/services/api/fileUpload";
 import { getStagePath } from "./workflowConfig";
 
 // Define error state type
@@ -61,6 +62,10 @@ export default function ConsentForm() {
   const isSaving = updateMutation.isPending;
 
   const handleSignatureSave = (dataUrl: string) => {
+    console.log("Signature captured:", dataUrl ? "Data URL present" : "No data");
+    console.log("Data URL length:", dataUrl?.length || 0);
+    console.log("Data URL starts with data:", dataUrl?.startsWith("data:"));
+    console.log("Data URL is HTTP URL:", dataUrl?.startsWith("http"));
     setSignature(dataUrl);
     if (errors.signature) {
       setErrors((prev) => ({ ...prev, signature: undefined }));
@@ -73,6 +78,10 @@ export default function ConsentForm() {
       clientResponse.report_summary ||
         "I understand and consent to genetic testing and data sharing for research purposes."
     );
+    // Load existing consent signature if available
+    if (clientResponse.consent_signature_url) {
+      setSignature(clientResponse.consent_signature_url);
+    }
   }, [clientResponse]);
 
   const validateForm = (): boolean => {
@@ -109,11 +118,45 @@ export default function ConsentForm() {
       return;
     }
 
+    console.log("Signature state:", signature ? "Present" : "Missing");
+    console.log("Signature starts with data:", signature?.startsWith("data:"));
+    console.log("Signature starts with http:", signature?.startsWith("http"));
+    console.log("Signature length:", signature?.length || 0);
+
+    let signatureUrl = "";
+    
+    // If signature is already an HTTP URL (returned by SignaturePad), use it directly
+    if (signature && signature.startsWith("http")) {
+      signatureUrl = signature;
+      console.log("Using signature URL directly:", signatureUrl);
+    }
+    // If signature is a data URL, upload it
+    else if (signature && signature.startsWith("data:")) {
+      try {
+        console.log("Uploading signature data URL...");
+        signatureUrl = await uploadBase64(
+          signature,
+          `pregen_consent_signature_${clientId}`,
+          "pregen"
+        );
+        console.log("Signature uploaded successfully:", signatureUrl);
+      } catch (err) {
+        console.error("Signature upload error:", err);
+        toast.error("Failed to upload signature. Please try again.");
+        return;
+      }
+    } else {
+      console.log("No signature to upload or invalid format");
+    }
+
     const payload: Partial<PregenClient> = {
       report_summary: medicalHistory,
+      consent_signature_url: signatureUrl,
       enrollment_step: "sample-collection",
       status: "Consent Recorded",
     };
+
+    console.log("Payload being sent:", payload);
 
     try {
       await updateMutation.mutateAsync(payload);

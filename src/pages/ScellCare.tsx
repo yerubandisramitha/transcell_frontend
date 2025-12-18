@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDispatch, useSelector } from "react-redux";
 import { listScellcareLeads } from "@/redux/Action/action";
 import type { RootState } from "@/redux/Reducer/root-reducer";
@@ -53,6 +54,7 @@ const getStatusBadgeClasses = (status?: string) => {
 
 export default function ScellCare() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedStage, setSelectedStage] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const dispatch = useDispatch<AppDispatch>();
@@ -60,6 +62,21 @@ export default function ScellCare() {
   const isLoading = useSelector((state: RootState) => state.scellcare.loading);
   const error = useSelector((state: RootState) => state.scellcare.error);
   const pagination = useSelector((state: RootState) => state.scellcare.pagination);
+
+  // Stage options for filter
+  const stageOptions = [
+    { value: "all", label: "All Stages" },
+    { value: "new", label: "New" },
+    { value: "Telecalling & Sales", label: "Telecalling & Sales" },
+    { value: "Package Approval", label: "Package Approval" },
+    { value: "Payment", label: "Payment" },
+    { value: "Documents", label: "Documents" },
+    { value: "Paramedic Assignment", label: "Paramedic Assignment" },
+    { value: "Sample Collection", label: "Sample Collection" },
+    { value: "Technical Processing", label: "Technical Processing" },
+    { value: "Generated PDF", label: "Generated PDF" },
+    { value: "Documents Pending", label: "Documents Pending" }
+  ];
 
   // Get user role from localStorage/sessionStorage
   const userRole = useMemo(() => {
@@ -76,24 +93,25 @@ export default function ScellCare() {
     }
   }, []);
 
-  // Fetch leads on mount and when search, page, or perPage changes
+  // Fetch leads on mount and when search, stage, page, or perPage changes
   useEffect(() => {
     const timer = setTimeout(() => {
           dispatch(
         listScellcareLeads({
           search: searchQuery.trim() || undefined,
+          status: selectedStage === "all" ? undefined : selectedStage,
           page_no: currentPage,
           per_page: perPage,
         } as any)
       );
     }, 300);
     return () => clearTimeout(timer);
-  }, [dispatch, searchQuery, currentPage, perPage]);
+  }, [dispatch, searchQuery, selectedStage, currentPage, perPage]);
 
-  // Reset to page 1 when search changes
+  // Reset to page 1 when search or stage changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery]);
+  }, [searchQuery, selectedStage]);
 
   useEffect(() => {
     if (error) {
@@ -134,27 +152,44 @@ export default function ScellCare() {
         </div>
       </div>
 
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Search by mother name, mobile, or email..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10 pr-9"
-        />
-        {searchQuery && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label="Clear search"
-            onClick={() => setSearchQuery("")}
-            className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-destructive hover:text-destructive/80 hover:bg-transparent"
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        )}
+      {/* Search and Filters */}
+      <div className="flex flex-col lg:flex-row gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search by mother name, mobile, or email..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 pr-9"
+          />
+          {searchQuery && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Clear search"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-destructive hover:text-destructive/80 hover:bg-transparent"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+        
+        <div className="w-full lg:w-48">
+          <Select value={selectedStage} onValueChange={setSelectedStage}>
+            <SelectTrigger>
+              <SelectValue placeholder="Filter by stage" />
+            </SelectTrigger>
+            <SelectContent>
+              {stageOptions.map((stage) => (
+                <SelectItem key={stage.value} value={stage.value}>
+                  {stage.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {/* Loading State */}

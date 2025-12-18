@@ -84,22 +84,22 @@ export default function ViewHospital() {
         <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <p className="text-sm text-muted-foreground">Hospital Name</p>
-            <p className="font-medium">{hospitalData.hospital_name}</p>
+            <p className="font-medium">{hospitalData.hospital_name || "Not available"}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Hospital Address</p>
-            <p className="font-medium">{hospitalData.hospital_address}</p>
+            <p className="font-medium">{hospitalData.hospital_address || "Not available"}</p>
           </div>
           <div className="md:col-span-2">
             <p className="text-sm text-muted-foreground">Departments</p>
-            <p className="font-medium">{hospitalData.departments}</p>
+            <p className="font-medium">{hospitalData.departments || "Not specified"}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground flex items-center gap-2">
               <Mail className="h-4 w-4" />
               Hospital Email
             </p>
-            <p className="font-medium">{hospitalData.hospital_email}</p>
+            <p className="font-medium">{hospitalData.hospital_email || "Not available"}</p>
           </div>
         </CardContent>
       </Card>
@@ -115,12 +115,17 @@ export default function ViewHospital() {
         <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <p className="text-sm text-muted-foreground">Primary Phone</p>
-            <p className="font-medium">{hospitalData.hospital_primary_phone}</p>
+            <p className="font-medium">{hospitalData.hospital_primary_phone || "Not available"}</p>
           </div>
-          {hospitalData.hospital_alternate_phone && (
+          {hospitalData.hospital_alternate_phone ? (
             <div>
               <p className="text-sm text-muted-foreground">Alternate Phone</p>
               <p className="font-medium">{hospitalData.hospital_alternate_phone}</p>
+            </div>
+          ) : (
+            <div>
+              <p className="text-sm text-muted-foreground">Alternate Phone</p>
+              <p className="font-medium text-muted-foreground">Not available</p>
             </div>
           )}
         </CardContent>
@@ -134,26 +139,31 @@ export default function ViewHospital() {
         <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <p className="text-sm text-muted-foreground">Doctor Name</p>
-            <p className="font-medium">{hospitalData.doctor_name}</p>
+            <p className="font-medium">{hospitalData.doctor_name || "Not available"}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground flex items-center gap-2">
               <Mail className="h-4 w-4" />
               Doctor Email
             </p>
-            <p className="font-medium">{hospitalData.doctor_email}</p>
+            <p className="font-medium">{hospitalData.doctor_email || "Not available"}</p>
           </div>
           <div>
             <p className="text-sm text-muted-foreground flex items-center gap-2">
               <Phone className="h-4 w-4" />
               Doctor Primary Phone
             </p>
-            <p className="font-medium">{hospitalData.doctor_primary_phone}</p>
+            <p className="font-medium">{hospitalData.doctor_primary_phone || "Not available"}</p>
           </div>
-          {hospitalData.doctor_alternate_phone && (
+          {hospitalData.doctor_alternate_phone ? (
             <div>
               <p className="text-sm text-muted-foreground">Doctor Alternate Phone</p>
               <p className="font-medium">{hospitalData.doctor_alternate_phone}</p>
+            </div>
+          ) : (
+            <div>
+              <p className="text-sm text-muted-foreground">Doctor Alternate Phone</p>
+              <p className="font-medium text-muted-foreground">Not available</p>
             </div>
           )}
         </CardContent>

@@ -165,6 +165,12 @@ export interface PregenState {
   detailsLoading: boolean;
   error: string | null;
   pagination: PaginationResponse | null;
+  summary: {
+    total: number;
+    paymentPending: number;
+    reportGenerated: number;
+    completed: number;
+  } | null;
 }
 
 export const initialPregenState: PregenState = {
@@ -175,6 +181,7 @@ export const initialPregenState: PregenState = {
   detailsLoading: false,
   error: null,
   pagination: null,
+  summary: null,
 };
 
 export interface TransvidanState {

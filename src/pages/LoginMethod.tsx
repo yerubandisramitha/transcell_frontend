@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Mail, KeyRound } from "lucide-react";
+import { Mail, KeyRound, User } from "lucide-react"; // Imported User icon for fallback
 import { useDispatch, useSelector } from "react-redux";
 import { sendOTP, verifyOTP } from "@/redux/Action/action";
 import type { AppDispatch } from "@/redux/store";
@@ -34,6 +34,7 @@ const LoginMethod = () => {
     phone: "",
     email: ""
   });
+  const [userInfo, setUserInfo] = useState<any>(null);
 
   const departments = [
     "Master",
@@ -51,8 +52,13 @@ const LoginMethod = () => {
   ];
 
   const handleSendOTP = async () => {
-    if (!email || !department) {
-      toast.error("Please enter email and select department");
+    if (!email) {
+      toast.error("Please enter your email address");
+      return;
+    }
+
+    if (!department) {
+      toast.error("Please select your department");
       return;
     }
 
@@ -67,6 +73,15 @@ const LoginMethod = () => {
       toast.success(response?.meta?.message || "OTP sent to your email");
       setOtpSent(true);
       setResendTimer(60); // 60 seconds countdown
+      
+      // Set user info from sendOTP response
+      if (response?.data) {
+        setUserInfo({
+          username: response.data.username || "",
+          profile_image: response.data.profile_image || "",
+          name: response.data.name || ""
+        });
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : authError || "Failed to send OTP");
     } finally {
@@ -92,6 +107,14 @@ const LoginMethod = () => {
 
       toast.success(response?.meta?.message || "Login successful");
 
+      // Store user info for display during login
+      if (response?.data) {
+        setUserInfo({
+          username: response.data.username || "",
+          profile_image: response.data.profile_image || "",
+          name: response.data.name || ""
+        });
+      }
 
       window.location.href = "/dashboard";
     } catch (error) {
@@ -123,122 +146,156 @@ const LoginMethod = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md p-8 space-y-6 shadow-lg">
-        <div className="text-center space-y-6">
-          <h1 className="text-3xl font-bold tracking-tight">
-            <span className="text-foreground">TRAN</span>
-            <span className="text-primary">SCELL</span>
-          </h1>
+        <div className="text-center space-y-2">
+          <img
+            src="./transcellLogo.png"
+            alt="Transcell Biosciences"
+            className="h-10 w-auto mx-auto object-contain"
+          />
+          <p className="text-lg text-muted-foreground">Sign in to your account</p>
+        </div>
 
-          <div className="space-y-6 pt-4">
-            <div className="space-y-2 text-left">
-              <div className="flex justify-between items-center">
-                <Label htmlFor="email" className="text-muted-foreground">Email Address:</Label>
-                {otpSent && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOtpSent(false);
-                      setOtp("");
-                      setResendTimer(0);
-                    }}
-                    className="text-xs text-primary hover:underline"
-                  >
-                    Change Email
-                  </button>
-                )}
-              </div>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={otpSent}
-                  className="h-12 pl-10"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2 text-left">
-              <Label htmlFor="department" className="text-muted-foreground">Select Department</Label>
-              <Select value={department} onValueChange={setDepartment} disabled={otpSent}>
-                <SelectTrigger className="h-12" disabled={otpSent}>
-                  <SelectValue placeholder="Select department" />
-                </SelectTrigger>
-                <SelectContent>
-                  {departments.map((dept) => (
-                    <SelectItem key={dept} value={dept}>
-                      {dept}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {otpSent && (
-              <div className="space-y-2 text-left">
-                <div className="flex justify-between items-center">
-                  <Label htmlFor="otp" className="text-muted-foreground">Enter OTP:</Label>
-                  <button
-                    type="button"
-                    onClick={handleResendOTP}
-                    disabled={resendTimer > 0}
-                    className="text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {resendTimer > 0 ? `Resend in ${resendTimer}s` : "Resend OTP"}
-                  </button>
-                </div>
-                <div className="relative">
-                  <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="otp"
-                    type="text"
-                    placeholder="Enter 6-digit OTP"
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    onKeyDown={(e) => e.key === "Enter" && handleVerifyOTP()}
-                    className="h-12 pl-10"
-                    maxLength={6}
+        <div className="space-y-2 pt-4">
+          {otpSent && userInfo && (
+            <div className="p-4 bg-secondary/20 rounded-lg space-y-3">
+              <div className="flex items-center space-x-4">
+                {/* Professional Image/Initial Display */}
+                {userInfo.profile_image ? (
+                  <img 
+                    src={userInfo.profile_image} 
+                    alt="Profile" 
+                    className="w-14 h-14 rounded-full object-cover border-2 border-primary/50"
                   />
+                ) : (
+                  <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center border-2 border-primary/50">
+                    <User className="h-6 w-6 text-primary" />
+                  </div>
+                )}
+                {/* Username/Name Display */}
+                <div>
+                  <h2 className="text-xl font-semibold text-foreground">
+                    {console.log("In displayy",userInfo)}
+                    Welcome, {userInfo.name || userInfo.username || "User"}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">{department} Department</p>
                 </div>
               </div>
-            )}
+            </div>
+          )}
 
-            <div className="flex items-center justify-between pt-4">
-              <div className="flex items-center space-x-2">
-                <Checkbox 
-                  id="keep-logged-in" 
-                  checked={keepLoggedIn}
-                  onCheckedChange={(checked) => setKeepLoggedIn(checked as boolean)}
-                />
-                <label
-                  htmlFor="keep-logged-in"
-                  className="text-sm text-muted-foreground cursor-pointer"
+          {/* Email Input Field */}
+          <div className="space-y-2 text-left">
+            <div className="flex justify-between items-center">
+              <Label htmlFor="email" className="text-muted-foreground">Email Address:</Label>
+              {otpSent && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpSent(false);
+                    setOtp("");
+                    setResendTimer(0);
+                    setUserInfo(null); // Clear user info on change
+                  }}
+                  className="text-xs text-primary hover:underline"
                 >
-                  Keep me logged in
-                </label>
-              </div>
-
-              {!otpSent ? (
-                <Button
-                  onClick={handleSendOTP}
-                  disabled={!email || !department || isLoading}
-                  className="px-8 bg-primary hover:bg-primary/90"
-                >
-                  {isLoading ? "Sending OTP..." : "Send OTP"}
-                </Button>
-              ) : (
-                <Button
-                  onClick={handleVerifyOTP}
-                  disabled={!otp || isLoading}
-                  className="px-8 bg-primary hover:bg-primary/90"
-                >
-                  {isLoading ? "Verifying..." : "Verify & Login"}
-                </Button>
+                  Change Email
+                </button>
               )}
             </div>
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="email"
+                type="email"
+                placeholder="Enter your email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={otpSent}
+                className="h-12 pl-10"
+              />
+            </div>
+          </div>
+
+          {/* Department Select Field */}
+          <div className="space-y-2 text-left">
+            <Label htmlFor="department" className="text-muted-foreground">Select Department</Label>
+            <Select value={department} onValueChange={setDepartment} disabled={otpSent}>
+              <SelectTrigger className="h-12" disabled={otpSent}>
+                <SelectValue placeholder="Select department" />
+              </SelectTrigger>
+              <SelectContent>
+                {departments.map((dept) => (
+                  <SelectItem key={dept} value={dept}>
+                    {dept}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* OTP Input Field (Shows only after OTP is sent) */}
+          {otpSent && (
+            <div className="space-y-2 text-left">
+              <div className="flex justify-between items-center">
+                <Label htmlFor="otp" className="text-muted-foreground">Enter OTP:</Label>
+                <button
+                  type="button"
+                  onClick={handleResendOTP}
+                  disabled={resendTimer > 0 || isLoading}
+                  className="text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {resendTimer > 0 ? `Resend in ${resendTimer}s` : "Resend OTP"}
+                </button>
+              </div>
+              <div className="relative">
+                <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="otp"
+                  type="text"
+                  placeholder="Enter 6-digit OTP"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  onKeyDown={(e) => e.key === "Enter" && handleVerifyOTP()}
+                  className="h-12 pl-10"
+                  maxLength={6}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Action Buttons and Keep Logged In Checkbox */}
+          <div className="flex items-center justify-between pt-4">
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="keep-logged-in" 
+                checked={keepLoggedIn}
+                onCheckedChange={(checked) => setKeepLoggedIn(checked as boolean)}
+              />
+              <label
+                htmlFor="keep-logged-in"
+                className="text-sm text-muted-foreground cursor-pointer"
+              >
+                Keep me logged in
+              </label>
+            </div>
+
+            {!otpSent ? (
+              <Button
+                onClick={handleSendOTP}
+                disabled={!email || !department || isLoading}
+                className="px-8 bg-primary hover:bg-primary/90"
+              >
+                {isLoading ? "Sending OTP..." : "Send OTP"}
+              </Button>
+            ) : (
+              <Button
+                onClick={handleVerifyOTP}
+                disabled={!otp || isLoading}
+                className="px-8 bg-primary hover:bg-primary/90"
+              >
+                {isLoading ? "Verifying..." : "Verify & Login"}
+              </Button>
+            )}
           </div>
         </div>
       </Card>

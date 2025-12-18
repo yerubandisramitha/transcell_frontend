@@ -100,8 +100,36 @@ export default function SampleCollection() {
     }
   };
 
-  const handleSaveDraft = () => {
-    toast.success("Draft saved successfully!");
+  const handleSaveDraft = async () => {
+    if (!clientId) {
+      toast.error("Missing client reference. Start from enrollment.");
+      return;
+    }
+
+    const payload: Partial<PregenClient> = {
+      sample_collection: {
+        sample_type: formData.sampleType,
+        collection_date_time: formData.collectionDateTime 
+          ? new Date(formData.collectionDateTime).toISOString()
+          : undefined,
+        collection_address: {
+          full_address: formData.address,
+          city: formData.city,
+          state: formData.state,
+          postal_code: formData.pincode,
+        },
+        storage_condition: formData.storageCondition,
+      },
+    };
+
+    try {
+      await updateMutation.mutateAsync(payload);
+      toast.success("Draft saved successfully!");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to save draft"
+      );
+    }
   };
 
   const validateForm = (): boolean => {

@@ -217,6 +217,9 @@ const ScellCareWorkflow = () => {
       if ((currentLead as any).appointment_time) {
         setAppointmentTime((currentLead as any).appointment_time);
       }
+      if ((currentLead as any).appointment_type) {
+        setAppointmentType((currentLead as any).appointment_type);
+      }
       const apptAddr = (currentLead as any).appointment_address;
       if (apptAddr?.full_address) {
         setAppointmentPlace(apptAddr.full_address);
@@ -273,6 +276,13 @@ const ScellCareWorkflow = () => {
         setContactNumber1(currentLead.paramedic_details.contact_number_1 || "");
         setContactNumber2(currentLead.paramedic_details.contact_number_2 || "");
         setSmsSent(currentLead.paramedic_details.sms_sent || false);
+        setDoctorName(currentLead.paramedic_details.doctor_name || "");
+        setHospitalLocation(currentLead.paramedic_details.hospital_location || "");
+        setKitboxNumber(currentLead.paramedic_details.kitbox_number || "");
+        setTimeOfDelivery(currentLead.paramedic_details.time_of_delivery || "");
+        setObstetricianName(currentLead.paramedic_details.obstetrician_name || "");
+        setSampleDispatchMethod(currentLead.paramedic_details.sample_dispatch_method || "");
+        setSampleDispatchDetails(currentLead.paramedic_details.sample_dispatch_details || "");
       }
 
       // Sample collection data
@@ -287,7 +297,7 @@ const ScellCareWorkflow = () => {
         setBabyWeight(currentLead.sample_collection.baby_weight || "");
         setDeliveryHospitalName(currentLead.sample_collection.hospital_name || "");
         setHospitalCity(currentLead.sample_collection.hospital_city || currentLead.address?.city || "");
-        setObstetricianName(currentLead.sample_collection.obstretician_name || "");
+        setObstretricianName(currentLead.sample_collection.obstretician_name || "");
       }
 
       // Technical processing data
@@ -420,6 +430,7 @@ const ScellCareWorkflow = () => {
   const [appointmentDate, setAppointmentDate] = useState<Date>();
   const [appointmentTime, setAppointmentTime] = useState("");
   const [appointmentPlace, setAppointmentPlace] = useState("");
+  const [appointmentType, setAppointmentType] = useState("");
 
   // Sales Executives from Redux
   const salesExecLoading = useSelector((state: RootState) => state.salesExecutive.loading);
@@ -641,12 +652,24 @@ const ScellCareWorkflow = () => {
   const [contactNumber1, setContactNumber1] = useState(currentLead?.paramedic_details?.contact_number_1 || "");
   const [contactNumber2, setContactNumber2] = useState(currentLead?.paramedic_details?.contact_number_2 || "");
   const [smsSent, setSmsSent] = useState(currentLead?.paramedic_details?.sms_sent || false);
+  
+  // New paramedic fields
+  const [deliveryDueDate, setDeliveryDueDate] = useState<Date | undefined>(
+    currentLead?.delivery_due_date ? new Date(currentLead.delivery_due_date) : undefined
+  );
+  const [doctorName, setDoctorName] = useState(currentLead?.paramedic_details?.doctor_name || "");
+  const [hospitalLocation, setHospitalLocation] = useState(currentLead?.paramedic_details?.hospital_location || "");
+  const [kitboxNumber, setKitboxNumber] = useState(currentLead?.paramedic_details?.kitbox_number || "");
+  const [timeOfDelivery, setTimeOfDelivery] = useState(currentLead?.paramedic_details?.time_of_delivery || "");
+  const [obstetricianName, setObstetricianName] = useState(currentLead?.paramedic_details?.obstetrician_name || "");
+  const [sampleDispatchMethod, setSampleDispatchMethod] = useState(currentLead?.paramedic_details?.sample_dispatch_method || "");
+  const [sampleDispatchDetails, setSampleDispatchDetails] = useState(currentLead?.paramedic_details?.sample_dispatch_details || "");
 
   // Sample Collection states - Initialize from lead data
   const [dateOfDelivery, setDateOfDelivery] = useState<Date | undefined>(
     currentLead?.sample_collection?.date_of_delivery ? new Date(currentLead.sample_collection.date_of_delivery) : undefined
   );
-  const [timeOfDelivery, setTimeOfDelivery] = useState(currentLead?.sample_collection?.time_of_delivery || "");
+  const [sampleCollectionTimeOfDelivery, setSampleCollectionTimeOfDelivery] = useState(currentLead?.sample_collection?.time_of_delivery || "");
   const [timeInterval, setTimeInterval] = useState(currentLead?.sample_collection?.time_interval || "");
   const [natureOfPregnancy, setNatureOfPregnancy] = useState(currentLead?.sample_collection?.nature_of_pregnancy || "");
   const [natureOfDelivery, setNatureOfDelivery] = useState(currentLead?.sample_collection?.nature_of_delivery || "");
@@ -655,7 +678,7 @@ const ScellCareWorkflow = () => {
   const [babyWeight, setBabyWeight] = useState(currentLead?.sample_collection?.baby_weight || "");
   const [deliveryHospitalName, setDeliveryHospitalName] = useState(currentLead?.sample_collection?.hospital_name || "");
   const [hospitalCity, setHospitalCity] = useState(currentLead?.sample_collection?.hospital_city || currentLead?.address?.city || "");
-  const [obstretricianName, setObstetricianName] = useState(currentLead?.sample_collection?.obstretician_name || "");
+  const [obstretricianName, setObstretricianName] = useState(currentLead?.sample_collection?.obstretician_name || "");
 
   // Technical Team Processing states - Initialize from lead data
   const [motherName, setMotherName] = useState(currentLead?.mother_name || "");
@@ -716,7 +739,7 @@ const ScellCareWorkflow = () => {
   };
 
   const handleScheduleAppointment = () => {
-    if (!appointmentDate || !appointmentTime || !appointmentPlace) {
+    if (!appointmentDate || !appointmentTime || !appointmentPlace || !appointmentType) {
       toast.error("Please fill all appointment details");
       return;
     }
@@ -887,6 +910,9 @@ const ScellCareWorkflow = () => {
     if (callOutcome === 'interested' && !salesExecutive) {
       newErrors.salesExecutive = "Sales executive allocation is required";
     }
+    if (callOutcome === 'not-interested' && !telecallingRemarks.trim()) {
+      newErrors.telecallingRemarks = "Remarks are mandatory when Not Interested is selected";
+    }
     if (telecallingRemarks.length > 500) {
       newErrors.telecallingRemarks = "Remarks must be 500 characters or less";
     }
@@ -918,6 +944,9 @@ const ScellCareWorkflow = () => {
         }
         if (appointmentTime) {
           payload.appointment_time = appointmentTime;
+        }
+        if (appointmentType) {
+          payload.appointment_type = appointmentType;
         }
         if (appointmentPlace) {
           payload.appointment_address = {
@@ -1060,17 +1089,38 @@ const ScellCareWorkflow = () => {
     const newErrors: Record<string, string> = {};
 
     // Validation for paramedic assignment
-    if (!deliveryDate) {
-      newErrors.deliveryDate = "Delivery date is required";
-    }
-    if (!hospitalName.trim()) {
-      newErrors.hospitalName = "Hospital name is required";
+    if (!deliveryDueDate) {
+      newErrors.deliveryDueDate = "Delivery due date is required";
     }
     if (!paramedicName.trim()) {
       newErrors.paramedicName = "Paramedic name is required";
     }
     if (!contactNumber1.trim()) {
-      newErrors.contactNumber1 = "Contact number 1 is required";
+      newErrors.contactNumber1 = "Paramedic contact number is required";
+    }
+    if (!doctorName.trim()) {
+      newErrors.doctorName = "Doctor name is required";
+    }
+    if (!hospitalName.trim()) {
+      newErrors.hospitalName = "Hospital name is required";
+    }
+    if (!hospitalLocation.trim()) {
+      newErrors.hospitalLocation = "Hospital location is required";
+    }
+    if (!kitboxNumber.trim()) {
+      newErrors.kitboxNumber = "Kitbox number is required";
+    }
+    if (!deliveryDate) {
+      newErrors.deliveryDate = "Delivery date is required";
+    }
+    if (!timeOfDelivery.trim()) {
+      newErrors.timeOfDelivery = "Time of delivery is required";
+    }
+    if (!obstetricianName.trim()) {
+      newErrors.obstetricianName = "Obstetrician name is required";
+    }
+    if (!sampleDispatchMethod.trim()) {
+      newErrors.sampleDispatchMethod = "Sample dispatch method is required";
     } else if (!validatePhone(contactNumber1)) {
       newErrors.contactNumber1 = "Contact number 1 must be exactly 10 digits";
     }
@@ -1088,12 +1138,20 @@ const ScellCareWorkflow = () => {
     try {
       await (dispatch(updateScellcareLead(id!, {
         status: "Sample Collection",
+        delivery_due_date: deliveryDueDate?.toISOString().split('T')[0],
         paramedic_details: {
-          delivery_date: deliveryDate?.toISOString(),
+          delivery_date: deliveryDate?.toISOString().split('T')[0],
           hospital_name: hospitalName,
           paramedic_name: paramedicName,
           contact_number_1: contactNumber1,
           contact_number_2: contactNumber2,
+          doctor_name: doctorName,
+          hospital_location: hospitalLocation,
+          kitbox_number: kitboxNumber,
+          time_of_delivery: timeOfDelivery,
+          obstetrician_name: obstetricianName,
+          sample_dispatch_method: sampleDispatchMethod,
+          sample_dispatch_details: sampleDispatchDetails,
           sms_sent: true,
         },
       })) as any);
@@ -1550,6 +1608,9 @@ const ScellCareWorkflow = () => {
         if (appointmentTime) {
           payload.appointment_time = appointmentTime;
         }
+        if (appointmentType) {
+          payload.appointment_type = appointmentType;
+        }
         if (appointmentPlace) {
           payload.appointment_address = {
             full_address: appointmentPlace,
@@ -1764,6 +1825,10 @@ const ScellCareWorkflow = () => {
                   <Label htmlFor="not-interested" className="cursor-pointer flex-1 text-sm sm:text-base">Not Interested</Label>
                 </div>
                 <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border hover:bg-accent/50 transition-colors">
+                  <RadioGroupItem value="rejected" id="rejected" />
+                  <Label htmlFor="rejected" className="cursor-pointer flex-1 text-sm sm:text-base">Rejected</Label>
+                </div>
+                <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border hover:bg-accent/50 transition-colors">
                   <RadioGroupItem value="follow-up" id="follow-up" />
                   <Label htmlFor="follow-up" className="cursor-pointer flex-1 text-sm sm:text-base">Follow-up</Label>
                 </div>
@@ -1898,7 +1963,7 @@ const ScellCareWorkflow = () => {
           )}
 
           <div className="space-y-2">
-            <Label className="font-semibold">Remarks</Label>
+            <Label className="font-semibold">Remarks{callOutcome === 'not-interested' && <span className="text-red-500"> *</span>}</Label>
             <Textarea
               value={telecallingRemarks}
               onChange={(e) => {
@@ -1923,7 +1988,7 @@ const ScellCareWorkflow = () => {
               Save Draft
             </Button>
             <Button onClick={handleMarkTelecallingDone} disabled={telecallingCompleted} size="sm" className="flex-1">
-              {callOutcome === "not-interested" || callOutcome === "follow-up" ? "Save" : "Proceed to Payment Package Selection"}
+              Save
             </Button>
           </div>
         </CardContent>
@@ -3015,7 +3080,151 @@ const ScellCareWorkflow = () => {
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="font-semibold">Delivery Date <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold">Delivery Due Date <span className="text-red-500">*</span></Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className={`w-full justify-start h-9 ${errors.deliveryDueDate ? "border-red-500" : ""}`} 
+                        disabled={paramedicCompleted && sampleCollectionCompleted}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {deliveryDueDate ? format(deliveryDueDate, "PPP") : "Pick a date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar 
+                        mode="single" 
+                        selected={deliveryDueDate} 
+                        onSelect={(date) => {
+                          setDeliveryDueDate(date);
+                          clearError("deliveryDueDate");
+                        }} 
+                        disabled={(date) => date < new Date()}
+                        initialFocus 
+                        className="pointer-events-auto" 
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  {errors.deliveryDueDate && (
+                    <p className="text-sm text-red-500 mt-1">{errors.deliveryDueDate}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Paramedic Name <span className="text-red-500">*</span></Label>
+                  <Input
+                    value={paramedicName}
+                    onChange={(e) => {
+                      setParamedicName(e.target.value);
+                      clearError("paramedicName");
+                    }}
+                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    placeholder="Enter paramedic name"
+                    className={`h-9 ${errors.paramedicName ? "border-red-500" : ""}`}
+                  />
+                  {errors.paramedicName && (
+                    <p className="text-sm text-red-500 mt-1">{errors.paramedicName}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Paramedic Contact Number <span className="text-red-500">*</span></Label>
+                  <div className="flex items-center">
+                    <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-9">
+                      +91
+                    </span>
+                    <Input
+                      value={contactNumber1}
+                      onChange={(e) => {
+                        const digitsOnly = e.target.value.replace(/\D/g, "");
+                        const processedValue = digitsOnly.substring(0, 10);
+                        setContactNumber1(processedValue);
+                        clearError("contactNumber1");
+                      }}
+                      disabled={paramedicCompleted && sampleCollectionCompleted}
+                      placeholder="9876543210"
+                      maxLength={10}
+                      className={`h-9 rounded-l-none ${errors.contactNumber1 ? "border-red-500" : ""}`}
+                    />
+                  </div>
+                  {errors.contactNumber1 && (
+                    <p className="text-sm text-red-500 mt-1">{errors.contactNumber1}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Doctor Name <span className="text-red-500">*</span></Label>
+                  <Input
+                    value={doctorName}
+                    onChange={(e) => {
+                      setDoctorName(e.target.value);
+                      clearError("doctorName");
+                    }}
+                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    placeholder="Enter doctor name"
+                    className={`h-9 ${errors.doctorName ? "border-red-500" : ""}`}
+                  />
+                  {errors.doctorName && (
+                    <p className="text-sm text-red-500 mt-1">{errors.doctorName}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Hospital Name <span className="text-red-500">*</span></Label>
+                  <Input
+                    value={hospitalName}
+                    onChange={(e) => {
+                      setHospitalName(e.target.value);
+                      clearError("hospitalName");
+                    }}
+                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    placeholder="Enter hospital name"
+                    className={`h-9 ${errors.hospitalName ? "border-red-500" : ""}`}
+                  />
+                  {errors.hospitalName && (
+                    <p className="text-sm text-red-500 mt-1">{errors.hospitalName}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Location of Hospital <span className="text-red-500">*</span></Label>
+                  <Input
+                    value={hospitalLocation}
+                    onChange={(e) => {
+                      setHospitalLocation(e.target.value);
+                      clearError("hospitalLocation");
+                    }}
+                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    placeholder="Enter hospital location"
+                    className={`h-9 ${errors.hospitalLocation ? "border-red-500" : ""}`}
+                  />
+                  {errors.hospitalLocation && (
+                    <p className="text-sm text-red-500 mt-1">{errors.hospitalLocation}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Kitbox Number <span className="text-red-500">*</span></Label>
+                  <Input
+                    value={kitboxNumber}
+                    onChange={(e) => {
+                      setKitboxNumber(e.target.value);
+                      clearError("kitboxNumber");
+                    }}
+                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    placeholder="Enter 10-digit alphanumeric kitbox number"
+                    maxLength={10}
+                    className={`h-9 ${errors.kitboxNumber ? "border-red-500" : ""}`}
+                  />
+                  {errors.kitboxNumber && (
+                    <p className="text-sm text-red-500 mt-1">{errors.kitboxNumber}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold">Pick a Date <span className="text-red-500">*</span></Label>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button 
@@ -3048,61 +3257,73 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Hospital Name <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold">Time of Delivery <span className="text-red-500">*</span></Label>
                   <Input
-                    value={hospitalName}
+                    type="time"
+                    value={timeOfDelivery}
                     onChange={(e) => {
-                      setHospitalName(e.target.value);
-                      clearError("hospitalName");
+                      setTimeOfDelivery(e.target.value);
+                      clearError("timeOfDelivery");
                     }}
                     disabled={paramedicCompleted && sampleCollectionCompleted}
-                    placeholder="Enter hospital name"
-                    className={`h-9 ${errors.hospitalName ? "border-red-500" : ""}`}
+                    className={`h-9 ${errors.timeOfDelivery ? "border-red-500" : ""}`}
                   />
-                  {errors.hospitalName && (
-                    <p className="text-sm text-red-500 mt-1">{errors.hospitalName}</p>
+                  {errors.timeOfDelivery && (
+                    <p className="text-sm text-red-500 mt-1">{errors.timeOfDelivery}</p>
                   )}
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Paramedic Name <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold">Obstetrician Name <span className="text-red-500">*</span></Label>
                   <Input
-                    value={paramedicName}
+                    value={obstetricianName}
                     onChange={(e) => {
-                      setParamedicName(e.target.value);
-                      clearError("paramedicName");
+                      setObstetricianName(e.target.value);
+                      clearError("obstetricianName");
                     }}
                     disabled={paramedicCompleted && sampleCollectionCompleted}
-                    placeholder="Enter paramedic name"
-                    className={`h-9 ${errors.paramedicName ? "border-red-500" : ""}`}
+                    placeholder="Enter obstetrician name"
+                    className={`h-9 ${errors.obstetricianName ? "border-red-500" : ""}`}
                   />
-                  {errors.paramedicName && (
-                    <p className="text-sm text-red-500 mt-1">{errors.paramedicName}</p>
+                  {errors.obstetricianName && (
+                    <p className="text-sm text-red-500 mt-1">{errors.obstetricianName}</p>
                   )}
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Contact Number 1 <span className="text-red-500">*</span></Label>
-                  <div className="flex items-center">
-                    <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-9">
-                      +91
-                    </span>
-                    <Input
-                      value={contactNumber1}
-                      onChange={(e) => {
-                        const digitsOnly = e.target.value.replace(/\D/g, "");
-                        const processedValue = digitsOnly.substring(0, 10);
-                        setContactNumber1(processedValue);
-                        clearError("contactNumber1");
-                      }}
-                      disabled={paramedicCompleted && sampleCollectionCompleted}
-                      placeholder="9876543210"
-                      maxLength={10}
-                      className={`h-9 rounded-l-none ${errors.contactNumber1 ? "border-red-500" : ""}`}
-                    />
-                  </div>
-                  {errors.contactNumber1 && (
-                    <p className="text-sm text-red-500 mt-1">{errors.contactNumber1}</p>
+                  <Label className="font-semibold">Sample Dispatch Method <span className="text-red-500">*</span></Label>
+                  <Select value={sampleDispatchMethod} onValueChange={(value) => {
+                    setSampleDispatchMethod(value);
+                    clearError("sampleDispatchMethod");
+                  }} disabled={paramedicCompleted && sampleCollectionCompleted}>
+                    <SelectTrigger className={`h-9 ${errors.sampleDispatchMethod ? "border-red-500" : ""}`}>
+                      <SelectValue placeholder="Select dispatch method" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="by-road">By Road</SelectItem>
+                      <SelectItem value="by-air">By Air</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {errors.sampleDispatchMethod && (
+                    <p className="text-sm text-red-500 mt-1">{errors.sampleDispatchMethod}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2 md:col-span-2">
+                  <Label className="font-semibold">Sample Dispatch Details</Label>
+                  <Textarea
+                    value={sampleDispatchDetails}
+                    onChange={(e) => {
+                      setSampleDispatchDetails(e.target.value);
+                      clearError("sampleDispatchDetails");
+                    }}
+                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    placeholder="Enter dispatch details (courier name, tracking number, etc.)"
+                    rows={3}
+                    className={errors.sampleDispatchDetails ? "border-red-500" : ""}
+                  />
+                  {errors.sampleDispatchDetails && (
+                    <p className="text-sm text-red-500 mt-1">{errors.sampleDispatchDetails}</p>
                   )}
                 </div>
 
@@ -3406,7 +3627,7 @@ const ScellCareWorkflow = () => {
                   <Input
                     value={obstretricianName}
                     onChange={(e) => {
-                      setObstetricianName(e.target.value);
+                      setObstretricianName(e.target.value);
                       clearError("obstretricianName");
                     }}
                     disabled={sampleCollectionCompleted && technicalDataSaved}
@@ -4173,29 +4394,49 @@ const ScellCareWorkflow = () => {
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="w-auto p-0">
-                  <Calendar mode="single" selected={appointmentDate} onSelect={setAppointmentDate} initialFocus className="pointer-events-auto" />
+                  <Calendar
+                    mode="single"
+                    selected={appointmentDate}
+                    onSelect={setAppointmentDate}
+                    initialFocus
+                  />
                 </PopoverContent>
               </Popover>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-sm">Appointment Time <span className="text-red-500">*</span></Label>
-              <Input
-                type="time"
-                value={appointmentTime}
-                onChange={(e) => setAppointmentTime(e.target.value)}
-                className="h-9"
-              />
+              <Label className="text-sm">Appointment Type <span className="text-red-500">*</span></Label>
+              <Select value={appointmentType} onValueChange={setAppointmentType}>
+                <SelectTrigger className="h-9">
+                  <SelectValue placeholder="Select appointment type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="in-person">In Person</SelectItem>
+                  <SelectItem value="on-call">On a Call</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
-            <div className="space-y-2">
-              <Label className="text-sm">Place <span className="text-red-500">*</span></Label>
-              <Input
-                value={appointmentPlace}
-                onChange={(e) => setAppointmentPlace(e.target.value)}
-                placeholder="Enter meeting place"
-                className="h-9"
-              />
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-sm">Time <span className="text-red-500">*</span></Label>
+                <Input
+                  type="time"
+                  value={appointmentTime}
+                  onChange={(e) => setAppointmentTime(e.target.value)}
+                  className="h-9"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-sm">Place <span className="text-red-500">*</span></Label>
+                <Input
+                  value={appointmentPlace}
+                  onChange={(e) => setAppointmentPlace(e.target.value)}
+                  placeholder="Enter meeting place"
+                  className="h-9"
+                />
+              </div>
             </div>
 
             <div className="flex gap-2">

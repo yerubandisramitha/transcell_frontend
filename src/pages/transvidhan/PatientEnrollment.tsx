@@ -475,8 +475,103 @@ export default function PatientEnrollment({
   };
   // --- End Validation ---
 
-  const handleSaveDraft = () => {
-    toast.success("Draft saved successfully!");
+  const handleSaveDraft = async () => {
+    try {
+      // Upload medical records files if present
+      const uploadedMedicalRecords: string[] = [];
+      
+      // Upload new files
+      for (const file of medicalRecordsFiles) {
+        const url = await uploadFile(file, "transvidan");
+        uploadedMedicalRecords.push(url);
+      }
+      
+      // Combine with existing medical records
+      const allMedicalRecords = [...medicalRecordsPreviews, ...uploadedMedicalRecords];
+
+      // Map form data to API payload structure
+      const payload = {
+        first_name: formData.patientFirstName,
+        middle_name: formData.patientMiddleName || undefined,
+        last_name: formData.patientLastName,
+        date_of_birth: formData.patientDOB,
+        age: formData.patientAge ? parseInt(formData.patientAge) : undefined,
+        mobile_number: formData.patientContact,
+        email: formData.patientEmail,
+        gender: formData.patientGender,
+        address: formData.patientAddress,
+        nominee_details: {
+          first_name: formData.nomineeName ? formData.nomineeName.split(" ")[0] : "",
+          last_name: formData.nomineeName ? formData.nomineeName.split(" ").slice(1).join(" ") || formData.nomineeName : "",
+          date_of_birth: formData.nomineeDOB,
+          relationship_with_patient: formData.nomineeRelationship,
+          gender: formData.nomineeGender,
+          email: formData.nomineeEmail,
+          contact_number: formData.nomineeContact,
+          address: formData.nomineeAddress,
+        },
+        doctor_details: {
+          name: formData.doctorName,
+          mobile_number: "",
+          landline_number: "",
+          address: "",
+        },
+        hospital_details: {
+          name: formData.hospitalName,
+          contact_number: formData.hospitalContact,
+          address: formData.hospitalAddress,
+        },
+        medical_information: {
+          patient_condition: formData.patientCondition,
+          medical_records: allMedicalRecords,
+        },
+        attendant_details: {
+          name: formData.attendantName,
+          contact_number: formData.attendantContact,
+          relationship_with_patient: formData.attendantRelationship,
+        },
+        donor_details: {
+          first_name: formData.donorName ? formData.donorName.split(" ")[0] : "",
+          last_name: formData.donorName ? formData.donorName.split(" ").slice(1).join(" ") || formData.donorName : "",
+          date_of_birth: formData.donorDOB,
+          relationship_with_patient: formData.donorRelationship,
+          gender: formData.donorGender,
+          email: formData.donorEmail,
+          contact_number: formData.donorContact,
+          address: formData.donorAddress,
+        },
+        doctor2_details: {
+          name: formData.partBDoctorName,
+          mobile_number: formData.partBDoctorMobile,
+          landline_number: formData.partBLandline,
+          address: formData.partBDoctorAddress,
+        },
+        hospital2_details: {
+          name: formData.partBHospitalName,
+          contact_number: formData.partBHospitalContact,
+          address: formData.partBHospitalAddress,
+        },
+        is_pickup_drop_same: formData.isPickupDropSame === "yes",
+        pickup_address: formData.pickupAddress,
+        terms_accepted: termsAccepted,
+      };
+
+      if (editMode && externalOnSave) {
+        // Edit mode - call external save handler
+        await externalOnSave(payload);
+        toast.success("Draft saved successfully!");
+      } else if (isEditMode && caseId) {
+        // Update existing case
+        await dispatch(updateTransvidanCase(parseInt(caseId), payload as UpdateTransvidanPayload));
+        toast.success("Draft saved successfully!");
+      } else {
+        // Create new case
+        await dispatch(createTransvidanCase(payload as CreateTransvidanPayload));
+        toast.success("Draft saved successfully!");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to save draft");
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -1695,15 +1790,6 @@ export default function PatientEnrollment({
             <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t mt-6">
               <Button type="submit" className="w-full sm:flex-1">
                 Enroll Patient & Continue
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full sm:w-auto"
-                onClick={handleSaveDraft}
-              >
-                <Save className="h-4 w-4 mr-2" />
-                Save Draft
               </Button>
             </div>
           </CardContent>

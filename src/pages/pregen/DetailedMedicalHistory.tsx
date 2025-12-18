@@ -57,26 +57,13 @@ export default function DetailedMedicalHistory() {
     detailsLoading &&
     (!selectedId || String(selectedId) === clientId ? !client : true);
   // Form states
-  const [presentComplaints, setPresentComplaints] = useState(
-    "Occasional headaches and fatigue for the past 2 months"
-  );
-  const [pastMedicalHistory, setPastMedicalHistory] = useState(
-    "Hypertension diagnosed in 2020, managed with medication"
-  );
-  const [medications, setMedications] = useState(
-    "Amlodipine 5mg once daily, Metformin 500mg twice daily"
-  );
-  const [pastSurgeryHistory, setPastSurgeryHistory] =
-    useState("Appendectomy in 2015");
-  const [familyHealthHistory, setFamilyHealthHistory] = useState(
-    "Father has type 2 diabetes, mother has hypertension"
-  );
-  const [allergies, setAllergies] = useState(
-    "Penicillin allergy, mild lactose intolerance"
-  );
-  const [dietLifestyle, setDietLifestyle] = useState(
-    "3 meals per day (8AM, 1PM, 8PM), non-smoker, social drinker (occasional), walks 30 minutes daily"
-  );
+  const [presentComplaints, setPresentComplaints] = useState("");
+  const [pastMedicalHistory, setPastMedicalHistory] = useState("");
+  const [medications, setMedications] = useState("");
+  const [pastSurgeryHistory, setPastSurgeryHistory] = useState("");
+  const [familyHealthHistory, setFamilyHealthHistory] = useState("");
+  const [allergies, setAllergies] = useState("");
+  const [dietLifestyle, setDietLifestyle] = useState("");
   const [signaturePreview, setSignaturePreview] = useState<string>("");
   const [storedSignatureUrl, setStoredSignatureUrl] = useState<string | null>(null);
 
@@ -103,30 +90,13 @@ export default function DetailedMedicalHistory() {
   useEffect(() => {
     if (!client) return;
     const history = client.medical_history || {};
-    setPresentComplaints(
-      history.present_complaints ||
-        "Occasional headaches and fatigue for the past 2 months"
-    );
-    setPastMedicalHistory(
-      history.past_medical_history ||
-        "Hypertension diagnosed in 2020, managed with medication"
-    );
-    setMedications(
-      history.medications ||
-        "Amlodipine 5mg once daily, Metformin 500mg twice daily"
-    );
-    setPastSurgeryHistory(history.past_surgery_history || "Appendectomy in 2015");
-    setFamilyHealthHistory(
-      history.family_health_history ||
-        "Father has type 2 diabetes, mother has hypertension"
-    );
-    setAllergies(
-      history.allergies || "Penicillin allergy, mild lactose intolerance"
-    );
-    setDietLifestyle(
-      history.diet_lifestyle ||
-        "3 meals per day (8AM, 1PM, 8PM), non-smoker, social drinker (occasional), walks 30 minutes daily"
-    );
+    setPresentComplaints(history.present_complaints || "");
+    setPastMedicalHistory(history.past_medical_history || "");
+    setMedications(history.medications || "");
+    setPastSurgeryHistory(history.past_surgery_history || "");
+    setFamilyHealthHistory(history.family_health_history || "");
+    setAllergies(history.allergies || "");
+    setDietLifestyle(history.diet_lifestyle || "");
     if (history.signature_url) {
       setSignaturePreview(history.signature_url);
       setStoredSignatureUrl(history.signature_url);
@@ -136,8 +106,50 @@ export default function DetailedMedicalHistory() {
     }
   }, [client]);
 
-  const handleSaveDraft = () => {
-    toast.success("Draft saved successfully!");
+  const handleSaveDraft = async () => {
+    if (!clientId) {
+      toast.error("Missing client reference. Start from enrollment.");
+      return;
+    }
+
+    let signatureUrl = storedSignatureUrl || "";
+    if (signaturePreview && signaturePreview.startsWith("data:")) {
+      try {
+        signatureUrl = await uploadBase64(
+          signaturePreview,
+          `pregen_medical_history_signature_${clientId}`,
+          "pregen"
+        );
+      } catch (err) {
+        toast.error("Failed to upload signature. Please try again.");
+        return;
+      }
+    }
+
+    const payload: Partial<PregenClient> = {
+      medical_history: {
+        present_complaints: presentComplaints,
+        past_medical_history: pastMedicalHistory,
+        medications,
+        past_surgery_history: pastSurgeryHistory,
+        family_health_history: familyHealthHistory,
+        allergies,
+        diet_lifestyle: dietLifestyle,
+        signature_url: signatureUrl,
+      },
+    };
+
+    try {
+      setIsSaving(true);
+      await dispatch(updatePregenClient(clientId, payload) as any);
+      toast.success("Draft saved successfully!");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to save draft"
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   // Clear error function
@@ -205,7 +217,8 @@ export default function DetailedMedicalHistory() {
         try {
           signatureUrl = await uploadBase64(
             signaturePreview,
-            `pregen_medical_history_signature_${clientId}`
+            `pregen_medical_history_signature_${clientId}`,
+            "pregen"
           );
         } catch (err) {
           toast.error("Failed to upload signature. Please try again.");
@@ -218,6 +231,8 @@ export default function DetailedMedicalHistory() {
 
     const payload: Partial<PregenClient> = {
       medical_history: {
+        // Preserve existing medical history data and update with new values
+        ...client?.medical_history,
         present_complaints: presentComplaints,
         past_medical_history: pastMedicalHistory,
         medications,
