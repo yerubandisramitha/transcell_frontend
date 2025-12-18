@@ -735,6 +735,7 @@ export const login = (payload: LoginPayload) => async (dispatch: Dispatch) => {
       email: response.data.email || payload.user_name,
       mobile_number: response.data.mobile_number || "",
       role: normalizeRoleValue(response.data.role),
+      profile_image: response.data.profile_image,
     };
     const storage = payload.keep_logged_in ? localStorage : sessionStorage;
     storage.setItem("auth_token", token);
@@ -793,6 +794,7 @@ export const verifyOTP = (payload: { email: string; otp: string; role: string; k
       email: response.data.email || payload.email,
       mobile_number: response.data.mobile_number || "",
       role: roleValue,
+      profile_image: response.data.profile_image,
     };
     
     const storage = payload.keep_logged_in ? localStorage : sessionStorage;

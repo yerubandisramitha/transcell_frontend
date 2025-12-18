@@ -6,6 +6,7 @@ interface User {
   name: string;
   email: string;
   mobile_number: string;
+  profile_image?: string;
 }
 
 interface AuthContextType {

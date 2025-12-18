@@ -904,9 +904,9 @@ const ScellCareWorkflow = () => {
     if (!callOutcome) {
       newErrors.callOutcome = "Call outcome is required";
     }
-    // if (callOutcome === 'follow-up' && !followUpDate) {
-    //   newErrors.followUpDate = "Follow-up date is required";
-    // }
+    if (callOutcome === 'follow-up' && !followUpDate) {
+      newErrors.followUpDate = "Follow-up date is required";
+    }
     if (callOutcome === 'interested' && !salesExecutive) {
       newErrors.salesExecutive = "Sales executive allocation is required";
     }
@@ -1840,11 +1840,11 @@ const ScellCareWorkflow = () => {
           </div>
 
           {/* Section 2: Received Client Data Follow-up */}
-          {/* {callOutcome === "follow-up" && (
+          {callOutcome === "follow-up" && (
             <div className="space-y-4 p-4 bg-accent/20 rounded-lg border">
-              <h3 className="text-lg font-semibold border-b pb-2 text-primary">Received Client Data Follow-up</h3>
+              <h3 className="text-lg font-semibold border-b pb-2 text-primary">Follow-up Details</h3>
               <div className="space-y-2">
-                <Label className="font-semibold">Follow-up Date & Time <span className="text-red-500">*</span></Label>
+                <Label className="font-semibold">Follow-up Date <span className="text-red-500">*</span></Label>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button 
@@ -1865,6 +1865,9 @@ const ScellCareWorkflow = () => {
                           setFollowUpDate(date);
                           clearError("followUpDate");
                         }} 
+                        disabled={(date) =>
+                          date < new Date(new Date().setHours(0, 0, 0, 0)) || telecallingCompleted
+                        }
                         initialFocus 
                         className="pointer-events-auto" 
                       />
@@ -1875,7 +1878,7 @@ const ScellCareWorkflow = () => {
                   )}
               </div>
             </div>
-          )} */}
+          )}
 
           {/* Section 3: Scheduling and Allocation (only when interested) */}
           {callOutcome === "interested" && (
