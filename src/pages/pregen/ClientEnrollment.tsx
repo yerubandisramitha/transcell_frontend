@@ -256,12 +256,12 @@ export default function ClientEnrollment() {
       if (isEditing && clientId) {
         await dispatch(updatePregenClient(clientId, payload) as any);
         toast.success("Client enrollment updated");
-        navigate(getStagePath("payment", clientId));
+        navigate("/pregen");
       } else {
         const response = await dispatch(createPregenClient(payload) as any);
         const newId = response?.data?.id;
         toast.success("Client enrollment created");
-        navigate(getStagePath("payment", newId));
+        navigate("/pregen");
       }
     } catch (err) {
       toast.error(
@@ -541,7 +541,7 @@ export default function ClientEnrollment() {
                 {isSaving && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Proceed to Payment
+                Save
               </Button>
             </div>
           </form>

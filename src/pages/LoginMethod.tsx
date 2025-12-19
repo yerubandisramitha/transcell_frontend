@@ -50,7 +50,8 @@ const LoginMethod = () => {
     "Transvidan Technical",
     "Scellcare Technical",
     "Relationship Manager",
-    "Scellcare Lead"
+    "Scellcare Lead",
+    "Pregen"
   ];
 
   const handleSendOTP = async () => {

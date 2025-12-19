@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, FileText, Save, Loader2 } from "lucide-react";
+import { ArrowLeft, FileText, Save, Loader2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -79,6 +79,26 @@ export default function DetailedMedicalHistory() {
       dispatch(clearSelectedPregenClient());
     };
   }, [dispatch, clientId]);
+
+  // Get user role from localStorage
+  const userRole = useMemo(() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        return parsedUser?.role;
+      }
+      return null;
+    } catch (error) {
+      console.error("Failed to parse user from storage:", error);
+      return null;
+    }
+  }, []);
+
+  // Check if user is ADMIN
+  const isAdmin = userRole === "ADMIN";
+  // Check if status is "Medical History Drafted" for view-only mode
+  const isViewOnly = isAdmin && client?.status === "Medical History Drafted";
   const handleSignatureSave = (dataUrl: string) => {
     setSignaturePreview(dataUrl);
     setStoredSignatureUrl(null);
@@ -332,10 +352,18 @@ export default function DetailedMedicalHistory() {
             <ArrowLeft className="h-5 w-5" />
           </Button>
         </Link>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-            Detailed Medical History
-          </h1>
+        <div className="flex-1">
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+              Detailed Medical History
+            </h1>
+            {isViewOnly && (
+              <div className="flex items-center gap-2 px-3 py-1 bg-muted rounded-md">
+                <Eye className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground font-medium">View Only</span>
+              </div>
+            )}
+          </div>
           <p className="text-sm text-muted-foreground mt-1">
             Genetic Counseling Workflow - Step 4 of 7
           </p>
@@ -366,6 +394,8 @@ export default function DetailedMedicalHistory() {
                   clearError("presentComplaints");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.presentComplaints && (
                 <p className="text-sm text-red-500 mt-1">
@@ -388,6 +418,8 @@ export default function DetailedMedicalHistory() {
                   clearError("pastMedicalHistory");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.pastMedicalHistory && (
                 <p className="text-sm text-red-500 mt-1">
@@ -410,6 +442,8 @@ export default function DetailedMedicalHistory() {
                   clearError("medications");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.medications && (
                 <p className="text-sm text-red-500 mt-1">
@@ -432,6 +466,8 @@ export default function DetailedMedicalHistory() {
                   clearError("pastSurgeryHistory");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.pastSurgeryHistory && (
                 <p className="text-sm text-red-500 mt-1">
@@ -454,6 +490,8 @@ export default function DetailedMedicalHistory() {
                   clearError("familyHealthHistory");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.familyHealthHistory && (
                 <p className="text-sm text-red-500 mt-1">
@@ -476,6 +514,8 @@ export default function DetailedMedicalHistory() {
                   clearError("allergies");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.allergies && (
                 <p className="text-sm text-red-500 mt-1">
@@ -499,6 +539,8 @@ export default function DetailedMedicalHistory() {
                   clearError("dietLifestyle");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.dietLifestyle && (
                 <p className="text-sm text-red-500 mt-1">

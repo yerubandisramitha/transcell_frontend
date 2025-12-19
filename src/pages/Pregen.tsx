@@ -93,6 +93,39 @@ export default function Pregen() {
     }
   };
 
+  // Get user role from localStorage
+  const userRole = useMemo(() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        return parsedUser?.role;
+      }
+      return null;
+    } catch (error) {
+      console.error("Failed to parse user from storage:", error);
+      return null;
+    }
+  }, []);
+
+  // Check if user is ADMIN
+  const isAdmin = userRole === "ADMIN";
+
+  // Get navigation path for a client
+  const getClientViewPath = (client: PregenClient) => {
+    const stage = client.enrollment_step || "enrollment";
+    // For ADMIN users, if status is "Health Check Completed", navigate to health-check page
+    if (isAdmin && client.status === "Health Check Completed") {
+      return getStagePath("health-check", client.id);
+    } else if (isAdmin && client.status === "Medical History Captured") {
+      return getStagePath("detailed-medical-history", client.id);
+    } else if (isAdmin && client.status === "Consent Recorded") {
+      return getStagePath("consent", client.id);
+    }
+    // For PREGEN users or other cases, use normal flow
+    return getStagePath(stage, client.id);
+  };
+
   return (
     <div className="min-h-screen p-4 lg:p-8 space-y-6 animate-fade-in">
       {/* Breadcrumb */}
@@ -305,7 +338,7 @@ export default function Pregen() {
                         </td>
                         <td className="p-4 text-right align-middle">
                           <div className="flex justify-end gap-2">
-                            <Link to={getStagePath(stage, client.id)}>
+                            <Link to={getClientViewPath(client)}>
                               <Button variant="outline" size="sm" className="h-8 gap-2">
                                 <Eye className="h-4 w-4" />
                                 <span className="hidden sm:inline">View</span>

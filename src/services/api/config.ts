@@ -6,7 +6,7 @@ export const TRANSVIDAN_API_BASE_URL = import.meta.env.VITE_TRANSVIDAN_API_BASE_
 
 // Helper function to get auth token
 export const getAuthToken = () => {
-  return localStorage.getItem('auth_token') || '';
+  return localStorage.getItem('auth_token') || sessionStorage.getItem("auth_user") || '';
 };
 
 // Standard API Response Interface
