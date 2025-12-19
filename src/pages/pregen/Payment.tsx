@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { ArrowLeft, CreditCard, CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowLeft, CreditCard, CheckCircle2, Loader2, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -14,13 +14,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { toast } from "sonner";
 import type { AppDispatch, RootState } from "@/redux/store";
 import {
@@ -41,11 +34,28 @@ export default function Payment() {
     (state: RootState) => state.pregen
   );
   const [paymentMethod, setPaymentMethod] = useState("upi");
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const enrollmentFee = 5000;
   const packageName = "Pregen Genetic Counseling Package";
+
+  // Get user role from localStorage
+  const userRole = useMemo(() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        return parsedUser?.role;
+      }
+      return null;
+    } catch (error) {
+      console.error("Failed to parse user from storage:", error);
+      return null;
+    }
+  }, []);
+
+  // Check if user is PREGEN
+  const isPregenUser = userRole === "PREGEN";
 
   const client =
     clientId && selected && String(selected.id) === clientId ? selected : null;
@@ -132,10 +142,12 @@ export default function Payment() {
                   await dispatch(
                     updatePregenClient(clientId, {
                       status: "Payment Completed",
+                      payment_status: "completed",
                       enrollment_step: "health-check",
                     }) as any
                   );
-                  setShowSuccessModal(true);
+                  // Navigate directly to health-check step after successful payment
+                  navigate(getStagePath("health-check", clientId));
                 } catch (updateError: any) {
                   console.error(
                     "Failed to update client payment status:",
@@ -187,10 +199,61 @@ export default function Payment() {
     }
   };
 
-  const handleSuccessClose = () => {
-    setShowSuccessModal(false);
-    navigate(getStagePath("health-check", clientId));
-  };
+  // Check if user has PREGEN role
+  if (!isPregenUser) {
+    return (
+      <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link to="/pregen">Pregen / TransGENID</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>Payment</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        <div className="flex items-center gap-4">
+          <Link to="/pregen">
+            <Button variant="ghost" size="icon">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+              Enrollment Payment
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Genetic Counseling Workflow - Step 2 of 7
+            </p>
+          </div>
+        </div>
+
+        <div className="mx-auto flex items-center justify-center min-h-[400px]">
+          <Card className="max-w-md">
+            <CardContent className="p-6 space-y-4 text-center">
+              <div className="mx-auto w-16 h-16 rounded-full bg-yellow-100 dark:bg-yellow-900/20 flex items-center justify-center mb-2">
+                <Clock className="h-10 w-10 text-yellow-600 dark:text-yellow-500" />
+              </div>
+              <h2 className="text-lg font-semibold">Payment Pending</h2>
+              <p className="text-sm text-muted-foreground">
+                Client payment is currently pending. Please wait for the payment to be completed.
+              </p>
+              <div className="flex flex-col gap-3 mt-6">
+                <Button onClick={() => navigate("/pregen")}>
+                  Back to List
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   if (!clientId) {
     return (
@@ -217,6 +280,68 @@ export default function Payment() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  // If payment is already completed, don't show payment UI again
+  if (client && client.payment_status === "completed") {
+    return (
+      <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link to="/pregen">Pregen / TransGENID</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>Payment</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        <div className="flex items-center gap-4">
+          <Link to="/pregen">
+            <Button variant="ghost" size="icon">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+              Enrollment Payment
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Genetic Counseling Workflow - Step 2 of 7
+            </p>
+          </div>
+        </div>
+
+        <div className="mx-auto flex items-center justify-center min-h-[400px]">
+          <Card className="max-w-md">
+            <CardContent className="p-6 space-y-4 text-center">
+              <div className="mx-auto w-16 h-16 rounded-full bg-success/10 flex items-center justify-center mb-2">
+                <CheckCircle2 className="h-10 w-10 text-success" />
+              </div>
+              <h2 className="text-lg font-semibold">Payment already completed</h2>
+              <p className="text-sm text-muted-foreground">
+                Your enrollment payment has already been processed. Continue to the next step.
+              </p>
+              <div className="flex flex-col gap-3 mt-6">
+                <Button onClick={() => navigate(getStagePath("health-check", clientId))}>
+                  Continue to Health Check
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => navigate("/pregen")}
+                >
+                  Back to Enrollment
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }
@@ -254,7 +379,7 @@ export default function Payment() {
       </Breadcrumb>
 
       <div className="flex items-center gap-4">
-        <Link to={getStagePath("enrollment", clientId)}>
+        <Link to="/pregen">
           <Button variant="ghost" size="icon">
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -318,7 +443,7 @@ export default function Payment() {
                   <Button
                     variant="outline"
                     className="w-full sm:w-auto"
-                    onClick={() => navigate(getStagePath("enrollment", clientId))}
+                    onClick={() => navigate("/pregen")}
                     disabled={isSaving}
                   >
                     Back
@@ -329,30 +454,6 @@ export default function Payment() {
           </CardContent>
         </Card>
       </div>
-
-      <Dialog open={showSuccessModal} onOpenChange={setShowSuccessModal}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <div className="mx-auto w-16 h-16 rounded-full bg-success/10 flex items-center justify-center mb-4">
-              <CheckCircle2 className="h-10 w-10 text-success" />
-            </div>
-            <DialogTitle className="text-center text-xl">
-              Payment Successful!
-            </DialogTitle>
-            <DialogDescription className="text-center space-y-2">
-              <p>Your enrollment payment has been processed successfully.</p>
-              <p className="text-sm text-muted-foreground mt-2">
-                Notification sent to Finance Team.
-              </p>
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-center mt-4">
-            <Button onClick={handleSuccessClose}>
-              Continue to Health Check
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

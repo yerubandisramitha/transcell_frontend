@@ -109,6 +109,13 @@ export interface ParamedicDetails {
   contact_number_1?: string;
   contact_number_2?: string;
   sms_sent?: boolean;
+  doctor_name?: string;
+  hospital_location?: string;
+  kitbox_number?: string;
+  time_of_delivery?: string;
+  obstetrician_name?: string;
+  sample_dispatch_method?: string;
+  sample_dispatch_details?: string;
 }
 
 export interface SampleCollection {

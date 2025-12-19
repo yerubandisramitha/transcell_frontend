@@ -162,13 +162,12 @@ export default function EditHospital() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="departments">Departments <span className="text-red-500">*</span></Label>
+                <Label htmlFor="departments">Departments</Label>
                 <Input
                   id="departments"
                   name="departments"
                   value={formData.departments}
                   onChange={handleChange}
-                  required
                   placeholder="e.g., Cardiology, Neurology, Orthopedics"
                 />
               </div>
@@ -197,7 +196,7 @@ export default function EditHospital() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="hospital_primary_phone">Primary Phone <span className="text-red-500">*</span></Label>
+                <Label htmlFor="hospital_primary_phone">Primary Phone</Label>
                 <Input
                   id="hospital_primary_phone"
                   name="hospital_primary_phone"
@@ -207,7 +206,6 @@ export default function EditHospital() {
                     const processedValue = digitsOnly.substring(0, 10);
                     setFormData({ ...formData, hospital_primary_phone: processedValue });
                   }}
-                  required
                   placeholder="9876543210"
                   maxLength={10}
                 />
@@ -240,32 +238,30 @@ export default function EditHospital() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="doctor_name">Doctor Name <span className="text-red-500">*</span></Label>
+                <Label htmlFor="doctor_name">Doctor Name</Label>
                 <Input
                   id="doctor_name"
                   name="doctor_name"
                   value={formData.doctor_name}
                   onChange={handleChange}
-                  required
                   placeholder="Dr. Full Name"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="doctor_email">Doctor Email <span className="text-red-500">*</span></Label>
+                <Label htmlFor="doctor_email">Doctor Email</Label>
                 <Input
                   id="doctor_email"
                   name="doctor_email"
                   type="email"
                   value={formData.doctor_email}
                   onChange={handleChange}
-                  required
                   placeholder="doctor@example.com"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="doctor_primary_phone">Doctor Primary Phone <span className="text-red-500">*</span></Label>
+                <Label htmlFor="doctor_primary_phone">Doctor Primary Phone</Label>
                 <Input
                   id="doctor_primary_phone"
                   name="doctor_primary_phone"
@@ -275,7 +271,6 @@ export default function EditHospital() {
                     const processedValue = digitsOnly.substring(0, 10);
                     setFormData({ ...formData, doctor_primary_phone: processedValue });
                   }}
-                  required
                   placeholder="9876543210"
                   maxLength={10}
                 />

@@ -25,7 +25,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input"; // Import Input
 import { pregenApi } from "@/services/api";
 import type { PregenClient } from "@/services/types";
-import { fileToDataUrl } from "@/lib/utils";
+import { uploadFile } from "@/services/api/fileUpload";
 import { getStagePath } from "./workflowConfig";
 
 export default function OmicsData() {
@@ -132,9 +132,9 @@ export default function OmicsData() {
     let omicsUrl = existingOmicsUrl || undefined;
     if (omicsFile) {
       try {
-        omicsUrl = await fileToDataUrl(omicsFile);
+        omicsUrl = await uploadFile(omicsFile, "pregen");
       } catch (err) {
-        const msg = "Failed to read the selected file.";
+        const msg = "Failed to upload the omics data file.";
         setError(msg);
         toast.error(msg);
         return;

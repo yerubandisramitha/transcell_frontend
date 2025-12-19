@@ -38,7 +38,11 @@ export default function Layout() {
           <header className="h-16 border-b bg-background flex items-center justify-between px-4 sticky top-0 z-10">
             <div className="flex items-center gap-2">
               <SidebarTrigger />
-              <h2 className="text-lg font-semibold text-foreground">Transcell Biosciences</h2>
+              <img
+                src="./transcellLogo.png"
+                alt="Transcell Biosciences"
+                className="h-10 w-auto mx-auto object-contain"
+              />
             </div>
 
             <div className="flex items-center gap-3">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, FileText, Upload, PenTool, Loader2 } from "lucide-react";
@@ -19,6 +19,7 @@ import { SignaturePad } from "@/components/SignaturePad"; // Assuming this compo
 import { toast } from "sonner";
 import { pregenApi } from "@/services/api";
 import type { PregenClient } from "@/services/types";
+import { uploadBase64 } from "@/services/api/fileUpload";
 import { getStagePath } from "./workflowConfig";
 
 // Define error state type
@@ -44,9 +45,9 @@ export default function ConsentForm() {
     select: (response) => response.data,
     enabled: Boolean(clientId),
   });
-  const [consentChecked, setConsentChecked] = useState(true);
+  const [consentChecked, setConsentChecked] = useState();
   const [medicalHistory, setMedicalHistory] = useState(
-    "I understand and consent to genetic testing and data sharing for research purposes."
+    ""
   );
   const [signature, setSignature] = useState<string>("");
   const [errors, setErrors] = useState<FormErrors>({});
@@ -60,7 +61,33 @@ export default function ConsentForm() {
   });
   const isSaving = updateMutation.isPending;
 
+  // Get user role from localStorage
+  const userRole = useMemo(() => {
+    try {
+      const storedUser =
+        localStorage.getItem("auth_user") ||
+        sessionStorage.getItem("auth_user");
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        return parsedUser?.role;
+      }
+      return null;
+    } catch (error) {
+      console.error("Failed to parse user from storage:", error);
+      return null;
+    }
+  }, []);
+
+  const isAdmin = userRole === "ADMIN";
+  // View-only for ADMIN when consent is already recorded
+  const isViewOnly = isAdmin && (clientResponse?.status === "Consent Recorded" || 
+    clientResponse?.status === "Sample Collection Scheduled") ;
+
   const handleSignatureSave = (dataUrl: string) => {
+    console.log("Signature captured:", dataUrl ? "Data URL present" : "No data");
+    console.log("Data URL length:", dataUrl?.length || 0);
+    console.log("Data URL starts with data:", dataUrl?.startsWith("data:"));
+    console.log("Data URL is HTTP URL:", dataUrl?.startsWith("http"));
     setSignature(dataUrl);
     if (errors.signature) {
       setErrors((prev) => ({ ...prev, signature: undefined }));
@@ -71,8 +98,12 @@ export default function ConsentForm() {
     if (!clientResponse) return;
     setMedicalHistory(
       clientResponse.report_summary ||
-        "I understand and consent to genetic testing and data sharing for research purposes."
+        ""
     );
+    // Load existing consent signature if available
+    if (clientResponse.consent_signature_url) {
+      setSignature(clientResponse.consent_signature_url);
+    }
   }, [clientResponse]);
 
   const validateForm = (): boolean => {
@@ -99,6 +130,10 @@ export default function ConsentForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isViewOnly) {
+      // In view-only mode, ignore submit
+      return;
+    }
     const isValid = validateForm();
     if (!clientId) {
       toast.error("Missing client reference. Start from enrollment.");
@@ -109,11 +144,52 @@ export default function ConsentForm() {
       return;
     }
 
+    console.log("Signature state:", signature ? "Present" : "Missing");
+    console.log("Signature starts with data:", signature?.startsWith("data:"));
+    console.log("Signature starts with http:", signature?.startsWith("http"));
+    console.log("Signature length:", signature?.length || 0);
+
+    let signatureUrl = "";
+    
+    // If signature is already an HTTP URL (returned by SignaturePad), use it directly
+    if (signature && signature.startsWith("http")) {
+      signatureUrl = signature;
+      console.log("Using signature URL directly:", signatureUrl);
+    }
+    // If signature is a data URL, upload it
+    else if (signature && signature.startsWith("data:")) {
+      try {
+        console.log("Uploading signature data URL...");
+        signatureUrl = await uploadBase64(
+          signature,
+          `pregen_consent_signature_${clientId}`,
+          "pregen"
+        );
+        console.log("Signature uploaded successfully:", signatureUrl);
+      } catch (err) {
+        console.error("Signature upload error:", err);
+        toast.error("Failed to upload signature. Please try again.");
+        return;
+      }
+    } else {
+      console.log("No signature to upload or invalid format");
+    }
+
+    // Define later stages where status and enrollment_step should not be updated
+    const laterStages = ["sample-collection", "report"];
+    const currentStage = clientResponse?.enrollment_step || "";
+    const shouldUpdateProgress = !laterStages.includes(currentStage);
+
     const payload: Partial<PregenClient> = {
       report_summary: medicalHistory,
-      enrollment_step: "sample-collection",
-      status: "Consent Recorded",
+      consent_signature_url: signatureUrl,
+      ...(shouldUpdateProgress && { 
+        enrollment_step: "sample-collection",
+        status: "Consent Recorded" 
+      }),
     };
+
+    console.log("Payload being sent:", payload);
 
     try {
       await updateMutation.mutateAsync(payload);
@@ -235,6 +311,8 @@ export default function ConsentForm() {
                 rows={6}
                 className="resize-none"
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               <p className="text-xs text-muted-foreground">
                 This information helps us provide better genetic counseling
@@ -286,7 +364,7 @@ export default function ConsentForm() {
                     id="consent"
                     checked={consentChecked}
                     onCheckedChange={(checked) => {
-                      setConsentChecked(checked as boolean);
+                      setConsentChecked(checked as any);
                       if (errors.consentChecked) {
                         setErrors((prev) => ({
                           ...prev,
@@ -294,6 +372,7 @@ export default function ConsentForm() {
                         }));
                       }
                     }}
+                    disabled={isViewOnly}
                   />
                   <Label
                     htmlFor="consent"
@@ -313,37 +392,60 @@ export default function ConsentForm() {
               <Label>
                 Digital Signature <span className="text-red-500">*</span>
               </Label>
-              <SignaturePad
-                onSignatureSave={handleSignatureSave}
-                enabledTabs={["type", "upload"]}
-              />
-              {signature && (
-                <div className="mt-4">
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Saved Signature:
-                  </p>
-                  <img
-                    src={signature}
-                    alt="Signature"
-                    className="border rounded-lg max-w-xs"
+              {!isViewOnly ? (
+                <>
+                  <SignaturePad
+                    onSignatureSave={handleSignatureSave}
+                    enabledTabs={["type", "upload"]}
                   />
-                </div>
-              )}
-              {errors.signature && (
-                <p className="text-sm text-red-500 mt-1">
-                  {errors.signature}
-                </p>
+                  {signature && (
+                    <div className="mt-4">
+                      <p className="text-sm text-muted-foreground mb-2">
+                        Saved Signature:
+                      </p>
+                      <img
+                        src={signature}
+                        alt="Signature"
+                        className="border rounded-lg max-w-xs"
+                      />
+                    </div>
+                  )}
+                  {errors.signature && (
+                    <p className="text-sm text-red-500 mt-1">
+                      {errors.signature}
+                    </p>
+                  )}
+                </>
+              ) : (
+                signature && (
+                  <div className="mt-4">
+                    <p className="text-sm text-muted-foreground mb-2">
+                      Saved Signature:
+                    </p>
+                    <img
+                      src={signature}
+                      alt="Signature"
+                      className="border rounded-lg max-w-xs"
+                    />
+                  </div>
+                )
               )}
             </div>
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
-              <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
-                {isSaving && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                )}
-                Submit Consent
-              </Button>
+              {!isViewOnly && (
+                <Button
+                  type="submit"
+                  className="w-full sm:flex-1"
+                  disabled={isSaving}
+                >
+                  {isSaving && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  Submit Consent
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"

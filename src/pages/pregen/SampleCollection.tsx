@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Syringe, Save, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Syringe, Save, Loader2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,7 @@ import {
 import { toast } from "sonner";
 import { pregenApi } from "@/services/api";
 import type { PregenClient } from "@/services/types";
-import { getStagePath } from "./workflowConfig";
+import { getStagePath, getNextCompletedStage } from "./workflowConfig";
 
 // Define state types
 type FormData = {
@@ -52,13 +52,13 @@ export default function SampleCollection() {
     enabled: Boolean(clientId),
   });
   const [formData, setFormData] = useState<FormData>({
-    sampleType: "Blood",
-    collectionDateTime: "2025-01-20T10:00",
-    address: "123, MG Road, Near MG Road Metro Station",
-    city: "Bangalore",
-    state: "Karnataka",
-    pincode: "560001",
-    storageCondition: "Refrigerated at 4°C",
+    sampleType: "",
+    collectionDateTime: "",
+    address: "",
+    city: "",
+    state: "",
+    pincode: "",
+    storageCondition: "",
   });
   const [errors, setErrors] = useState<FormErrors>({});
   useEffect(() => {
@@ -86,6 +86,30 @@ export default function SampleCollection() {
   });
   const isSaving = updateMutation.isPending;
 
+  // Get user role from localStorage
+  const userRole = useMemo(() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        return parsedUser?.role;
+      }
+      return null;
+    } catch (error) {
+      console.error("Failed to parse user from storage:", error);
+      return null;
+    }
+  }, []);
+
+  // Check if user is ADMIN or PREGEN
+  const isAdmin = userRole === "ADMIN";
+  const isPregenUser = userRole === "PREGEN";
+  const isPregenTechnician = userRole === "PREGEN_TECHNICAL";
+  
+  // Check if status is "Sample Collection Scheduled" for view-only mode (ADMIN only)
+  const isViewOnly = ((isAdmin || isPregenTechnician) && (clientResponse?.status === "Sample Collection Scheduled" || clientResponse?.status === "Report Generated") ) 
+  || (isPregenUser && clientResponse?.status === "Report Generated");
+
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
@@ -100,8 +124,36 @@ export default function SampleCollection() {
     }
   };
 
-  const handleSaveDraft = () => {
-    toast.success("Draft saved successfully!");
+  const handleSaveDraft = async () => {
+    if (!clientId) {
+      toast.error("Missing client reference. Start from enrollment.");
+      return;
+    }
+
+    const payload: Partial<PregenClient> = {
+      sample_collection: {
+        sample_type: formData.sampleType,
+        collection_date_time: formData.collectionDateTime 
+          ? new Date(formData.collectionDateTime).toISOString()
+          : undefined,
+        collection_address: {
+          full_address: formData.address,
+          city: formData.city,
+          state: formData.state,
+          postal_code: formData.pincode,
+        },
+        storage_condition: formData.storageCondition,
+      },
+    };
+
+    try {
+      await updateMutation.mutateAsync(payload);
+      toast.success("Draft saved successfully!");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to save draft"
+      );
+    }
   };
 
   const validateForm = (): boolean => {
@@ -200,10 +252,20 @@ export default function SampleCollection() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isViewOnly) {
+      // In view-only mode, ignore submit
+      return;
+    }
     if (!validateForm()) {
       toast.error("Please correct the errors in the form.");
       return;
     }
+
+    // Define later stages where status and enrollment_step should not be updated
+    const laterStages = ["report"];
+    const currentStage = clientResponse?.enrollment_step || "";
+    const shouldUpdateProgress = !laterStages.includes(currentStage);
+
     const payload: Partial<PregenClient> = {
       sample_collection: {
         sample_type: formData.sampleType,
@@ -216,13 +278,15 @@ export default function SampleCollection() {
         },
         storage_condition: formData.storageCondition,
       },
-      enrollment_step: "omics-data",
-      status: "Sample Collection Scheduled",
+      ...(shouldUpdateProgress && { 
+        enrollment_step: "report",
+        status: "Sample Collection Scheduled" 
+      }),
     };
     try {
       await updateMutation.mutateAsync(payload);
       toast.success("Sample collection details saved!");
-      navigate(getStagePath("omics-data", clientId));
+      navigate(getStagePath("report", clientId));
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to save sample details"
@@ -249,12 +313,12 @@ export default function SampleCollection() {
 
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Link to={getStagePath("consent", clientId)}>
+        <Link to={getStagePath("detailed-medical-history", clientId)}>
           <Button variant="ghost" size="icon">
             <ArrowLeft className="h-5 w-5" />
           </Button>
         </Link>
-        <div>
+        <div className="flex-1">
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
             Sample Collection Details
           </h1>
@@ -262,6 +326,26 @@ export default function SampleCollection() {
             Genetic Counseling Workflow - Step 5 of 7
           </p>
         </div>
+        {isViewOnly && (
+          <div className="flex items-center gap-2 px-3 py-1 bg-muted rounded-md">
+            <Eye className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm text-muted-foreground font-medium">View Only</span>
+          </div>
+        )}
+        {(() => {
+          // Don't show right arrow for PREGEN users when status is "Completed"
+          if (isPregenUser && clientResponse?.status === "Report Generated") {
+            return null;
+          }
+          const nextStage = getNextCompletedStage("sample-collection", clientResponse?.enrollment_step);
+          return nextStage ? (
+            <Link to={getStagePath(nextStage, clientId)}>
+              <Button variant="ghost" size="icon">
+                <ArrowRight className="h-5 w-5" />
+              </Button>
+            </Link>
+          ) : null;
+        })()}
       </div>
 
       {/* Form */}
@@ -285,6 +369,8 @@ export default function SampleCollection() {
                 value={formData.sampleType}
                 onChange={handleChange}
                 maxLength={100}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.sampleType && (
                 <p className="text-sm text-red-500 mt-1">
@@ -303,6 +389,8 @@ export default function SampleCollection() {
                 type="datetime-local"
                 value={formData.collectionDateTime}
                 onChange={handleChange}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.collectionDateTime && (
                 <p className="text-sm text-red-500 mt-1">
@@ -326,6 +414,8 @@ export default function SampleCollection() {
                     maxLength={200}
                     rows={3}
                     className="min-h-[100px]"
+                    disabled={isViewOnly}
+                    readOnly={isViewOnly}
                   />
                   {errors.address && (
                     <p className="text-sm text-red-500 mt-1">
@@ -345,6 +435,8 @@ export default function SampleCollection() {
                     value={formData.city}
                     onChange={handleChange}
                     maxLength={50}
+                    disabled={isViewOnly}
+                    readOnly={isViewOnly}
                   />
                   {errors.city && (
                     <p className="text-sm text-red-500 mt-1">
@@ -364,6 +456,8 @@ export default function SampleCollection() {
                     value={formData.state}
                     onChange={handleChange}
                     maxLength={50}
+                    disabled={isViewOnly}
+                    readOnly={isViewOnly}
                   />
                   {errors.state && (
                     <p className="text-sm text-red-500 mt-1">
@@ -385,6 +479,8 @@ export default function SampleCollection() {
                     maxLength={6}
                     pattern="\d{6}"
                     inputMode="numeric"
+                    disabled={isViewOnly}
+                    readOnly={isViewOnly}
                   />
                   {errors.pincode && (
                     <p className="text-sm text-red-500 mt-1">
@@ -406,6 +502,8 @@ export default function SampleCollection() {
                 value={formData.storageCondition}
                 onChange={handleChange}
                 maxLength={100}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.storageCondition && (
                 <p className="text-sm text-red-500 mt-1">
@@ -415,24 +513,26 @@ export default function SampleCollection() {
             </div>
 
             {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
-              <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
-                {isSaving && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                )}
-                Proceed to Omics Data
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full sm:w-auto"
-                onClick={handleSaveDraft}
-                disabled={isSaving}
-              >
-                <Save className="h-4 w-4 mr-2" />
-                Save Draft
-              </Button>
-            </div>
+            {!isViewOnly && (
+              <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
+                <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
+                  {isSaving && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  Proceed to Report
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full sm:w-auto"
+                  onClick={handleSaveDraft}
+                  disabled={isSaving}
+                >
+                  <Save className="h-4 w-4 mr-2" />
+                  Save Draft
+                </Button>
+              </div>
+            )}
           </form>
         </CardContent>
       </Card>

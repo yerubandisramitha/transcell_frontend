@@ -1,5 +1,10 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import type { AppDispatch, RootState } from "@/redux/store";
+import { createTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
+import type { CreateTransvidanPayload, UpdateTransvidanPayload } from "@/services/types";
+import { uploadFile } from "@/services/api/fileUpload";
 import {
   ArrowLeft,
   Save,
@@ -10,18 +15,13 @@ import {
   FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -37,9 +37,187 @@ type FormErrors = {
   [key: string]: string | undefined;
 };
 
-export default function PatientEnrollment() {
+interface PatientEnrollmentProps {
+  editMode?: boolean;
+  caseData?: any;
+  onSave?: (formData: any) => void;
+  loading?: boolean;
+}
+
+export default function PatientEnrollment({ 
+  editMode = false, 
+  caseData: externalCaseData, 
+  onSave: externalOnSave,
+  loading: externalLoading 
+}: PatientEnrollmentProps = {}) {
   const navigate = useNavigate();
+  const { id: caseId } = useParams<{ id: string }>();
+  const dispatch = useDispatch<AppDispatch>();
+  const { selected: existingCase, detailsLoading } = useSelector(
+    (state: RootState) => state.transvidan
+  );
+  
+  const isEditMode = !!caseId;
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [medicalRecordsFiles, setMedicalRecordsFiles] = useState<File[]>([]);
+  const [medicalRecordsPreviews, setMedicalRecordsPreviews] = useState<string[]>([]);
+
+  // Populate form data when in edit mode
+  useEffect(() => {
+    if (editMode && externalCaseData) {
+      setFormData({
+        patientFirstName: externalCaseData.first_name || "",
+        patientMiddleName: externalCaseData.middle_name || "",
+        patientLastName: externalCaseData.last_name || "",
+        patientDOB: externalCaseData.date_of_birth || "",
+        patientAge: externalCaseData.age?.toString() || "",
+        patientContact: externalCaseData.mobile_number || "",
+        patientEmail: externalCaseData.email || "",
+        patientGender: externalCaseData.gender || "",
+        patientAddress: externalCaseData.address || "",
+        nomineeName: externalCaseData.nominee_details ? 
+          `${externalCaseData.nominee_details.first_name} ${externalCaseData.nominee_details.last_name}`.trim() : "",
+        nomineeDOB: externalCaseData.nominee_details?.date_of_birth || "",
+        nomineeRelationship: externalCaseData.nominee_details?.relationship_with_patient || "",
+        nomineeGender: externalCaseData.nominee_details?.gender || "",
+        nomineeEmail: externalCaseData.nominee_details?.email || "",
+        nomineeContact: externalCaseData.nominee_details?.contact_number || "",
+        nomineeAddress: externalCaseData.nominee_details?.address || "",
+        doctorName: externalCaseData.doctor_details?.name || "",
+        hospitalName: externalCaseData.hospital_details?.name || "",
+        hospitalContact: externalCaseData.hospital_details?.contact_number || "",
+        hospitalAddress: externalCaseData.hospital_details?.address || "",
+        patientCondition: externalCaseData.medical_information?.patient_condition || "",
+        donorName: externalCaseData.donor_details ? 
+          `${externalCaseData.donor_details.first_name || ""} ${externalCaseData.donor_details.last_name || ""}`.trim() : "",
+        donorDOB: externalCaseData.donor_details?.date_of_birth || "",
+        donorRelationship: externalCaseData.donor_details?.relationship_with_patient || "",
+        donorGender: externalCaseData.donor_details?.gender || "",
+        donorEmail: externalCaseData.donor_details?.email || "",
+        donorContact: externalCaseData.donor_details?.contact_number || "",
+        donorAddress: externalCaseData.donor_details?.address || "",
+        partBDoctorName: externalCaseData.doctor2_details?.name || "",
+        partBDoctorMobile: externalCaseData.doctor2_details?.mobile_number || "",
+        partBLandline: externalCaseData.doctor2_details?.landline_number || "",
+        partBDoctorAddress: externalCaseData.doctor2_details?.address || "",
+        partBHospitalName: externalCaseData.hospital2_details?.name || "",
+        partBHospitalAddress: externalCaseData.hospital2_details?.address || "",
+        partBHospitalContact: externalCaseData.hospital2_details?.contact_number || "",
+        isPickupDropSame: externalCaseData.is_pickup_drop_same ? "yes" : "no",
+        pickupAddress: externalCaseData.pickup_address || "",
+        attendantName: externalCaseData.attendant_details?.name || "",
+        attendantContact: externalCaseData.attendant_details?.contact_number || "",
+        attendantRelationship: externalCaseData.attendant_details?.relationship_with_patient || "",
+      });
+      setTermsAccepted(externalCaseData.terms_accepted || false);
+      
+      // Set existing medical records preview
+      if (externalCaseData.medical_information?.medical_records?.length > 0) {
+        setMedicalRecordsPreviews(externalCaseData.medical_information.medical_records);
+      }
+    } else if (isEditMode && existingCase && caseId) {
+      // Handle regular edit mode
+      setFormData({
+        patientFirstName: existingCase.first_name || "",
+        patientMiddleName: existingCase.middle_name || "",
+        patientLastName: existingCase.last_name || "",
+        patientDOB: existingCase.date_of_birth || "",
+        patientAge: existingCase.age?.toString() || "",
+        patientContact: existingCase.mobile_number || "",
+        patientEmail: existingCase.email || "",
+        patientGender: existingCase.gender || "",
+        patientAddress: existingCase.address || "",
+        nomineeName: existingCase.nominee_details ? 
+          `${existingCase.nominee_details.first_name} ${existingCase.nominee_details.last_name}`.trim() : "",
+        nomineeDOB: existingCase.nominee_details?.date_of_birth || "",
+        nomineeRelationship: existingCase.nominee_details?.relationship_with_patient || "",
+        nomineeGender: existingCase.nominee_details?.gender || "",
+        nomineeEmail: existingCase.nominee_details?.email || "",
+        nomineeContact: existingCase.nominee_details?.contact_number || "",
+        nomineeAddress: existingCase.nominee_details?.address || "",
+        doctorName: existingCase.doctor_details?.name || "",
+        hospitalName: existingCase.hospital_details?.name || "",
+        hospitalContact: existingCase.hospital_details?.contact_number || "",
+        hospitalAddress: existingCase.hospital_details?.address || "",
+        patientCondition: existingCase.medical_information?.patient_condition || "",
+        donorName: existingCase.donor_details ? 
+          `${existingCase.donor_details.first_name || ""} ${existingCase.donor_details.last_name || ""}`.trim() : "",
+        donorDOB: existingCase.donor_details?.date_of_birth || "",
+        donorRelationship: existingCase.donor_details?.relationship_with_patient || "",
+        donorGender: existingCase.donor_details?.gender || "",
+        donorEmail: existingCase.donor_details?.email || "",
+        donorContact: existingCase.donor_details?.contact_number || "",
+        donorAddress: existingCase.donor_details?.address || "",
+        partBDoctorName: existingCase.doctor2_details?.name || "",
+        partBDoctorMobile: existingCase.doctor2_details?.mobile_number || "",
+        partBLandline: existingCase.doctor2_details?.landline_number || "",
+        partBDoctorAddress: existingCase.doctor2_details?.address || "",
+        partBHospitalName: existingCase.hospital2_details?.name || "",
+        partBHospitalAddress: existingCase.hospital2_details?.address || "",
+        partBHospitalContact: existingCase.hospital2_details?.contact_number || "",
+        isPickupDropSame: existingCase.is_pickup_drop_same ? "yes" : "no",
+        pickupAddress: existingCase.pickup_address || "",
+        attendantName: existingCase.attendant_details?.name || "",
+        attendantContact: existingCase.attendant_details?.contact_number || "",
+        attendantRelationship: existingCase.attendant_details?.relationship_with_patient || "",
+      });
+      setTermsAccepted(existingCase.terms_accepted || false);
+      
+      // Set existing medical records preview
+      if (existingCase.medical_information?.medical_records?.length > 0) {
+        setMedicalRecordsPreviews(existingCase.medical_information.medical_records);
+      }
+    } else if (editMode && !externalCaseData) {
+      // Edit mode but data not loaded yet - don't reset the form
+      return;
+    } else if (!isEditMode && !editMode && !externalCaseData) {
+      // Reset form when creating new case
+      setFormData({
+        patientFirstName: "",
+        patientMiddleName: "",
+        patientLastName: "",
+        patientDOB: "",
+        patientAge: "",
+        patientContact: "",
+        patientEmail: "",
+        patientGender: "",
+        patientAddress: "",
+        nomineeName: "",
+        nomineeDOB: "",
+        nomineeRelationship: "",
+        nomineeGender: "",
+        nomineeEmail: "",
+        nomineeContact: "",
+        nomineeAddress: "",
+        doctorName: "",
+        hospitalName: "",
+        hospitalContact: "",
+        hospitalAddress: "",
+        patientCondition: "",
+        attendantName: "",
+        attendantContact: "",
+        attendantRelationship: "",
+        donorName: "",
+        donorDOB: "",
+        donorRelationship: "",
+        donorGender: "",
+        donorEmail: "",
+        donorContact: "",
+        donorAddress: "",
+        partBDoctorName: "",
+        partBDoctorMobile: "",
+        partBLandline: "",
+        partBDoctorAddress: "",
+        partBHospitalName: "",
+        partBHospitalAddress: "",
+        partBHospitalContact: "",
+        isPickupDropSame: "",
+        pickupAddress: "",
+      });
+      setTermsAccepted(false);
+      setMedicalRecordsPreviews([]);
+    }
+  }, [editMode, externalCaseData, existingCase]);
 
   // Use a single state object for form data
   const [formData, setFormData] = useState({
@@ -129,6 +307,41 @@ export default function PatientEnrollment() {
   ) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     clearError(field);
+  };
+
+  // Handler for medical records file upload
+  const handleMedicalRecordsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length > 0) {
+      // Check file type and size for each file
+      const allowedTypes = ['application/pdf', 'image/jpeg', 'image/png', 'image/jpg'];
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      
+      const invalidFiles = files.filter(file => 
+        !allowedTypes.includes(file.type) || file.size > maxSize
+      );
+      
+      if (invalidFiles.length > 0) {
+        setErrors((prev) => ({ 
+          ...prev, 
+          medicalRecords: "Only PDF, JPG, JPEG, and PNG files under 10MB are allowed." 
+        }));
+        return;
+      }
+      
+      setMedicalRecordsFiles(files);
+      clearError("medicalRecords");
+    }
+  };
+
+  // Handler to remove a medical record file
+  const handleRemoveMedicalRecord = (index: number) => {
+    setMedicalRecordsFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Handler to remove an existing medical record (from backend)
+  const handleRemoveExistingMedicalRecord = (index: number) => {
+    setMedicalRecordsPreviews(prev => prev.filter((_, i) => i !== index));
   };
 
   // Clear a specific error
@@ -248,6 +461,11 @@ export default function PatientEnrollment() {
       checkLength("pickupAddress", "Pickup Address", 500);
     }
     
+    // Medical Records (mandatory)
+    if (medicalRecordsFiles.length === 0 && medicalRecordsPreviews.length === 0 && !editMode) {
+        newErrors.medicalRecords = "Medical records upload is required.";
+    }
+    
     if (!termsAccepted) {
         newErrors.terms = "You must accept the terms and conditions.";
     }
@@ -257,17 +475,213 @@ export default function PatientEnrollment() {
   };
   // --- End Validation ---
 
-  const handleSaveDraft = () => {
-    toast.success("Draft saved successfully!");
+  const handleSaveDraft = async () => {
+    try {
+      // Upload medical records files if present
+      const uploadedMedicalRecords: string[] = [];
+      
+      // Upload new files
+      for (const file of medicalRecordsFiles) {
+        const url = await uploadFile(file, "transvidan");
+        uploadedMedicalRecords.push(url);
+      }
+      
+      // Combine with existing medical records
+      const allMedicalRecords = [...medicalRecordsPreviews, ...uploadedMedicalRecords];
+
+      // Map form data to API payload structure
+      const payload = {
+        first_name: formData.patientFirstName,
+        middle_name: formData.patientMiddleName || undefined,
+        last_name: formData.patientLastName,
+        date_of_birth: formData.patientDOB,
+        age: formData.patientAge ? parseInt(formData.patientAge) : undefined,
+        mobile_number: formData.patientContact,
+        email: formData.patientEmail,
+        gender: formData.patientGender,
+        address: formData.patientAddress,
+        nominee_details: {
+          first_name: formData.nomineeName ? formData.nomineeName.split(" ")[0] : "",
+          last_name: formData.nomineeName ? formData.nomineeName.split(" ").slice(1).join(" ") || formData.nomineeName : "",
+          date_of_birth: formData.nomineeDOB,
+          relationship_with_patient: formData.nomineeRelationship,
+          gender: formData.nomineeGender,
+          email: formData.nomineeEmail,
+          contact_number: formData.nomineeContact,
+          address: formData.nomineeAddress,
+        },
+        doctor_details: {
+          name: formData.doctorName,
+          mobile_number: "",
+          landline_number: "",
+          address: "",
+        },
+        hospital_details: {
+          name: formData.hospitalName,
+          contact_number: formData.hospitalContact,
+          address: formData.hospitalAddress,
+        },
+        medical_information: {
+          patient_condition: formData.patientCondition,
+          medical_records: allMedicalRecords,
+        },
+        attendant_details: {
+          name: formData.attendantName,
+          contact_number: formData.attendantContact,
+          relationship_with_patient: formData.attendantRelationship,
+        },
+        donor_details: {
+          first_name: formData.donorName ? formData.donorName.split(" ")[0] : "",
+          last_name: formData.donorName ? formData.donorName.split(" ").slice(1).join(" ") || formData.donorName : "",
+          date_of_birth: formData.donorDOB,
+          relationship_with_patient: formData.donorRelationship,
+          gender: formData.donorGender,
+          email: formData.donorEmail,
+          contact_number: formData.donorContact,
+          address: formData.donorAddress,
+        },
+        doctor2_details: {
+          name: formData.partBDoctorName,
+          mobile_number: formData.partBDoctorMobile,
+          landline_number: formData.partBLandline,
+          address: formData.partBDoctorAddress,
+        },
+        hospital2_details: {
+          name: formData.partBHospitalName,
+          contact_number: formData.partBHospitalContact,
+          address: formData.partBHospitalAddress,
+        },
+        is_pickup_drop_same: formData.isPickupDropSame === "yes",
+        pickup_address: formData.pickupAddress,
+        terms_accepted: termsAccepted,
+      };
+
+      if (editMode && externalOnSave) {
+        // Edit mode - call external save handler
+        await externalOnSave(payload);
+        toast.success("Draft saved successfully!");
+      } else if (isEditMode && caseId) {
+        // Update existing case
+        await dispatch(updateTransvidanCase(parseInt(caseId), payload as UpdateTransvidanPayload));
+        toast.success("Draft saved successfully!");
+      } else {
+        // Create new case
+        await dispatch(createTransvidanCase(payload as CreateTransvidanPayload));
+        toast.success("Draft saved successfully!");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to save draft");
+    }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateForm()) {
-      toast.success("Patient enrolled successfully!");
-      navigate("/transvidhan/donor-selection");
-    } else {
+    if (!validateForm()) {
       toast.error("Please correct the errors in the form.");
+      return;
+    }
+
+    if (!termsAccepted) {
+      toast.error("Please accept the terms and conditions");
+      return;
+    }
+
+    try {
+      // Upload medical records files if present
+      const uploadedMedicalRecords: string[] = [];
+      
+      // Upload new files
+      for (const file of medicalRecordsFiles) {
+        const url = await uploadFile(file, "transvidan");
+        uploadedMedicalRecords.push(url);
+      }
+      
+      // Combine with existing medical records
+      const allMedicalRecords = [...medicalRecordsPreviews, ...uploadedMedicalRecords];
+
+      // Map form data to API payload structure
+      const payload = {
+        first_name: formData.patientFirstName,
+        middle_name: formData.patientMiddleName || undefined,
+        last_name: formData.patientLastName,
+        date_of_birth: formData.patientDOB,
+        age: parseInt(formData.patientAge),
+        mobile_number: formData.patientContact,
+        email: formData.patientEmail,
+        gender: formData.patientGender,
+        address: formData.patientAddress,
+        nominee_details: {
+          first_name: formData.nomineeName.split(" ")[0] || "",
+          last_name: formData.nomineeName.split(" ").slice(1).join(" ") || formData.nomineeName,
+          date_of_birth: formData.nomineeDOB,
+          relationship_with_patient: formData.nomineeRelationship,
+          gender: formData.nomineeGender,
+          email: formData.nomineeEmail,
+          contact_number: formData.nomineeContact,
+          address: formData.nomineeAddress,
+        },
+        doctor_details: {
+          name: formData.doctorName,
+          mobile_number: "",
+          landline_number: "",
+          address: "",
+        },
+        hospital_details: {
+          name: formData.hospitalName,
+          contact_number: formData.hospitalContact,
+          address: formData.hospitalAddress,
+        },
+        medical_information: {
+          patient_condition: formData.patientCondition,
+          medical_records: allMedicalRecords,
+        },
+        attendant_details: {
+          name: formData.attendantName,
+          contact_number: formData.attendantContact,
+          relationship_with_patient: formData.attendantRelationship,
+        },
+        donor_details: {
+          first_name: formData.donorName.split(" ")[0] || "",
+          last_name: formData.donorName.split(" ").slice(1).join(" ") || formData.donorName,
+          date_of_birth: formData.donorDOB,
+          relationship_with_patient: formData.donorRelationship,
+          gender: formData.donorGender,
+          email: formData.donorEmail,
+          contact_number: formData.donorContact,
+          address: formData.donorAddress,
+        },
+        doctor2_details: {
+          name: formData.partBDoctorName,
+          mobile_number: formData.partBDoctorMobile,
+          landline_number: formData.partBLandline,
+          address: formData.partBDoctorAddress,
+        },
+        hospital2_details: {
+          name: formData.partBHospitalName,
+          contact_number: formData.partBHospitalContact,
+          address: formData.partBHospitalAddress,
+        },
+        is_pickup_drop_same: formData.isPickupDropSame === "yes",
+        pickup_address: formData.pickupAddress,
+        terms_accepted: termsAccepted,
+      };
+
+      if (editMode && externalOnSave) {
+        // Edit mode - call external save handler
+        await externalOnSave(payload);
+      } else if (isEditMode && caseId) {
+        // Update existing case
+        await dispatch(updateTransvidanCase(parseInt(caseId), payload as UpdateTransvidanPayload));
+        toast.success("Patient case updated successfully!");
+        navigate("/transvidhan");
+      } else {
+        // Create new case
+        await dispatch(createTransvidanCase(payload as CreateTransvidanPayload));
+        toast.success("Patient enrolled successfully!");
+        navigate("/transvidhan");
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to save case");
     }
   };
 
@@ -874,18 +1288,97 @@ export default function PatientEnrollment() {
               <Label>
                 Upload Medical Records <span className="text-red-500">*</span>
               </Label>
-              <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-primary/50 transition-colors">
+              <input
+                type="file"
+                id="medicalRecordsUpload"
+                accept=".pdf,.jpg,.jpeg,.png"
+                multiple
+                onChange={handleMedicalRecordsChange}
+                className="hidden"
+                disabled={detailsLoading || externalLoading}
+              />
+              <div 
+                className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-primary/50 transition-colors cursor-pointer"
+                onClick={() => document.getElementById('medicalRecordsUpload')?.click()}
+              >
                 <Upload className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
                 <p className="text-sm text-muted-foreground mb-3">
-                  Upload patient's medical records, test reports, and
-                  prescriptions
+                  Upload patient's medical records, test reports, and prescriptions
                 </p>
-                <Button type="button" variant="outline" size="sm">
+                <Button type="button" variant="outline" size="sm" disabled={detailsLoading || externalLoading}>
                   <Upload className="h-4 w-4 mr-2" />
                   Browse Files
                 </Button>
               </div>
-              {/* TODO: Add file upload logic and error handling */}
+              {/* Display existing medical records */}
+              {medicalRecordsPreviews.length > 0 && (
+                <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded">
+                  <p className="text-sm text-green-800 mb-2">
+                    <FileText className="h-4 w-4 inline mr-1" />
+                    {editMode ? "Current Medical Records:" : "Existing Records:"}
+                  </p>
+                  {medicalRecordsPreviews.map((record, index) => (
+                    <div key={index} className="flex items-center justify-between py-1">
+                      {record.startsWith('http') ? (
+                        <a 
+                          href={record} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="text-blue-600 hover:text-blue-800 underline text-sm flex-1"
+                        >
+                          View Medical Record {index + 1}
+                        </a>
+                      ) : (
+                        <p className="text-xs text-green-700 flex-1">{record}</p>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRemoveExistingMedicalRecord(index)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Display new uploaded files */}
+              {medicalRecordsFiles.length > 0 && (
+                <div className="mt-2 p-3 bg-blue-50 border border-blue-200 rounded">
+                  <p className="text-sm text-blue-800 mb-2">
+                    <Upload className="h-4 w-4 inline mr-1" />
+                    New Files to Upload:
+                  </p>
+                  {medicalRecordsFiles.map((file, index) => (
+                    <div key={index} className="flex items-center justify-between py-1">
+                      <p className="text-xs text-blue-700 flex-1">{file.name}</p>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleRemoveMedicalRecord(index)}
+                        className="text-red-500 hover:text-red-700"
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {editMode && medicalRecordsPreviews.length > 0 && (
+                <p className="text-xs text-muted-foreground mt-2">
+                  You can upload additional files or remove existing ones
+                </p>
+              )}
+              {errors.medicalRecords && (
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.medicalRecords}
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -1297,15 +1790,6 @@ export default function PatientEnrollment() {
             <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t mt-6">
               <Button type="submit" className="w-full sm:flex-1">
                 Enroll Patient & Continue
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full sm:w-auto"
-                onClick={handleSaveDraft}
-              >
-                <Save className="h-4 w-4 mr-2" />
-                Save Draft
               </Button>
             </div>
           </CardContent>

@@ -19,6 +19,8 @@ export interface LoginResponse {
     name?: string;
     email?: string;
     mobile_number?: string;
+    username?: string;
+    profile_image?: string;
   };
 }
 
@@ -32,5 +34,6 @@ export interface User {
   is_active?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
+  profile_image?: string;
 }
 

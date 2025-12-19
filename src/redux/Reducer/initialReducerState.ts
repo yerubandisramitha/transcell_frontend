@@ -5,7 +5,7 @@ import type { User } from '@/services/types';
 import type { ScellcareLead } from '@/services/types';
 import type { PaginationResponse as Pg } from '@/services/types';
 import type { Payout } from '@/services/types';
-import type { PregenClient } from "@/services/types";
+import type { PregenClient, TransvidanCase } from "@/services/types";
 import type { NotificationItem } from "@/services/types";
 
 export interface HospitalState {
@@ -165,9 +165,36 @@ export interface PregenState {
   detailsLoading: boolean;
   error: string | null;
   pagination: PaginationResponse | null;
+  summary: {
+    total: number;
+    paymentPending: number;
+    reportGenerated: number;
+    completed: number;
+  } | null;
 }
 
 export const initialPregenState: PregenState = {
+  list: [],
+  selected: null,
+  selectedId: null,
+  listLoading: false,
+  detailsLoading: false,
+  error: null,
+  pagination: null,
+  summary: null,
+};
+
+export interface TransvidanState {
+  list: TransvidanCase[];
+  selected: TransvidanCase | null;
+  selectedId: number | string | null;
+  listLoading: boolean;
+  detailsLoading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+}
+
+export const initialTransvidanState: TransvidanState = {
   list: [],
   selected: null,
   selectedId: null,
@@ -180,6 +207,7 @@ export const initialPregenState: PregenState = {
 export interface DashboardData {
   totalLeads: number;
   totalPayoutAmount: number;
+  totalTransvidanRecords:number;
   totalNewLeadRecords: number;
   totalTelecallingRecords: number;
   totalPackageApprovalRecords: number;
@@ -220,6 +248,26 @@ export interface LeadDashboardState {
 }
 
 export const initialLeadDashboardState: LeadDashboardState = {
+  data: null,
+  loading: false,
+  error: null,
+};
+
+export interface PregenCountSummaryData {
+  total: number;
+  paymentPending: number;
+  paymentCompleted: number;
+  reportGenerated: number;
+  completed: number;
+}
+
+export interface PregenCountSummaryState {
+  data: PregenCountSummaryData | null;
+  loading: boolean;
+  error: string | null;
+}
+
+export const initialPregenCountSummaryState: PregenCountSummaryState = {
   data: null,
   loading: false,
   error: null,

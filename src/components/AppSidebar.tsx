@@ -39,6 +39,10 @@ export function AppSidebar() {
   const dispatch = useDispatch<AppDispatch>();
   const { list: roles, loading: rolesLoading } = useSelector((state: RootState) => state.role);
 
+  // Debug: Log user object to check profile_image
+  console.log('User object in AppSidebar:', user);
+  console.log('Profile image URL:', user?.profile_image);
+
   // Get role from localStorage
   const userRole = useMemo(() => {
     try {
@@ -144,8 +148,26 @@ export function AppSidebar() {
       {/* Footer with User Profile */}
       <SidebarFooter className="border-t">
         <div className={cn("flex items-center gap-3 px-3 py-2", collapsed && "justify-center")}>
-          <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center flex-shrink-0">
-            <User className="h-4 w-4 text-sidebar-foreground" />
+          <div className="relative">
+            {user.profile_image ? (
+              <img 
+                src={user.profile_image} 
+                alt="Profile" 
+                className="w-8 h-8 rounded-full object-cover flex-shrink-0"
+                onError={(e) => {
+                  console.error('Profile image failed to load:', user.profile_image);
+                  e.currentTarget.style.display = 'none';
+                  const fallback = e.currentTarget.nextElementSibling as HTMLElement;
+                  if (fallback) fallback.style.display = 'flex';
+                }}
+                onLoad={() => {
+                  console.log('Profile image loaded successfully:', user.profile_image);
+                }}
+              />
+            ) : null}
+            <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center flex-shrink-0" style={{ display: user.profile_image ? 'none' : 'flex' }}>
+              <User className="h-4 w-4 text-sidebar-foreground" />
+            </div>
           </div>
           {!collapsed && user && (
             <div className="flex-1 min-w-0">

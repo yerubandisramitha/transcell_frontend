@@ -68,7 +68,7 @@ export default function Settings() {
                   <Wallet className="h-6 w-6 text-primary" />
                 </div>
                 <div>
-                  <CardTitle>Payouts</CardTitle>
+                  <CardTitle>Payment History</CardTitle>
                   <CardDescription>Manage payment transactions</CardDescription>
                 </div>
               </div>

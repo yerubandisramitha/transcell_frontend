@@ -2256,7 +2256,7 @@ export default function ClientAgreementForm() {
                 <div className="mt-8">
                   <h4 className="text-xl font-bold mb-4 text-primary">B) Purpose</h4>
                   <p>
-                    Transcell Biolife Pvt Ltd's intends to make the Clients Cord derived stem cells available primarily
+                    Transcell Biosciences Pvt Ltd's intends to make the Clients Cord derived stem cells available primarily
                     for future elective needs.
                   </p>
                 </div>

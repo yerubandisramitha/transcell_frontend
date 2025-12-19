@@ -63,36 +63,36 @@ export default function CreateHospital() {
       newErrors.hospital_address = ValidationMessages.minLength(10);
     }
 
-    if (!validateRequired(formData.departments)) {
-      newErrors.departments = ValidationMessages.required;
+    // All other fields are optional - only validate if provided
+    if (formData.departments && formData.departments.trim() !== '' && !validateMinLength(formData.departments, 2)) {
+      newErrors.departments = ValidationMessages.minLength(2);
     }
 
+    if (formData.doctor_name && formData.doctor_name.trim() !== '' && !validateName(formData.doctor_name)) {
+      newErrors.doctor_name = ValidationMessages.name;
+    }
+
+    if (formData.doctor_email && formData.doctor_email.trim() !== '' && !validateEmail(formData.doctor_email)) {
+      newErrors.doctor_email = ValidationMessages.email;
+    }
+
+    // Hospital email is mandatory
     if (!validateEmail(formData.hospital_email)) {
       newErrors.hospital_email = ValidationMessages.email;
     }
 
-    if (!validatePhone(formData.hospital_primary_phone)) {
+    if (formData.hospital_primary_phone && formData.hospital_primary_phone.trim() !== '' && !validatePhone(formData.hospital_primary_phone)) {
       newErrors.hospital_primary_phone = ValidationMessages.phone;
     }
 
-    // hospital_alternate_phone is optional, only validate if provided
     if (formData.hospital_alternate_phone && formData.hospital_alternate_phone.trim() !== '' && !validatePhone(formData.hospital_alternate_phone)) {
       newErrors.hospital_alternate_phone = ValidationMessages.phone;
     }
 
-    if (!validateName(formData.doctor_name)) {
-      newErrors.doctor_name = ValidationMessages.name;
-    }
-
-    if (!validateEmail(formData.doctor_email)) {
-      newErrors.doctor_email = ValidationMessages.email;
-    }
-
-    if (!validatePhone(formData.doctor_primary_phone)) {
+    if (formData.doctor_primary_phone && formData.doctor_primary_phone.trim() !== '' && !validatePhone(formData.doctor_primary_phone)) {
       newErrors.doctor_primary_phone = ValidationMessages.phone;
     }
 
-    // doctor_alternate_phone is optional, only validate if provided
     if (formData.doctor_alternate_phone && formData.doctor_alternate_phone.trim() !== '' && !validatePhone(formData.doctor_alternate_phone)) {
       newErrors.doctor_alternate_phone = ValidationMessages.phone;
     }
@@ -116,7 +116,13 @@ export default function CreateHospital() {
     setIsSubmitting(true);
 
     try {
-      const response = await (dispatch(createHospital(formData)) as any);
+      // Set isAdminCreated flag to true for full hospital creation
+      const hospitalData = {
+        ...formData,
+        isAdminCreated: true
+      };
+
+      const response = await (dispatch(createHospital(hospitalData)) as any);
 
       toast({
         title: "Success",
@@ -213,15 +219,18 @@ export default function CreateHospital() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="departments">Departments <span className="text-red-500">*</span></Label>
+                <Label htmlFor="departments">Departments</Label>
                 <Input
                   id="departments"
                   name="departments"
                   value={formData.departments}
                   onChange={handleChange}
-                  required
                   placeholder="e.g., Cardiology, Neurology, Orthopedics"
+                  className={errors.departments ? "border-red-500" : ""}
                 />
+                {errors.departments && (
+                  <p className="text-sm text-red-500">{errors.departments}</p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -257,7 +266,7 @@ export default function CreateHospital() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="hospital_primary_phone">Primary Phone <span className="text-red-500">*</span></Label>
+                <Label htmlFor="hospital_primary_phone">Primary Phone</Label>
                 <Input
                   id="hospital_primary_phone"
                   name="hospital_primary_phone"
@@ -268,7 +277,6 @@ export default function CreateHospital() {
                       setError("hospital_primary_phone", ValidationMessages.phone);
                     }
                   }}
-                  required
                   placeholder="10-digit number"
                   maxLength={10}
                   className={errors.hospital_primary_phone ? "border-red-500" : ""}
@@ -310,7 +318,7 @@ export default function CreateHospital() {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="doctor_name">Doctor Name <span className="text-red-500">*</span></Label>
+                <Label htmlFor="doctor_name">Doctor Name</Label>
                 <Input
                   id="doctor_name"
                   name="doctor_name"
@@ -321,7 +329,6 @@ export default function CreateHospital() {
                       setError("doctor_name", ValidationMessages.name);
                     }
                   }}
-                  required
                   placeholder="Dr. Full Name"
                   className={errors.doctor_name ? "border-red-500" : ""}
                 />
@@ -331,7 +338,7 @@ export default function CreateHospital() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="doctor_email">Doctor Email <span className="text-red-500">*</span></Label>
+                <Label htmlFor="doctor_email">Doctor Email</Label>
                 <Input
                   id="doctor_email"
                   name="doctor_email"
@@ -343,7 +350,6 @@ export default function CreateHospital() {
                       setError("doctor_email", ValidationMessages.email);
                     }
                   }}
-                  required
                   placeholder="doctor@example.com"
                   className={errors.doctor_email ? "border-red-500" : ""}
                 />
@@ -353,7 +359,7 @@ export default function CreateHospital() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="doctor_primary_phone">Doctor Primary Phone <span className="text-red-500">*</span></Label>
+                <Label htmlFor="doctor_primary_phone">Doctor Primary Phone</Label>
                 <Input
                   id="doctor_primary_phone"
                   name="doctor_primary_phone"
@@ -364,7 +370,6 @@ export default function CreateHospital() {
                       setError("doctor_primary_phone", ValidationMessages.phone);
                     }
                   }}
-                  required
                   placeholder="10-digit number"
                   maxLength={10}
                   className={errors.doctor_primary_phone ? "border-red-500" : ""}

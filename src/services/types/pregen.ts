@@ -6,7 +6,8 @@ export type PregenStage =
   | "consent"
   | "sample-collection"
   | "omics-data"
-  | "report";
+  | "report"
+  | "report-generated";
 
 export interface PregenAddress {
   full_address?: string;
@@ -88,9 +89,11 @@ export interface PregenClient {
   omics_data_url?: string;
   final_report_url?: string;
   report_summary?: string;
+  consent_signature_url?: string;
   source?: string;
   enrollment_step?: PregenStage;
   status?: string;
+  payment_status?: 'pending' | 'completed' | 'failed';
   createdAt?: string;
   updatedAt?: string;
 }

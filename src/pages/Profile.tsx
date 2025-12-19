@@ -1,49 +1,149 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { User, Mail, Phone, MapPin, Calendar, Hospital, FileText } from "lucide-react";
+import { User, Camera, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { useDispatch } from "react-redux";
-import { listScellcareLeads } from "@/redux/Action/action";
+import { useDispatch, useSelector } from "react-redux";
+import { getProfile, updateProfile } from "@/redux/Action/action";
+import { uploadFile } from "@/services/api/fileUpload";
 import type { AppDispatch } from "@/redux/store";
+import type { RootState } from "@/redux/Reducer/root-reducer";
 
 export default function Profile() {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
+  const authLoading = useSelector((state: RootState) => state.auth.loading);
+  const authUser = useSelector((state: RootState) => state.auth.user);
+  
   const [isLoading, setIsLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(false);
   const [profileData, setProfileData] = useState<any>(null);
+  const [formData, setFormData] = useState({
+    user_name: "",
+    profile_image: ""
+  });
+  const [previewImage, setPreviewImage] = useState<string>("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   useEffect(() => {
-    const fetchFirstLead = async () => {
-      try {
-        setIsLoading(true);
-        // Fetch the first lead (per_page=1, page_no=1)
-        const response = await (dispatch(listScellcareLeads({
-          per_page: 1,
-          page_no: 1
-        })) as any);
-        console.log("response",response);
+    fetchProfile();
+  }, []);
 
-        if (response?.data && response.data.length > 0) {
-          console.log("response.data",response.data);
-          setProfileData(response.data[0]);
-        } else {
-          toast.info("No lead data found. Please create a lead first.");
-        }
-      } catch (error: any) {
-        console.error("Failed to fetch lead:", error);
-        toast.error("Failed to load profile data");
-      } finally {
-        setIsLoading(false);
+  const fetchProfile = async () => {
+    try {
+      setIsLoading(true);
+      const response = await dispatch(getProfile() as any);
+      if (response?.data) {
+        setProfileData(response.data);
+        setFormData({
+          user_name: response.data.username || "",
+          profile_image: response.data.profile_image || ""
+        });
+        setPreviewImage(response.data.profile_image || "");
       }
-    };
+    } catch (error: any) {
+      console.error("Failed to fetch profile:", error);
+      toast.error(error.message || "Failed to load profile data");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    fetchFirstLead();
-  }, [dispatch]);
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("Image size should be less than 5MB");
+        return;
+      }
+      
+      if (!file.type.startsWith('image/')) {
+        toast.error("Please select a valid image file");
+        return;
+      }
+
+      setSelectedFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviewImage(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveImage = async () => {
+    try {
+      setSelectedFile(null);
+      setPreviewImage("");
+      setFormData(prev => ({ ...prev, profile_image: "" }));
+      
+      // Also update backend to remove the image
+      await dispatch(updateProfile({ profile_image: "" }) as any);
+      
+      // Update local state to reflect the change
+      if (profileData) {
+        setProfileData(prev => ({
+          ...prev,
+          profile_image: ""
+        }));
+      }
+      
+      toast.success("Profile image removed successfully");
+    } catch (error: any) {
+      console.error("Failed to remove profile image:", error);
+      toast.error(error.message || "Failed to remove profile image");
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    try {
+      setIsUpdating(true);
+      
+      let updateData: any = {
+        user_name: formData.user_name.trim()
+      };
+
+      // Handle real image upload
+      if (selectedFile) {
+        try {
+          const imageUrl = await uploadFile(selectedFile, 'profile');
+          updateData.profile_image = imageUrl;
+        } catch (uploadError: any) {
+          console.error("Image upload failed:", uploadError);
+          toast.error(uploadError.message || "Failed to upload profile image");
+          return; // Stop the update if image upload fails
+        }
+      } else if (previewImage === "") {
+        updateData.profile_image = "";
+      }
+
+      const response = await dispatch(updateProfile(updateData) as any);
+      
+      if (response?.data) {
+        toast.success("Profile updated successfully");
+        
+        // Update local state
+        setProfileData(prev => ({
+          ...prev,
+          user_name: updateData.user_name,
+          profile_image: updateData.profile_image
+        }));
+        
+        // Clear selected file after successful update
+        setSelectedFile(null);
+      }
+    } catch (error: any) {
+      console.error("Failed to update profile:", error);
+      toast.error(error.message || "Failed to update profile");
+    } finally {
+      setIsUpdating(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -58,281 +158,207 @@ export default function Profile() {
     );
   }
 
-  if (!profileData) {
-    return (
-      <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
-        <div className="flex items-center justify-center h-[60vh]">
-          <div className="text-center space-y-4">
-            <User className="w-16 h-16 text-muted-foreground mx-auto" />
-            <h2 className="text-xl font-semibold">No Profile Data</h2>
-            <p className="text-muted-foreground">Please create a lead to view profile information</p>
-            <Button onClick={() => navigate("/scellcare/create")}>
-              Create Lead
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Profile</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Profile Settings</h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Your lead information and details
+            Manage your user_name and profile picture
           </p>
-        </div>
-        <div className="flex gap-2">
-          <Button 
-            variant="outline" 
-            onClick={() => navigate(`/scellcare/workflow/${profileData.id}`)}
-          >
-            View Workflow
-          </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Profile Summary Card */}
+        {/* Profile Picture Card */}
         <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <User className="w-5 h-5" />
-              Profile Summary
+              Profile Picture
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-col items-center text-center space-y-4">
-              <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center">
-                <User className="w-12 h-12 text-primary" />
+              <div className="relative group">
+                <div className="w-32 h-32 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden border-4 border-background shadow-lg">
+                  {previewImage ? (
+                    <img 
+                      src={previewImage} 
+                      alt="Profile" 
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <User className="w-16 h-16 text-primary" />
+                  )}
+                </div>
+                <label 
+                  htmlFor="profile-image"
+                  className="absolute inset-0 w-32 h-32 rounded-full bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                >
+                  <Camera className="w-8 h-8 text-white" />
+                </label>
+                <input
+                  id="profile-image"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  className="hidden"
+                />
               </div>
-              <div>
-                <h3 className="text-xl font-semibold">{profileData.mother_name || "N/A"}</h3>
+              <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  Client ID: {profileData.client_unique_id || profileData.id}
+                  Upload a new profile picture
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  JPG, PNG or GIF (Max 5MB)
                 </p>
               </div>
             </div>
 
-            <div className="space-y-3 pt-4 border-t">
-              <div className="flex items-center gap-2 text-sm">
-                <Mail className="w-4 h-4 text-muted-foreground" />
-                <span className="text-muted-foreground">{profileData.email || "Not provided"}</span>
+            {previewImage && (
+              <div className="flex justify-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRemoveImage}
+                  className="text-destructive hover:text-destructive"
+                >
+                  <X className="w-4 h-4 mr-2" />
+                  Remove Image
+                </Button>
               </div>
-              <div className="flex items-center gap-2 text-sm">
-                <Phone className="w-4 h-4 text-muted-foreground" />
-                <span className="text-muted-foreground">{profileData.mobile_number || "Not provided"}</span>
-              </div>
-              <div className="flex items-center gap-2 text-sm">
-                <Calendar className="w-4 h-4 text-muted-foreground" />
-                <span className="text-muted-foreground">
-                  Due: {profileData.delivery_due_date ? new Date(profileData.delivery_due_date).toLocaleDateString() : "Not set"}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-sm">
-                <FileText className="w-4 h-4 text-muted-foreground" />
-                <span className="text-muted-foreground">Status: {profileData.status || "New"}</span>
-              </div>
-            </div>
+            )}
           </CardContent>
         </Card>
 
-        {/* Detailed Information */}
+        {/* Profile Information */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Mother's Information */}
           <Card>
             <CardHeader>
-              <CardTitle>Mother's Information</CardTitle>
+              <CardTitle>Profile Information</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label>Mother Name</Label>
-                  <Input value={profileData.mother_name || ""} disabled />
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email Address</Label>
+                    <Input 
+                      id="email"
+                      value={profileData?.email || ""} 
+                      disabled 
+                      className="bg-muted"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone Number</Label>
+                    <Input 
+                      id="phone"
+                      value={profileData?.mobile_number || ""} 
+                      disabled 
+                      className="bg-muted"
+                    />
+                  </div>
                 </div>
+
                 <div className="space-y-2">
-                  <Label>Date of Birth</Label>
-                  <Input 
-                    type="date" 
-                    value={profileData.mother_dob || ""} 
-                    disabled 
+                  <Label htmlFor="user_name">Username</Label>
+                  <Input
+                    id="user_name"
+                    type="text"
+                    placeholder="Enter a unique username"
+                    value={formData.user_name}
+                    onChange={(e) => setFormData(prev => ({ ...prev, user_name: e.target.value }))}
+                    className="h-12"
                   />
+                  <p className="text-xs text-muted-foreground">
+                    This username will be displayed during login and must be unique
+                  </p>
                 </div>
-                <div className="space-y-2">
-                  <Label>Age</Label>
-                  <Input value={profileData.mother_age || ""} disabled />
+
+                <div className="flex justify-end gap-3 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => navigate("/dashboard")}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isUpdating || (!formData.user_name.trim() && !selectedFile)}
+                  >
+                    {isUpdating ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+                        Updating...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="w-4 h-4 mr-2" />
+                        Save Changes
+                      </>
+                    )}
+                  </Button>
                 </div>
-              </div>
+              </form>
             </CardContent>
           </Card>
 
-          {/* Father's Information */}
+          {/* Account Information */}
           <Card>
             <CardHeader>
-              <CardTitle>Father/Husband's Information</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label>Father/Husband Name</Label>
-                  <Input value={profileData.father_name || ""} disabled />
-                </div>
-                <div className="space-y-2">
-                  <Label>Date of Birth</Label>
-                  <Input 
-                    type="date" 
-                    value={profileData.father_dob || ""} 
-                    disabled 
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Age</Label>
-                  <Input value={profileData.father_age || ""} disabled />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Contact Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Phone className="w-5 h-5" />
-                Contact Information
-              </CardTitle>
+              <CardTitle>Account Information</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Contact Number</Label>
-                  <Input value={profileData.mobile_number || ""} disabled />
+                  <Label>Full Name</Label>
+                  <Input 
+                    value={`${profileData?.first_name || ""} ${profileData?.last_name || ""}`.trim() || authUser?.name || ""} 
+                    disabled 
+                    className="bg-muted"
+                  />
                 </div>
                 <div className="space-y-2">
-                  <Label>Alternate Contact</Label>
-                  <Input value={profileData.alternate_number || ""} disabled />
+                  <Label>Username</Label>
+                  <Input 
+                    value={profileData?.username || ""} 
+                    disabled 
+                    className="bg-muted"
+                  />
                 </div>
-                <div className="space-y-2 md:col-span-2">
+                <div className="space-y-2">
                   <Label>Email Address</Label>
-                  <Input value={profileData.email || ""} disabled />
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label>Address</Label>
-                  <Textarea 
-                    value={profileData.address?.full_address || ""} 
-                    disabled 
-                    rows={2}
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Delivery Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calendar className="w-5 h-5" />
-                Delivery Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Expected Delivery Date</Label>
                   <Input 
-                    type="date" 
-                    value={profileData.delivery_due_date || ""} 
+                    value={profileData?.email || ""} 
                     disabled 
+                    className="bg-muted"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Enrollment Date</Label>
+                  <Label>Phone Number</Label>
                   <Input 
-                    type="date" 
-                    value={profileData.enrollment_date || ""} 
+                    value={profileData?.mobile_number || ""} 
                     disabled 
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Hospital Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Hospital className="w-5 h-5" />
-                Hospital Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2 md:col-span-2">
-                  <Label>Hospital Name</Label>
-                  <Input value={profileData.hospital_info?.name || ""} disabled />
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label>Hospital Address</Label>
-                  <Textarea 
-                    value={profileData.hospital_info?.address || ""} 
-                    disabled 
-                    rows={2}
+                    className="bg-muted"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>City</Label>
-                  <Input value={profileData.hospital_info?.city || ""} disabled />
-                </div>
-                <div className="space-y-2">
-                  <Label>State</Label>
-                  <Input value={profileData.hospital_info?.state || ""} disabled />
-                </div>
-                <div className="space-y-2">
-                  <Label>Pincode</Label>
-                  <Input value={profileData.hospital_info?.pincode || ""} disabled />
-                </div>
-                <div className="space-y-2">
-                  <Label>Hospital Phone</Label>
-                  <Input value={profileData.hospital_info?.phone || ""} disabled />
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label>Hospital Email</Label>
-                  <Input value={profileData.hospital_info?.email || ""} disabled />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Additional Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Additional Information</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Lead Type</Label>
+                  <Label>Role</Label>
                   <Input 
-                    value={profileData.lead_type?.replace('-', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()) || ""} 
+                    value={typeof profileData?.role === 'object' && profileData?.role ? profileData.role.name || "" : profileData?.role || ""} 
                     disabled 
+                    className="bg-muted"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Tele-Calling Required</Label>
+                  <Label>User ID</Label>
                   <Input 
-                    value={profileData.tele_calling_required?.toUpperCase() || ""} 
+                    value={profileData?.id?.toString() || ""} 
                     disabled 
-                  />
-                </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label>Remarks</Label>
-                  <Textarea 
-                    value={profileData.remarks || ""} 
-                    disabled 
-                    rows={3}
+                    className="bg-muted"
                   />
                 </div>
               </div>

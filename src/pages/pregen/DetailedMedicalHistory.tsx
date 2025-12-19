@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, FileText, Save, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileText, Save, Loader2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -17,7 +17,7 @@ import {
 import { SignaturePad } from "@/components/SignaturePad"; // Using the imported component
 import { toast } from "sonner";
 import type { PregenClient } from "@/services/types";
-import { getStagePath } from "./workflowConfig";
+import { getStagePath, getNextCompletedStage } from "./workflowConfig";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import {
@@ -57,26 +57,13 @@ export default function DetailedMedicalHistory() {
     detailsLoading &&
     (!selectedId || String(selectedId) === clientId ? !client : true);
   // Form states
-  const [presentComplaints, setPresentComplaints] = useState(
-    "Occasional headaches and fatigue for the past 2 months"
-  );
-  const [pastMedicalHistory, setPastMedicalHistory] = useState(
-    "Hypertension diagnosed in 2020, managed with medication"
-  );
-  const [medications, setMedications] = useState(
-    "Amlodipine 5mg once daily, Metformin 500mg twice daily"
-  );
-  const [pastSurgeryHistory, setPastSurgeryHistory] =
-    useState("Appendectomy in 2015");
-  const [familyHealthHistory, setFamilyHealthHistory] = useState(
-    "Father has type 2 diabetes, mother has hypertension"
-  );
-  const [allergies, setAllergies] = useState(
-    "Penicillin allergy, mild lactose intolerance"
-  );
-  const [dietLifestyle, setDietLifestyle] = useState(
-    "3 meals per day (8AM, 1PM, 8PM), non-smoker, social drinker (occasional), walks 30 minutes daily"
-  );
+  const [presentComplaints, setPresentComplaints] = useState("");
+  const [pastMedicalHistory, setPastMedicalHistory] = useState("");
+  const [medications, setMedications] = useState("");
+  const [pastSurgeryHistory, setPastSurgeryHistory] = useState("");
+  const [familyHealthHistory, setFamilyHealthHistory] = useState("");
+  const [allergies, setAllergies] = useState("");
+  const [dietLifestyle, setDietLifestyle] = useState("");
   const [signaturePreview, setSignaturePreview] = useState<string>("");
   const [storedSignatureUrl, setStoredSignatureUrl] = useState<string | null>(null);
 
@@ -92,6 +79,31 @@ export default function DetailedMedicalHistory() {
       dispatch(clearSelectedPregenClient());
     };
   }, [dispatch, clientId]);
+
+  // Get user role from localStorage
+  const userRole = useMemo(() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        return parsedUser?.role;
+      }
+      return null;
+    } catch (error) {
+      console.error("Failed to parse user from storage:", error);
+      return null;
+    }
+  }, []);
+
+  // Check if user is ADMIN
+  const isAdmin = userRole === "ADMIN";
+  const isPregenUser = userRole === "PREGEN";
+  const isPregenTechnician = userRole === "PREGEN_TECHNICAL";
+  // Check if status is "Medical History Drafted" for view-only mode
+  const isViewOnly = ((isAdmin || isPregenTechnician) && (client?.status === "Medical History Captured" || 
+    client?.status === "Consent Recorded" || 
+    client?.status === "Sample Collection Scheduled" ||
+    client?.status === "Report Generated") ) || (isPregenUser && client?.status === "Report Generated");
   const handleSignatureSave = (dataUrl: string) => {
     setSignaturePreview(dataUrl);
     setStoredSignatureUrl(null);
@@ -103,30 +115,13 @@ export default function DetailedMedicalHistory() {
   useEffect(() => {
     if (!client) return;
     const history = client.medical_history || {};
-    setPresentComplaints(
-      history.present_complaints ||
-        "Occasional headaches and fatigue for the past 2 months"
-    );
-    setPastMedicalHistory(
-      history.past_medical_history ||
-        "Hypertension diagnosed in 2020, managed with medication"
-    );
-    setMedications(
-      history.medications ||
-        "Amlodipine 5mg once daily, Metformin 500mg twice daily"
-    );
-    setPastSurgeryHistory(history.past_surgery_history || "Appendectomy in 2015");
-    setFamilyHealthHistory(
-      history.family_health_history ||
-        "Father has type 2 diabetes, mother has hypertension"
-    );
-    setAllergies(
-      history.allergies || "Penicillin allergy, mild lactose intolerance"
-    );
-    setDietLifestyle(
-      history.diet_lifestyle ||
-        "3 meals per day (8AM, 1PM, 8PM), non-smoker, social drinker (occasional), walks 30 minutes daily"
-    );
+    setPresentComplaints(history.present_complaints || "");
+    setPastMedicalHistory(history.past_medical_history || "");
+    setMedications(history.medications || "");
+    setPastSurgeryHistory(history.past_surgery_history || "");
+    setFamilyHealthHistory(history.family_health_history || "");
+    setAllergies(history.allergies || "");
+    setDietLifestyle(history.diet_lifestyle || "");
     if (history.signature_url) {
       setSignaturePreview(history.signature_url);
       setStoredSignatureUrl(history.signature_url);
@@ -136,8 +131,50 @@ export default function DetailedMedicalHistory() {
     }
   }, [client]);
 
-  const handleSaveDraft = () => {
-    toast.success("Draft saved successfully!");
+  const handleSaveDraft = async () => {
+    if (!clientId) {
+      toast.error("Missing client reference. Start from enrollment.");
+      return;
+    }
+
+    let signatureUrl = storedSignatureUrl || "";
+    if (signaturePreview && signaturePreview.startsWith("data:")) {
+      try {
+        signatureUrl = await uploadBase64(
+          signaturePreview,
+          `pregen_medical_history_signature_${clientId}`,
+          "pregen"
+        );
+      } catch (err) {
+        toast.error("Failed to upload signature. Please try again.");
+        return;
+      }
+    }
+
+    const payload: Partial<PregenClient> = {
+      medical_history: {
+        present_complaints: presentComplaints,
+        past_medical_history: pastMedicalHistory,
+        medications,
+        past_surgery_history: pastSurgeryHistory,
+        family_health_history: familyHealthHistory,
+        allergies,
+        diet_lifestyle: dietLifestyle,
+        signature_url: signatureUrl,
+      },
+    };
+
+    try {
+      setIsSaving(true);
+      await dispatch(updatePregenClient(clientId, payload) as any);
+      toast.success("Draft saved successfully!");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to save draft"
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   // Clear error function
@@ -205,7 +242,8 @@ export default function DetailedMedicalHistory() {
         try {
           signatureUrl = await uploadBase64(
             signaturePreview,
-            `pregen_medical_history_signature_${clientId}`
+            `pregen_medical_history_signature_${clientId}`,
+            "pregen"
           );
         } catch (err) {
           toast.error("Failed to upload signature. Please try again.");
@@ -216,8 +254,15 @@ export default function DetailedMedicalHistory() {
       }
     }
 
+    // Define later stages where status and enrollment_step should not be updated
+    const laterStages = ["sample-collection", "report"];
+    const currentStage = client?.enrollment_step || "";
+    const shouldUpdateProgress = !laterStages.includes(currentStage);
+
     const payload: Partial<PregenClient> = {
       medical_history: {
+        // Preserve existing medical history data and update with new values
+        ...client?.medical_history,
         present_complaints: presentComplaints,
         past_medical_history: pastMedicalHistory,
         medications,
@@ -227,15 +272,17 @@ export default function DetailedMedicalHistory() {
         diet_lifestyle: dietLifestyle,
         signature_url: signatureUrl,
       },
-      enrollment_step: "consent",
-      status: "Medical History Captured",
+      ...(shouldUpdateProgress && { 
+        enrollment_step: "sample-collection",
+        status: "Medical History Captured" 
+      }),
     };
 
     try {
       setIsSaving(true);
       await dispatch(updatePregenClient(clientId, payload) as any);
       toast.success("Medical history saved!");
-      navigate(getStagePath("consent", clientId));
+      navigate(getStagePath("sample-collection", clientId));
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to save medical history"
@@ -317,14 +364,35 @@ export default function DetailedMedicalHistory() {
             <ArrowLeft className="h-5 w-5" />
           </Button>
         </Link>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-            Detailed Medical History
-          </h1>
+        <div className="flex-1">
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+              Detailed Medical History
+            </h1>
+            {isViewOnly && (
+              <div className="flex items-center gap-2 px-3 py-1 bg-muted rounded-md">
+                <Eye className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground font-medium">View Only</span>
+              </div>
+            )}
+          </div>
           <p className="text-sm text-muted-foreground mt-1">
             Genetic Counseling Workflow - Step 4 of 7
           </p>
         </div>
+        {(() => {
+          if((isAdmin || isPregenTechnician) && client?.status === "Medical History Captured"){
+            return null;
+          }
+          const nextStage = getNextCompletedStage("detailed-medical-history", client?.enrollment_step);
+          return nextStage ? (
+            <Link to={getStagePath(nextStage, clientId)}>
+              <Button variant="ghost" size="icon">
+                <ArrowRight className="h-5 w-5" />
+              </Button>
+            </Link>
+          ) : null;
+        })()}
       </div>
 
       {/* Form */}
@@ -351,6 +419,8 @@ export default function DetailedMedicalHistory() {
                   clearError("presentComplaints");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.presentComplaints && (
                 <p className="text-sm text-red-500 mt-1">
@@ -373,6 +443,8 @@ export default function DetailedMedicalHistory() {
                   clearError("pastMedicalHistory");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.pastMedicalHistory && (
                 <p className="text-sm text-red-500 mt-1">
@@ -395,6 +467,8 @@ export default function DetailedMedicalHistory() {
                   clearError("medications");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.medications && (
                 <p className="text-sm text-red-500 mt-1">
@@ -417,6 +491,8 @@ export default function DetailedMedicalHistory() {
                   clearError("pastSurgeryHistory");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.pastSurgeryHistory && (
                 <p className="text-sm text-red-500 mt-1">
@@ -439,6 +515,8 @@ export default function DetailedMedicalHistory() {
                   clearError("familyHealthHistory");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.familyHealthHistory && (
                 <p className="text-sm text-red-500 mt-1">
@@ -461,6 +539,8 @@ export default function DetailedMedicalHistory() {
                   clearError("allergies");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.allergies && (
                 <p className="text-sm text-red-500 mt-1">
@@ -484,6 +564,8 @@ export default function DetailedMedicalHistory() {
                   clearError("dietLifestyle");
                 }}
                 maxLength={500}
+                disabled={isViewOnly}
+                readOnly={isViewOnly}
               />
               {errors.dietLifestyle && (
                 <p className="text-sm text-red-500 mt-1">
@@ -521,6 +603,7 @@ export default function DetailedMedicalHistory() {
             </div>
 
             {/* Action Buttons */}
+            {!isViewOnly && (
             <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
               <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
                 {isSaving && (
@@ -538,7 +621,7 @@ export default function DetailedMedicalHistory() {
                 <Save className="h-4 w-4 mr-2" />
                 Save Draft
               </Button>
-            </div>
+            </div>)}
           </form>
         </CardContent>
       </Card>
