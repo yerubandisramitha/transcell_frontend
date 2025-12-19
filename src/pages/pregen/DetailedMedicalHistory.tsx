@@ -98,7 +98,7 @@ export default function DetailedMedicalHistory() {
   // Check if user is ADMIN
   const isAdmin = userRole === "ADMIN";
   // Check if status is "Medical History Drafted" for view-only mode
-  const isViewOnly = isAdmin && client?.status === "Medical History Drafted";
+  const isViewOnly = isAdmin && (client?.status === "Medical History Drafted" || client?.status === "Consent Recorded");
   const handleSignatureSave = (dataUrl: string) => {
     setSignaturePreview(dataUrl);
     setStoredSignatureUrl(null);
