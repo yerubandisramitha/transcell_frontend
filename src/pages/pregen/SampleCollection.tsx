@@ -52,13 +52,13 @@ export default function SampleCollection() {
     enabled: Boolean(clientId),
   });
   const [formData, setFormData] = useState<FormData>({
-    sampleType: "Blood",
-    collectionDateTime: "2025-01-20T10:00",
-    address: "123, MG Road, Near MG Road Metro Station",
-    city: "Bangalore",
-    state: "Karnataka",
-    pincode: "560001",
-    storageCondition: "Refrigerated at 4°C",
+    sampleType: "",
+    collectionDateTime: "",
+    address: "",
+    city: "",
+    state: "",
+    pincode: "",
+    storageCondition: "",
   });
   const [errors, setErrors] = useState<FormErrors>({});
   useEffect(() => {

@@ -174,11 +174,18 @@ export default function ConsentForm() {
       console.log("No signature to upload or invalid format");
     }
 
+    // Define later stages where status and enrollment_step should not be updated
+    const laterStages = ["sample-collection", "omics-data", "report"];
+    const currentStage = clientResponse?.enrollment_step || "";
+    const shouldUpdateProgress = !laterStages.includes(currentStage);
+
     const payload: Partial<PregenClient> = {
       report_summary: medicalHistory,
       consent_signature_url: signatureUrl,
-      enrollment_step: "sample-collection",
-      status: "Consent Recorded",
+      ...(shouldUpdateProgress && { 
+        enrollment_step: "sample-collection",
+        status: "Consent Recorded" 
+      }),
     };
 
     console.log("Payload being sent:", payload);

@@ -249,6 +249,11 @@ export default function DetailedMedicalHistory() {
       }
     }
 
+    // Define later stages where status and enrollment_step should not be updated
+    const laterStages = ["consent", "sample-collection", "omics-data", "report"];
+    const currentStage = client?.enrollment_step || "";
+    const shouldUpdateProgress = !laterStages.includes(currentStage);
+
     const payload: Partial<PregenClient> = {
       medical_history: {
         // Preserve existing medical history data and update with new values
@@ -262,8 +267,10 @@ export default function DetailedMedicalHistory() {
         diet_lifestyle: dietLifestyle,
         signature_url: signatureUrl,
       },
-      enrollment_step: "consent",
-      status: "Medical History Captured",
+      ...(shouldUpdateProgress && { 
+        enrollment_step: "consent",
+        status: "Medical History Captured" 
+      }),
     };
 
     try {
@@ -578,6 +585,7 @@ export default function DetailedMedicalHistory() {
             </div>
 
             {/* Action Buttons */}
+            {!isViewOnly && (
             <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
               <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
                 {isSaving && (
@@ -595,7 +603,7 @@ export default function DetailedMedicalHistory() {
                 <Save className="h-4 w-4 mr-2" />
                 Save Draft
               </Button>
-            </div>
+            </div>)}
           </form>
         </CardContent>
       </Card>

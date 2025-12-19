@@ -186,7 +186,7 @@ export default function HealthCheck() {
   // Check if client status is "Payment Completed" (health check pending)
   const isHealthCheckPending = client?.status === "Payment Completed";
   // Check if status is "Health Check Completed" for view-only mode (ADMIN only)
-  const isViewOnly = isAdmin && (client?.status === "Health Check Completed" || client?.status === "Medical History Captured") ;
+  const isViewOnly = isAdmin && (client?.status === "Health Check Completed" || client?.status === "Medical History Captured" || client?.status === "Consent Recorded") ;
 
   // Form states
   const [hasChronicDisease, setHasChronicDisease] = useState<string>("yes");
@@ -550,6 +550,11 @@ export default function HealthCheck() {
       })
       .filter(Boolean) as PregenFamilyHistoryEntry[];
 
+    // Define later stages where status and enrollment_step should not be updated
+    const laterStages = ["detailed-medical-history", "consent", "sample-collection", "omics-data", "report"];
+    const currentStage = client?.enrollment_step || "";
+    const shouldUpdateProgress = !laterStages.includes(currentStage);
+
     const payload: Partial<PregenClient> = {
       medical_details: {
         has_chronic_disease: hasChronicDisease,
@@ -568,8 +573,10 @@ export default function HealthCheck() {
           relativeGeneticTesting === "yes" ? relationship : undefined,
       },
       family_history: formattedFamilyHistory,
-      enrollment_step: "detailed-medical-history",
-      status: "Health Check Completed",
+      ...(shouldUpdateProgress && { 
+        enrollment_step: "detailed-medical-history",
+        status: "Health Check Completed" 
+      }),
     };
 
     try {
@@ -631,12 +638,12 @@ export default function HealthCheck() {
             <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
               Health Check Form
             </h1>
-            {isViewOnly && (
+            {/* {isViewOnly && (
               <div className="flex items-center gap-2 px-3 py-1 bg-muted rounded-md">
                 <Eye className="h-4 w-4 text-muted-foreground" />
                 <span className="text-sm text-muted-foreground font-medium">View Only</span>
               </div>
-            )}
+            )} */}
           </div>
           <p className="text-sm text-muted-foreground mt-1">
             Genetic Counseling Workflow - Step 3 of 7
