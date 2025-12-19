@@ -80,6 +80,9 @@ import {
   LEAD_DASHBOARD_DATA_REQUEST,
   LEAD_DASHBOARD_DATA_SUCCESS,
   LEAD_DASHBOARD_DATA_FAIL,
+  PREGEN_COUNT_SUMMARY_REQUEST,
+  PREGEN_COUNT_SUMMARY_SUCCESS,
+  PREGEN_COUNT_SUMMARY_FAIL,
   NOTIFICATION_LIST_REQUEST,
   NOTIFICATION_LIST_SUCCESS,
   NOTIFICATION_LIST_FAIL,
@@ -1050,6 +1053,27 @@ export type LeadDashboardActions =
   | { type: typeof LEAD_DASHBOARD_DATA_REQUEST }
   | { type: typeof LEAD_DASHBOARD_DATA_SUCCESS; payload: any }
   | { type: typeof LEAD_DASHBOARD_DATA_FAIL; payload: string };
+
+// Pregen Count Summary actions
+export const getPregenCountSummary = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PREGEN_COUNT_SUMMARY_REQUEST });
+    const response = await apiCall("/dashboard/pregen_count_summary", {
+      method: "GET",
+    });
+    dispatch({ type: PREGEN_COUNT_SUMMARY_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch pregen count summary";
+    dispatch({ type: PREGEN_COUNT_SUMMARY_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export type PregenCountSummaryActions =
+  | { type: typeof PREGEN_COUNT_SUMMARY_REQUEST }
+  | { type: typeof PREGEN_COUNT_SUMMARY_SUCCESS; payload: any }
+  | { type: typeof PREGEN_COUNT_SUMMARY_FAIL; payload: string };
 
 export const listRoles = (params?: RoleListParams) => async (dispatch: Dispatch) => {
   try {

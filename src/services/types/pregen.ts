@@ -6,7 +6,8 @@ export type PregenStage =
   | "consent"
   | "sample-collection"
   | "omics-data"
-  | "report";
+  | "report"
+  | "report-generated";
 
 export interface PregenAddress {
   full_address?: string;

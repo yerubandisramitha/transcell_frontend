@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Heart, Activity, Save, Upload, Loader2, Clock, Eye } from "lucide-react";
+import { ArrowLeft, ArrowRight, Heart, Activity, Save, Upload, Loader2, Clock, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { toast } from "sonner";
 import type { PregenClient, PregenFamilyHistoryEntry } from "@/services/types";
-import { getStagePath } from "./workflowConfig";
+import { getStagePath, getNextCompletedStage } from "./workflowConfig";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import {
@@ -183,10 +183,18 @@ export default function HealthCheck() {
 
   // Check if user is ADMIN
   const isAdmin = userRole === "ADMIN";
+
+  const isPregenUser = userRole === "PREGEN";
+
+  const isPregenTechnician = userRole === "PREGEN_TECHNICAL";
   // Check if client status is "Payment Completed" (health check pending)
   const isHealthCheckPending = client?.status === "Payment Completed";
   // Check if status is "Health Check Completed" for view-only mode (ADMIN only)
-  const isViewOnly = isAdmin && (client?.status === "Health Check Completed" || client?.status === "Medical History Captured" || client?.status === "Consent Recorded") ;
+  const isViewOnly = ((isAdmin || isPregenTechnician) && (client?.status === "Health Check Completed" ||
+     client?.status === "Medical History Captured" || 
+     client?.status === "Consent Recorded" || 
+     client?.status === "Sample Collection Scheduled" ||
+     client?.status === "Report Generated") ) || (isPregenUser && client?.status === "Report Generated");;
 
   // Form states
   const [hasChronicDisease, setHasChronicDisease] = useState<string>("yes");
@@ -279,7 +287,7 @@ export default function HealthCheck() {
   }
 
   // Show pending card for ADMIN users when client status is "Payment Completed"
-  if (isAdmin && isHealthCheckPending) {
+  if ((isAdmin || isPregenTechnician) && isHealthCheckPending) {
     return (
       <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
         <Breadcrumb>
@@ -551,7 +559,7 @@ export default function HealthCheck() {
       .filter(Boolean) as PregenFamilyHistoryEntry[];
 
     // Define later stages where status and enrollment_step should not be updated
-    const laterStages = ["detailed-medical-history", "consent", "sample-collection", "omics-data", "report"];
+    const laterStages = ["detailed-medical-history", "sample-collection", "report"];
     const currentStage = client?.enrollment_step || "";
     const shouldUpdateProgress = !laterStages.includes(currentStage);
 
@@ -649,6 +657,20 @@ export default function HealthCheck() {
             Genetic Counseling Workflow - Step 3 of 7
           </p>
         </div>
+        {(() => {
+          // Don't show right arrow for ADMIN users when status is "Health Check Completed"
+          if ((isAdmin || isPregenTechnician) && client?.status === "Health Check Completed") {
+            return null;
+          }
+          const nextStage = getNextCompletedStage("health-check", client?.enrollment_step);
+          return nextStage ? (
+            <Link to={getStagePath(nextStage, clientId)}>
+              <Button variant="ghost" size="icon">
+                <ArrowRight className="h-5 w-5" />
+              </Button>
+            </Link>
+          ) : null;
+        })()}
       </div>
 
       {/* Form */}

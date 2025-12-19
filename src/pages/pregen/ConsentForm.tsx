@@ -80,7 +80,8 @@ export default function ConsentForm() {
 
   const isAdmin = userRole === "ADMIN";
   // View-only for ADMIN when consent is already recorded
-  const isViewOnly = isAdmin && clientResponse?.status === "Consent Recorded" ;
+  const isViewOnly = isAdmin && (clientResponse?.status === "Consent Recorded" || 
+    clientResponse?.status === "Sample Collection Scheduled") ;
 
   const handleSignatureSave = (dataUrl: string) => {
     console.log("Signature captured:", dataUrl ? "Data URL present" : "No data");
@@ -175,7 +176,7 @@ export default function ConsentForm() {
     }
 
     // Define later stages where status and enrollment_step should not be updated
-    const laterStages = ["sample-collection", "omics-data", "report"];
+    const laterStages = ["sample-collection", "report"];
     const currentStage = clientResponse?.enrollment_step || "";
     const shouldUpdateProgress = !laterStages.includes(currentStage);
 

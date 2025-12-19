@@ -207,6 +207,7 @@ export const initialTransvidanState: TransvidanState = {
 export interface DashboardData {
   totalLeads: number;
   totalPayoutAmount: number;
+  totalTransvidanRecords:number;
   totalNewLeadRecords: number;
   totalTelecallingRecords: number;
   totalPackageApprovalRecords: number;
@@ -245,6 +246,26 @@ export interface LeadDashboardState {
 }
 
 export const initialLeadDashboardState: LeadDashboardState = {
+  data: null,
+  loading: false,
+  error: null,
+};
+
+export interface PregenCountSummaryData {
+  total: number;
+  paymentPending: number;
+  paymentCompleted: number;
+  reportGenerated: number;
+  completed: number;
+}
+
+export interface PregenCountSummaryState {
+  data: PregenCountSummaryData | null;
+  loading: boolean;
+  error: string | null;
+}
+
+export const initialPregenCountSummaryState: PregenCountSummaryState = {
   data: null,
   loading: false,
   error: null,

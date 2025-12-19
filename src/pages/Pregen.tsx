@@ -10,6 +10,8 @@ import {
   Eye,
   Loader2,
   RefreshCcw,
+  Download,
+  FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,10 +50,9 @@ export default function Pregen() {
     { value: "payment", label: "Payment Pending" },
     { value: "health-check", label: "Health Check" },
     { value: "detailed-medical-history", label: "Medical History" },
-    { value: "consent", label: "Consent" },
     { value: "sample-collection", label: "Sample Collection" },
-    { value: "omics-data", label: "Omics Data" },
-    { value: "report", label: "Report Ready" }
+    { value: "report", label: "Report Generation" },
+    { value: "report-generated", label: "Report Generated" }
   ];
 
   useEffect(() => {
@@ -111,17 +112,22 @@ export default function Pregen() {
   // Check if user is ADMIN
   const isAdmin = userRole === "ADMIN";
 
+  const isPregenTechnician = userRole === "PREGEN_TECHNICAL";
+
+  const isPregenUser = userRole === "PREGEN";
+
   // Get navigation path for a client
   const getClientViewPath = (client: PregenClient) => {
     const stage = client.enrollment_step || "enrollment";
     // For ADMIN users, if status is "Health Check Completed", navigate to health-check page
-    if (isAdmin && client.status === "Health Check Completed") {
+    if ((isAdmin || isPregenTechnician) && client.status === "Health Check Completed") {
       return getStagePath("health-check", client.id);
-    } else if (isAdmin && client.status === "Medical History Captured") {
+    } else if ((isAdmin || isPregenTechnician) && client.status === "Medical History Captured") {
       return getStagePath("detailed-medical-history", client.id);
-    } else if (isAdmin && client.status === "Consent Recorded") {
-      return getStagePath("consent", client.id);
+    } else if (isPregenUser && client.status === "Report Generated") {
+      return getStagePath("sample-collection", client.id);
     }
+
     // For PREGEN users or other cases, use normal flow
     return getStagePath(stage, client.id);
   };
@@ -338,6 +344,17 @@ export default function Pregen() {
                         </td>
                         <td className="p-4 text-right align-middle">
                           <div className="flex justify-end gap-2">
+                            {client.status === "Report Generated" && client.final_report_url && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 gap-2"
+                                onClick={() => window.open(client.final_report_url, "_blank")}
+                              >
+                                <FileText className="h-4 w-4" />
+                                <span className="hidden sm:inline">Report</span>
+                              </Button>
+                            )}
                             <Link to={getClientViewPath(client)}>
                               <Button variant="outline" size="sm" className="h-8 gap-2">
                                 <Eye className="h-4 w-4" />

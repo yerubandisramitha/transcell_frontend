@@ -45,15 +45,6 @@ export const PREGEN_WORKFLOW: PregenStageMeta[] = [
     path: "/pregen/detailed-medical-history",
     badgeClass: "bg-blue-500/10 text-blue-500 border-blue-500/20",
     statusLabel: "Medical History Drafted",
-    next: "consent",
-  },
-  {
-    key: "consent",
-    label: "Consent",
-    description: "Capture informed consent",
-    path: "/pregen/consent",
-    badgeClass: "bg-secondary/10 text-secondary border-secondary/20",
-    statusLabel: "Consent Pending",
     next: "sample-collection",
   },
   {
@@ -63,24 +54,23 @@ export const PREGEN_WORKFLOW: PregenStageMeta[] = [
     path: "/pregen/sample-collection",
     badgeClass: "bg-info/10 text-info border-info/20",
     statusLabel: "Sample Collection In-progress",
-    next: "omics-data",
-  },
-  {
-    key: "omics-data",
-    label: "Omics Data",
-    description: "Upload omics processing data",
-    path: "/pregen/omics-data",
-    badgeClass: "bg-purple-500/10 text-purple-500 border-purple-500/20",
-    statusLabel: "Omics Data Pending",
     next: "report",
   },
   {
     key: "report",
-    label: "Report Ready",
+    label: "Report Generation",
     description: "Upload and share final report",
     path: "/pregen/report",
     badgeClass: "bg-success/10 text-success border-success/20",
-    statusLabel: "Report Ready",
+    statusLabel: "Report Generation",
+  },
+  {
+    key: "report-generated",
+    label: "Report Generated",
+    description: "Upload and share final report",
+    path: "/pregen/report",
+    badgeClass: "bg-success/10 text-success border-success/20",
+    statusLabel: "Report Generated",
   },
 ];
 
@@ -115,4 +105,29 @@ export const getNextStage = (stage?: string | null) =>
   getStageMeta(stage).next;
 
 export const PREGEN_STAGE_ORDER = PREGEN_WORKFLOW.map((item) => item.key);
+
+// Get the next completed stage based on current stage and client's enrollment_step
+export const getNextCompletedStage = (
+  currentStage: string | null | undefined,
+  clientEnrollmentStep: string | null | undefined
+): string | null => {
+  if (!currentStage || !clientEnrollmentStep) return null;
+  
+  const currentIndex = PREGEN_STAGE_ORDER.indexOf(currentStage as PregenStage);
+  if (currentIndex === -1) return null;
+  
+  const clientIndex = PREGEN_STAGE_ORDER.indexOf(clientEnrollmentStep as PregenStage);
+  if (clientIndex === -1) return null;
+  
+  // If client has progressed beyond current stage, return the next stage
+  if (clientIndex > currentIndex) {
+    const nextStage = PREGEN_STAGE_ORDER[currentIndex + 1];
+    // Only return if client has reached or passed this next stage
+    if (nextStage && clientIndex >= currentIndex + 1) {
+      return nextStage;
+    }
+  }
+  
+  return null;
+};
 

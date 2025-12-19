@@ -47,8 +47,9 @@ const LoginMethod = () => {
     "Tele caller",
     "Sales executive",
     "Channel Partner",
-    "Transvidan Technical",
     "Scellcare Technical",
+    "Pregen Technical",
+    "Transvidan Technical",
     "Relationship Manager",
     "Scellcare Lead",
     "Pregen"
@@ -215,7 +216,7 @@ const LoginMethod = () => {
               <SelectTrigger className="h-12" disabled={otpSent && loginMethod === "otp"}>
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="max-h-[250px] overflow-y-auto">
                 {departments.map((dept) => (
                   <SelectItem key={dept} value={dept}>
                     {dept}

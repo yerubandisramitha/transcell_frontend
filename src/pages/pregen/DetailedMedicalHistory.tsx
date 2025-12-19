@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, FileText, Save, Loader2, Eye } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileText, Save, Loader2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -17,7 +17,7 @@ import {
 import { SignaturePad } from "@/components/SignaturePad"; // Using the imported component
 import { toast } from "sonner";
 import type { PregenClient } from "@/services/types";
-import { getStagePath } from "./workflowConfig";
+import { getStagePath, getNextCompletedStage } from "./workflowConfig";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import {
@@ -97,8 +97,13 @@ export default function DetailedMedicalHistory() {
 
   // Check if user is ADMIN
   const isAdmin = userRole === "ADMIN";
+  const isPregenUser = userRole === "PREGEN";
+  const isPregenTechnician = userRole === "PREGEN_TECHNICAL";
   // Check if status is "Medical History Drafted" for view-only mode
-  const isViewOnly = isAdmin && (client?.status === "Medical History Drafted" || client?.status === "Consent Recorded");
+  const isViewOnly = ((isAdmin || isPregenTechnician) && (client?.status === "Medical History Captured" || 
+    client?.status === "Consent Recorded" || 
+    client?.status === "Sample Collection Scheduled" ||
+    client?.status === "Report Generated") ) || (isPregenUser && client?.status === "Report Generated");
   const handleSignatureSave = (dataUrl: string) => {
     setSignaturePreview(dataUrl);
     setStoredSignatureUrl(null);
@@ -250,7 +255,7 @@ export default function DetailedMedicalHistory() {
     }
 
     // Define later stages where status and enrollment_step should not be updated
-    const laterStages = ["consent", "sample-collection", "omics-data", "report"];
+    const laterStages = ["sample-collection", "report"];
     const currentStage = client?.enrollment_step || "";
     const shouldUpdateProgress = !laterStages.includes(currentStage);
 
@@ -268,7 +273,7 @@ export default function DetailedMedicalHistory() {
         signature_url: signatureUrl,
       },
       ...(shouldUpdateProgress && { 
-        enrollment_step: "consent",
+        enrollment_step: "sample-collection",
         status: "Medical History Captured" 
       }),
     };
@@ -277,7 +282,7 @@ export default function DetailedMedicalHistory() {
       setIsSaving(true);
       await dispatch(updatePregenClient(clientId, payload) as any);
       toast.success("Medical history saved!");
-      navigate(getStagePath("consent", clientId));
+      navigate(getStagePath("sample-collection", clientId));
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Failed to save medical history"
@@ -375,6 +380,19 @@ export default function DetailedMedicalHistory() {
             Genetic Counseling Workflow - Step 4 of 7
           </p>
         </div>
+        {(() => {
+          if((isAdmin || isPregenTechnician) && client?.status === "Medical History Captured"){
+            return null;
+          }
+          const nextStage = getNextCompletedStage("detailed-medical-history", client?.enrollment_step);
+          return nextStage ? (
+            <Link to={getStagePath(nextStage, clientId)}>
+              <Button variant="ghost" size="icon">
+                <ArrowRight className="h-5 w-5" />
+              </Button>
+            </Link>
+          ) : null;
+        })()}
       </div>
 
       {/* Form */}
