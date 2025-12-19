@@ -164,12 +164,14 @@ export default function Pregen() {
               <RefreshCcw className="h-4 w-4" />
             )}
           </Button>
+          {isAdmin && (
           <Link to="/pregen/enrollment">
             <Button className="w-full sm:w-auto">
               <Plus className="h-4 w-4 mr-2" />
               New Client Enrollment
             </Button>
           </Link>
+          )}
         </div>
       </div>
 
