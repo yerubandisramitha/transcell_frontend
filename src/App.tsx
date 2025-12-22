@@ -52,6 +52,10 @@ import Payouts from "./pages/settings/Payouts";
 import ViewPayout from "./pages/settings/ViewPayout";
 import RoleManagement from "./pages/settings/RoleManagement";
 import EditRole from "./pages/settings/EditRole";
+import Inventory from "./pages/settings/Inventory";
+import CreateInventory from "./pages/settings/CreateInventory";
+import EditInventory from "./pages/settings/EditInventory";
+import ViewInventory from "./pages/settings/ViewInventory";
 import ClientAgreementForm from "./pages/scellcare/ClientAgreementForm";
 import Profile from "./pages/Profile";
 import CallLead from "./pages/scellcare/CallLead";
@@ -117,6 +121,10 @@ const App = () => (
             <Route path="/settings/payouts/view/:id" element={<ViewPayout />} />
             <Route path="/settings/role-management" element={<RoleManagement />} />
             <Route path="/settings/role-management/edit/:id" element={<EditRole />} />
+            <Route path="/settings/inventory" element={<Inventory />} />
+            <Route path="/settings/inventory/create" element={<CreateInventory />} />
+            <Route path="/settings/inventory/view/:id" element={<ViewInventory />} />
+            <Route path="/settings/inventory/edit/:id" element={<EditInventory />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Route>

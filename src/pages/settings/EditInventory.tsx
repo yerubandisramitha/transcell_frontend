@@ -1,0 +1,284 @@
+import { useState, useEffect } from "react";
+import { useNavigate, Link, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import { useDispatch, useSelector } from "react-redux";
+import { updateInventory, getInventory } from "@/redux/Action/action";
+import type { AppDispatch } from "@/redux/store";
+import type { RootState } from "@/redux/Reducer/root-reducer";
+import type { Inventory } from "@/services/types";
+
+export default function EditInventory() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const dispatch = useDispatch<AppDispatch>();
+  const currentUser = useSelector((state: RootState) => state.auth.user);
+  
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [formData, setFormData] = useState({
+    name: "",
+    mobile: "",
+    email: "",
+    feedback: "",
+    role: "",
+  });
+
+  // Auto-fill role from current user
+  useEffect(() => {
+    if (currentUser?.role) {
+      let roleName = "";
+      if (typeof currentUser.role === 'object' && currentUser.role !== null) {
+        roleName = (currentUser.role as any).name || (currentUser.role as any).code || "";
+      } else if (typeof currentUser.role === 'string') {
+        roleName = currentUser.role;
+      }
+      
+      setFormData(prev => ({
+        ...prev,
+        role: roleName
+      }));
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!id) return;
+    
+    const fetchInventory = async () => {
+      try {
+        // Use Redux action to fetch inventory details
+        await dispatch(getInventory(Number(id)) as any);
+      } catch (error: any) {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to fetch inventory details",
+          variant: "destructive",
+        });
+        navigate("/settings/inventory");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchInventory();
+  }, [id, dispatch, toast, navigate]);
+
+  // Populate form data from Redux state when inventory is loaded
+  const inventory = useSelector((state: RootState) => state.inventory?.selected);
+  useEffect(() => {
+    if (inventory && !loading) {
+      setFormData({
+        name: inventory.name,
+        mobile: inventory.mobile,
+        email: inventory.email,
+        feedback: inventory.feedback,
+        role: inventory.role,
+      });
+    }
+  }, [inventory, loading]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Validation
+    const phoneRegex = /^\d{10}$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    const errors: string[] = [];
+
+    if (!formData.name.trim()) {
+      errors.push("Name is required.");
+    }
+
+    if (!phoneRegex.test(formData.mobile)) {
+      errors.push("Mobile number must be exactly 10 digits.");
+    }
+
+    if (!emailRegex.test(formData.email)) {
+      errors.push("Enter a valid email address.");
+    }
+
+    if (!formData.feedback.trim()) {
+      errors.push("Feedback is required.");
+    }
+
+    if (!formData.role) {
+      errors.push("Role is required.");
+    }
+
+    if (errors.length > 0) {
+      toast({
+        title: "Validation Error",
+        description: errors.join(" "),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const inventoryData: Partial<Inventory> = {
+        name: formData.name,
+        mobile: formData.mobile,
+        email: formData.email,
+        feedback: formData.feedback,
+        role: formData.role,
+      };
+
+      await dispatch(updateInventory(Number(id), inventoryData) as any);
+      
+      toast({
+        title: "Success",
+        description: "Inventory updated successfully!",
+      });
+
+      navigate("/settings/inventory");
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update inventory",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleInputChange = (field: string, value: string | boolean) => {
+    setFormData(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  if (loading) {
+    return (
+      <div className="p-4 lg:p-8 animate-fade-in">
+        <div className="flex items-center gap-3 mb-6">
+          <Skeleton className="h-10 w-10" />
+          <Skeleton className="h-8 w-48" />
+        </div>
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-6 w-32" />
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4 lg:p-8 max-w-2xl mx-auto animate-fade-in">
+      {/* Breadcrumb */}
+      <div className="text-sm text-muted-foreground mb-6">
+        <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; 
+        <Link to="/settings/inventory" className="hover:text-foreground"> Inventory</Link> &gt; 
+        <span className="text-foreground font-medium"> Edit Inventory</span>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <Link to="/settings/inventory">
+              <Button variant="ghost" size="icon">
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+            </Link>
+            <CardTitle>Edit Inventory</CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Name <span className="text-red-500">*</span></Label>
+                <Input
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => handleInputChange("name", e.target.value)}
+                  placeholder="Enter name"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="mobile">Mobile Number <span className="text-red-500">*</span></Label>
+                <Input
+                  id="mobile"
+                  type="tel"
+                  value={formData.mobile}
+                  onChange={(e) => handleInputChange("mobile", e.target.value)}
+                  placeholder="Enter 10-digit mobile number"
+                  maxLength={10}
+                  pattern="[0-9]{10}"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="email">Email Address <span className="text-red-500">*</span></Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => handleInputChange("email", e.target.value)}
+                  placeholder="Enter email address"
+                  required
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="role">Role <span className="text-red-500">*</span></Label>
+                <Input
+                  id="role"
+                  value={formData.role}
+                  readOnly
+                  className="bg-muted"
+                />
+                <p className="text-xs text-muted-foreground">Role is automatically assigned based on your user profile</p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="feedback">Feedback <span className="text-red-500">*</span></Label>
+              <Textarea
+                id="feedback"
+                value={formData.feedback}
+                onChange={(e) => handleInputChange("feedback", e.target.value)}
+                placeholder="Enter feedback"
+                rows={4}
+                required
+              />
+            </div>
+
+            <div className="flex gap-3 pt-4">
+              <Link to="/settings/inventory">
+                <Button variant="outline" disabled={isSubmitting}>
+                  Cancel
+                </Button>
+              </Link>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Updating..." : "Update Inventory"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
