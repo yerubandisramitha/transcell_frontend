@@ -268,7 +268,7 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
             <>
               <SignaturePad 
                 onSignatureSave={handleSignatureSave} 
-                enabledTabs={["type", "upload"]} 
+                enabledTabs={["draw", "upload"]} 
               />
               {isUploading && (
                 <p className="text-sm text-muted-foreground">Uploading signature...</p>
