@@ -235,6 +235,43 @@ export interface DashboardData {
   totalSampleCollectionRecords: number;
   totalTechnicalProcessingRecords: number;
   totalReportGeneratedRecords: number;
+  // Optional role-based blocks from /dashboard/role_dashboard
+  scellcareTechnicalMetrics?: {
+    totalEnrollments: number;
+    enrolledAmount: number;
+    receivedAmount: number;
+    pendingAmount: number;
+    samplesCollected: number;
+    technicalProcessing: number;
+    reportsCompleted: number;
+    reportsPending: number;
+    upcomingReports: number;
+    reportsGenerated: number;
+  };
+  telecallerMetrics?: {
+    totalLeads: number;
+    newLeads: number;
+    followUpLeads: number;
+    cancelledLeads: number;
+    appointmentLeads: number;
+  };
+  counsellorMetrics?: {
+    totalLeads: number;
+    rejectedLeads: number;
+    followUpLeads: number;
+    notInterestedLeads: number;
+    interestedLeads: number;
+  };
+  salesExecutiveMetrics?: {
+    totalEnrollments: number;
+    enrolledAmount: number;
+    interestedLeads: number;
+    notInterestedLeads: number;
+    rejectedLeads: number;
+    followUpLeads: number;
+    amountCollected: number;
+    amountPending: number;
+  };
 }
 
 export interface DashboardState {

@@ -10,6 +10,15 @@ export type TransvidanStage =
   | "follow-up-3"
   | "completed";
 
+export interface Address {
+  street_no: string;
+  block: string;
+  area: string;
+  city: string;
+  state: string;
+  pincode: string;
+}
+
 export interface NomineeDetails {
   first_name?: string;
   middle_name?: string;
@@ -18,21 +27,21 @@ export interface NomineeDetails {
   contact_number?: string;
   email?: string;
   gender?: string;
-  address?: string;
+  address?: Address;
   relationship_with_patient?: string;
 }
 
 export interface HospitalDetails {
   name?: string;
   contact_number?: string;
-  address?: string;
+  address?: Address;
 }
 
 export interface DoctorDetails {
   name?: string;
   mobile_number?: string;
   landline_number?: string;
-  address?: string;
+  address?: Address;
 }
 
 export interface AttendantDetails {
@@ -54,7 +63,7 @@ export interface DonorDetails {
   contact_number?: string;
   email?: string;
   gender?: string;
-  address?: string;
+  address?: Address;
   relationship_with_patient?: string;
 }
 
@@ -69,7 +78,7 @@ export interface TransvidanCase {
   mobile_number: string;
   email: string;
   gender?: string;
-  address: string;
+  address: Address;
 
   // Nominee Details
   nominee_details?: NomineeDetails;
@@ -93,7 +102,7 @@ export interface TransvidanCase {
   doctor2_details?: DoctorDetails;
   hospital2_details?: HospitalDetails;
   is_pickup_drop_same?: boolean;
-  pickup_address?: string;
+  pickup_address?: Address;
 
   // Terms and Status
   terms_accepted?: boolean;

@@ -27,7 +27,12 @@ export default function CreateHospital() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState({
     hospital_name: "",
-    hospital_address: "",
+    streetNo: "",
+    block: "",
+    area: "",
+    city: "",
+    state: "",
+    pincode: "",
     departments: "",
     doctor_name: "",
     doctor_email: "",
@@ -59,8 +64,8 @@ export default function CreateHospital() {
       newErrors.hospital_name = ValidationMessages.name;
     }
 
-    if (!validateMinLength(formData.hospital_address, 10)) {
-      newErrors.hospital_address = ValidationMessages.minLength(10);
+    if (!validateMinLength(formData.streetNo, 1) && !validateMinLength(formData.block, 1) && !validateMinLength(formData.area, 1) && !validateMinLength(formData.city, 1) && !validateMinLength(formData.state, 1) && !validateMinLength(formData.pincode, 1)) {
+      newErrors.streetNo = "All hospital address fields are required";
     }
 
     // All other fields are optional - only validate if provided
@@ -119,6 +124,15 @@ export default function CreateHospital() {
       // Set isAdminCreated flag to true for full hospital creation
       const hospitalData = {
         ...formData,
+        hospital_address: {
+          street_no: formData.streetNo,
+          block: formData.block,
+          area: formData.area,
+          city: formData.city,
+          state: formData.state,
+          postal_code: formData.pincode,
+          full_address: `${formData.streetNo} ${formData.block} ${formData.area} ${formData.city} ${formData.state} ${formData.pincode}`.trim(),
+        },
         isAdminCreated: true
       };
 
@@ -198,23 +212,100 @@ export default function CreateHospital() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="hospital_address">Hospital Address <span className="text-red-500">*</span></Label>
+                <Label htmlFor="streetNo">Street No. <span className="text-red-500">*</span></Label>
                 <Input
-                  id="hospital_address"
-                  name="hospital_address"
-                  value={formData.hospital_address}
+                  id="streetNo"
+                  name="streetNo"
+                  value={formData.streetNo}
                   onChange={handleChange}
-                  onBlur={() => {
-                    if (formData.hospital_address && !validateMinLength(formData.hospital_address, 10)) {
-                      setError("hospital_address", ValidationMessages.minLength(10));
-                    }
-                  }}
-                  required
-                  placeholder="Enter complete address"
-                  className={errors.hospital_address ? "border-red-500" : ""}
+                  placeholder="Enter street number"
+                  maxLength={100}
+                  className={errors.streetNo ? "border-red-500" : ""}
                 />
-                {errors.hospital_address && (
-                  <p className="text-sm text-red-500">{errors.hospital_address}</p>
+                {errors.streetNo && (
+                  <p className="text-sm text-red-500">{errors.streetNo}</p>
+                )}
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="block">Block <span className="text-red-500">*</span></Label>
+                <Input
+                  id="block"
+                  name="block"
+                  value={formData.block}
+                  onChange={handleChange}
+                  placeholder="Enter block/sector"
+                  maxLength={50}
+                  className={errors.block ? "border-red-500" : ""}
+                />
+                {errors.block && (
+                  <p className="text-sm text-red-500">{errors.block}</p>
+                )}
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="area">Area <span className="text-red-500">*</span></Label>
+                <Input
+                  id="area"
+                  name="area"
+                  value={formData.area}
+                  onChange={handleChange}
+                  placeholder="Enter area/locality"
+                  maxLength={100}
+                  className={errors.area ? "border-red-500" : ""}
+                />
+                {errors.area && (
+                  <p className="text-sm text-red-500">{errors.area}</p>
+                )}
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="city">City <span className="text-red-500">*</span></Label>
+                <Input
+                  id="city"
+                  name="city"
+                  value={formData.city}
+                  onChange={handleChange}
+                  placeholder="Enter city"
+                  maxLength={50}
+                  className={errors.city ? "border-red-500" : ""}
+                />
+                {errors.city && (
+                  <p className="text-sm text-red-500">{errors.city}</p>
+                )}
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="state">State <span className="text-red-500">*</span></Label>
+                <Input
+                  id="state"
+                  name="state"
+                  value={formData.state}
+                  onChange={handleChange}
+                  placeholder="Enter state"
+                  maxLength={50}
+                  className={errors.state ? "border-red-500" : ""}
+                />
+                {errors.state && (
+                  <p className="text-sm text-red-500">{errors.state}</p>
+                )}
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="pincode">Pincode <span className="text-red-500">*</span></Label>
+                <Input
+                  id="pincode"
+                  name="pincode"
+                  value={formData.pincode}
+                  onChange={handleChange}
+                  placeholder="6-digit pincode"
+                  maxLength={6}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  className={errors.pincode ? "border-red-500" : ""}
+                />
+                {errors.pincode && (
+                  <p className="text-sm text-red-500">{errors.pincode}</p>
                 )}
               </div>
 

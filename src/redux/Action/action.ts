@@ -1134,7 +1134,7 @@ export interface RoleListParams {
 export const getDashboardData = () => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: DASHBOARD_DATA_REQUEST });
-    const response = await apiCall("/dashboard/admin_dashboard", {
+    const response = await apiCall("/dashboard/role_dashboard", {
       method: "GET",
     });
     dispatch({ type: DASHBOARD_DATA_SUCCESS, payload: response });

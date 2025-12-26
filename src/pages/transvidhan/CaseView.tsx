@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { AddressDisplay } from "@/components/AddressDisplay";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -225,7 +226,7 @@ export default function CaseView() {
             </div>
             <div className="flex-1">
               <p className="text-sm text-muted-foreground">Address</p>
-              <p className="font-semibold">{caseData.address}</p>
+              <AddressDisplay address={caseData.address} />
             </div>
           </div>
         </CardContent>

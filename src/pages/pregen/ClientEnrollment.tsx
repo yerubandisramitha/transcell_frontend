@@ -21,10 +21,13 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { AddressInput } from "@/components/AddressInput";
+import { addressToFormFields, formFieldsToAddress, parseStringAddress } from "@/lib/addressUtils";
 import { toast } from "sonner";
 import type {
   CreatePregenClientPayload,
   PregenClient,
+  PregenAddress,
 } from "@/services/types";
 import { getStagePath } from "./workflowConfig";
 import { useDispatch, useSelector } from "react-redux";
@@ -45,11 +48,11 @@ type FormData = {
   mobileNumber: string;
   alternateNumber: string;
   email: string;
-  address: string;
+  address: PregenAddress;
 };
 
 type FormErrors = {
-  [key in keyof FormData]?: string;
+  [key: string]: string;
 };
 
 const DEFAULT_FORM: FormData = {
@@ -61,7 +64,14 @@ const DEFAULT_FORM: FormData = {
   mobileNumber: "",
   alternateNumber: "",
   email: "",
-  address: "",
+  address: {
+    street_no: "",
+    block: "",
+    area: "",
+    city: "",
+    state: "",
+    pincode: "",
+  },
 };
 
 const normalizePhone = (value?: string) =>
@@ -130,7 +140,9 @@ export default function ClientEnrollment() {
       mobileNumber: normalizePhone(clientResponse.mobile_number),
       alternateNumber: normalizePhone(clientResponse.alternate_number),
       email: clientResponse.email || "",
-      address: clientResponse.address?.full_address || "",
+      address: clientResponse.address 
+        ? clientResponse.address 
+        : DEFAULT_FORM.address,
     });
   }, [clientResponse]);
 
@@ -167,10 +179,27 @@ export default function ClientEnrollment() {
     }
   };
 
+  const handleAddressChange = (address: PregenAddress) => {
+    setFormData((prev) => ({
+      ...prev,
+      address,
+    }));
+    // Clear all address-related errors
+    const addressFields = ['street_no', 'block', 'area', 'city', 'state', 'pincode'];
+    setErrors((prev) => {
+      const newErrors = { ...prev };
+      addressFields.forEach(field => {
+        delete newErrors[field as keyof FormErrors];
+      });
+      return newErrors;
+    });
+  };
+
   const validateForm = (): boolean => {
     const newErrors: FormErrors = {};
     const phoneRegex = /^\d{10}$/;
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const pincodeRegex = /^\d{6}$/;
 
     if (!formData.firstName) {
       newErrors.firstName = "First name is required.";
@@ -215,10 +244,26 @@ export default function ClientEnrollment() {
       newErrors.email = "Please enter a valid email address.";
     }
 
-    if (!formData.address) {
-      newErrors.address = "Address is required.";
-    } else if (formData.address.length > 500) {
-      newErrors.address = "Address cannot exceed 500 characters.";
+    // Validate address fields
+    if (!formData.address.street_no) {
+      newErrors['address_street_no'] = "Street number is required.";
+    }
+    if (!formData.address.block) {
+      newErrors['address_block'] = "Block is required.";
+    }
+    if (!formData.address.area) {
+      newErrors['address_area'] = "Area is required.";
+    }
+    if (!formData.address.city) {
+      newErrors['address_city'] = "City is required.";
+    }
+    if (!formData.address.state) {
+      newErrors['address_state'] = "State is required.";
+    }
+    if (!formData.address.pincode) {
+      newErrors['address_pincode'] = "Pincode is required.";
+    } else if (!pincodeRegex.test(formData.address.pincode)) {
+      newErrors['address_pincode'] = "Pincode must be exactly 6 digits.";
     }
 
     setErrors(newErrors);
@@ -241,11 +286,14 @@ export default function ClientEnrollment() {
       mobile_number: formatPhone(formData.mobileNumber) || "",
       alternate_number: formatPhone(formData.alternateNumber),
       email: formData.email.trim(),
-      address: formData.address
-        ? {
-            full_address: formData.address,
-          }
-        : undefined,
+      address: formFieldsToAddress({
+        street_no: formData.address.street_no,
+        block: formData.address.block,
+        area: formData.address.area,
+        city: formData.address.city,
+        state: formData.address.state,
+        pincode: formData.address.pincode,
+      }) as PregenAddress,
       enrollment_step: "payment",
       status: "Payment Pending",
       source: "portal",
@@ -518,22 +566,16 @@ export default function ClientEnrollment() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="address">
+              <Label>
                 Address <span className="text-red-500">*</span>
               </Label>
-              <Textarea
-                id="address"
-                name="address"
-                placeholder="123, MG Road, Bangalore, Karnataka 560001"
-                value={formData.address}
-                onChange={handleChange}
-                rows={3}
-                maxLength={500}
+              <AddressInput
+                address={formData.address}
+                onChange={handleAddressChange}
+                errors={errors}
+                prefix="address"
                 disabled={isSaving}
               />
-              {errors.address && (
-                <p className="text-sm text-red-500 mt-1">{errors.address}</p>
-              )}
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">

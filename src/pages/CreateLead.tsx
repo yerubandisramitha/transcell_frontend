@@ -55,7 +55,9 @@ export default function CreateLead() {
     deliveryDueDate: "",
     hospitalInfo: {
       name: "",
-      address: "",
+      streetNo: "",
+      block: "",
+      area: "",
       city: "",
       state: "",
       pincode: "",
@@ -92,7 +94,9 @@ export default function CreateLead() {
         ...prev,
         hospitalInfo: {
           name: "",
-          address: "",
+          streetNo: "",
+          block: "",
+          area: "",
           city: "",
           state: "",
           pincode: "",
@@ -118,10 +122,12 @@ export default function CreateLead() {
           ...prev,
           hospitalInfo: {
             name: hospital.hospital_name || "",
-            address: hospital.hospital_address || "",
-            city: "", // These fields might not be in hospital model
-            state: "",
-            pincode: "",
+            streetNo: hospital.hospital_address?.street_no || "",
+            block: hospital.hospital_address?.block || "",
+            area: hospital.hospital_address?.area || "",
+            city: hospital.hospital_address?.city || "",
+            state: hospital.hospital_address?.state || "",
+            pincode: hospital.hospital_address?.postal_code || "",
             phone: hospital.hospital_primary_phone || "",
             email: hospital.hospital_email || "",
             departments: hospital.departments || "",
@@ -155,8 +161,8 @@ export default function CreateLead() {
       newErrors.hospitalName = "Hospital name is required";
     }
     
-    if (!formData.hospitalInfo.address.trim()) {
-      newErrors.hospitalAddress = "Hospital address is required";
+    if (!formData.hospitalInfo.streetNo.trim() && !formData.hospitalInfo.block.trim() && !formData.hospitalInfo.area.trim() && !formData.hospitalInfo.city.trim() && !formData.hospitalInfo.state.trim() && !formData.hospitalInfo.pincode.trim()) {
+      newErrors.hospitalAddress = "All hospital address fields are required";
     }
     
     if (!formData.hospitalInfo.email.trim()) {
@@ -179,7 +185,15 @@ export default function CreateLead() {
     try {
       const hospitalData: Partial<Hospital> = {
         hospital_name: formData.hospitalInfo.name,
-        hospital_address: formData.hospitalInfo.address || "",
+        hospital_address: {
+          street_no: formData.hospitalInfo.streetNo,
+          block: formData.hospitalInfo.block,
+          area: formData.hospitalInfo.area,
+          city: formData.hospitalInfo.city,
+          state: formData.hospitalInfo.state,
+          postal_code: formData.hospitalInfo.pincode,
+          full_address: `${formData.hospitalInfo.streetNo} ${formData.hospitalInfo.block} ${formData.hospitalInfo.area} ${formData.hospitalInfo.city} ${formData.hospitalInfo.state} ${formData.hospitalInfo.pincode}`.trim(),
+        },
         hospital_email: formData.hospitalInfo.email || "",
         hospital_primary_phone: formData.hospitalInfo.phone || "",
         isAdminCreated: false, // Mark as minimally created
@@ -248,19 +262,21 @@ export default function CreateLead() {
             contactNumber: leadData.mobile_number || "",
             alternateContact: leadData.alternate_number || "",
             email: leadData.email || "",
-            streetNo: leadData.address?.street_no || "",
-            block: leadData.address?.block || "",
-            area: leadData.address?.area || "",
-            city: leadData.address?.city || "",
-            state: leadData.address?.state || "",
-            pincode: leadData.address?.postal_code || "",
+            streetNo: leadData.street_no || "",
+            block: leadData.block || "",
+            area: leadData.area || "",
+            city: leadData.city || "",
+            state: leadData.state || "",
+            pincode: leadData.postal_code || "",
             deliveryDueDate: leadData.delivery_due_date || "",
             hospitalInfo: {
               name: leadData.hospital_info?.name || "",
-              address: leadData.hospital_info?.address || "",
-              city: leadData.hospital_info?.city || "",
-              state: leadData.hospital_info?.state || "",
-              pincode: leadData.hospital_info?.pincode || "",
+              streetNo: leadData.street_no || "",
+              block: leadData.block || "",
+              area: leadData.area || "",
+              city: leadData.city || "",
+              state: leadData.state || "",
+              pincode: leadData.postal_code || "",
               phone: leadData.hospital_info?.phone || "",
               email: leadData.hospital_info?.email || "",
               departments: leadData.hospital_info?.departments || "",
@@ -411,10 +427,12 @@ export default function CreateLead() {
         newErrors.hospitalName = "Hospital name must be 100 characters or less";
       }
 
-      if (!formData.hospitalInfo.address.trim()) {
-        newErrors.hospitalAddress = "Hospital address is required";
-      } else if (formData.hospitalInfo.address.length > 200) {
-        newErrors.hospitalAddress = "Hospital address must be 200 characters or less";
+      if (!formData.hospitalInfo.streetNo.trim() && !formData.hospitalInfo.block.trim() && !formData.hospitalInfo.area.trim() && !formData.hospitalInfo.city.trim() && !formData.hospitalInfo.state.trim() && !formData.hospitalInfo.pincode.trim()) {
+        newErrors.hospitalAddress = "All hospital address fields are required";
+      }
+
+      if (formData.hospitalInfo.pincode && !/^\d{6}$/.test(formData.hospitalInfo.pincode)) {
+        newErrors.hospitalAddress = "Hospital pincode must be 6 digits";
       }
 
       if (!formData.hospitalInfo.email.trim()) {
@@ -1074,17 +1092,91 @@ export default function CreateLead() {
                       )}
                     </div>
                     <div className="space-y-2 md:col-span-2">
-                      <Label htmlFor="hospitalAddress">
-                        Address <span className="text-red-500">*</span>
-                      </Label>
-                      <Textarea
-                        id="hospitalAddress"
-                        name="hospitalInfo.address"
-                        value={formData.hospitalInfo.address}
+                      <Label htmlFor="hospitalStreetNo">Street No. <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="hospitalStreetNo"
+                        name="hospitalInfo.streetNo"
+                        value={formData.hospitalInfo.streetNo}
                         onChange={handleChange}
-                        placeholder="Enter hospital address"
-                        rows={2}
-                        maxLength={200}
+                        placeholder="Enter street number"
+                        maxLength={100}
+                        className={errors.hospitalAddress ? "border-red-500" : ""}
+                      />
+                      {errors.hospitalAddress && (
+                        <p className="text-sm text-red-500 mt-1">{errors.hospitalAddress}</p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hospitalBlock">Block <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="hospitalBlock"
+                        name="hospitalInfo.block"
+                        value={formData.hospitalInfo.block}
+                        onChange={handleChange}
+                        placeholder="Enter block/sector"
+                        maxLength={50}
+                        className={errors.hospitalAddress ? "border-red-500" : ""}
+                      />
+                      {errors.hospitalAddress && (
+                        <p className="text-sm text-red-500 mt-1">{errors.hospitalAddress}</p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hospitalArea">Area <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="hospitalArea"
+                        name="hospitalInfo.area"
+                        value={formData.hospitalInfo.area}
+                        onChange={handleChange}
+                        placeholder="Enter area/locality"
+                        maxLength={100}
+                        className={errors.hospitalAddress ? "border-red-500" : ""}
+                      />
+                      {errors.hospitalAddress && (
+                        <p className="text-sm text-red-500 mt-1">{errors.hospitalAddress}</p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hospitalCity">City <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="hospitalCity"
+                        name="hospitalInfo.city"
+                        value={formData.hospitalInfo.city}
+                        onChange={handleChange}
+                        placeholder="Enter city"
+                        maxLength={50}
+                        className={errors.hospitalAddress ? "border-red-500" : ""}
+                      />
+                      {errors.hospitalAddress && (
+                        <p className="text-sm text-red-500 mt-1">{errors.hospitalAddress}</p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hospitalState">State <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="hospitalState"
+                        name="hospitalInfo.state"
+                        value={formData.hospitalInfo.state}
+                        onChange={handleChange}
+                        placeholder="Enter state"
+                        maxLength={50}
+                        className={errors.hospitalAddress ? "border-red-500" : ""}
+                      />
+                      {errors.hospitalAddress && (
+                        <p className="text-sm text-red-500 mt-1">{errors.hospitalAddress}</p>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hospitalPincode">Pincode <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="hospitalPincode"
+                        name="hospitalInfo.pincode"
+                        value={formData.hospitalInfo.pincode}
+                        onChange={handleChange}
+                        placeholder="6-digit pincode"
+                        maxLength={6}
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                         className={errors.hospitalAddress ? "border-red-500" : ""}
                       />
                       {errors.hospitalAddress && (
@@ -1166,15 +1258,81 @@ export default function CreateLead() {
                       />
                     </div>
                     <div className="space-y-2 md:col-span-2">
-                      <Label htmlFor="hospitalAddress">Hospital Address</Label>
-                      <Textarea
-                        id="hospitalAddress"
-                        name="hospitalInfo.address"
-                        value={formData.hospitalInfo.address}
+                      <Label htmlFor="hospitalStreetNo">Street No. <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="hospitalStreetNo"
+                        name="hospitalInfo.streetNo"
+                        value={formData.hospitalInfo.streetNo}
                         onChange={handleChange}
-                        placeholder="Enter hospital address"
-                        rows={2}
-                        maxLength={200}
+                        placeholder="Enter street number"
+                        maxLength={100}
+                        readOnly={isHospitalAdminCreated || false}
+                        className={isHospitalAdminCreated ? "bg-gray-50" : ""}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hospitalBlock">Block <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="hospitalBlock"
+                        name="hospitalInfo.block"
+                        value={formData.hospitalInfo.block}
+                        onChange={handleChange}
+                        placeholder="Enter block/sector"
+                        maxLength={50}
+                        readOnly={isHospitalAdminCreated || false}
+                        className={isHospitalAdminCreated ? "bg-gray-50" : ""}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hospitalArea">Area <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="hospitalArea"
+                        name="hospitalInfo.area"
+                        value={formData.hospitalInfo.area}
+                        onChange={handleChange}
+                        placeholder="Enter area/locality"
+                        maxLength={100}
+                        readOnly={isHospitalAdminCreated || false}
+                        className={isHospitalAdminCreated ? "bg-gray-50" : ""}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hospitalCity">City <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="hospitalCity"
+                        name="hospitalInfo.city"
+                        value={formData.hospitalInfo.city}
+                        onChange={handleChange}
+                        placeholder="Enter city"
+                        maxLength={50}
+                        readOnly={isHospitalAdminCreated || false}
+                        className={isHospitalAdminCreated ? "bg-gray-50" : ""}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hospitalState">State <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="hospitalState"
+                        name="hospitalInfo.state"
+                        value={formData.hospitalInfo.state}
+                        onChange={handleChange}
+                        placeholder="Enter state"
+                        maxLength={50}
+                        readOnly={isHospitalAdminCreated || false}
+                        className={isHospitalAdminCreated ? "bg-gray-50" : ""}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="hospitalPincode">Pincode <span className="text-red-500">*</span></Label>
+                      <Input
+                        id="hospitalPincode"
+                        name="hospitalInfo.pincode"
+                        value={formData.hospitalInfo.pincode}
+                        onChange={handleChange}
+                        placeholder="6-digit pincode"
+                        maxLength={6}
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                         readOnly={isHospitalAdminCreated || false}
                         className={isHospitalAdminCreated ? "bg-gray-50" : ""}
                       />

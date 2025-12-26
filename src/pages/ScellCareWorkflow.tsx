@@ -290,14 +290,12 @@ const ScellCareWorkflow = () => {
         setDateOfDelivery(currentLead.sample_collection.date_of_delivery ? new Date(currentLead.sample_collection.date_of_delivery) : undefined);
         setTimeOfDelivery(currentLead.sample_collection.time_of_delivery || "");
         setTimeInterval(currentLead.sample_collection.time_interval || "");
-        setNatureOfPregnancy(currentLead.sample_collection.nature_of_pregnancy || "");
         setNatureOfDelivery(currentLead.sample_collection.nature_of_delivery || "");
         setNatureOfCollection(currentLead.sample_collection.nature_of_collection || "");
         setSexOfBaby(currentLead.sample_collection.sex_of_baby || "");
         setBabyWeight(currentLead.sample_collection.baby_weight || "");
         setDeliveryHospitalName(currentLead.sample_collection.hospital_name || "");
         setHospitalCity(currentLead.sample_collection.hospital_city || currentLead.address?.city || "");
-        setObstretricianName(currentLead.sample_collection.obstretician_name || "");
       }
 
       // Technical processing data
@@ -652,6 +650,7 @@ const ScellCareWorkflow = () => {
   const [contactNumber1, setContactNumber1] = useState(currentLead?.paramedic_details?.contact_number_1 || "");
   const [contactNumber2, setContactNumber2] = useState(currentLead?.paramedic_details?.contact_number_2 || "");
   const [smsSent, setSmsSent] = useState(currentLead?.paramedic_details?.sms_sent || false);
+  const [obstetricianName, setObstetricianName] = useState(currentLead?.paramedic_details?.obstetrician_name || "");
   
   // New paramedic fields
   const [deliveryDueDate, setDeliveryDueDate] = useState<Date | undefined>(
@@ -661,7 +660,6 @@ const ScellCareWorkflow = () => {
   const [hospitalLocation, setHospitalLocation] = useState(currentLead?.paramedic_details?.hospital_location || "");
   const [kitboxNumber, setKitboxNumber] = useState(currentLead?.paramedic_details?.kitbox_number || "");
   const [timeOfDelivery, setTimeOfDelivery] = useState(currentLead?.paramedic_details?.time_of_delivery || "");
-  const [obstetricianName, setObstetricianName] = useState(currentLead?.paramedic_details?.obstetrician_name || "");
   const [sampleDispatchMethod, setSampleDispatchMethod] = useState(currentLead?.paramedic_details?.sample_dispatch_method || "");
   const [sampleDispatchDetails, setSampleDispatchDetails] = useState(currentLead?.paramedic_details?.sample_dispatch_details || "");
 
@@ -671,14 +669,12 @@ const ScellCareWorkflow = () => {
   );
   const [sampleCollectionTimeOfDelivery, setSampleCollectionTimeOfDelivery] = useState(currentLead?.sample_collection?.time_of_delivery || "");
   const [timeInterval, setTimeInterval] = useState(currentLead?.sample_collection?.time_interval || "");
-  const [natureOfPregnancy, setNatureOfPregnancy] = useState(currentLead?.sample_collection?.nature_of_pregnancy || "");
   const [natureOfDelivery, setNatureOfDelivery] = useState(currentLead?.sample_collection?.nature_of_delivery || "");
   const [natureOfCollection, setNatureOfCollection] = useState(currentLead?.sample_collection?.nature_of_collection || "");
   const [sexOfBaby, setSexOfBaby] = useState(currentLead?.sample_collection?.sex_of_baby || "");
   const [babyWeight, setBabyWeight] = useState(currentLead?.sample_collection?.baby_weight || "");
   const [deliveryHospitalName, setDeliveryHospitalName] = useState(currentLead?.sample_collection?.hospital_name || "");
   const [hospitalCity, setHospitalCity] = useState(currentLead?.sample_collection?.hospital_city || currentLead?.address?.city || "");
-  const [obstretricianName, setObstretricianName] = useState(currentLead?.sample_collection?.obstretician_name || "");
 
   // Technical Team Processing states - Initialize from lead data
   const [motherName, setMotherName] = useState(currentLead?.mother_name || "");
@@ -1177,9 +1173,6 @@ const ScellCareWorkflow = () => {
     if (!timeInterval.trim()) {
       newErrors.timeInterval = "Time interval is required";
     }
-    if (!natureOfPregnancy) {
-      newErrors.natureOfPregnancy = "Nature of pregnancy is required";
-    }
     if (!natureOfDelivery) {
       newErrors.natureOfDelivery = "Nature of delivery is required";
     }
@@ -1204,9 +1197,6 @@ const ScellCareWorkflow = () => {
     if (!hospitalCity.trim()) {
       newErrors.hospitalCity = "Hospital name & city is required";
     }
-    if (!obstretricianName.trim()) {
-      newErrors.obstretricianName = "Obstetrician name is required";
-    }
     
     setErrors(newErrors);
 
@@ -1222,14 +1212,12 @@ const ScellCareWorkflow = () => {
           date_of_delivery: dateOfDelivery?.toISOString().split('T')[0],
           time_of_delivery: timeOfDelivery,
           time_interval: timeInterval,
-          nature_of_pregnancy: natureOfPregnancy,
           nature_of_delivery: natureOfDelivery,
           nature_of_collection: natureOfCollection,
           sex_of_baby: sexOfBaby,
           baby_weight: babyWeight,
           hospital_name: deliveryHospitalName,
           hospital_city: hospitalCity,
-          obstretician_name: obstretricianName,
         },
       })) as any);
       
@@ -3476,15 +3464,15 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Nature of Pregnancy <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold">Nature of Delivery <span className="text-red-500">*</span></Label>
                   <RadioGroup 
-                    value={natureOfPregnancy} 
+                    value={natureOfDelivery} 
                     onValueChange={(value) => {
-                      setNatureOfPregnancy(value);
-                      clearError("natureOfPregnancy");
+                      setNatureOfDelivery(value);
+                      clearError("natureOfDelivery");
                     }} 
                     disabled={sampleCollectionCompleted && technicalDataSaved}
-                    className={errors.natureOfPregnancy ? "rounded-lg border border-red-500 p-2" : ""}
+                    className={errors.natureOfDelivery ? "rounded-lg border border-red-500 p-2" : ""}
                   >
                     <div className="flex items-center space-x-2 p-2 rounded-lg border">
                       <RadioGroupItem value="normal" id="pregnancy-normal" />
@@ -3501,27 +3489,19 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Nature of Delivery <span className="text-red-500">*</span></Label>
-                  <RadioGroup 
-                    value={natureOfDelivery} 
-                    onValueChange={(value) => {
-                      setNatureOfDelivery(value);
-                      clearError("natureOfDelivery");
-                    }} 
+                  <Label className="font-semibold">Time Interval <span className="text-red-500">*</span></Label>
+                  <Input
+                    value={timeInterval}
+                    onChange={(e) => {
+                      setTimeInterval(e.target.value);
+                      clearError("timeInterval");
+                    }}
                     disabled={sampleCollectionCompleted && technicalDataSaved}
-                    className={errors.natureOfDelivery ? "rounded-lg border border-red-500 p-2" : ""}
-                  >
-                    <div className="flex items-center space-x-2 p-2 rounded-lg border">
-                      <RadioGroupItem value="normal" id="delivery-normal" />
-                      <Label htmlFor="delivery-normal" className="cursor-pointer flex-1">Normal</Label>
-                    </div>
-                    <div className="flex items-center space-x-2 p-2 rounded-lg border">
-                      <RadioGroupItem value="caesarean" id="delivery-caesarean" />
-                      <Label htmlFor="delivery-caesarean" className="cursor-pointer flex-1">Caesarean</Label>
-                    </div>
-                  </RadioGroup>
-                  {errors.natureOfDelivery && (
-                    <p className="text-sm text-red-500 mt-1">{errors.natureOfDelivery}</p>
+                    placeholder="Enter time in minutes"
+                    className={`h-9 ${errors.timeInterval ? "border-red-500" : ""}`}
+                  />
+                  {errors.timeInterval && (
+                    <p className="text-sm text-red-500 mt-1">{errors.timeInterval}</p>
                   )}
                 </div>
 
@@ -3626,19 +3606,19 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Obstetrician Name <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold">Hospital Name <span className="text-red-500">*</span></Label>
                   <Input
-                    value={obstretricianName}
+                    value={deliveryHospitalName}
                     onChange={(e) => {
-                      setObstretricianName(e.target.value);
-                      clearError("obstretricianName");
+                      setDeliveryHospitalName(e.target.value);
+                      clearError("deliveryHospitalName");
                     }}
                     disabled={sampleCollectionCompleted && technicalDataSaved}
-                    placeholder="Enter obstetrician name"
-                    className={`h-9 ${errors.obstretricianName ? "border-red-500" : ""}`}
+                    placeholder="Enter hospital name"
+                    className={`h-9 ${errors.deliveryHospitalName ? "border-red-500" : ""}`}
                   />
-                  {errors.obstretricianName && (
-                    <p className="text-sm text-red-500 mt-1">{errors.obstretricianName}</p>
+                  {errors.deliveryHospitalName && (
+                    <p className="text-sm text-red-500 mt-1">{errors.deliveryHospitalName}</p>
                   )}
                 </div>
               </div>

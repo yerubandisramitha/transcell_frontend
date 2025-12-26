@@ -17,6 +17,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import InformedConsentForm from "@/components/InformedConsentForm";
+import { AddressDisplay } from "@/components/AddressDisplay";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "@/redux/store";
@@ -163,7 +164,9 @@ export default function PatientView() {
                 <MapPin className="h-4 w-4" />
                 Address
               </p>
-              <p className="text-base font-medium">{patientData.address}</p>
+              <div className="text-base font-medium">
+                <AddressDisplay address={patientData.address} />
+              </div>
             </div>
           </div>
         </CardContent>
@@ -199,7 +202,9 @@ export default function PatientView() {
             </div>
             <div className="space-y-1 md:col-span-2">
               <p className="text-sm font-medium text-muted-foreground">Address</p>
-              <p className="text-base font-medium">{patientData.nominee_details?.address || "-"}</p>
+              <div className="text-base font-medium">
+                <AddressDisplay address={patientData.nominee_details?.address} />
+              </div>
             </div>
           </div>
         </CardContent>
@@ -241,7 +246,9 @@ export default function PatientView() {
               <p className="text-sm font-medium text-muted-foreground">Hospital Address</p>
               <div className="flex items-start gap-2 p-3 bg-muted/30 rounded-lg">
                 <MapPin className="h-5 w-5 text-muted-foreground mt-0.5 flex-shrink-0" />
-                <p className="text-base font-medium">{patientData.hospital_details?.address || "-"}</p>
+                <div className="flex-1">
+                  <AddressDisplay address={patientData.hospital_details?.address} />
+                </div>
               </div>
             </div>
           </div>
@@ -370,7 +377,9 @@ export default function PatientView() {
             </div>
             <div className="space-y-1 md:col-span-2">
               <p className="text-sm font-medium text-muted-foreground">Address</p>
-              <p className="text-base font-medium">{patientData.donor_details?.address || "-"}</p>
+              <div className="text-base font-medium">
+                <AddressDisplay address={patientData.donor_details?.address} />
+              </div>
             </div>
           </div>
         </CardContent>
@@ -415,7 +424,9 @@ export default function PatientView() {
                     <MapPin className="h-4 w-4" />
                     Address
                   </p>
-                  <p className="p-3 bg-white rounded-lg border">{patientData.doctor2_details?.address || "-"}</p>
+                  <div className="p-3 bg-white rounded-lg border">
+                    <AddressDisplay address={patientData.doctor2_details?.address} />
+                  </div>
                 </div>
               </div>
             </div>
@@ -442,7 +453,9 @@ export default function PatientView() {
                     <MapPin className="h-4 w-4" />
                     Hospital Address
                   </p>
-                  <p className="p-3 bg-white rounded-lg border">{patientData.hospital2_details?.address || "-"}</p>
+                  <div className="p-3 bg-white rounded-lg border">
+                    <AddressDisplay address={patientData.hospital2_details?.address} />
+                  </div>
                 </div>
               </div>
             </div>
@@ -460,7 +473,9 @@ export default function PatientView() {
                 {patientData.is_pickup_drop_same === false && patientData.pickup_address && (
                   <div className="md:col-span-2">
                     <p className="text-sm text-muted-foreground">Pickup Address</p>
-                    <p className="font-medium">{patientData.pickup_address}</p>
+                    <div className="font-medium">
+                      <AddressDisplay address={patientData.pickup_address} />
+                    </div>
                   </div>
                 )}
               </div>

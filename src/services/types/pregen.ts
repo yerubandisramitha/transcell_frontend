@@ -10,12 +10,12 @@ export type PregenStage =
   | "report-generated";
 
 export interface PregenAddress {
-  full_address?: string;
-  street_address?: string;
-  city?: string;
-  state?: string;
-  postal_code?: string;
-  country?: string;
+  street_no: string;
+  block: string;
+  area: string;
+  city: string;
+  state: string;
+  pincode: string;
 }
 
 export interface PregenMedicalDetails {
@@ -56,11 +56,12 @@ export interface PregenMedicalHistory {
 }
 
 export interface PregenSampleCollectionAddress {
-  full_address: string;
-  street_address?: string;
-  city?: string;
-  state?: string;
-  postal_code?: string;
+  street_no: string;
+  block: string;
+  area: string;
+  city: string;
+  state: string;
+  pincode: string;
 }
 
 export interface PregenSampleCollection {

@@ -122,14 +122,12 @@ export interface SampleCollection {
   date_of_delivery?: string;
   time_of_delivery?: string;
   time_interval?: string;
-  nature_of_pregnancy?: string;
   nature_of_delivery?: string;
   nature_of_collection?: string;
   sex_of_baby?: string;
   baby_weight?: string;
   hospital_name?: string;
   hospital_city?: string;
-  obstretician_name?: string;
 }
 
 export interface TechnicalProcessing {
