@@ -35,7 +35,6 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
   const [typedSignature, setTypedSignature] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [hasDrawn, setHasDrawn] = useState<boolean>(false);
-  const [debugSignature, setDebugSignature] = useState<string | null>(null);
 
   useEffect(() => {
     if (activeTab !== "draw") {
@@ -58,7 +57,6 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
       const canvasElement = canvasRef.current;
       const rect = canvasElement.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) {
-        console.log("Canvas not visible yet, retrying...");
         setTimeout(initCanvas, 100);
         return;
       }
@@ -81,321 +79,63 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
           width: 600,
           height: 200,
           backgroundColor: "#ffffff",
+          selection: false,
         });
 
-        // Create and configure the brush BEFORE enabling drawing mode
+        // IMPORTANT: Fabric uses two stacked canvases (lower + upper).
+        // If the upper canvas gets a non-transparent CSS background, it can hide
+        // previously committed strokes on the lower canvas (making it look like only
+        // the current stroke is visible). Keep upper transparent.
+        const upperEl = (canvas as any).upperCanvasEl as HTMLCanvasElement | undefined;
+        if (upperEl) {
+          upperEl.style.backgroundColor = "transparent";
+        }
+
         const brush = new PencilBrush(canvas);
-        brush.color = "#000000"; // Black color
-        brush.width = 5; // Increased width for better visibility
-        brush.strokeLineCap = 'round';
-        brush.strokeLineJoin = 'round';
-        
-        // Store paths to ensure they persist
-        const savedPaths = new Set<any>();
-        
-        
-        // Override onMouseUp to ensure paths are properly finalized
-        const originalOnMouseUp = brush.onMouseUp.bind(brush);
-        brush.onMouseUp = function(options: any) {
-          console.log('Brush onMouseUp called');
-          // Call the original handler to finalize the path
-          const result = originalOnMouseUp(options);
-          
-          // After path is finalized, ensure it's rendered on lower canvas
-          // Use a small delay to ensure path is fully created before rendering
-          setTimeout(() => {
-            // Get all paths and ensure they're properly configured
-            const paths = canvas.getObjects().filter((obj: any) => obj.type === 'path');
-            paths.forEach((path: any) => {
-              // Ensure path is properly configured and added to canvas
-              if (!canvas.getObjects().includes(path)) {
-                canvas.add(path);
-              }
-              path.set({
-                visible: true,
-                opacity: 1,
-                selectable: false,
-                evented: false,
-                stroke: '#000000',
-                strokeWidth: 5,
-              });
-              path.setCoords();
-            });
-            
-            // CRITICAL: Disable drawing mode to commit paths to lower canvas
-            // Keep it disabled so paths remain visible - will re-enable on next mouse down
-            canvas.isDrawingMode = false;
-            
-            // Force render on lower canvas - this commits paths to the visible canvas
-            canvas.renderAll();
-            
-            // Don't re-enable drawing mode here - let onMouseDown handle it
-            // This ensures paths stay visible until user starts drawing again
-            console.log('Brush onMouseUp - paths committed to lower canvas, drawing mode disabled');
-          }, 150);
-          
-          return result;
-        };
-        
-        // Override onMouseDown to ensure existing paths are preserved when starting new drawing
-        const originalOnMouseDown = brush.onMouseDown.bind(brush);
-        brush.onMouseDown = function(point: any, options: any) {
-          // Ensure drawing mode is enabled and brush is set (safety check)
-          if (!canvas.isDrawingMode) {
-            canvas.isDrawingMode = true;
-            canvas.freeDrawingBrush = brush;
-          }
-          if (!canvas.freeDrawingBrush) {
-            canvas.freeDrawingBrush = brush;
-          }
-          
-          // Before starting new drawing, ensure all existing paths are saved and visible
-          const existingPaths = canvas.getObjects().filter((obj: any) => obj.type === 'path');
-          existingPaths.forEach((path: any) => {
-            savedPaths.add(path);
-            path.set({
-              visible: true,
-              opacity: 1,
-            });
-          });
-          
-          // Ensure paths are rendered before starting new drawing
-          canvas.renderAll();
-          
-          // Call original handler
-          return originalOnMouseDown(point, options);
-        };
-        
-        // Set the brush on the canvas
-        canvas.freeDrawingBrush = brush;
-        
-        // Verify brush is set
-        if (!canvas.freeDrawingBrush) {
-          console.error("Failed to set freeDrawingBrush");
-          throw new Error("Failed to initialize drawing brush");
-        }
-        
-        // Configure canvas to ensure paths are rendered on lower canvas
-        // This is critical for paths to be visible when drawing mode is enabled
-        canvas.preserveObjectStacking = true;
-        
-        // NOW enable drawing mode
-        canvas.isDrawingMode = true;
-        
-        // Double-check drawing mode is enabled
-        if (!canvas.isDrawingMode) {
-          console.error("Failed to enable drawing mode");
-          throw new Error("Failed to enable drawing mode");
-        }
+        brush.color = "#000000";
+        brush.width = 5;
+        brush.strokeLineCap = "round";
+        brush.strokeLineJoin = "round";
 
-        // Ensure canvas is interactive
-        canvas.selection = false;
-        canvas.defaultCursor = 'crosshair';
-        
-        // Add a mechanism to ensure paths stay visible
-        // This function will be called to ensure all paths are rendered on lower canvas
-        const ensurePathsRendered = () => {
-          const paths = canvas.getObjects().filter((obj: any) => obj.type === 'path');
-          if (paths.length > 0) {
-            // Temporarily disable drawing mode to ensure paths are on lower canvas
-            const wasDrawingMode = canvas.isDrawingMode;
-            if (wasDrawingMode) {
-              canvas.isDrawingMode = false;
-            }
-            
-            // Ensure all paths are visible
-            paths.forEach((path: any) => {
-              path.set({ visible: true, opacity: 1 });
-            });
-            
-            // Render to commit paths to lower canvas
-            canvas.renderAll();
-            
-            // Re-enable drawing mode if it was enabled
-            if (wasDrawingMode) {
-              canvas.isDrawingMode = true;
-              canvas.freeDrawingBrush = brush;
-            }
-          }
-        };
-        
-        // Listen for path creation - this is the key event that fires when a path is completed
-        canvas.on('path:created', (e: any) => {
-          const path = e.path;
-          console.log('Path created event fired', path);
-          
-          if (path) {
-            // Add to saved paths set
-            savedPaths.add(path);
-            
-            // Configure the path to ensure it's visible and persistent
-            path.set({
-              stroke: '#000000',
-              strokeWidth: 5,
-              fill: '',
-              strokeLineCap: 'round',
-              strokeLineJoin: 'round',
-              selectable: false,
-              evented: false,
-              excludeFromExport: false,
-              visible: true,
-              opacity: 1,
-            });
-            
-            // Force path coordinates to be updated
-            path.setCoords();
-            
-            console.log('Path configured, objects count:', canvas.getObjects().length);
-            
-            // CRITICAL: Temporarily disable drawing mode to force paths to render on lower canvas
-            // When isDrawingMode is true, Fabric.js uses upper canvas for brush preview
-            // We need to disable it so paths render on the lower canvas where they're visible
-            // Then re-enable it so user can continue drawing
-            setTimeout(() => {
-              // Ensure path is explicitly added to canvas (Fabric.js should do this, but ensure it)
-              const objects = canvas.getObjects();
-              if (!objects.includes(path)) {
-                canvas.add(path);
-              }
-              
-              // Ensure all paths are visible and properly configured
-              const allPaths = canvas.getObjects().filter((obj: any) => obj.type === 'path');
-              allPaths.forEach((p: any) => {
-                p.set({ 
-                  visible: true, 
-                  opacity: 1,
-                  stroke: '#000000',
-                  strokeWidth: 5,
-                });
-                p.setCoords();
-              });
-              
-              // CRITICAL: Disable drawing mode to commit paths to lower canvas
-              // Keep it disabled so paths remain visible - will re-enable on next mouse down
-              canvas.isDrawingMode = false;
-              
-              // Force immediate render with drawing mode disabled - this commits paths to visible canvas
-              canvas.renderAll();
-              
-              // Don't re-enable drawing mode here - let onMouseDown handle it
-              // This ensures paths stay visible until user starts drawing again
-              console.log('Rendered with drawing mode disabled, paths count:', canvas.getObjects().filter((obj: any) => obj.type === 'path').length);
-              
-              setHasDrawn(true);
-            }, 100);
-          }
+        canvas.freeDrawingBrush = brush;
+        canvas.isDrawingMode = true;
+        canvas.defaultCursor = "crosshair";
+
+        // Fabric already commits each completed stroke as a Path object on the lower canvas.
+        // We only need to style the path and mark that the user drew something.
+        canvas.on("path:created", (e: any) => {
+          const path = e?.path;
+          if (!path) return;
+
+          path.set({
+            stroke: "#000000",
+            strokeWidth: 5,
+            fill: "",
+            strokeLineCap: "round",
+            strokeLineJoin: "round",
+            selectable: false,
+            evented: false,
+            excludeFromExport: false,
+            visible: true,
+            opacity: 1,
+          });
+          path.setCoords();
+          setHasDrawn(true);
+          canvas.requestRenderAll();
         });
-        
-        // Listen for mouse:down on canvas to re-enable drawing mode
-        canvas.on('mouse:down', () => {
-          if (!canvas.isDrawingMode) {
-            canvas.isDrawingMode = true;
-            // Ensure brush is still set
-            if (!canvas.freeDrawingBrush) {
-              canvas.freeDrawingBrush = brush;
-            }
-            console.log('Re-enabled drawing mode on canvas mouse:down');
-          }
+
+        // If the tab was hidden and became visible, offsets can be stale.
+        // Recalc at the start of each interaction.
+        canvas.on("mouse:down", () => {
+          canvas.calcOffset();
+          canvas.isDrawingMode = true;
+          canvas.freeDrawingBrush = brush;
         });
-        
-        // Listen for when objects are added to ensure paths are configured immediately
-        canvas.on('object:added', (e: any) => {
-          const obj = e.target;
-          if (obj && obj.type === 'path') {
-            console.log('Object added event - path detected');
-            savedPaths.add(obj);
-            
-            obj.set({
-              stroke: '#000000',
-              strokeWidth: 5,
-              fill: '',
-              strokeLineCap: 'round',
-              strokeLineJoin: 'round',
-              selectable: false,
-              evented: false,
-              excludeFromExport: false,
-              visible: true,
-              opacity: 1,
-            });
-            obj.setCoords();
-            
-            // Disable drawing mode to render on lower canvas
-            // Keep it disabled so paths remain visible - will re-enable on next mouse down
-            setTimeout(() => {
-              canvas.isDrawingMode = false;
-              canvas.renderAll();
-              // Don't re-enable drawing mode here - let onMouseDown handle it
-            }, 100);
-          }
-        });
-        
-        // Also listen for mouse up to ensure paths are finalized and rendered
-        // Sometimes path:created might not fire if the path is too short
-        canvas.on('mouse:up', () => {
-          console.log('Mouse up event fired');
-          
-          // Small delay to ensure path is fully created by Fabric.js
-          setTimeout(() => {
-            const objects = canvas.getObjects();
-            const paths = objects.filter((obj: any) => obj.type === 'path');
-            
-            console.log('Mouse up - paths count:', paths.length, 'saved paths:', savedPaths.size);
-            
-            if (paths.length > 0) {
-              // Ensure all paths are properly configured and on canvas
-              paths.forEach((path: any, index: number) => {
-                savedPaths.add(path);
-                
-                // Ensure path is on canvas
-                if (!objects.includes(path)) {
-                  canvas.add(path);
-                }
-                
-                path.set({
-                  stroke: '#000000',
-                  strokeWidth: 5,
-                  fill: '',
-                  strokeLineCap: 'round',
-                  strokeLineJoin: 'round',
-                  selectable: false,
-                  evented: false,
-                  excludeFromExport: false,
-                  visible: true,
-                  opacity: 1,
-                });
-                path.setCoords();
-                console.log(`Path ${index}: visible=${path.visible}, opacity=${path.opacity}, hasPath=${!!path.path}`);
-              });
-              
-              // CRITICAL: Disable drawing mode to commit paths to lower canvas
-              // Keep it disabled so paths remain visible - will re-enable on next mouse down
-              canvas.isDrawingMode = false;
-              
-              // Force render on lower canvas - this commits paths to visible canvas
-              canvas.renderAll();
-              
-              // Don't re-enable drawing mode here - let onMouseDown handle it
-              // This ensures paths stay visible until user starts drawing again
-              console.log('Rendered after mouse up, paths:', canvas.getObjects().filter((obj: any) => obj.type === 'path').length);
-              
-              setHasDrawn(true);
-            }
-          }, 200);
-        });
-        
-        
-        // Force initial render
+
         canvas.renderAll();
 
         fabricCanvasRef.current = canvas;
         setFabricCanvas(canvas);
-        
-        console.log("Canvas initialized successfully", {
-          isDrawingMode: canvas.isDrawingMode,
-          hasBrush: !!canvas.freeDrawingBrush,
-          brushColor: canvas.freeDrawingBrush?.color,
-          brushWidth: canvas.freeDrawingBrush?.width
-        });
       } catch (error) {
         console.error("Error initializing canvas:", error);
         toast.error("Failed to initialize signature pad");
@@ -425,6 +165,13 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
     if (!canvas || activeTab !== "draw") return;
     canvas.clear();
     canvas.backgroundColor = "#ffffff";
+    // Ensure drawing mode is enabled after clearing
+    canvas.isDrawingMode = true;
+    if (canvas.freeDrawingBrush) {
+      // Brush should already be set, but ensure it's configured
+      canvas.freeDrawingBrush.color = "#000000";
+      canvas.freeDrawingBrush.width = 5;
+    }
     canvas.renderAll();
     setHasDrawn(false);
     toast.success("Signature cleared");
@@ -459,7 +206,6 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
     ctx.fillText(typedName, canvas.width / 2, canvas.height / 2);
 
     const dataUrl = canvas.toDataURL("png");
-    console.log("signature dataUrl4", dataUrl);
     setTypedSignature(dataUrl);
     toast.success("Signature generated");
   };
@@ -474,7 +220,6 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
       
       // Check if there are any objects (drawings) on the canvas
       const objects = canvas.getObjects();
-      console.log("Canvas objects:", objects.length, "Has drawn:", hasDrawn);
       
       // Check both: if we've tracked drawing AND if there are objects
       if (!hasDrawn && objects.length === 0) {
@@ -507,17 +252,6 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
         }
       }
       
-      console.log("signature dataUrl1", dataUrl, "Objects count:", objects.length);
-      
-      // Save to localStorage for debugging
-      try {
-        localStorage.setItem('signaturePad_lastSaved', dataUrl);
-        localStorage.setItem('signaturePad_lastSaved_time', new Date().toISOString());
-        console.log("Saved signature to localStorage on save button click");
-      } catch (error) {
-        console.error("Error saving to localStorage:", error);
-      }
-      
       onSignatureSave?.(dataUrl);
       toast.success("Signature saved successfully");
     } else if (activeTab === "upload" && uploadedImage) {
@@ -525,7 +259,6 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
         setIsUploading(true);
         const filename = `signature_${Date.now()}.png`;
         const link = await uploadBase64(uploadedImage, filename, "SCELLCARE");
-        console.log("signature uploaded link", link);
         onSignatureSave?.(link);
         toast.success("Signature saved successfully");
       } catch (error: any) {
@@ -539,7 +272,6 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
         setIsUploading(true);
         const filename = `signature_${Date.now()}.png`;
         const link = await uploadBase64(typedSignature, filename, "SCELLCARE");
-        console.log("signature uploaded link", link);
         onSignatureSave?.(link);
         toast.success("Signature saved successfully");
       } catch (error: any) {
@@ -615,7 +347,8 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
                 touchAction: 'none',
                 width: '100%',
                 maxWidth: '600px',
-                backgroundColor: '#ffffff'
+                // Do NOT set an opaque CSS background here; Fabric stacks an upper canvas
+                // on top for drawing previews, and an opaque background can hide strokes.
               }}
             />
           </div>
@@ -628,37 +361,7 @@ export const SignaturePad = ({ onSignatureSave, enabledTabs = ["draw", "type", "
               <Save className="h-4 w-4 mr-2" />
               Save Signature
             </Button>
-            <Button 
-              onClick={() => {
-                const saved = localStorage.getItem('signaturePad_lastSaved');
-                if (saved) {
-                  setDebugSignature(saved);
-                  console.log("Loaded from localStorage, length:", saved.length);
-                } else {
-                  console.log("No saved signature in localStorage");
-                  toast.info("No saved signature found in localStorage");
-                }
-              }} 
-              variant="outline" 
-              size="sm"
-            >
-              Load from Storage
-            </Button>
           </div>
-          {debugSignature && (
-            <div className="border-2 border-blue-500 rounded-lg p-4 bg-gray-50">
-              <p className="text-sm font-semibold mb-2">Debug: Last Saved Signature (from localStorage):</p>
-              <img 
-                src={debugSignature} 
-                alt="Debug signature" 
-                className="border rounded max-w-full"
-                style={{ maxHeight: '200px' }}
-              />
-              <p className="text-xs text-muted-foreground mt-2">
-                Size: {debugSignature.length} characters
-              </p>
-            </div>
-          )}
         </TabsContent>
 
         <TabsContent value="type" className="space-y-4">
