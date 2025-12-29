@@ -581,7 +581,7 @@ export default function DetailedMedicalHistory() {
               </Label>
               <SignaturePad
                 onSignatureSave={handleSignatureSave}
-                enabledTabs={["type", "upload"]}
+                enabledTabs={["draw", "upload"]}
               />
             {signatureSrc && (
                 <div className="mt-4">

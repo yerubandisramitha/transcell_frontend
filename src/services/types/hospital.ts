@@ -3,7 +3,16 @@
 export interface Hospital {
   id?: number;
   hospital_name: string;
-  hospital_address?: string;
+  hospital_address?: {
+    street_no?: string;
+    block?: string;
+    area?: string;
+    city?: string;
+    state?: string;
+    postal_code?: string;
+    country?: string;
+    full_address?: string;
+  };
   departments?: string;
   doctor_name?: string;
   doctor_email?: string;

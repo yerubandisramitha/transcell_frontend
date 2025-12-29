@@ -140,7 +140,7 @@ export default function Hospitals() {
                           </div>
                         </td>
                         <td className="px-6 py-4 text-sm text-muted-foreground max-w-xs truncate">
-                          {hospital.hospital_address || "Not available"}
+                          {hospital.hospital_address?.full_address || "Not available"}
                         </td>
                         <td className="px-6 py-4">
                           <Badge variant="secondary">{hospital.departments || "Not specified"}</Badge>
@@ -195,7 +195,7 @@ export default function Hospitals() {
                         <Building2 className="h-5 w-5 text-primary" />
                         <div>
                           <h3 className="font-semibold text-foreground">{hospital.hospital_name}</h3>
-                          <p className="text-sm text-muted-foreground mt-1">{hospital.hospital_address || "Not available"}</p>
+                          <p className="text-sm text-muted-foreground mt-1">{hospital.hospital_address?.full_address || "Not available"}</p>
                         </div>
                       </div>
                       <Badge variant="secondary">{hospital.departments || "Not specified"}</Badge>

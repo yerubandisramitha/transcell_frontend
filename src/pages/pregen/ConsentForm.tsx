@@ -396,7 +396,7 @@ export default function ConsentForm() {
                 <>
                   <SignaturePad
                     onSignatureSave={handleSignatureSave}
-                    enabledTabs={["type", "upload"]}
+                    enabledTabs={["draw", "upload"]}
                   />
                   {signature && (
                     <div className="mt-4">

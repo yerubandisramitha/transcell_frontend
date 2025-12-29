@@ -5,6 +5,8 @@ import {
   type HospitalState, 
   initialSalesExecutiveState, 
   type SalesExecutiveState, 
+  initialInventoryState,
+  type InventoryState,
   initialAuthState, 
   type AuthState, 
   initialScellcareLeadState, 
@@ -31,6 +33,7 @@ import {
 import type { 
   HospitalActions, 
   SalesExecutiveActions, 
+  InventoryActions,
   AuthActions, 
   ScellcareLeadActions, 
   PayoutActions, 
@@ -77,6 +80,22 @@ import {
   SALES_EXECUTIVE_DELETE_REQUEST,
   SALES_EXECUTIVE_DELETE_SUCCESS,
   SALES_EXECUTIVE_DELETE_FAIL,
+  INVENTORY_LIST_REQUEST,
+  INVENTORY_LIST_SUCCESS,
+  INVENTORY_LIST_FAIL,
+  INVENTORY_DETAILS_REQUEST,
+  INVENTORY_DETAILS_SUCCESS,
+  INVENTORY_DETAILS_FAIL,
+  INVENTORY_CLEAR_SELECTED,
+  INVENTORY_CREATE_REQUEST,
+  INVENTORY_CREATE_SUCCESS,
+  INVENTORY_CREATE_FAIL,
+  INVENTORY_UPDATE_REQUEST,
+  INVENTORY_UPDATE_SUCCESS,
+  INVENTORY_UPDATE_FAIL,
+  INVENTORY_DELETE_REQUEST,
+  INVENTORY_DELETE_SUCCESS,
+  INVENTORY_DELETE_FAIL,
   AUTH_LOGIN_REQUEST,
   AUTH_LOGIN_SUCCESS,
   AUTH_LOGIN_FAIL,
@@ -790,3 +809,73 @@ export function notificationReducer(
       return state;
   }
 }
+
+// Inventory Reducer
+export const inventoryReducer = (
+  state = initialInventoryState,
+  action: InventoryActions
+): InventoryState => {
+  switch (action.type) {
+    case INVENTORY_LIST_REQUEST:
+      return { ...state, loading: true, error: null };
+    case INVENTORY_LIST_SUCCESS: {
+      const payload = action.payload as any;
+      const paginationSource = payload?.data?.pagination || payload?.meta?.pagination;
+      let normalizedPagination = null;
+      if (paginationSource) {
+        const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
+        const totalPages = paginationSource.total_pages ?? paginationSource.totalPages ?? 1;
+        const perPage = paginationSource.per_page ?? paginationSource.limit ?? 10;
+        const totalRows = paginationSource.total_rows ?? paginationSource.totalDocs ?? 0;
+        normalizedPagination = {
+          page_no: pageNo,
+          per_page: perPage,
+          total_rows: totalRows,
+          total_pages: totalPages,
+        };
+      }
+      return {
+        ...state,
+        loading: false,
+        list: Array.isArray(payload?.data?.resp) ? payload.data.resp : [],
+        pagination: normalizedPagination,
+      };
+    }
+    case INVENTORY_LIST_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case INVENTORY_DETAILS_REQUEST:
+      return { ...state, loading: true, error: null, selected: null };
+    case INVENTORY_DETAILS_SUCCESS: {
+      const payload = action.payload as any;
+      return { ...state, loading: false, selected: payload.data };
+    }
+    case INVENTORY_DETAILS_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case INVENTORY_CLEAR_SELECTED:
+      return { ...state, selected: null };
+    case INVENTORY_CREATE_REQUEST:
+      return { ...state, error: null };
+    case INVENTORY_CREATE_SUCCESS: {
+      const payload = action.payload as any;
+      return { ...state, list: [payload.data, ...state.list] };
+    }
+    case INVENTORY_CREATE_FAIL:
+      return { ...state, error: action.payload };
+    case INVENTORY_UPDATE_REQUEST:
+      return { ...state, error: null };
+    case INVENTORY_UPDATE_SUCCESS: {
+      const updated = (action.payload as any).data;
+      return { ...state, selected: updated, list: state.list.map((e) => (e.id === updated.id ? updated : e)) };
+    }
+    case INVENTORY_UPDATE_FAIL:
+      return { ...state, error: action.payload };
+    case INVENTORY_DELETE_REQUEST:
+      return { ...state, error: null };
+    case INVENTORY_DELETE_SUCCESS:
+      return { ...state };
+    case INVENTORY_DELETE_FAIL:
+      return { ...state, error: action.payload };
+    default:
+      return state;
+  }
+};

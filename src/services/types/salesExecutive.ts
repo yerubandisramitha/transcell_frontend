@@ -9,11 +9,16 @@ export interface SalesExecutive {
   primary_phone: string;
   alternative_phone?: string;
   email_address: string;
-  address: string;
-  pincode: string;
-  city: string;
-  state: string;
-  country: string;
+  address: {
+    street_no?: string;
+    block?: string;
+    area?: string;
+    city: string;
+    state: string;
+    postal_code: string;
+    country: string;
+    full_address?: string;
+  };
   aadhaar: string;
   pan: string;
   passport_photo: string;

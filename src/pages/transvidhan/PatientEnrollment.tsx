@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import { createTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
-import type { CreateTransvidanPayload, UpdateTransvidanPayload } from "@/services/types";
+import type { CreateTransvidanPayload, UpdateTransvidanPayload, Address } from "@/services/types";
 import { uploadFile } from "@/services/api/fileUpload";
 import {
   ArrowLeft,
@@ -30,6 +30,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { AddressInput } from "@/components/AddressInput";
+import { addressToFormFields, formFieldsToAddress, parseStringAddress } from "@/lib/addressUtils";
 import { toast } from "sonner";
 
 // Define a type for the errors
@@ -74,7 +76,9 @@ export default function PatientEnrollment({
         patientContact: externalCaseData.mobile_number || "",
         patientEmail: externalCaseData.email || "",
         patientGender: externalCaseData.gender || "",
-        patientAddress: externalCaseData.address || "",
+        patientAddress: typeof externalCaseData.address === "object" 
+          ? externalCaseData.address 
+          : parseStringAddress(externalCaseData.address || ""),
         nomineeName: externalCaseData.nominee_details ? 
           `${externalCaseData.nominee_details.first_name} ${externalCaseData.nominee_details.last_name}`.trim() : "",
         nomineeDOB: externalCaseData.nominee_details?.date_of_birth || "",
@@ -82,11 +86,15 @@ export default function PatientEnrollment({
         nomineeGender: externalCaseData.nominee_details?.gender || "",
         nomineeEmail: externalCaseData.nominee_details?.email || "",
         nomineeContact: externalCaseData.nominee_details?.contact_number || "",
-        nomineeAddress: externalCaseData.nominee_details?.address || "",
+        nomineeAddress: typeof externalCaseData.nominee_details?.address === "object"
+          ? externalCaseData.nominee_details.address
+          : parseStringAddress(externalCaseData.nominee_details?.address || ""),
         doctorName: externalCaseData.doctor_details?.name || "",
         hospitalName: externalCaseData.hospital_details?.name || "",
         hospitalContact: externalCaseData.hospital_details?.contact_number || "",
-        hospitalAddress: externalCaseData.hospital_details?.address || "",
+        hospitalAddress: typeof externalCaseData.hospital_details?.address === "object"
+          ? externalCaseData.hospital_details.address
+          : parseStringAddress(externalCaseData.hospital_details?.address || ""),
         patientCondition: externalCaseData.medical_information?.patient_condition || "",
         donorName: externalCaseData.donor_details ? 
           `${externalCaseData.donor_details.first_name || ""} ${externalCaseData.donor_details.last_name || ""}`.trim() : "",
@@ -95,16 +103,24 @@ export default function PatientEnrollment({
         donorGender: externalCaseData.donor_details?.gender || "",
         donorEmail: externalCaseData.donor_details?.email || "",
         donorContact: externalCaseData.donor_details?.contact_number || "",
-        donorAddress: externalCaseData.donor_details?.address || "",
+        donorAddress: typeof externalCaseData.donor_details?.address === "object"
+          ? externalCaseData.donor_details.address
+          : parseStringAddress(externalCaseData.donor_details?.address || ""),
         partBDoctorName: externalCaseData.doctor2_details?.name || "",
         partBDoctorMobile: externalCaseData.doctor2_details?.mobile_number || "",
         partBLandline: externalCaseData.doctor2_details?.landline_number || "",
-        partBDoctorAddress: externalCaseData.doctor2_details?.address || "",
+        partBDoctorAddress: typeof externalCaseData.doctor2_details?.address === "object"
+          ? externalCaseData.doctor2_details.address
+          : parseStringAddress(externalCaseData.doctor2_details?.address || ""),
         partBHospitalName: externalCaseData.hospital2_details?.name || "",
-        partBHospitalAddress: externalCaseData.hospital2_details?.address || "",
         partBHospitalContact: externalCaseData.hospital2_details?.contact_number || "",
+        partBHospitalAddress: typeof externalCaseData.hospital2_details?.address === "object"
+          ? externalCaseData.hospital2_details.address
+          : parseStringAddress(externalCaseData.hospital2_details?.address || ""),
         isPickupDropSame: externalCaseData.is_pickup_drop_same ? "yes" : "no",
-        pickupAddress: externalCaseData.pickup_address || "",
+        pickupAddress: typeof externalCaseData.pickup_address === "object"
+          ? externalCaseData.pickup_address
+          : parseStringAddress(externalCaseData.pickup_address || ""),
         attendantName: externalCaseData.attendant_details?.name || "",
         attendantContact: externalCaseData.attendant_details?.contact_number || "",
         attendantRelationship: externalCaseData.attendant_details?.relationship_with_patient || "",
@@ -126,7 +142,9 @@ export default function PatientEnrollment({
         patientContact: existingCase.mobile_number || "",
         patientEmail: existingCase.email || "",
         patientGender: existingCase.gender || "",
-        patientAddress: existingCase.address || "",
+        patientAddress: typeof existingCase.address === "object"
+          ? existingCase.address
+          : parseStringAddress(existingCase.address || ""),
         nomineeName: existingCase.nominee_details ? 
           `${existingCase.nominee_details.first_name} ${existingCase.nominee_details.last_name}`.trim() : "",
         nomineeDOB: existingCase.nominee_details?.date_of_birth || "",
@@ -134,11 +152,15 @@ export default function PatientEnrollment({
         nomineeGender: existingCase.nominee_details?.gender || "",
         nomineeEmail: existingCase.nominee_details?.email || "",
         nomineeContact: existingCase.nominee_details?.contact_number || "",
-        nomineeAddress: existingCase.nominee_details?.address || "",
+        nomineeAddress: typeof existingCase.nominee_details?.address === "object"
+          ? existingCase.nominee_details.address
+          : parseStringAddress(existingCase.nominee_details?.address || ""),
         doctorName: existingCase.doctor_details?.name || "",
         hospitalName: existingCase.hospital_details?.name || "",
         hospitalContact: existingCase.hospital_details?.contact_number || "",
-        hospitalAddress: existingCase.hospital_details?.address || "",
+        hospitalAddress: typeof existingCase.hospital_details?.address === "object"
+          ? existingCase.hospital_details.address
+          : parseStringAddress(existingCase.hospital_details?.address || ""),
         patientCondition: existingCase.medical_information?.patient_condition || "",
         donorName: existingCase.donor_details ? 
           `${existingCase.donor_details.first_name || ""} ${existingCase.donor_details.last_name || ""}`.trim() : "",
@@ -147,16 +169,24 @@ export default function PatientEnrollment({
         donorGender: existingCase.donor_details?.gender || "",
         donorEmail: existingCase.donor_details?.email || "",
         donorContact: existingCase.donor_details?.contact_number || "",
-        donorAddress: existingCase.donor_details?.address || "",
+        donorAddress: typeof existingCase.donor_details?.address === "object"
+          ? existingCase.donor_details.address
+          : parseStringAddress(existingCase.donor_details?.address || ""),
         partBDoctorName: existingCase.doctor2_details?.name || "",
         partBDoctorMobile: existingCase.doctor2_details?.mobile_number || "",
         partBLandline: existingCase.doctor2_details?.landline_number || "",
-        partBDoctorAddress: existingCase.doctor2_details?.address || "",
+        partBDoctorAddress: typeof existingCase.doctor2_details?.address === "object"
+          ? existingCase.doctor2_details.address
+          : parseStringAddress(existingCase.doctor2_details?.address || ""),
         partBHospitalName: existingCase.hospital2_details?.name || "",
-        partBHospitalAddress: existingCase.hospital2_details?.address || "",
         partBHospitalContact: existingCase.hospital2_details?.contact_number || "",
+        partBHospitalAddress: typeof existingCase.hospital2_details?.address === "object"
+          ? existingCase.hospital2_details.address
+          : parseStringAddress(existingCase.hospital2_details?.address || ""),
         isPickupDropSame: existingCase.is_pickup_drop_same ? "yes" : "no",
-        pickupAddress: existingCase.pickup_address || "",
+        pickupAddress: typeof existingCase.pickup_address === "object"
+          ? existingCase.pickup_address
+          : parseStringAddress(existingCase.pickup_address || ""),
         attendantName: existingCase.attendant_details?.name || "",
         attendantContact: existingCase.attendant_details?.contact_number || "",
         attendantRelationship: existingCase.attendant_details?.relationship_with_patient || "",
@@ -171,49 +201,8 @@ export default function PatientEnrollment({
       // Edit mode but data not loaded yet - don't reset the form
       return;
     } else if (!isEditMode && !editMode && !externalCaseData) {
-      // Reset form when creating new case
-      setFormData({
-        patientFirstName: "",
-        patientMiddleName: "",
-        patientLastName: "",
-        patientDOB: "",
-        patientAge: "",
-        patientContact: "",
-        patientEmail: "",
-        patientGender: "",
-        patientAddress: "",
-        nomineeName: "",
-        nomineeDOB: "",
-        nomineeRelationship: "",
-        nomineeGender: "",
-        nomineeEmail: "",
-        nomineeContact: "",
-        nomineeAddress: "",
-        doctorName: "",
-        hospitalName: "",
-        hospitalContact: "",
-        hospitalAddress: "",
-        patientCondition: "",
-        attendantName: "",
-        attendantContact: "",
-        attendantRelationship: "",
-        donorName: "",
-        donorDOB: "",
-        donorRelationship: "",
-        donorGender: "",
-        donorEmail: "",
-        donorContact: "",
-        donorAddress: "",
-        partBDoctorName: "",
-        partBDoctorMobile: "",
-        partBLandline: "",
-        partBDoctorAddress: "",
-        partBHospitalName: "",
-        partBHospitalAddress: "",
-        partBHospitalContact: "",
-        isPickupDropSame: "",
-        pickupAddress: "",
-      });
+      // Reset form when creating new case - already initialized with address objects
+      setFormData((prev) => prev);
       setTermsAccepted(false);
       setMedicalRecordsPreviews([]);
     }
@@ -229,18 +218,42 @@ export default function PatientEnrollment({
     patientContact: "",
     patientEmail: "",
     patientGender: "",
-    patientAddress: "",
+    // Patient Address fields
+    patientAddress: {
+      street_no: "",
+      block: "",
+      area: "",
+      city: "",
+      state: "",
+      pincode: "",
+    } as Address,
     nomineeName: "",
     nomineeDOB: "",
     nomineeRelationship: "",
     nomineeGender: "",
     nomineeEmail: "",
     nomineeContact: "",
-    nomineeAddress: "",
+    // Nominee Address fields
+    nomineeAddress: {
+      street_no: "",
+      block: "",
+      area: "",
+      city: "",
+      state: "",
+      pincode: "",
+    } as Address,
     doctorName: "",
     hospitalName: "",
     hospitalContact: "",
-    hospitalAddress: "",
+    // Hospital Address fields
+    hospitalAddress: {
+      street_no: "",
+      block: "",
+      area: "",
+      city: "",
+      state: "",
+      pincode: "",
+    } as Address,
     patientCondition: "",
     attendantName: "",
     attendantContact: "",
@@ -251,16 +264,48 @@ export default function PatientEnrollment({
     donorGender: "",
     donorEmail: "",
     donorContact: "",
-    donorAddress: "",
+    // Donor Address fields
+    donorAddress: {
+      street_no: "",
+      block: "",
+      area: "",
+      city: "",
+      state: "",
+      pincode: "",
+    } as Address,
     partBDoctorName: "",
     partBDoctorMobile: "",
     partBLandline: "",
-    partBDoctorAddress: "",
+    // Part B Doctor Address fields
+    partBDoctorAddress: {
+      street_no: "",
+      block: "",
+      area: "",
+      city: "",
+      state: "",
+      pincode: "",
+    } as Address,
     partBHospitalName: "",
-    partBHospitalAddress: "",
     partBHospitalContact: "",
+    // Part B Hospital Address fields
+    partBHospitalAddress: {
+      street_no: "",
+      block: "",
+      area: "",
+      city: "",
+      state: "",
+      pincode: "",
+    } as Address,
     isPickupDropSame: "",
-    pickupAddress: "",
+    // Pickup Address fields
+    pickupAddress: {
+      street_no: "",
+      block: "",
+      area: "",
+      city: "",
+      state: "",
+      pincode: "",
+    } as Address,
   });
 
   // State for errors
@@ -289,6 +334,15 @@ export default function PatientEnrollment({
       patientAge: age,
     }));
     clearError("patientDOB");
+  };
+
+  // Handler for address field changes
+  const handleAddressChange = (
+    field: "patientAddress" | "nomineeAddress" | "hospitalAddress" | "donorAddress" | "partBDoctorAddress" | "partBHospitalAddress" | "pickupAddress",
+    address: Address
+  ) => {
+    setFormData((prev) => ({ ...prev, [field]: address }));
+    clearError(field);
   };
 
   // Generic handler for form inputs
@@ -357,7 +411,23 @@ export default function PatientEnrollment({
 
     // Helper functions for validation
     const checkRequired = (field: keyof typeof formData, name: string) => {
-      if (!formData[field]) {
+      const value = formData[field];
+      
+      // Handle Address objects
+      if (typeof value === 'object' && value !== null) {
+        const address = value as Record<string, string>;
+        // Check that ALL fields are filled (not empty and not just whitespace)
+        const allFieldsFilled = Object.values(address).every(v => v && v.trim() !== '');
+        if (!allFieldsFilled) {
+          newErrors[field] = `${name} is required (all fields must be filled).`;
+        }
+      } else if (typeof value === "string") {
+        // Handle string fields
+        if (!value || value.trim() === '') {
+          newErrors[field] = `${name} is required.`;
+        }
+      } else if (!value) {
+        // Handle other falsy values
         newErrors[field] = `${name} is required.`;
       }
     };
@@ -367,21 +437,24 @@ export default function PatientEnrollment({
       name: string,
       maxLength: number
     ) => {
-      if (formData[field] && formData[field].length > maxLength) {
+      const value = formData[field];
+      if (typeof value === "string" && value && value.length > maxLength) {
         newErrors[field] = `${name} cannot exceed ${maxLength} characters.`;
       }
     };
 
     const checkPhone = (field: keyof typeof formData, name: string) => {
       checkRequired(field, name);
-      if (formData[field] && !phoneRegex.test(formData[field])) {
+      const value = formData[field];
+      if (typeof value === "string" && value && !phoneRegex.test(value)) {
         newErrors[field] = `${name} must be exactly 10 digits.`;
       }
     };
 
     const checkEmail = (field: keyof typeof formData, name: string) => {
       checkRequired(field, name);
-      if (formData[field] && !emailRegex.test(formData[field])) {
+      const value = formData[field];
+      if (typeof value === "string" && value && !emailRegex.test(value)) {
         newErrors[field] = `${name} is not a valid email address.`;
       }
     };
@@ -397,7 +470,6 @@ export default function PatientEnrollment({
     checkEmail("patientEmail", "Email ID");
     checkRequired("patientGender", "Gender");
     checkRequired("patientAddress", "Address");
-    checkLength("patientAddress", "Address", 500);
 
     // Nominee Details
     checkRequired("nomineeName", "Nominee Name");
@@ -409,7 +481,6 @@ export default function PatientEnrollment({
     checkEmail("nomineeEmail", "Email ID");
     checkPhone("nomineeContact", "Contact Number");
     checkRequired("nomineeAddress", "Address");
-    checkLength("nomineeAddress", "Address", 500);
 
     // Hospital & Doctor
     checkRequired("doctorName", "Doctor's Name");
@@ -418,7 +489,6 @@ export default function PatientEnrollment({
     checkLength("hospitalName", "Hospital Name", 100);
     checkPhone("hospitalContact", "Hospital Contact");
     checkRequired("hospitalAddress", "Hospital Address");
-    checkLength("hospitalAddress", "Hospital Address", 500);
 
     // Attendant
     checkRequired("attendantName", "Attendant Name");
@@ -441,24 +511,20 @@ export default function PatientEnrollment({
     checkEmail("donorEmail", "Email ID");
     checkPhone("donorContact", "Contact Number");
     checkRequired("donorAddress", "Address");
-    checkLength("donorAddress", "Address", 500);
 
     // Part B
     checkRequired("partBDoctorName", "Doctor Name (Part B)");
     checkLength("partBDoctorName", "Doctor Name (Part B)", 100);
     checkPhone("partBDoctorMobile", "Doctor Mobile (Part B)");
     checkRequired("partBDoctorAddress", "Doctor Address (Part B)");
-    checkLength("partBDoctorAddress", "Doctor Address (Part B)", 500);
     checkRequired("partBHospitalName", "Hospital Name (Part B)");
     checkLength("partBHospitalName", "Hospital Name (Part B)", 100);
     checkRequired("partBHospitalAddress", "Hospital Address (Part B)");
-    checkLength("partBHospitalAddress", "Hospital Address (Part B)", 500);
     checkPhone("partBHospitalContact", "Hospital Contact (Part B)");
     checkRequired("isPickupDropSame", "Pickup/Drop option");
 
     if (formData.isPickupDropSame === "no") {
       checkRequired("pickupAddress", "Pickup Address");
-      checkLength("pickupAddress", "Pickup Address", 500);
     }
     
     // Medical Records (mandatory)
@@ -514,7 +580,7 @@ export default function PatientEnrollment({
           name: formData.doctorName,
           mobile_number: "",
           landline_number: "",
-          address: "",
+          address: {} as Address,
         },
         hospital_details: {
           name: formData.hospitalName,
@@ -552,7 +618,7 @@ export default function PatientEnrollment({
           address: formData.partBHospitalAddress,
         },
         is_pickup_drop_same: formData.isPickupDropSame === "yes",
-        pickup_address: formData.pickupAddress,
+        ...(formData.isPickupDropSame === "no" && { pickup_address: formData.pickupAddress }),
         terms_accepted: termsAccepted,
       };
 
@@ -624,7 +690,14 @@ export default function PatientEnrollment({
           name: formData.doctorName,
           mobile_number: "",
           landline_number: "",
-          address: "",
+          address: {
+            street_no: "",
+            block: "",
+            area: "",
+            city: "",
+            state: "",
+            pincode: "",
+          },
         },
         hospital_details: {
           name: formData.hospitalName,
@@ -662,7 +735,7 @@ export default function PatientEnrollment({
           address: formData.partBHospitalAddress,
         },
         is_pickup_drop_same: formData.isPickupDropSame === "yes",
-        pickup_address: formData.pickupAddress,
+        ...(formData.isPickupDropSame === "no" && { pickup_address: formData.pickupAddress }),
         terms_accepted: termsAccepted,
       };
 
@@ -895,18 +968,14 @@ export default function PatientEnrollment({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="patientAddress">
+              <Label>
                 Address <span className="text-red-500">*</span>
               </Label>
-              <Textarea
-                id="patientAddress"
-                placeholder="Enter complete address"
-                rows={3}
-                value={formData.patientAddress}
-                onChange={(e) =>
-                  handleChange("patientAddress", e.target.value)
-                }
-                maxLength={500}
+              <AddressInput
+                address={formData.patientAddress}
+                onChange={(addr) => handleAddressChange("patientAddress", addr)}
+                errors={errors}
+                prefix="patientAddress"
               />
               {errors.patientAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1059,18 +1128,14 @@ export default function PatientEnrollment({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="nomineeAddress">
+              <Label>
                 Address <span className="text-red-500">*</span>
               </Label>
-              <Textarea
-                id="nomineeAddress"
-                placeholder="Enter nominee's complete address"
-                rows={3}
-                value={formData.nomineeAddress}
-                onChange={(e) =>
-                  handleChange("nomineeAddress", e.target.value)
-                }
-                maxLength={500}
+              <AddressInput
+                address={formData.nomineeAddress}
+                onChange={(addr) => handleAddressChange("nomineeAddress", addr)}
+                errors={errors}
+                prefix="nomineeAddress"
               />
               {errors.nomineeAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1154,18 +1219,14 @@ export default function PatientEnrollment({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="hospitalAddress">
+              <Label>
                 Hospital Address <span className="text-red-500">*</span>
               </Label>
-              <Textarea
-                id="hospitalAddress"
-                placeholder="Enter hospital's complete address"
-                rows={3}
-                value={formData.hospitalAddress}
-                onChange={(e) =>
-                  handleChange("hospitalAddress", e.target.value)
-                }
-                maxLength={500}
+              <AddressInput
+                address={formData.hospitalAddress}
+                onChange={(addr) => handleAddressChange("hospitalAddress", addr)}
+                errors={errors}
+                prefix="hospitalAddress"
               />
               {errors.hospitalAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1523,16 +1584,14 @@ export default function PatientEnrollment({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="donorAddress">
+              <Label>
                 Address <span className="text-red-500">*</span>
               </Label>
-              <Textarea
-                id="donorAddress"
-                placeholder="Enter donor's complete address"
-                rows={3}
-                value={formData.donorAddress}
-                onChange={(e) => handleChange("donorAddress", e.target.value)}
-                maxLength={500}
+              <AddressInput
+                address={formData.donorAddress}
+                onChange={(addr) => handleAddressChange("donorAddress", addr)}
+                errors={errors}
+                prefix="donorAddress"
               />
               {errors.donorAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1614,18 +1673,14 @@ export default function PatientEnrollment({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="partBDoctorAddress">
+              <Label>
                 Doctor Address <span className="text-red-500">*</span>
               </Label>
-              <Textarea
-                id="partBDoctorAddress"
-                placeholder="Enter doctor's clinic/hospital address"
-                rows={3}
-                value={formData.partBDoctorAddress}
-                onChange={(e) =>
-                  handleChange("partBDoctorAddress", e.target.value)
-                }
-                maxLength={500}
+              <AddressInput
+                address={formData.partBDoctorAddress}
+                onChange={(addr) => handleAddressChange("partBDoctorAddress", addr)}
+                errors={errors}
+                prefix="partBDoctorAddress"
               />
               {errors.partBDoctorAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1655,18 +1710,14 @@ export default function PatientEnrollment({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="partBHospitalAddress">
+              <Label>
                 Hospital Address <span className="text-red-500">*</span>
               </Label>
-              <Textarea
-                id="partBHospitalAddress"
-                placeholder="Enter hospital's complete address"
-                rows={3}
-                value={formData.partBHospitalAddress}
-                onChange={(e) =>
-                  handleChange("partBHospitalAddress", e.target.value)
-                }
-                maxLength={500}
+              <AddressInput
+                address={formData.partBHospitalAddress}
+                onChange={(addr) => handleAddressChange("partBHospitalAddress", addr)}
+                errors={errors}
+                prefix="partBHospitalAddress"
               />
               {errors.partBHospitalAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1730,18 +1781,14 @@ export default function PatientEnrollment({
 
             {formData.isPickupDropSame === "no" && (
               <div className="space-y-2 animate-fade-in">
-                <Label htmlFor="pickupAddress">
+                <Label>
                   Address of the Pickup <span className="text-red-500">*</span>
                 </Label>
-                <Textarea
-                  id="pickupAddress"
-                  placeholder="Enter pickup address if different from hospital"
-                  rows={3}
-                  value={formData.pickupAddress}
-                  onChange={(e) =>
-                    handleChange("pickupAddress", e.target.value)
-                  }
-                  maxLength={500}
+                <AddressInput
+                  address={formData.pickupAddress}
+                  onChange={(addr) => handleAddressChange("pickupAddress", addr)}
+                  errors={errors}
+                  prefix="pickupAddress"
                 />
                 {errors.pickupAddress && (
                   <p className="text-sm text-red-500 mt-1">

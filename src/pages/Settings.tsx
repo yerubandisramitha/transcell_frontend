@@ -1,4 +1,4 @@
-import { Users, Stethoscope, Wallet, Users2 } from "lucide-react";
+import { Users, Stethoscope, Wallet, Users2, Package } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -76,6 +76,27 @@ export default function Settings() {
             <CardContent>
               <p className="text-sm text-muted-foreground">
                 View and manage all payment transactions and payout details.
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
+
+        <Link to="/settings/inventory">
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <Package className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <CardTitle>Inventory Management</CardTitle>
+                  <CardDescription>Manage inventory items and feedback</CardDescription>
+                </div>
+</div>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Add, edit, and manage inventory items, feedback, and role assignments.
               </p>
             </CardContent>
           </Card>

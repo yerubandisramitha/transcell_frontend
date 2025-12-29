@@ -4,6 +4,7 @@ import { ArrowLeft, Building2, Phone, Mail, MapPin, Loader2 } from "lucide-react
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useDispatch, useSelector } from "react-redux";
 import { getHospital } from "@/redux/Action/action";
@@ -88,7 +89,32 @@ export default function ViewHospital() {
           </div>
           <div>
             <p className="text-sm text-muted-foreground">Hospital Address</p>
-            <p className="font-medium">{hospitalData.hospital_address || "Not available"}</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+              <div className="space-y-2">
+                <Label htmlFor="streetNo">Street No.</Label>
+                <p className="font-medium">{hospitalData.hospital_address?.street_no || '-'}</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="block">Block</Label>
+                <p className="font-medium">{hospitalData.hospital_address?.block || '-'}</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="area">Area</Label>
+                <p className="font-medium">{hospitalData.hospital_address?.area || '-'}</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="city">City</Label>
+                <p className="font-medium">{hospitalData.hospital_address?.city || '-'}</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="state">State</Label>
+                <p className="font-medium">{hospitalData.hospital_address?.state || '-'}</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pincode">Pincode</Label>
+                <p className="font-medium">{hospitalData.hospital_address?.postal_code || '-'}</p>
+              </div>
+            </div>
           </div>
           <div className="md:col-span-2">
             <p className="text-sm text-muted-foreground">Departments</p>

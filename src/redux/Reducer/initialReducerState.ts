@@ -1,5 +1,6 @@
 import type { Hospital } from "@/services/types";
 import type { SalesExecutive } from "@/services/types";
+import type { Inventory } from "@/services/types";
 import type { PaginationResponse } from "@/services/types";
 import type { User } from '@/services/types';
 import type { ScellcareLead } from '@/services/types';
@@ -7,6 +8,7 @@ import type { PaginationResponse as Pg } from '@/services/types';
 import type { Payout } from '@/services/types';
 import type { PregenClient, TransvidanCase } from "@/services/types";
 import type { NotificationItem } from "@/services/types";
+import type { PaginationInfo } from "@/components/DataTablePagination";
 
 export interface HospitalState {
   list: Hospital[];
@@ -33,6 +35,22 @@ export interface SalesExecutiveState {
 }
 
 export const initialSalesExecutiveState: SalesExecutiveState = {
+  list: [],
+  selected: null,
+  loading: false,
+  error: null,
+  pagination: null,
+};
+
+export interface InventoryState {
+  list: Inventory[];
+  selected: Inventory | null;
+  loading: boolean;
+  error: string | null;
+  pagination: PaginationInfo | null;
+}
+
+export const initialInventoryState: InventoryState = {
   list: [],
   selected: null,
   loading: false,
@@ -217,6 +235,43 @@ export interface DashboardData {
   totalSampleCollectionRecords: number;
   totalTechnicalProcessingRecords: number;
   totalReportGeneratedRecords: number;
+  // Optional role-based blocks from /dashboard/role_dashboard
+  scellcareTechnicalMetrics?: {
+    totalEnrollments: number;
+    enrolledAmount: number;
+    receivedAmount: number;
+    pendingAmount: number;
+    samplesCollected: number;
+    technicalProcessing: number;
+    reportsCompleted: number;
+    reportsPending: number;
+    upcomingReports: number;
+    reportsGenerated: number;
+  };
+  telecallerMetrics?: {
+    totalLeads: number;
+    newLeads: number;
+    followUpLeads: number;
+    cancelledLeads: number;
+    appointmentLeads: number;
+  };
+  counsellorMetrics?: {
+    totalLeads: number;
+    rejectedLeads: number;
+    followUpLeads: number;
+    notInterestedLeads: number;
+    interestedLeads: number;
+  };
+  salesExecutiveMetrics?: {
+    totalEnrollments: number;
+    enrolledAmount: number;
+    interestedLeads: number;
+    notInterestedLeads: number;
+    rejectedLeads: number;
+    followUpLeads: number;
+    amountCollected: number;
+    amountPending: number;
+  };
 }
 
 export interface DashboardState {

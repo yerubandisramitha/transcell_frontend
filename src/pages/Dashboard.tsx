@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { Users, DollarSign, Phone, PhoneOff, PhoneIncoming, FileText, Clock, CheckCircle2, CreditCard, AlertCircle } from "lucide-react";
+import { Users, DollarSign, Phone, PhoneOff, PhoneIncoming, FileText, Clock, CheckCircle2, CreditCard, AlertCircle, Calendar } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useDispatch, useSelector } from "react-redux";
@@ -79,9 +79,16 @@ export default function Dashboard() {
     }
   }, []);
 
-  const isAdmin = useMemo(() => userRole === "ADMIN", [userRole]);
+  const isAdmin = useMemo(() => userRole === "ADMIN" || userRole === "Master" || userRole === "MASTER", [userRole]);
   const isPregenTechnical = useMemo(() => userRole === "PREGEN_TECHNICAL", [userRole]);
-  const showPregenData = useMemo(() => isAdmin || isPregenTechnical, [isAdmin, isPregenTechnical]);
+  const isTelecaller = useMemo(() => userRole === "Tele caller" || userRole === "TELE_CALLER" || userRole === "TELECALLER", [userRole]);
+  const isCounsellor = useMemo(() => userRole === "Counsellor" || userRole === "COUNSELLOR", [userRole]);
+  const isScellcareTechnical = useMemo(() => userRole === "Scellcare Technical" || userRole === "SCELLCARE_TECHNICAL", [userRole]);
+  const isSalesExecutive = useMemo(() => userRole === "Sales executive" || userRole === "SALES_EXECUTIVE", [userRole]);
+  const showPregenData = useMemo(
+    () => isAdmin || isPregenTechnical,
+    [isAdmin, isPregenTechnical],
+  );
 
   // Show LeadDashboard for SCELLCARE_LEAD role
   if (userRole === "SCELLCARE_LEAD") {
@@ -116,62 +123,347 @@ export default function Dashboard() {
     }
   }, [pregenCountError]);
 
-  // Map API data to statsCards
+  // Map API data to statsCards based on role
   const statsCards = useMemo(() => {
-    const cards = [];
-    
-    // Always show Total Leads
-    if (!isPregenTechnical) {
-    cards.push({
-      title: "Total Leads",
-      value: dashboardData ? formatNumber(dashboardData.totalLeads) : "0",
-      icon: Users,
-      color: "text-blue-600 dark:text-blue-400",
-      bgColor: "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
-      borderColor: "border-blue-200/50 dark:border-blue-800/50",
-      iconBg: "bg-blue-500/20",
-    });
-  }
+    const cards: any[] = [];
 
-    // Show Total Pregen Clients only for admin or pregen_technical
-    if (showPregenData) {
-      cards.push({
-        title: "Total Pregen Clients",
-        value: pregenCountSummaryData ? formatNumber(pregenCountSummaryData.total) : "0",
-        icon: Users,
-        color: "text-purple-600 dark:text-purple-400",
-        bgColor: "from-purple-50 to-purple-100/50 dark:from-purple-950/30 dark:to-purple-900/20",
-        borderColor: "border-purple-200/50 dark:border-purple-800/50",
-        iconBg: "bg-purple-500/20",
-      });
+    if (!dashboardData) {
+      return cards;
     }
 
-    // Show Total Transvidan Cases only for admin
-    if (isAdmin) {
+    const {
+      scellcareTechnicalMetrics,
+      telecallerMetrics,
+      counsellorMetrics,
+      salesExecutiveMetrics,
+    } = dashboardData as any;
+
+    if (isAdmin || isPregenTechnical) {
+      // Admin / Pregen Technical: keep existing global summary
       cards.push({
-        title: "Total Transvidan Cases",
-        value: dashboardData ? formatNumber(dashboardData.totalTransvidanRecords || 0) : "0",
+        title: "Total Leads",
+        value: formatNumber(dashboardData.totalLeads || 0),
         icon: Users,
+        color: "text-blue-600 dark:text-blue-400",
+        bgColor:
+          "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
+        borderColor: "border-blue-200/50 dark:border-blue-800/50",
+        iconBg: "bg-blue-500/20",
+      });
+
+      if (showPregenData && pregenCountSummaryData) {
+        cards.push({
+          title: "Total Pregen Clients",
+          value: formatNumber(pregenCountSummaryData.total || 0),
+          icon: Users,
+          color: "text-purple-600 dark:text-purple-400",
+          bgColor:
+            "from-purple-50 to-purple-100/50 dark:from-purple-950/30 dark:to-purple-900/20",
+          borderColor: "border-purple-200/50 dark:border-purple-800/50",
+          iconBg: "bg-purple-500/20",
+        });
+      }
+
+      if (isAdmin) {
+        cards.push({
+          title: "Total Transvidan Cases",
+          value: formatNumber(dashboardData.totalTransvidanRecords || 0),
+          icon: Users,
+          color: "text-indigo-600 dark:text-indigo-400",
+          bgColor:
+            "from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20",
+          borderColor: "border-indigo-200/50 dark:border-indigo-800/50",
+          iconBg: "bg-indigo-500/20",
+        });
+      }
+
+      cards.push({
+        title: "Total Amount",
+        value: formatCurrency(dashboardData.totalPayoutAmount || 0),
+        icon: DollarSign,
+        color: "text-emerald-600 dark:text-emerald-400",
+        bgColor:
+          "from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20",
+        borderColor: "border-emerald-200/50 dark:border-emerald-800/50",
+        iconBg: "bg-emerald-500/20",
+      });
+
+      return cards;
+    }
+
+    if (isScellcareTechnical && scellcareTechnicalMetrics) {
+      cards.push({
+        title: "Total Enrolments",
+        value: formatNumber(scellcareTechnicalMetrics.totalEnrollments || 0),
+        icon: Users,
+        color: "text-blue-600 dark:text-blue-400",
+        bgColor:
+          "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
+        borderColor: "border-blue-200/50 dark:border-blue-800/50",
+        iconBg: "bg-blue-500/20",
+      });
+      cards.push({
+        title: "Enrolled Amount",
+        value: formatCurrency(scellcareTechnicalMetrics.enrolledAmount || 0),
+        icon: DollarSign,
+        color: "text-emerald-600 dark:text-emerald-400",
+        bgColor:
+          "from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20",
+        borderColor: "border-emerald-200/50 dark:border-emerald-800/50",
+        iconBg: "bg-emerald-500/20",
+      });
+      cards.push({
+        title: "Received Amount",
+        value: formatCurrency(scellcareTechnicalMetrics.receivedAmount || 0),
+        icon: CreditCard,
+        color: "text-green-600 dark:text-green-400",
+        bgColor:
+          "from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20",
+        borderColor: "border-green-200/50 dark:border-green-800/50",
+        iconBg: "bg-green-500/20",
+      });
+      cards.push({
+        title: "Pending Amount",
+        value: formatCurrency(scellcareTechnicalMetrics.pendingAmount || 0),
+        icon: AlertCircle,
+        color: "text-amber-600 dark:text-amber-400",
+        bgColor:
+          "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
+        borderColor: "border-amber-200/50 dark:border-amber-800/50",
+        iconBg: "bg-amber-500/20",
+      });
+      cards.push({
+        title: "Reports Pending",
+        value: formatNumber(scellcareTechnicalMetrics.reportsPending || 0),
+        icon: AlertCircle,
+        color: "text-amber-600 dark:text-amber-400",
+        bgColor:
+          "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
+        borderColor: "border-amber-200/50 dark:border-amber-800/50",
+        iconBg: "bg-amber-500/20",
+      });
+      cards.push({
+        title: "Upcoming Reports",
+        value: formatNumber(scellcareTechnicalMetrics.upcomingReports || 0),
+        icon: Clock,
         color: "text-indigo-600 dark:text-indigo-400",
-        bgColor: "from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20",
+        bgColor:
+          "from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20",
         borderColor: "border-indigo-200/50 dark:border-indigo-800/50",
         iconBg: "bg-indigo-500/20",
       });
+      cards.push({
+        title: "Reports Generated",
+        value: formatNumber(scellcareTechnicalMetrics.reportsGenerated || 0),
+        icon: FileText,
+        color: "text-green-600 dark:text-green-400",
+        bgColor:
+          "from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20",
+        borderColor: "border-green-200/50 dark:border-green-800/50",
+        iconBg: "bg-green-500/20",
+      });
+
+      return cards;
     }
 
-    // Always show Total Amount
+    if (isTelecaller && telecallerMetrics) {
+      cards.push({
+        title: "Total Leads",
+        value: formatNumber(telecallerMetrics.totalLeads || 0),
+        icon: Users,
+        color: "text-blue-600 dark:text-blue-400",
+        bgColor:
+          "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
+        borderColor: "border-blue-200/50 dark:border-blue-800/50",
+        iconBg: "bg-blue-500/20",
+      });
+      cards.push({
+        title: "New Leads",
+        value: formatNumber(telecallerMetrics.newLeads || 0),
+        icon: Phone,
+        color: "text-primary",
+        bgColor: "from-primary/5 to-primary/10",
+        borderColor: "border-primary/40",
+        iconBg: "bg-primary/10",
+      });
+      cards.push({
+        title: "Follow-up Leads",
+        value: formatNumber(telecallerMetrics.followUpLeads || 0),
+        icon: PhoneIncoming,
+        color: "text-success",
+        bgColor: "from-success/5 to-success/10",
+        borderColor: "border-success/40",
+        iconBg: "bg-success/10",
+      });
+      cards.push({
+        title: "Cancelled Leads",
+        value: formatNumber(telecallerMetrics.cancelledLeads || 0),
+        icon: PhoneOff,
+        color: "text-destructive",
+        bgColor: "from-destructive/5 to-destructive/10",
+        borderColor: "border-destructive/40",
+        iconBg: "bg-destructive/10",
+      });
+      cards.push({
+        title: "Appointment Leads",
+        value: formatNumber(telecallerMetrics.appointmentLeads || 0),
+        icon: Calendar,
+        color: "text-indigo-600 dark:text-indigo-400",
+        bgColor:
+          "from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20",
+        borderColor: "border-indigo-200/50 dark:border-indigo-800/50",
+        iconBg: "bg-indigo-500/20",
+      });
+
+      return cards;
+    }
+
+    if (isCounsellor && counsellorMetrics) {
+      cards.push({
+        title: "Counsellor Total Leads",
+        value: formatNumber(counsellorMetrics.totalLeads || 0),
+        icon: Users,
+        color: "text-blue-600 dark:text-blue-400",
+        bgColor:
+          "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
+        borderColor: "border-blue-200/50 dark:border-blue-800/50",
+        iconBg: "bg-blue-500/20",
+      });
+      cards.push({
+        title: "Rejected Leads",
+        value: formatNumber(counsellorMetrics.rejectedLeads || 0),
+        icon: AlertCircle,
+        color: "text-destructive",
+        bgColor: "from-destructive/5 to-destructive/10",
+        borderColor: "border-destructive/40",
+        iconBg: "bg-destructive/10",
+      });
+      cards.push({
+        title: "Follow-up Leads",
+        value: formatNumber(counsellorMetrics.followUpLeads || 0),
+        icon: PhoneIncoming,
+        color: "text-success",
+        bgColor: "from-success/5 to-success/10",
+        borderColor: "border-success/40",
+        iconBg: "bg-success/10",
+      });
+      cards.push({
+        title: "Not Interested Leads",
+        value: formatNumber(counsellorMetrics.notInterestedLeads || 0),
+        icon: PhoneOff,
+        color: "text-muted-foreground",
+        bgColor: "from-muted/5 to-muted/10",
+        borderColor: "border-muted/40",
+        iconBg: "bg-muted/10",
+      });
+      cards.push({
+        title: "Interested Leads",
+        value: formatNumber(counsellorMetrics.interestedLeads || 0),
+        icon: PhoneIncoming,
+        color: "text-primary",
+        bgColor: "from-primary/5 to-primary/10",
+        borderColor: "border-primary/40",
+        iconBg: "bg-primary/10",
+      });
+
+      return cards;
+    }
+
+    if (isSalesExecutive && salesExecutiveMetrics) {
+      cards.push({
+        title: "My Enrolments",
+        value: formatNumber(salesExecutiveMetrics.totalEnrollments || 0),
+        icon: Users,
+        color: "text-blue-600 dark:text-blue-400",
+        bgColor:
+          "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
+        borderColor: "border-blue-200/50 dark:border-blue-800/50",
+        iconBg: "bg-blue-500/20",
+      });
+      cards.push({
+        title: "Interested Leads",
+        value: formatNumber(salesExecutiveMetrics.interestedLeads || 0),
+        icon: PhoneIncoming,
+        color: "text-primary",
+        bgColor: "from-primary/5 to-primary/10",
+        borderColor: "border-primary/40",
+        iconBg: "bg-primary/10",
+      });
+      cards.push({
+        title: "Not Interested Leads",
+        value: formatNumber(salesExecutiveMetrics.notInterestedLeads || 0),
+        icon: PhoneOff,
+        color: "text-muted-foreground",
+        bgColor: "from-muted/5 to-muted/10",
+        borderColor: "border-muted/40",
+        iconBg: "bg-muted/10",
+      });
+      cards.push({
+        title: "Rejected Leads",
+        value: formatNumber(salesExecutiveMetrics.rejectedLeads || 0),
+        icon: AlertCircle,
+        color: "text-destructive",
+        bgColor: "from-destructive/5 to-destructive/10",
+        borderColor: "border-destructive/40",
+        iconBg: "bg-destructive/10",
+      });
+      cards.push({
+        title: "Follow-up Leads",
+        value: formatNumber(salesExecutiveMetrics.followUpLeads || 0),
+        icon: PhoneIncoming,
+        color: "text-success",
+        bgColor: "from-success/5 to-success/10",
+        borderColor: "border-success/40",
+        iconBg: "bg-success/10",
+      });
+      cards.push({
+        title: "Amount Collected",
+        value: formatCurrency(salesExecutiveMetrics.amountCollected || 0),
+        icon: CreditCard,
+        color: "text-green-600 dark:text-green-400",
+        bgColor:
+          "from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20",
+        borderColor: "border-green-200/50 dark:border-green-800/50",
+        iconBg: "bg-green-500/20",
+      });
+      cards.push({
+        title: "Amount Pending",
+        value: formatCurrency(salesExecutiveMetrics.amountPending || 0),
+        icon: AlertCircle,
+        color: "text-amber-600 dark:text-amber-400",
+        bgColor:
+          "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
+        borderColor: "border-amber-200/50 dark:border-amber-800/50",
+        iconBg: "bg-amber-500/20",
+      });
+
+      return cards;
+    }
+
+    // Fallback: just show total leads if nothing else matches
     cards.push({
-      title: "Total Amount",
-      value: dashboardData ? formatCurrency(dashboardData.totalPayoutAmount) : "₹0",
-      icon: DollarSign,
-      color: "text-emerald-600 dark:text-emerald-400",
-      bgColor: "from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20",
-      borderColor: "border-emerald-200/50 dark:border-emerald-800/50",
-      iconBg: "bg-emerald-500/20",
+      title: "Total Leads",
+      value: formatNumber(dashboardData.totalLeads || 0),
+      icon: Users,
+      color: "text-blue-600 dark:text-blue-400",
+      bgColor:
+        "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
+      borderColor: "border-blue-200/50 dark:border-blue-800/50",
+      iconBg: "bg-blue-500/20",
     });
 
     return cards;
-  }, [dashboardData, pregenCountSummaryData, showPregenData, isAdmin]);
+  }, [
+    dashboardData,
+    pregenCountSummaryData,
+    showPregenData,
+    isAdmin,
+    isPregenTechnical,
+    isTelecaller,
+    isCounsellor,
+    isScellcareTechnical,
+    isSalesExecutive,
+  ]);
 
   // Map API data to sampleStats
   const sampleStats = useMemo(() => {
@@ -216,9 +508,25 @@ export default function Dashboard() {
       ];
     }
 
-    const samplesCollected = dashboardData.totalSampleCollectionRecords;
-    const processing = dashboardData.totalTechnicalProcessingRecords;
-    const reportsCompleted = dashboardData.totalReportGeneratedRecords;
+    const anyData = dashboardData as any;
+    const scellcareMetrics = anyData.scellcareTechnicalMetrics;
+
+    const samplesCollectedSource =
+      isScellcareTechnical && scellcareMetrics
+        ? scellcareMetrics.samplesCollected
+        : anyData.totalSampleCollectionRecords;
+    const processingSource =
+      isScellcareTechnical && scellcareMetrics
+        ? scellcareMetrics.technicalProcessing
+        : anyData.totalTechnicalProcessingRecords;
+    const reportsCompletedSource =
+      isScellcareTechnical && scellcareMetrics
+        ? scellcareMetrics.reportsCompleted
+        : anyData.totalReportGeneratedRecords;
+
+    const samplesCollected = samplesCollectedSource || 0;
+    const processing = processingSource || 0;
+    const reportsCompleted = reportsCompletedSource || 0;
     const total = samplesCollected || 1; // Avoid division by zero
 
     return [
@@ -259,7 +567,7 @@ export default function Dashboard() {
         progress: total > 0 ? Math.round((reportsCompleted / total) * 100) : 0,
       },
     ];
-  }, [dashboardData]);
+  }, [dashboardData, isScellcareTechnical]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
@@ -338,10 +646,10 @@ export default function Dashboard() {
           </CardContent>
         </Card> */}
 
-        {/* Sample Summary */}
-        {!isPregenTechnical && (
+        {/* Sample Summary - hide for Telecaller, Counsellor, Sales Executive */}
+        {!isPregenTechnical && !isTelecaller && !isCounsellor && !isSalesExecutive && (
         <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
-          <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-cyan-500/10 via-orange-500/10 to-green-500/10">
+          <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-cyan-500/10 via-orange-500/10 to-green-500/10 rounded-t-lg">
             <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
               <div className="p-2 rounded-lg bg-gradient-to-br from-cyan-500/20 to-green-500/20">
                 <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-cyan-600 dark:text-cyan-400" />
@@ -378,7 +686,7 @@ export default function Dashboard() {
         {/* Pregen Count Summary - Only for Admin or Pregen Technical */}
         {showPregenData && (
           <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
-            <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-transparent">
+            <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-transparent rounded-t-lg">
               <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
                 <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500/20 to-indigo-500/20">
                   <Users className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600 dark:text-purple-400" />

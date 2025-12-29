@@ -370,7 +370,7 @@ export default function ViewLead() {
 
                 <div className="space-y-2">
                   <Label className="text-base font-semibold">Digital Signature</Label>
-                  <SignaturePad onSignatureSave={setSignature} enabledTabs={["type", "upload"]} />
+                  <SignaturePad onSignatureSave={setSignature} enabledTabs={["draw", "upload"]} />
                   {signature && (
                     <div className="mt-4 p-4 border rounded-lg bg-muted/50">
                       <p className="text-sm text-muted-foreground mb-2">Saved Signature:</p>

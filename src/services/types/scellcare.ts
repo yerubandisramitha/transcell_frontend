@@ -1,12 +1,12 @@
 // ScellCare Lead Types - centralized here
 
 export interface Address {
-  full_address?: string;
-  street_address?: string;
+  street_no?: string;
+  block?: string;
+  area?: string;
   city?: string;
   state?: string;
-  postal_code?: string;
-  country?: string;
+  pincode?: string;
 }
 
 export interface ClientParty {
@@ -33,15 +33,8 @@ export interface MotherDetails {
   scheduled_cesarean?: string;
   multiple_births?: string;
   multiple_births_specify?: string;
-  permanent_address?: string;
-  house_address?: string;
-  city?: string;
-  state?: string;
-  postal_code?: string;
-  id_proof?: boolean;
-  address_proof?: boolean;
-  id_proof_copy?: string;
-  address_proof_copy?: string;
+  permanent_address?: Address;
+  house_address?: Address;
 }
 
 export interface FatherDetails {
@@ -98,8 +91,7 @@ export interface Signatures {
 export interface DocumentsDetails {
   aadhaar_father?: string;
   aadhaar_mother?: string;
-  photo_father?: string;
-  photo_mother?: string;
+  photo?: string;
 }
 
 export interface ParamedicDetails {
@@ -122,14 +114,12 @@ export interface SampleCollection {
   date_of_delivery?: string;
   time_of_delivery?: string;
   time_interval?: string;
-  nature_of_pregnancy?: string;
   nature_of_delivery?: string;
   nature_of_collection?: string;
   sex_of_baby?: string;
   baby_weight?: string;
   hospital_name?: string;
   hospital_city?: string;
-  obstretician_name?: string;
 }
 
 export interface TechnicalProcessing {
@@ -197,6 +187,7 @@ export interface ScellcareLead {
   sample_received_date?: string;
   technical_processing?: TechnicalProcessing;
   technical_report_link?: string;
+  client_agreement_pdf_link?: string;
   status?: string;
   
   // Payment & Package Details
@@ -222,6 +213,7 @@ export interface ScellcareLeadListParams {
   is_active?: boolean;
   search?: string;
   status?: string;
+  call_outcome?: string;
 }
 
 export interface CreateLeadPayload {

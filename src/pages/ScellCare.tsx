@@ -55,6 +55,7 @@ const getStatusBadgeClasses = (status?: string) => {
 export default function ScellCare() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStage, setSelectedStage] = useState<string>("all");
+  const [selectedStatus, setSelectedStatus] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const dispatch = useDispatch<AppDispatch>();
@@ -66,7 +67,6 @@ export default function ScellCare() {
   // Stage options for filter
   const stageOptions = [
     { value: "all", label: "All Stages" },
-    { value: "new", label: "New" },
     { value: "Telecalling & Sales", label: "Telecalling & Sales" },
     { value: "Package Approval", label: "Package Approval" },
     { value: "Payment", label: "Payment" },
@@ -76,6 +76,14 @@ export default function ScellCare() {
     { value: "Technical Processing", label: "Technical Processing" },
     { value: "Generated PDF", label: "Generated PDF" },
     { value: "Documents Pending", label: "Documents Pending" }
+  ];
+
+  // Status/Call Outcome options for filter
+  const statusOptions = [
+    { value: "all", label: "All Status" },
+    { value: "new", label: "New" },
+    { value: "follow-up", label: "Follow-up" },
+    { value: "rejected", label: "Rejected" }
   ];
 
   // Get user role from localStorage/sessionStorage
@@ -93,25 +101,44 @@ export default function ScellCare() {
     }
   }, []);
 
-  // Fetch leads on mount and when search, stage, page, or perPage changes
+  // Fetch leads on mount and when search, stage, status, page, or perPage changes
   useEffect(() => {
     const timer = setTimeout(() => {
-          dispatch(
+      // Determine status and call_outcome based on selectedStatus
+      let status: string | undefined;
+      let call_outcome: string | undefined;
+
+      if (selectedStatus === "new") {
+        status = "new";
+      } else if (selectedStatus === "follow-up") {
+        call_outcome = "follow-up";
+      } else if (selectedStatus === "rejected") {
+        call_outcome = "rejected";
+      }
+
+      // If selectedStage is not "all", use it for status (unless selectedStatus is "new")
+      // If selectedStatus is "new", it takes precedence
+      const finalStatus = selectedStatus === "new" 
+        ? "new" 
+        : (selectedStage === "all" ? undefined : selectedStage);
+
+      dispatch(
         listScellcareLeads({
           search: searchQuery.trim() || undefined,
-          status: selectedStage === "all" ? undefined : selectedStage,
+          status: finalStatus,
+          call_outcome: call_outcome,
           page_no: currentPage,
           per_page: perPage,
         } as any)
       );
     }, 300);
     return () => clearTimeout(timer);
-  }, [dispatch, searchQuery, selectedStage, currentPage, perPage]);
+  }, [dispatch, searchQuery, selectedStage, selectedStatus, currentPage, perPage]);
 
-  // Reset to page 1 when search or stage changes
+  // Reset to page 1 when search, stage, or status changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedStage]);
+  }, [searchQuery, selectedStage, selectedStatus]);
 
   useEffect(() => {
     if (error) {
@@ -135,21 +162,21 @@ export default function ScellCare() {
           <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage and track all your leads</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
-        {userRole === "ADMIN" && (
+          {userRole === "ADMIN" && (
+          <>
           <Link to="/scellcare/bulk-upload">
             <Button variant="outline" className="w-full sm:w-auto">
               <Upload className="h-4 w-4 mr-2" />
               Bulk Upload
             </Button>
           </Link>
-        )}
-          {userRole === "ADMIN" && (
-            <Link to="/scellcare/create">
+          <Link to="/scellcare/create">
               <Button className="w-full sm:w-auto">
                 <Plus className="h-4 w-4 mr-2" />
                 Create Lead
               </Button>
-            </Link>
+          </Link>
+          </>
           )}
         </div>
       </div>
@@ -178,6 +205,21 @@ export default function ScellCare() {
           )}
         </div>
         
+        <div className="w-full lg:w-48">
+          <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+            <SelectTrigger>
+              <SelectValue placeholder="Filter by status" />
+            </SelectTrigger>
+            <SelectContent>
+              {statusOptions.map((status) => (
+                <SelectItem key={status.value} value={status.value}>
+                  {status.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
         <div className="w-full lg:w-48">
           <Select value={selectedStage} onValueChange={setSelectedStage}>
             <SelectTrigger>
@@ -318,7 +360,7 @@ export default function ScellCare() {
                   </div>
                   <div className="text-sm text-muted-foreground space-y-1">
                     <p>{lead.email || "N/A"}</p>
-                    <p>{lead.address?.full_address || lead.address?.city || "N/A"}</p>
+                    <p>{lead.address?.city || "N/A"}</p>
                     <p className="font-medium text-foreground">Hospital: {(lead.hospital_info as any)?.name || "N/A"}</p>
                     <p>Lead Type: {formatLeadType(lead.lead_type)}</p>
                   </div>

@@ -130,6 +130,22 @@ import {
   SALES_EXECUTIVE_DELETE_REQUEST,
   SALES_EXECUTIVE_DELETE_SUCCESS,
   SALES_EXECUTIVE_DELETE_FAIL,
+  INVENTORY_LIST_REQUEST,
+  INVENTORY_LIST_SUCCESS,
+  INVENTORY_LIST_FAIL,
+  INVENTORY_DETAILS_REQUEST,
+  INVENTORY_DETAILS_SUCCESS,
+  INVENTORY_DETAILS_FAIL,
+  INVENTORY_CLEAR_SELECTED,
+  INVENTORY_CREATE_REQUEST,
+  INVENTORY_CREATE_SUCCESS,
+  INVENTORY_CREATE_FAIL,
+  INVENTORY_UPDATE_REQUEST,
+  INVENTORY_UPDATE_SUCCESS,
+  INVENTORY_UPDATE_FAIL,
+  INVENTORY_DELETE_REQUEST,
+  INVENTORY_DELETE_SUCCESS,
+  INVENTORY_DELETE_FAIL,
   SC_LEAD_LIST_REQUEST,
   SC_LEAD_LIST_SUCCESS,
   SC_LEAD_LIST_FAIL,
@@ -361,6 +377,103 @@ export const deleteSalesExecutive = (id: number) => async (dispatch: Dispatch) =
   }
 };
 
+// Inventory Actions
+export const listInventory = (params?: any) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: INVENTORY_LIST_REQUEST });
+    const queryParams = new URLSearchParams();
+    if (params?.page_no) queryParams.append('page_no', String(params.page_no));
+    if (params?.per_page) queryParams.append('per_page', String(params.per_page));
+    if (params?.is_active !== undefined) queryParams.append('is_active', String(params.is_active));
+    if (params?.name) queryParams.append('name', params.name);
+    if (params?.mobile) queryParams.append('mobile', params.mobile);
+    if (params?.email) queryParams.append('email', params.email);
+    if (params?.role) queryParams.append('role', params.role);
+    if (params?.search) queryParams.append('search', params.search);
+    const qs = queryParams.toString();
+    const response = await apiCall(`/inventory${qs ? `?${qs}` : ''}`);
+    dispatch({ type: INVENTORY_LIST_SUCCESS, payload: response });
+  } catch (error: any) {
+    dispatch({ type: INVENTORY_LIST_FAIL, payload: error?.message || "Failed to fetch inventory" });
+  }
+};
+
+export const getInventory = (id: number) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: INVENTORY_DETAILS_REQUEST });
+    const response = await apiCall(`/inventory/${id}`);
+    dispatch({ type: INVENTORY_DETAILS_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: INVENTORY_DETAILS_FAIL, payload: error?.message || "Failed to fetch inventory" });
+    throw error;
+  }
+};
+
+export const clearSelectedInventory = () => ({ type: INVENTORY_CLEAR_SELECTED });
+
+export const createInventory = (payload: any) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: INVENTORY_CREATE_REQUEST });
+    const response = await apiCall(`/inventory`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    dispatch({ type: INVENTORY_CREATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: INVENTORY_CREATE_FAIL, payload: error?.message || "Failed to create inventory" });
+    throw error;
+  }
+};
+
+export const updateInventory = (id: number, updates: Partial<any>) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: INVENTORY_UPDATE_REQUEST });
+    const response = await apiCall(`/inventory/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
+    dispatch({ type: INVENTORY_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: INVENTORY_UPDATE_FAIL, payload: error?.message || "Failed to update inventory" });
+    throw error;
+  }
+};
+
+export const deleteInventory = (id: number) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: INVENTORY_DELETE_REQUEST });
+    const response = await apiCall(`/inventory/${id}`, {
+      method: 'DELETE',
+    });
+    dispatch({ type: INVENTORY_DELETE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: INVENTORY_DELETE_FAIL, payload: error?.message || "Failed to delete inventory" });
+    throw error;
+  }
+};
+
+export type InventoryActions =
+  | { type: typeof INVENTORY_LIST_REQUEST }
+  | { type: typeof INVENTORY_LIST_SUCCESS; payload: any }
+  | { type: typeof INVENTORY_LIST_FAIL; payload: string }
+  | { type: typeof INVENTORY_DETAILS_REQUEST }
+  | { type: typeof INVENTORY_DETAILS_SUCCESS; payload: any }
+  | { type: typeof INVENTORY_DETAILS_FAIL; payload: string }
+  | { type: typeof INVENTORY_CLEAR_SELECTED }
+  | { type: typeof INVENTORY_CREATE_REQUEST }
+  | { type: typeof INVENTORY_CREATE_SUCCESS; payload: any }
+  | { type: typeof INVENTORY_CREATE_FAIL; payload: string }
+  | { type: typeof INVENTORY_UPDATE_REQUEST }
+  | { type: typeof INVENTORY_UPDATE_SUCCESS; payload: any }
+  | { type: typeof INVENTORY_UPDATE_FAIL; payload: string }
+  | { type: typeof INVENTORY_DELETE_REQUEST }
+  | { type: typeof INVENTORY_DELETE_SUCCESS; payload: any }
+  | { type: typeof INVENTORY_DELETE_FAIL; payload: string };
+
 export type SalesExecutiveActions =
   | { type: typeof SALES_EXECUTIVE_LIST_REQUEST }
   | { type: typeof SALES_EXECUTIVE_LIST_SUCCESS; payload: any }
@@ -389,6 +502,7 @@ export const listScellcareLeads = (params?: ScellcareLeadListParams) => async (d
     if (params?.is_active !== undefined) queryParams.append('is_active', String(params.is_active));
     if (params?.search) queryParams.append('search', params.search);
     if (params?.status) queryParams.append('status', params.status);
+    if (params?.call_outcome) queryParams.append('call_outcome', params.call_outcome);
     const qs = queryParams.toString();
     const response = await scellcareCall(`/scellcare_lead${qs ? `?${qs}` : ''}`);
     dispatch({ type: SC_LEAD_LIST_SUCCESS, payload: response });
@@ -1021,7 +1135,7 @@ export interface RoleListParams {
 export const getDashboardData = () => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: DASHBOARD_DATA_REQUEST });
-    const response = await apiCall("/dashboard/admin_dashboard", {
+    const response = await apiCall("/dashboard/role_dashboard", {
       method: "GET",
     });
     dispatch({ type: DASHBOARD_DATA_SUCCESS, payload: response });

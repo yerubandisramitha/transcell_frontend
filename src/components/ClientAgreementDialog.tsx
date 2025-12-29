@@ -625,7 +625,7 @@ export const ClientAgreementDialog = ({
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <SignaturePad onSignatureSave={setSignature} enabledTabs={["type", "upload"]} />
+                <SignaturePad onSignatureSave={setSignature} enabledTabs={["draw", "upload"]} />
                 {signature && (
                   <div className="mt-4 p-4 bg-muted/30 rounded-lg">
                     <p className="text-sm text-green-600 font-medium">✓ Signature captured successfully</p>

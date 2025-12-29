@@ -21,7 +21,12 @@ export default function EditHospital() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     hospital_name: "",
-    hospital_address: "",
+    streetNo: "",
+    block: "",
+    area: "",
+    city: "",
+    state: "",
+    pincode: "",
     departments: "",
     doctor_name: "",
     doctor_email: "",
@@ -59,7 +64,12 @@ export default function EditHospital() {
     if (!selected) return;
     setFormData({
       hospital_name: selected.hospital_name || "",
-      hospital_address: selected.hospital_address || "",
+      streetNo: selected.hospital_address?.street_no || "",
+      block: selected.hospital_address?.block || "",
+      area: selected.hospital_address?.area || "",
+      city: selected.hospital_address?.city || "",
+      state: selected.hospital_address?.state || "",
+      pincode: selected.hospital_address?.postal_code || "",
       departments: selected.departments || "",
       doctor_name: selected.doctor_name || "",
       doctor_email: selected.doctor_email || "",
@@ -79,7 +89,18 @@ export default function EditHospital() {
 
     try {
       // @ts-ignore - thunk typing
-      await dispatch(updateHospital(parseInt(id), formData));
+      await dispatch(updateHospital(parseInt(id), {
+        ...formData,
+        hospital_address: {
+          street_no: formData.streetNo,
+          block: formData.block,
+          area: formData.area,
+          city: formData.city,
+          state: formData.state,
+          postal_code: formData.pincode,
+          full_address: `${formData.streetNo} ${formData.block} ${formData.area} ${formData.city} ${formData.state} ${formData.pincode}`.trim(),
+        },
+      }));
       toast({
         title: "Success",
         description: "Hospital updated successfully",
@@ -150,14 +171,76 @@ export default function EditHospital() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="hospital_address">Hospital Address <span className="text-red-500">*</span></Label>
+                <Label htmlFor="streetNo">Street No.</Label>
                 <Input
-                  id="hospital_address"
-                  name="hospital_address"
-                  value={formData.hospital_address}
+                  id="streetNo"
+                  name="streetNo"
+                  value={formData.streetNo}
                   onChange={handleChange}
-                  required
-                  placeholder="Enter complete address"
+                  placeholder="Enter street number"
+                  maxLength={100}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="block">Block</Label>
+                <Input
+                  id="block"
+                  name="block"
+                  value={formData.block}
+                  onChange={handleChange}
+                  placeholder="Enter block/sector"
+                  maxLength={50}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="area">Area</Label>
+                <Input
+                  id="area"
+                  name="area"
+                  value={formData.area}
+                  onChange={handleChange}
+                  placeholder="Enter area/locality"
+                  maxLength={100}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="city">City</Label>
+                <Input
+                  id="city"
+                  name="city"
+                  value={formData.city}
+                  onChange={handleChange}
+                  placeholder="Enter city"
+                  maxLength={50}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="state">State</Label>
+                <Input
+                  id="state"
+                  name="state"
+                  value={formData.state}
+                  onChange={handleChange}
+                  placeholder="Enter state"
+                  maxLength={50}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="pincode">Pincode</Label>
+                <Input
+                  id="pincode"
+                  name="pincode"
+                  value={formData.pincode}
+                  onChange={handleChange}
+                  placeholder="6-digit pincode"
+                  maxLength={6}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                 />
               </div>
 

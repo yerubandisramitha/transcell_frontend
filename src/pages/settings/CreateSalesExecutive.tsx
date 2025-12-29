@@ -25,11 +25,12 @@ export default function CreateSalesExecutive() {
     primary_phone: "",
     alternative_phone: "",
     email_address: "",
-    address: "",
-    pincode: "",
+    streetNo: "",
+    block: "",
+    area: "",
     city: "",
     state: "",
-    country: "India",
+    pincode: "",
     aadhaar: "",
     pan: "",
     passport_photo: "", // This will hold the URL after upload
@@ -131,6 +132,15 @@ export default function CreateSalesExecutive() {
         ...rest,
         passport_photo: photoUrl,
         payment_packages: paymentPackages,
+        address: {
+          street_no: formData.streetNo,
+          block: formData.block,
+          area: formData.area,
+          city: formData.city,
+          state: formData.state,
+          postal_code: formData.pincode,
+          full_address: `${formData.streetNo} ${formData.block} ${formData.area} ${formData.city} ${formData.state} ${formData.pincode}`.trim(),
+        },
       };
 
       toast({ title: "Creating executive..." });
@@ -303,19 +313,45 @@ export default function CreateSalesExecutive() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="address">Address <span className="text-red-500">*</span></Label>
+              <div className="space-y-2">
+                <Label htmlFor="streetNo">Street No.</Label>
                 <Input
-                  id="address"
-                  name="address"
-                  value={formData.address}
+                  id="streetNo"
+                  name="streetNo"
+                  value={formData.streetNo}
                   onChange={handleChange}
-                  required
-                  placeholder="Street address"
+                  placeholder="Enter street number"
+                  maxLength={100}
                   disabled={isSubmitting}
                 />
               </div>
-
+              
+              <div className="space-y-2">
+                <Label htmlFor="block">Block</Label>
+                <Input
+                  id="block"
+                  name="block"
+                  value={formData.block}
+                  onChange={handleChange}
+                  placeholder="Enter block/sector"
+                  maxLength={50}
+                  disabled={isSubmitting}
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="area">Area</Label>
+                <Input
+                  id="area"
+                  name="area"
+                  value={formData.area}
+                  onChange={handleChange}
+                  placeholder="Enter area/locality"
+                  maxLength={100}
+                  disabled={isSubmitting}
+                />
+              </div>
+              
               <div className="space-y-2">
                 <Label htmlFor="city">City <span className="text-red-500">*</span></Label>
                 <Input
@@ -324,11 +360,12 @@ export default function CreateSalesExecutive() {
                   value={formData.city}
                   onChange={handleChange}
                   required
-                  placeholder="City"
+                  placeholder="Enter city"
+                  maxLength={50}
                   disabled={isSubmitting}
                 />
               </div>
-
+              
               <div className="space-y-2">
                 <Label htmlFor="state">State <span className="text-red-500">*</span></Label>
                 <Input
@@ -337,11 +374,12 @@ export default function CreateSalesExecutive() {
                   value={formData.state}
                   onChange={handleChange}
                   required
-                  placeholder="State"
+                  placeholder="Enter state"
+                  maxLength={50}
                   disabled={isSubmitting}
                 />
               </div>
-
+              
               <div className="space-y-2">
                 <Label htmlFor="pincode">Pincode <span className="text-red-500">*</span></Label>
                 <Input
@@ -352,19 +390,8 @@ export default function CreateSalesExecutive() {
                   required
                   placeholder="6-digit pincode"
                   maxLength={6}
-                  disabled={isSubmitting}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="country">Country <span className="text-red-500">*</span></Label>
-                <Input
-                  id="country"
-                  name="country"
-                  value={formData.country}
-                  onChange={handleChange}
-                  required
-                  placeholder="Country"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   disabled={isSubmitting}
                 />
               </div>

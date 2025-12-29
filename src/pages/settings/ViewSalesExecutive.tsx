@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useDispatch, useSelector } from "react-redux";
 import { getSalesExecutive } from "@/redux/Action/action";
@@ -130,26 +131,30 @@ export default function ViewSalesExecutive() {
               Address Information
             </p>
             <div className="ml-6 space-y-2">
-              <div>
-                <p className="text-xs text-muted-foreground">Street Address</p>
-                <p className="font-medium">{executiveData.address}</p>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-xs text-muted-foreground">City</p>
-                  <p className="font-medium">{executiveData.city}</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="streetNo">Street No.</Label>
+                  <p className="font-medium">{executiveData.address?.street_no || '-'}</p>
                 </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">State</p>
-                  <p className="font-medium">{executiveData.state}</p>
+                <div className="space-y-2">
+                  <Label htmlFor="block">Block</Label>
+                  <p className="font-medium">{executiveData.address?.block || '-'}</p>
                 </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Pincode</p>
-                  <p className="font-medium">{executiveData.pincode}</p>
+                <div className="space-y-2">
+                  <Label htmlFor="area">Area</Label>
+                  <p className="font-medium">{executiveData.address?.area || '-'}</p>
                 </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Country</p>
-                  <p className="font-medium">{executiveData.country}</p>
+                <div className="space-y-2">
+                  <Label htmlFor="city">City</Label>
+                  <p className="font-medium">{executiveData.address?.city || '-'}</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="state">State</Label>
+                  <p className="font-medium">{executiveData.address?.state || '-'}</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="pincode">Pincode</Label>
+                  <p className="font-medium">{executiveData.address?.postal_code || '-'}</p>
                 </div>
               </div>
             </div>

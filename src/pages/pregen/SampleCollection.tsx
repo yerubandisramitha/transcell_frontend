@@ -24,7 +24,9 @@ import { getStagePath, getNextCompletedStage } from "./workflowConfig";
 type FormData = {
   sampleType: string;
   collectionDateTime: string;
-  address: string;
+  streetNo: string;
+  block: string;
+  area: string;
   city: string;
   state: string;
   pincode: string;
@@ -54,7 +56,9 @@ export default function SampleCollection() {
   const [formData, setFormData] = useState<FormData>({
     sampleType: "",
     collectionDateTime: "",
-    address: "",
+    streetNo: "",
+    block: "",
+    area: "",
     city: "",
     state: "",
     pincode: "",
@@ -69,10 +73,12 @@ export default function SampleCollection() {
       collectionDateTime: sample.collection_date_time
         ? new Date(sample.collection_date_time).toISOString().slice(0, 16)
         : "",
-      address: sample.collection_address?.full_address || "",
+      streetNo: sample.collection_address?.street_no || "",
+      block: sample.collection_address?.block || "",
+      area: sample.collection_address?.area || "",
       city: sample.collection_address?.city || "",
       state: sample.collection_address?.state || "",
-      pincode: sample.collection_address?.postal_code || "",
+      pincode: sample.collection_address?.pincode || "",
       storageCondition: sample.storage_condition || "",
     });
   }, [clientResponse]);
@@ -137,10 +143,12 @@ export default function SampleCollection() {
           ? new Date(formData.collectionDateTime).toISOString()
           : undefined,
         collection_address: {
-          full_address: formData.address,
+          street_no: formData.streetNo,
+          block: formData.block,
+          area: formData.area,
           city: formData.city,
           state: formData.state,
-          postal_code: formData.pincode,
+          pincode: formData.pincode,
         },
         storage_condition: formData.storageCondition,
       },
@@ -169,12 +177,16 @@ export default function SampleCollection() {
       newErrors.collectionDateTime = "Collection date and time are required.";
     }
 
-    if (!formData.address) {
-      newErrors.address = "Address is required.";
-    } else if (formData.address.length > 200) {
-      newErrors.address = "Address cannot exceed 200 characters.";
+    // Validate address fields
+    if (!formData.streetNo) {
+      newErrors.streetNo = "Street number is required.";
     }
-
+    if (!formData.block) {
+      newErrors.block = "Block is required.";
+    }
+    if (!formData.area) {
+      newErrors.area = "Area is required.";
+    }
     if (!formData.city) {
       newErrors.city = "City is required.";
     } else if (formData.city.length > 50) {
@@ -271,10 +283,12 @@ export default function SampleCollection() {
         sample_type: formData.sampleType,
         collection_date_time: new Date(formData.collectionDateTime).toISOString(),
         collection_address: {
-          full_address: formData.address,
+          street_no: formData.streetNo,
+          block: formData.block,
+          area: formData.area,
           city: formData.city,
           state: formData.state,
-          postal_code: formData.pincode,
+          pincode: formData.pincode,
         },
         storage_condition: formData.storageCondition,
       },
@@ -401,92 +415,134 @@ export default function SampleCollection() {
 
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="address">
-                    Full Address <span className="text-red-500">*</span>
-                  </Label>
-                  <Textarea
-                    id="address"
-                    name="address"
-                    placeholder="House/Flat No, Building, Area, Street, Landmark"
-                    value={formData.address}
-                    onChange={handleChange}
-                    maxLength={200}
-                    rows={3}
-                    className="min-h-[100px]"
-                    disabled={isViewOnly}
-                    readOnly={isViewOnly}
-                  />
-                  {errors.address && (
-                    <p className="text-sm text-red-500 mt-1">
-                      {errors.address}
-                    </p>
-                  )}
-                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="streetNo">
+                      Street Number <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="streetNo"
+                      name="streetNo"
+                      placeholder="Street Number"
+                      value={formData.streetNo}
+                      onChange={handleChange}
+                      maxLength={50}
+                      disabled={isViewOnly}
+                      readOnly={isViewOnly}
+                    />
+                    {errors.streetNo && (
+                      <p className="text-sm text-red-500 mt-1">
+                        {errors.streetNo}
+                      </p>
+                    )}
+                  </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="city">
-                    City <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="city"
-                    name="city"
-                    placeholder="City"
-                    value={formData.city}
-                    onChange={handleChange}
-                    maxLength={50}
-                    disabled={isViewOnly}
-                    readOnly={isViewOnly}
-                  />
-                  {errors.city && (
-                    <p className="text-sm text-red-500 mt-1">
-                      {errors.city}
-                    </p>
-                  )}
-                </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="block">
+                      Block <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="block"
+                      name="block"
+                      placeholder="Block"
+                      value={formData.block}
+                      onChange={handleChange}
+                      maxLength={50}
+                      disabled={isViewOnly}
+                      readOnly={isViewOnly}
+                    />
+                    {errors.block && (
+                      <p className="text-sm text-red-500 mt-1">
+                        {errors.block}
+                      </p>
+                    )}
+                  </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="state">
-                    State <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="state"
-                    name="state"
-                    placeholder="State"
-                    value={formData.state}
-                    onChange={handleChange}
-                    maxLength={50}
-                    disabled={isViewOnly}
-                    readOnly={isViewOnly}
-                  />
-                  {errors.state && (
-                    <p className="text-sm text-red-500 mt-1">
-                      {errors.state}
-                    </p>
-                  )}
-                </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="area">
+                      Area <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="area"
+                      name="area"
+                      placeholder="Area"
+                      value={formData.area}
+                      onChange={handleChange}
+                      maxLength={100}
+                      disabled={isViewOnly}
+                      readOnly={isViewOnly}
+                    />
+                    {errors.area && (
+                      <p className="text-sm text-red-500 mt-1">
+                        {errors.area}
+                      </p>
+                    )}
+                  </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="pincode">
-                    Pincode <span className="text-red-500">*</span>
-                  </Label>
-                  <Input
-                    id="pincode"
-                    name="pincode"
-                    placeholder="Pincode"
-                    value={formData.pincode}
-                    onChange={handleChange}
-                    maxLength={6}
-                    pattern="\d{6}"
-                    inputMode="numeric"
-                    disabled={isViewOnly}
-                    readOnly={isViewOnly}
-                  />
-                  {errors.pincode && (
-                    <p className="text-sm text-red-500 mt-1">
-                      {errors.pincode}
-                    </p>
-                  )}
+                  <div className="space-y-2">
+                    <Label htmlFor="city">
+                      City <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="city"
+                      name="city"
+                      placeholder="City"
+                      value={formData.city}
+                      onChange={handleChange}
+                      maxLength={50}
+                      disabled={isViewOnly}
+                      readOnly={isViewOnly}
+                    />
+                    {errors.city && (
+                      <p className="text-sm text-red-500 mt-1">
+                        {errors.city}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="state">
+                      State <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="state"
+                      name="state"
+                      placeholder="State"
+                      value={formData.state}
+                      onChange={handleChange}
+                      maxLength={50}
+                      disabled={isViewOnly}
+                      readOnly={isViewOnly}
+                    />
+                    {errors.state && (
+                      <p className="text-sm text-red-500 mt-1">
+                        {errors.state}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="pincode">
+                      Pincode <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="pincode"
+                      name="pincode"
+                      placeholder="Pincode"
+                      value={formData.pincode}
+                      onChange={handleChange}
+                      maxLength={6}
+                      pattern="\d{6}"
+                      inputMode="numeric"
+                      disabled={isViewOnly}
+                      readOnly={isViewOnly}
+                    />
+                    {errors.pincode && (
+                      <p className="text-sm text-red-500 mt-1">
+                        {errors.pincode}
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
