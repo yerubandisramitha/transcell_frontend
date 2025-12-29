@@ -409,6 +409,39 @@ export default function ClientAgreementForm() {
     }
     setIsSavingDraft(true);
     try {
+      // Ensure signatures are stored as uploaded URLs (not base64) for draft saves
+      let motherSignatureLink = motherSignature;
+      let fatherSignatureLink = fatherSignature;
+
+      const needsUpload =
+        (motherSignatureLink && motherSignatureLink.startsWith("data:")) ||
+        (fatherSignatureLink && fatherSignatureLink.startsWith("data:"));
+
+      if (needsUpload) {
+        toast.info("Uploading signatures...");
+      }
+
+      if (motherSignatureLink && motherSignatureLink.startsWith("data:")) {
+        motherSignatureLink = await uploadBase64(
+          motherSignatureLink,
+          `mother_signature_${id}`,
+          "scellcare_signatures"
+        );
+        // Persist the URL in state so subsequent saves don't re-upload
+        setMotherSignature(motherSignatureLink);
+      }
+
+      if (fatherSignatureLink && fatherSignatureLink.startsWith("data:")) {
+        fatherSignatureLink = await uploadBase64(
+          fatherSignatureLink,
+          `father_signature_${id}`,
+          "scellcare_signatures"
+        );
+        // Persist the URL in state so subsequent saves don't re-upload
+        setFatherSignature(fatherSignatureLink);
+      }
+
+
       const draftData = {
         motherData,
         fatherData,
@@ -418,8 +451,8 @@ export default function ClientAgreementForm() {
         motherSignatureDate,
         fatherName,
         fatherSignatureDate,
-        motherSignature,
-        fatherSignature,
+        motherSignature: motherSignatureLink,
+        fatherSignature: fatherSignatureLink,
         agreementDate,
         clientPartyInfo,
         deliveryData,
@@ -428,7 +461,15 @@ export default function ClientAgreementForm() {
       };
       localStorage.setItem(`clientAgreementDraft_${id}`, JSON.stringify(draftData));
 
-      await (dispatch(updateScellcareLead(id, buildAgreementPayload())) as any);
+      await (dispatch(
+        updateScellcareLead(
+          id,
+          buildAgreementPayload({
+            motherSignature: motherSignatureLink,
+            fatherSignature: fatherSignatureLink,
+          })
+        )
+      ) as any);
       toast.success("Draft saved successfully");
     } catch (error: any) {
       console.error("Failed to save draft:", error);
@@ -759,13 +800,20 @@ export default function ClientAgreementForm() {
       toast.info("Uploading signatures...");
       let motherSignatureLink = motherSignature;
       let fatherSignatureLink = fatherSignature;
+
+      console.log("Mother signature:", motherSignature);
+      console.log("Father signature:", fatherSignature);
       
       if (motherSignature && motherSignature.startsWith('data:')) {
         motherSignatureLink = await uploadBase64(motherSignature, `mother_signature_${id}`, 'scellcare_signatures');
+      }else if (motherSignature && motherSignature.startsWith('http')) {
+        motherSignatureLink = motherSignature;
       }
       
       if (fatherSignature && fatherSignature.startsWith('data:')) {
         fatherSignatureLink = await uploadBase64(fatherSignature, `father_signature_${id}`, 'scellcare_signatures');
+      }else if (fatherSignature && fatherSignature.startsWith('http')) {
+        fatherSignatureLink = fatherSignature;
       }
       
       const agreementData = buildAgreementPayload({
