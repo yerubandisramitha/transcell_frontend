@@ -13,12 +13,15 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { SignaturePad } from "@/components/SignaturePad";
 import { toast } from "sonner";
 import consentBg from "@/assets/consent-form-bg.jpg";
+import { AddressInput } from "@/components/AddressInput";
+import { AddressDisplay } from "@/components/AddressDisplay";
+import { Address } from "@/services/types/scellcare";
 // Switched to Redux thunks for API calls; remove direct api import
 import { useState as useStateHook } from "react";
 import { useDispatch } from "react-redux";
 import { updateScellcareLead, getScellcareLead } from "@/redux/Action/action";
 import type { AppDispatch } from "@/redux/store";
-import { uploadBase64 } from "@/services/api/fileUpload";
+import { uploadBase64, generateClientAgreementPDF } from "@/services/api/fileUpload";
 
 export default function ClientAgreementForm() {
   const navigate = useNavigate();
@@ -46,7 +49,23 @@ export default function ClientAgreementForm() {
   });
 
   // Mother's Information
-  const [motherData, setMotherData] = useState({
+  const [motherData, setMotherData] = useState<{
+    clientName: string;
+    surname: string;
+    edd: string;
+    occupation: string;
+    telephoneRes: string;
+    workPhone: string;
+    cellPhone1: string;
+    cellPhone2: string;
+    email1: string;
+    email2: string;
+    scheduledCesarean: string;
+    multipleBirths: string;
+    multipleBirthsSpecify: string;
+    permanentAddress: Address | {};
+    houseAddress: Address | {};
+  }>({
     clientName: "",
     surname: "",
     edd: "",
@@ -60,13 +79,8 @@ export default function ClientAgreementForm() {
     scheduledCesarean: "",
     multipleBirths: "",
     multipleBirthsSpecify: "",
-    permanentAddress: "",
-    houseAddress: "",
-    city: "",
-    state: "",
-    postalCode: "",
-    idProof: false,
-    addressProof: false,
+    permanentAddress: {},
+    houseAddress: {},
   });
 
   // Father's Information
@@ -150,9 +164,6 @@ export default function ClientAgreementForm() {
           email1: leadData.email || prev.email1,
           permanentAddress: leadData.address?.full_address || prev.permanentAddress,
           houseAddress: leadData.address?.full_address || prev.houseAddress,
-          city: leadData.address?.city || prev.city,
-          state: leadData.address?.state || prev.state,
-          postalCode: leadData.address?.postal_code || prev.postalCode,
         }));
 
         // Father basic details
@@ -217,13 +228,22 @@ export default function ClientAgreementForm() {
             scheduledCesarean: leadData.agreement_mother_details.scheduled_cesarean || "",
             multipleBirths: leadData.agreement_mother_details.multiple_births || "",
             multipleBirthsSpecify: leadData.agreement_mother_details.multiple_births_specify || "",
-            permanentAddress: leadData.agreement_mother_details.permanent_address || "",
-            houseAddress: leadData.agreement_mother_details.house_address || "",
-            city: leadData.agreement_mother_details.city || "",
-            state: leadData.agreement_mother_details.state || "",
-            postalCode: leadData.agreement_mother_details.postal_code || "",
-            idProof: leadData.agreement_mother_details.id_proof || false,
-            addressProof: leadData.agreement_mother_details.address_proof || false,
+            permanentAddress: leadData.agreement_mother_details.permanent_address ? {
+              street_no: leadData.agreement_mother_details.permanent_address?.street_no || "",
+              block: leadData.agreement_mother_details.permanent_address?.block || "",
+              area: leadData.agreement_mother_details.permanent_address?.area || "",
+              city: leadData.agreement_mother_details.permanent_address?.city || leadData.agreement_mother_details.city || "",
+              state: leadData.agreement_mother_details.permanent_address?.state || leadData.agreement_mother_details.state || "",
+              pincode: leadData.agreement_mother_details.permanent_address?.pincode || leadData.agreement_mother_details.postal_code || ""
+            } : {},
+            houseAddress: leadData.agreement_mother_details.house_address ? {
+              street_no: leadData.agreement_mother_details.house_address?.street_no || "",
+              block: leadData.agreement_mother_details.house_address?.block || "",
+              area: leadData.agreement_mother_details.house_address?.area || "",
+              city: leadData.agreement_mother_details.house_address?.city || leadData.agreement_mother_details.city || "",
+              state: leadData.agreement_mother_details.house_address?.state || leadData.agreement_mother_details.state || "",
+              pincode: leadData.agreement_mother_details.house_address?.pincode || leadData.agreement_mother_details.postal_code || ""
+            } : {},
           });
         }
 
@@ -329,13 +349,8 @@ export default function ClientAgreementForm() {
         scheduled_cesarean: motherData.scheduledCesarean || undefined,
         multiple_births: motherData.multipleBirths || undefined,
         multiple_births_specify: motherData.multipleBirthsSpecify || undefined,
-        permanent_address: motherData.permanentAddress || undefined,
-        house_address: motherData.houseAddress || undefined,
-        city: motherData.city || undefined,
-        state: motherData.state || undefined,
-        postal_code: motherData.postalCode || undefined,
-        id_proof: motherData.idProof ?? undefined,
-        address_proof: motherData.addressProof ?? undefined,
+        permanent_address: motherData.permanentAddress && Object.keys(motherData.permanentAddress).length > 0 ? motherData.permanentAddress as any : undefined,
+        house_address: motherData.houseAddress && Object.keys(motherData.houseAddress).length > 0 ? motherData.houseAddress as any : undefined,
       },
       agreement_father_details: {
         first_name: fatherData.firstName || undefined,
@@ -549,34 +564,36 @@ export default function ClientAgreementForm() {
     if (!motherData.multipleBirths) {
       newErrors.motherMultipleBirths = "This field is required";
     }
-    if (!motherData.permanentAddress.trim()) {
+    if (!motherData.permanentAddress || !Object.keys(motherData.permanentAddress).length) {
       newErrors.motherPermanentAddress = "Permanent mailing address is required";
-    } else if (motherData.permanentAddress.length > 250) {
-      newErrors.motherPermanentAddress = "Address must be 250 characters or less";
+    } else {
+      // Check ALL fields in permanent address using superior validation
+      const permAddr = motherData.permanentAddress as any;
+      
+      // Check that ALL fields are filled (not empty and not just whitespace)
+      const allPermFieldsFilled = Object.values(permAddr).every((v: any) => v && (v as string).trim() !== '');
+      if (!allPermFieldsFilled) {
+        newErrors.motherPermanentAddress = "Permanent address is required (all fields must be filled).";
+      } else if (!/^\d{6}$/.test(permAddr.pincode || '')) {
+        newErrors.motherPermanentAddress = "Pincode must be 6 digits in permanent address.";
+      }
     }
-    if (!motherData.houseAddress.trim()) {
+    
+    if (!motherData.houseAddress || !Object.keys(motherData.houseAddress).length) {
       newErrors.motherHouseAddress = "House address is required";
-    } else if (motherData.houseAddress.length > 250) {
-      newErrors.motherHouseAddress = "House address must be 250 characters or less";
+    } else {
+      // Check ALL fields in house address using superior validation
+      const houseAddr = motherData.houseAddress as any;
+      
+      // Check that ALL fields are filled (not empty and not just whitespace)
+      const allHouseFieldsFilled = Object.values(houseAddr).every((v: any) => v && (v as string).trim() !== '');
+      if (!allHouseFieldsFilled) {
+        newErrors.motherHouseAddress = "House address is required (all fields must be filled).";
+      } else if (!/^\d{6}$/.test(houseAddr.pincode || '')) {
+        newErrors.motherHouseAddress = "Pincode must be 6 digits in house address.";
+      }
     }
-    if (!motherData.city.trim()) {
-      newErrors.motherCity = "City is required";
-    }
-    if (!motherData.state.trim()) {
-      newErrors.motherState = "State is required";
-    }
-    if (!motherData.postalCode.trim()) {
-      newErrors.motherPostalCode = "Postal code is required";
-    } else if (!/^\d{6}$/.test(motherData.postalCode)) {
-      newErrors.motherPostalCode = "Postal code must be exactly 6 digits";
-    }
-    if (!motherData.idProof) {
-      newErrors.motherIdProof = "ID proof confirmation is required";
-    }
-    if (!motherData.addressProof) {
-      newErrors.motherAddressProof = "Address proof confirmation is required";
-    }
-
+    
     // Father's Information
     if (!fatherData.firstName.trim()) {
       newErrors.fatherFirstName = "Father first name is required";
@@ -723,7 +740,6 @@ export default function ClientAgreementForm() {
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
-      console.log("Validation Errors:", newErrors);
       toast.error("Please fill in all required fields correctly");
       
       // Find the first error and scroll to it
@@ -760,6 +776,9 @@ export default function ClientAgreementForm() {
       const response = await (dispatch(updateScellcareLead(id!, agreementData)) as any);
 
       toast.success("Client Agreement saved successfully");
+      
+      // PDF will be generated when proceeding to paramedic assignment
+      
       // Navigate back to workflow at the Documents section - after saving agreement, go to Documents section
       navigate(`/scellcare/workflow/${id}?section=${encodeURIComponent("Documents")}`);
     } catch (error: any) {
@@ -1072,78 +1091,29 @@ export default function ClientAgreementForm() {
                 <div className="mt-6 grid grid-cols-1 gap-6">
                   <div>
                     <Label htmlFor="permanentAddress">Permanent Mailing Address <span className="text-red-600">*</span></Label>
-                    <Input
-                      id="permanentAddress"
-                      value={motherData.permanentAddress}
-                      onChange={(e) => {
-                        setMotherData({ ...motherData, permanentAddress: e.target.value });
+                    <AddressInput
+                      address={motherData.permanentAddress}
+                      onChange={(address) => {
+                        setMotherData({ ...motherData, permanentAddress: address });
                         if (errors.motherPermanentAddress) setErrors({ ...errors, motherPermanentAddress: "" });
                       }}
-                      maxLength={250}
-                      placeholder="Enter permanent mailing address"
-                      className={errors.motherPermanentAddress ? "border-red-500" : ""}
+                      prefix="mother"
+                      errors={errors}
                     />
                     {errors.motherPermanentAddress && <p className="text-sm text-red-600 mt-1">{errors.motherPermanentAddress}</p>}
                   </div>
                   <div>
                     <Label htmlFor="houseAddress">House Address <span className="text-red-600">*</span></Label>
-                    <Input
-                      id="houseAddress"
-                      value={motherData.houseAddress}
-                      onChange={(e) => {
-                        setMotherData({ ...motherData, houseAddress: e.target.value });
+                    <AddressInput
+                      address={motherData.houseAddress}
+                      onChange={(address) => {
+                        setMotherData({ ...motherData, houseAddress: address });
                         if (errors.motherHouseAddress) setErrors({ ...errors, motherHouseAddress: "" });
                       }}
-                      maxLength={250}
-                      placeholder="Enter house address"
-                      className={errors.motherHouseAddress ? "border-red-500" : ""}
+                      prefix="mother"
+                      errors={errors}
                     />
                     {errors.motherHouseAddress && <p className="text-sm text-red-600 mt-1">{errors.motherHouseAddress}</p>}
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <Label htmlFor="city">City / Town <span className="text-red-600">*</span></Label>
-                      <Input
-                        id="city"
-                        value={motherData.city}
-                        onChange={(e) => {
-                          setMotherData({ ...motherData, city: e.target.value });
-                          if (errors.motherCity) setErrors({ ...errors, motherCity: "" });
-                        }}
-                        placeholder="Enter city/town"
-                        className={errors.motherCity ? "border-red-500" : ""}
-                      />
-                      {errors.motherCity && <p className="text-sm text-red-600 mt-1">{errors.motherCity}</p>}
-                    </div>
-                    <div>
-                      <Label htmlFor="state">State <span className="text-red-600">*</span></Label>
-                      <Input
-                        id="state"
-                        value={motherData.state}
-                        onChange={(e) => {
-                          setMotherData({ ...motherData, state: e.target.value });
-                          if (errors.motherState) setErrors({ ...errors, motherState: "" });
-                        }}
-                        placeholder="Enter state"
-                        className={errors.motherState ? "border-red-500" : ""}
-                      />
-                      {errors.motherState && <p className="text-sm text-red-600 mt-1">{errors.motherState}</p>}
-                    </div>
-                  </div>
-                  <div>
-                    <Label htmlFor="postalCode">Postal Code <span className="text-red-600">*</span></Label>
-                    <Input
-                      id="postalCode"
-                      value={motherData.postalCode}
-                      onChange={(e) => {
-                        setMotherData({ ...motherData, postalCode: e.target.value });
-                        if (errors.motherPostalCode) setErrors({ ...errors, motherPostalCode: "" });
-                      }}
-                      maxLength={6}
-                      placeholder="Enter 6-digit postal code"
-                      className={errors.motherPostalCode ? "border-red-500" : ""}
-                    />
-                    {errors.motherPostalCode && <p className="text-sm text-red-600 mt-1">{errors.motherPostalCode}</p>}
                   </div>
                 </div>
 
@@ -3065,20 +3035,18 @@ export default function ClientAgreementForm() {
               <div className="prose prose-sm max-w-none space-y-6 bg-accent/10 p-6 rounded-lg">
                 <div className="space-y-6">
               <div>
-                <h4 className="font-semibold text-lg mb-2">Corporate Address</h4>
+                <h4 className="font-semibold text-lg mb-2">Registered office</h4>
                 <p className="text-muted-foreground">
-                  Plot No. 70-A/B, Door No.8-293/82/2, Sri Venkateshwara Road,<br />
-                  Road No.12, Banjara Hills, MLA Colony,<br />
-                  Hyderabad - 500 034, Telangana, India.
+                  8th Floor, Western Pearl, Hitech City Rd,<br />
+                  Hyderabad, Telangana 500084
                 </p>
               </div>
               
               <div>
                 <h4 className="font-semibold text-lg mb-2">Lab Address</h4>
                 <p className="text-muted-foreground">
-                  ALEAP Industrial Estate Plot No: 64, Road No. 5,<br />
-                  Gajularamaram, Hyderabad - 500 090,<br />
-                  Telangana, India
+                  Plot No: 64, Rd Number 5, ALEAP Industrial Estate,<br />
+                  Pragathi Nagar, Hyderabad, Telangana 500090
                 </p>
               </div>
               

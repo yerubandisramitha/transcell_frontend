@@ -135,19 +135,21 @@ export default function ScellCare() {
           <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage and track all your leads</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
+          {userRole === "ADMIN" && (
+          <>
           <Link to="/scellcare/bulk-upload">
             <Button variant="outline" className="w-full sm:w-auto">
               <Upload className="h-4 w-4 mr-2" />
               Bulk Upload
             </Button>
           </Link>
-          {userRole === "ADMIN" && (
-            <Link to="/scellcare/create">
+          <Link to="/scellcare/create">
               <Button className="w-full sm:w-auto">
                 <Plus className="h-4 w-4 mr-2" />
                 Create Lead
               </Button>
-            </Link>
+          </Link>
+          </>
           )}
         </div>
       </div>
@@ -316,7 +318,7 @@ export default function ScellCare() {
                   </div>
                   <div className="text-sm text-muted-foreground space-y-1">
                     <p>{lead.email || "N/A"}</p>
-                    <p>{lead.address?.full_address || lead.address?.city || "N/A"}</p>
+                    <p>{lead.address?.city || "N/A"}</p>
                     <p className="font-medium text-foreground">Hospital: {(lead.hospital_info as any)?.name || "N/A"}</p>
                     <p>Lead Type: {formatLeadType(lead.lead_type)}</p>
                   </div>

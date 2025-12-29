@@ -22,10 +22,13 @@ export function AddressInput({
     if (field === "pincode") {
       value = value.replace(/\D/g, "").slice(0, 6);
     }
-    onChange({
+    
+    const newAddress = {
       ...address,
       [field]: value,
-    } as Address);
+    } as Address;
+    
+    onChange(newAddress);
   };
 
   const getErrorKey = (field: string) => {

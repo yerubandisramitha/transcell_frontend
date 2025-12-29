@@ -16,11 +16,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { toast } from "sonner";
 import { createRazorpayOrder, razorpayCallback } from "@/redux/Action/action";
 import { format } from "date-fns";
-import { CalendarIcon, Check, Phone, Upload, FileCheck, X, Eye, Loader2 } from "lucide-react";
+import { CalendarIcon, Check, Phone, Upload, FileCheck, X, Eye, Loader2, Download } from "lucide-react";
 import "../index.css";
 import type { ScellcareLead } from "@/services/types";
 import type { RootState } from "@/redux/Reducer/root-reducer";
-import { uploadFile } from "@/services/api/fileUpload";
+import { uploadFile, fileUploadApi } from "@/services/api/fileUpload";
 
 // Stage progression mapping
 const stageOrder = [
@@ -223,6 +223,13 @@ const ScellCareWorkflow = () => {
       const apptAddr = (currentLead as any).appointment_address;
       if (apptAddr?.full_address) {
         setAppointmentPlace(apptAddr.full_address);
+      } else if (currentLead?.address) {
+        // Construct address from new structure
+        const addr = currentLead.address;
+        const fullAddr = `${addr.street_no || ''} ${addr.block || ''} ${addr.area || ''} ${addr.city || ''} ${addr.state || ''} ${addr.pincode || ''}`.trim();
+        if (fullAddr) {
+          setAppointmentPlace(fullAddr);
+        }
       }
 
       // Prepopulate Payment Package Selection & Approval from lead
@@ -343,17 +350,11 @@ const ScellCareWorkflow = () => {
             fileLink: currentLead.documents.aadhaar_mother || "",
             timestamp: currentLead.documents.aadhaar_mother ? "Uploaded" : "" 
           },
-          photoFather: { 
-            uploaded: !!currentLead.documents.photo_father, 
+          photo: { 
+            uploaded: !!currentLead.documents.photo, 
             file: null, 
-            fileLink: currentLead.documents.photo_father || "",
-            timestamp: currentLead.documents.photo_father ? "Uploaded" : "" 
-          },
-          photoMother: { 
-            uploaded: !!currentLead.documents.photo_mother, 
-            file: null, 
-            fileLink: currentLead.documents.photo_mother || "",
-            timestamp: currentLead.documents.photo_mother ? "Uploaded" : "" 
+            fileLink: currentLead.documents.photo || "",
+            timestamp: currentLead.documents.photo ? "Uploaded" : "" 
           },
           clientAgreement: { 
             uploaded: !!(currentLead.agreement_signatures?.mother_signature && currentLead.agreement_signatures?.father_signature),
@@ -389,7 +390,7 @@ const ScellCareWorkflow = () => {
 
   const canEditDocuments = !documentsCompleted;
 
-  // Fetch lead data on mount
+  // Fetch lead data on mount and when section changes
   useEffect(() => {
     const fetchLead = async () => {
       if (!id) {
@@ -414,7 +415,7 @@ const ScellCareWorkflow = () => {
     };
 
     fetchLead();
-  }, [id]);
+  }, [id, searchParams]); // Include searchParams to trigger refetch when section changes
 
   // Telecalling states - Initialize from lead data
   const [phoneNumber, setPhoneNumber] = useState(currentLead?.mobile_number || ""); // Store only 10 digits
@@ -562,33 +563,50 @@ const ScellCareWorkflow = () => {
     const ag = lead;
     // Agreement Date
     if (!ag.agreement_date) return false;
+    
     // Client Party Info
     const cp = ag.agreement_client_party || {};
     if (!cp.client_title || !cp.client_full_name || !cp.relation_title || !cp.relation_name || !cp.residence || !cp.city || !cp.state) return false;
+    
     // Mother Info
     const m = ag.agreement_mother_details || {};
-    if (!m.client_name || !m.surname || !m.expected_delivery_date || !m.occupation || !m.cell_phone_1 || !m.email_1 || !m.scheduled_cesarean || !m.multiple_births || !m.permanent_address || !m.house_address || !m.city || !m.state || !m.postal_code || !m.id_proof || !m.address_proof) return false;
-    if (typeof m.cell_phone_1 === 'string' && m.cell_phone_1.replace(/\D/g, '').length !== 10) return false;
-    if (typeof m.postal_code === 'string' && !/^\d{6}$/.test(m.postal_code)) return false;
+    if (!m.client_name || !m.surname || !m.expected_delivery_date || !m.occupation || !m.cell_phone_1 || !m.email_1 || !m.scheduled_cesarean || !m.multiple_births || !m.permanent_address || !m.house_address) return false;
+    
     // Father Info
     const f = ag.agreement_father_details || {};
     if (!f.first_name || !f.surname || !f.occupation || !f.cell_phone || !f.email_1) return false;
-    if (typeof f.cell_phone === 'string' && f.cell_phone.replace(/\D/g, '').length !== 10) return false;
+    
     // Delivery Info
     const d = ag.agreement_delivery_details || {};
     if (!d.hospital_name || !d.hospital_location || !d.contact_no || !d.doctor_name || !d.doctor_phone) return false;
-    if (typeof d.contact_no === 'string' && d.contact_no.replace(/\D/g, '').length !== 10) return false;
-    if (typeof d.doctor_phone === 'string' && d.doctor_phone.replace(/\D/g, '').length !== 10) return false;
-    // Health Questionnaire
+    
+    // Health Questionnaire - check required fields
     const h = ag.agreement_health_questionnaire || {};
     const healthRequired = [
       'feeling_healthy_today','complications_this_pregnancy','complications_other_pregnancy','prior_health_issues','maternal_medications','donor_conception','previous_cord_blood_attempt','received_growth_hormones','aware_of_cord_stem_cell','blood_disorder','seizures','malaria_rabies','blood_donor_refused','infections_or_surgery','hepatitis_jaundice','hla_typed','hiv_test','aids_complications'
     ];
-    for (const key of healthRequired) { if (!h[key]) return false; }
+    
+    for (const field of healthRequired) {
+      if (!h[field]) return false;
+    }
+    
     // Signatures
     const s = ag.agreement_signatures || {};
     if (!s.mother_name || !s.mother_signature || !s.mother_signature_date || !s.father_name || !s.father_signature || !s.father_signature_date) return false;
+    
     return true;
+  }
+
+  // Helper: Check if agreement is signed (signatures present)
+  function isAgreementSigned(lead: any): boolean {
+    if (!lead) return false;
+    
+    // Check if all required fields are filled
+    if (!isAgreementFullyFilled(lead)) return false;
+    
+    // Check if both signatures are present (indicates agreement was signed)
+    return !!(lead.agreement_signatures?.mother_signature && lead.agreement_signatures?.father_signature);
+    //return false
   }
 
   // Document Collection states - Initialize from lead data
@@ -605,23 +623,17 @@ const ScellCareWorkflow = () => {
       fileLink: currentLead?.documents?.aadhaar_mother || "",
       timestamp: "" 
     },
-    photoFather: { 
-      uploaded: !!currentLead?.documents?.photo_father, 
+    photo: { 
+      uploaded: !!(currentLead?.documents?.photo), 
       file: null as File | null, 
-      fileLink: currentLead?.documents?.photo_father || "",
-      timestamp: "" 
-    },
-    photoMother: { 
-      uploaded: !!currentLead?.documents?.photo_mother, 
-      file: null as File | null, 
-      fileLink: currentLead?.documents?.photo_mother || "",
-      timestamp: "" 
+      fileLink: currentLead?.documents?.photo || "",
+      timestamp: (currentLead?.documents?.photo) ? "Uploaded" : "" 
     },
     clientAgreement: { 
-      uploaded: isAgreementFullyFilled(currentLead),
-      file: null as File | null, 
-      fileLink: "",
-      timestamp: isAgreementFullyFilled(currentLead) ? new Date().toLocaleString() : ""
+      uploaded: isAgreementSigned(currentLead),
+      file: null, 
+      fileLink: currentLead?.client_agreement_pdf_link || "",
+      timestamp: isAgreementSigned(currentLead) ? new Date().toLocaleString() : ""
     },
   });
   const [documentsLocked, setDocumentsLocked] = useState(currentStageIndex > 3);
@@ -631,8 +643,8 @@ const ScellCareWorkflow = () => {
         ...prev,
         clientAgreement: {
           ...prev.clientAgreement,
-          uploaded: isAgreementFullyFilled(currentLead),
-          timestamp: isAgreementFullyFilled(currentLead) ? new Date().toLocaleString() : ""
+          uploaded: isAgreementSigned(currentLead),
+          timestamp: isAgreementSigned(currentLead) ? new Date().toLocaleString() : ""
         }
       }));
     }, [currentLead]);
@@ -946,15 +958,18 @@ const ScellCareWorkflow = () => {
         }
         if (appointmentPlace) {
           payload.appointment_address = {
-            full_address: appointmentPlace,
+            street_no: currentLead?.address?.street_no || "",
+            block: currentLead?.address?.block || "",
+            area: currentLead?.address?.area || "",
             city: currentLead?.address?.city || "",
             state: currentLead?.address?.state || "",
-            country: currentLead?.address?.country || "India",
-            postal_code: (currentLead?.address as any)?.postal_code || "",
+            pincode: currentLead?.address?.pincode || "",
           };
         }
         payload.status = "Package Approval";
       }
+
+      // Save call outcome and remarks = "Package Approval";
 
       // Update lead with telecalling data
       await (dispatch(updateScellcareLead(id!, payload)) as any);
@@ -991,8 +1006,7 @@ const ScellCareWorkflow = () => {
       const docFieldMap: Record<keyof typeof documents, string> = {
         aadhaarFather: 'documents.aadhaar_father',
         aadhaarMother: 'documents.aadhaar_mother',
-        photoFather: 'documents.photo_father',
-        photoMother: 'documents.photo_mother',
+        photo: 'documents.photo',
         clientAgreement: 'documents.client_agreement'
       };
       
@@ -1023,8 +1037,7 @@ const ScellCareWorkflow = () => {
       const docFieldMap: Record<keyof typeof documents, string> = {
         aadhaarFather: 'documents.aadhaar_father',
         aadhaarMother: 'documents.aadhaar_mother',
-        photoFather: 'documents.photo_father',
-        photoMother: 'documents.photo_mother',
+        photo: 'documents.photo',
         clientAgreement: 'documents.client_agreement'
       };
       
@@ -1063,13 +1076,39 @@ const ScellCareWorkflow = () => {
     }
     
     try {
+      // Generate PDF before proceeding to paramedic assignment
+      if (!currentLead?.client_agreement_pdf_link) {
+        toast.info("Generating Client Agreement PDF...");
+        try {
+          const pdfResult = await fileUploadApi.generateClientAgreementPDF(id!);
+          console.log("PDF generated successfully:", pdfResult);
+          
+          // Update the lead with the PDF link
+          console.log("Updating lead with PDF link:", pdfResult.link);
+          await (dispatch(updateScellcareLead(id!, { 
+            client_agreement_pdf_link: pdfResult.link 
+          })) as any);
+          
+          console.log("PDF link saved to database");
+          toast.success("Client Agreement PDF generated successfully");
+          
+          // Refresh current lead data to show download button immediately
+          setCurrentLead(prev => ({
+            ...prev,
+            client_agreement_pdf_link: pdfResult.link
+          }));
+        } catch (pdfError: any) {
+          console.error("PDF generation error:", pdfError);
+          toast.error("PDF generation failed, but proceeding to paramedic assignment");
+        }
+      }
+
       await (dispatch(updateScellcareLead(id!, {
         status: "Paramedic Assignment",
         documents: {
           aadhaar_father: documents.aadhaarFather.fileLink || undefined,
           aadhaar_mother: documents.aadhaarMother.fileLink || undefined,
-          photo_father: documents.photoFather.fileLink || undefined,
-          photo_mother: documents.photoMother.fileLink || undefined,
+          photo: documents.photo.fileLink || undefined,
         },
       })) as any);
       
@@ -1601,11 +1640,12 @@ const ScellCareWorkflow = () => {
         }
         if (appointmentPlace) {
           payload.appointment_address = {
-            full_address: appointmentPlace,
+            street_no: currentLead?.address?.street_no || "",
+            block: currentLead?.address?.block || "",
+            area: currentLead?.address?.area || "",
             city: currentLead?.address?.city || "",
             state: currentLead?.address?.state || "",
-            country: currentLead?.address?.country || "India",
-            postal_code: (currentLead?.address as any)?.postal_code || "",
+            pincode: currentLead?.address?.pincode || "",
           };
         }
       }
@@ -1725,7 +1765,20 @@ const ScellCareWorkflow = () => {
       <div className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b pb-3 mb-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
           <div className="flex-1">
-            <h1 className="text-2xl sm:text-3xl font-bold">ScellCare Lead Workflow</h1>
+            <div className="flex items-center gap-2 mb-2">
+              <h1 className="text-2xl sm:text-3xl font-bold">ScellCare Lead Workflow</h1>
+              {currentLead?.client_agreement_pdf_link && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => window.open(currentLead.client_agreement_pdf_link, '_blank')}
+                  className="gap-1"
+                >
+                  <Download className="h-4 w-4" />
+                  Download Agreement
+                </Button>
+              )}
+            </div>
             <div className="flex flex-wrap gap-2 sm:gap-4 mt-2 text-sm">
               <span className="text-muted-foreground"><strong>Mother Name:</strong> {currentLead?.mother_name}</span>
               <span className="text-muted-foreground"><strong>Email:</strong> {currentLead?.email || "N/A"}</span>
@@ -2891,11 +2944,10 @@ const ScellCareWorkflow = () => {
                   })}
                 </div>
 
-                {/* Photos - Side by Side */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Photo - Single Field */}
+                <div className="space-y-4">
                   {[
-                    { key: 'photoFather', label: 'Photo (Father)' },
-                    { key: 'photoMother', label: 'Photo (Mother)' },
+                    { key: 'photo', label: 'Capture a photo' },
                   ].map((doc) => {
                     const docData = documents[doc.key as keyof typeof documents];
                      const hasError = errors[doc.key] && !docData.uploaded; // Show error only if not uploaded

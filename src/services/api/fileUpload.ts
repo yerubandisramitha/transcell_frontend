@@ -125,7 +125,40 @@ export const uploadBase64 = async (
   }
 };
 
+export const generateClientAgreementPDF = async (
+  leadId: string
+): Promise<{ link: string; filename: string }> => {
+  try {
+    const token = getAuthToken();
+    
+    const response = await fetch(`${FILE_UPLOAD_API_BASE_URL}/api/v1/transcell/file_upload/scellcare_lead/${leadId}/generate_agreement`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+      throw new Error(errorData?.meta?.message || `PDF generation failed with status: ${response.status}`);
+    }
+
+    const data: ApiResponse<{ link: string; filename: string }> = await response.json();
+    
+    if (!data.meta.status) {
+      throw new Error(data.meta.message || "Client Agreement PDF generation failed");
+    }
+
+    return data.data;
+  } catch (error: any) {
+    console.error("Client Agreement PDF generation error:", error);
+    throw new Error(error.message || "Failed to generate Client Agreement PDF");
+  }
+};
+
 export const fileUploadApi = {
   uploadFile,
   uploadBase64,
+  generateClientAgreementPDF,
 };
