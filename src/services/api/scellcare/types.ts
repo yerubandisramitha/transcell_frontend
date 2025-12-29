@@ -218,6 +218,7 @@ export interface ScellcareLeadListParams {
   is_active?: boolean;
   search?: string;
   status?: string;
+  call_outcome?: string;
 }
 
 // Create Lead Payload (simplified for creation)

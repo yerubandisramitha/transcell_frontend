@@ -22,6 +22,7 @@ export const scellcareLeadApi = {
     if (params?.is_active !== undefined) queryParams.append('is_active', params.is_active.toString());
     if (params?.search) queryParams.append('search', params.search);
     if (params?.status) queryParams.append('status', params.status);
+    if (params?.call_outcome) queryParams.append('call_outcome', params.call_outcome);
 
     const queryString = queryParams.toString();
     return scellcareApiCall<PaginatedApiResponse<ScellcareLead>>(`/scellcare_lead${queryString ? `?${queryString}` : ''}`);
