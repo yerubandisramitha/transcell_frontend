@@ -147,7 +147,13 @@ export function AppSidebar() {
 
       {/* Footer with User Profile */}
       <SidebarFooter className="border-t">
-        <div className={cn("flex items-center gap-3 px-3 py-2", collapsed && "justify-center")}>
+        <div 
+          className={cn(
+            "flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-sidebar-accent transition-colors rounded-md",
+            collapsed && "justify-center"
+          )}
+          onClick={() => navigate("/profile")}
+        >
           <div className="relative">
             {user.profile_image ? (
               <img 
@@ -180,20 +186,6 @@ export function AppSidebar() {
             </div>
           )}
         </div>
-        {userRole === "SCELLCARE_LEAD" && (
-          <Button
-            variant="ghost"
-            className={cn(
-              "w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent",
-              collapsed && "justify-center px-2"
-            )}
-            onClick={() => navigate("/profile")}
-          >
-            <UserCircle className="h-4 w-4" />
-            {!collapsed && <span className="ml-2">Profile</span>}
-          </Button>
-        )}
-        {userRole === "ADMIN" && (
         <Button
           variant="ghost"
           className={cn(
@@ -205,7 +197,6 @@ export function AppSidebar() {
           <Settings className="h-4 w-4" />
           {!collapsed && <span className="ml-2">Settings</span>}
         </Button>
-        )}
         <Button
           variant="ghost"
           className={cn(

@@ -21,6 +21,41 @@ export default function CreateInventory() {
   const currentUser = useSelector((state: RootState) => state.auth.user);
   const authState = useSelector((state: RootState) => state.auth);
   
+  // Get user role and redirect if Admin
+  const user = currentUser || (() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      return storedUser ? JSON.parse(storedUser) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const userRole = (() => {
+    if (!user) return "";
+    if (typeof user.role === 'string') return user.role;
+    return (user.role as any).code || "";
+  })();
+
+  const isAdmin = userRole === "ADMIN";
+
+  // Redirect Admin users away from this page
+  useEffect(() => {
+    if (isAdmin) {
+      toast({
+        title: "Access Denied",
+        description: "Admin users cannot create inventory items",
+        variant: "destructive"
+      });
+      navigate("/settings/inventory");
+    }
+  }, [isAdmin, navigate, toast]);
+
+  // Don't render anything for Admin users
+  if (isAdmin) {
+    return null;
+  }
+  
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [authRestored, setAuthRestored] = useState(false);
   const [formData, setFormData] = useState({
@@ -154,24 +189,31 @@ export default function CreateInventory() {
   };
 
   return (
-    <div className="p-4 lg:p-8 animate-fade-in">
+    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
       {/* Breadcrumb */}
-      <div className="text-sm text-muted-foreground mb-6">
+      <div className="text-sm text-muted-foreground">
         <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; 
         <Link to="/settings/inventory" className="hover:text-foreground"> Inventory</Link> &gt; 
         <span className="text-foreground font-medium"> Create Inventory</span>
       </div>
 
-      <Card>
+      {/* Header */}
+      <div className="flex items-center gap-4">
+        <Link to="/settings/inventory">
+          <Button variant="ghost" size="icon">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+        </Link>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Create New Inventory</h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Add a new inventory item to the system</p>
+        </div>
+      </div>
+
+      {/* Form */}
+      <Card className="mx-auto">
         <CardHeader>
-          <div className="flex items-center gap-3">
-            <Link to="/settings/inventory">
-              <Button variant="ghost" size="icon">
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-            </Link>
-            <CardTitle>Create New Inventory</CardTitle>
-          </div>
+          <CardTitle>Create New Inventory</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -192,11 +234,12 @@ export default function CreateInventory() {
                 <Input
                   id="mobile"
                   type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   value={formData.mobile}
-                  onChange={(e) => handleInputChange("mobile", e.target.value)}
+                  onChange={(e) => handleInputChange("mobile", e.target.value.replace(/\D/g, ""))}
                   placeholder="Enter 10-digit mobile number"
                   maxLength={10}
-                  pattern="[0-9]{10}"
                   required
                 />
               </div>

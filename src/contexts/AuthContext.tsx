@@ -14,6 +14,7 @@ interface AuthContextType {
   token: string | null;
   login: (userData: User, token: string, keepLoggedIn: boolean) => void;
   logout: () => void;
+  updateUser: (userData: Partial<User>) => void;
   isAuthenticated: boolean;
   isLoading: boolean;
 }
@@ -73,11 +74,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     sessionStorage.removeItem("auth_user");
   };
 
+  const updateUser = (userData: Partial<User>) => {
+    if (user) {
+      const updatedUser = { ...user, ...userData };
+      setUser(updatedUser);
+      
+      // Update storage
+      const storedToken = localStorage.getItem("auth_token") || sessionStorage.getItem("auth_token");
+      const storage = localStorage.getItem("auth_token") ? localStorage : sessionStorage;
+      
+      if (storedToken) {
+        storage.setItem("auth_user", JSON.stringify(updatedUser));
+      }
+    }
+  };
+
   const value: AuthContextType = {
     user,
     token,
     login,
     logout,
+    updateUser,
     isAuthenticated: !!token && !!user,
     isLoading,
   };
