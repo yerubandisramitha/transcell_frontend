@@ -592,7 +592,7 @@ const ScellCareWorkflow = () => {
     
     // Mother Info
     const m = ag.agreement_mother_details || {};
-    if (!m.client_name || !m.surname || !m.expected_delivery_date || !m.occupation || !m.cell_phone_1 || !m.email_1 || !m.scheduled_cesarean || !m.multiple_births || !m.permanent_address || !m.house_address) return false;
+    if (!m.client_name || !m.surname || !m.expected_delivery_date || !m.occupation || !m.cell_phone_1 || !m.email_1 || !m.scheduled_cesarean || !m.multiple_births || !m.permanent_address) return false;
     
     // Father Info
     const f = ag.agreement_father_details || {};
@@ -600,7 +600,7 @@ const ScellCareWorkflow = () => {
     
     // Delivery Info
     const d = ag.agreement_delivery_details || {};
-    if (!d.hospital_name || !d.hospital_location || !d.contact_no || !d.doctor_name || !d.doctor_phone) return false;
+    if (!d.hospital_name || !d.hospital_location || !d.contact_no) return false;
     
     // Health Questionnaire - check required fields
     const h = ag.agreement_health_questionnaire || {};

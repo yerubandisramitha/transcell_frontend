@@ -793,7 +793,10 @@ export default function ClientAgreementForm() {
       // PDF will be generated when proceeding to paramedic assignment
       
       // Navigate back to workflow at the Documents section - after saving agreement, go to Documents section
-      navigate(`/scellcare/workflow/${id}?section=${encodeURIComponent("Documents")}`);
+      // Add a small delay to ensure data is properly saved before navigation
+      setTimeout(() => {
+        navigate(`/scellcare/workflow/${id}?section=${encodeURIComponent("Documents")}`);
+      }, 500);
     } catch (error: any) {
       const errorMessage = error?.message || "Failed to save agreement. Please try again.";
       toast.error(errorMessage);
