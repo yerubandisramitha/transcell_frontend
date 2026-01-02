@@ -41,7 +41,7 @@ export default function Inventory() {
     return (user.role as any).code || "";
   })();
 
-  const isAdmin = userRole === "ADMIN";
+  const isAdmin = userRole === "ADMIN" || userRole === "MASTER";
 
   // Fetch via Redux
   useEffect(() => {
