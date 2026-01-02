@@ -22,4 +22,5 @@ export interface InventoryListParams {
   email?: string;
   role?: string;
   search?: string;
+  created_by_id?: number;
 }

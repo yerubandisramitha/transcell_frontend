@@ -81,16 +81,16 @@ export default function CreateInventory() {
   useEffect(() => {
     if (currentUser?.role) {
       // Handle role as object (from backend) or string (fallback)
-      let roleName = "";
+      let roleCode = "";
       if (typeof currentUser.role === 'object' && currentUser.role !== null) {
-        roleName = (currentUser.role as any).name || (currentUser.role as any).code || "";
+        roleCode = (currentUser.role as any).code || (currentUser.role as any).name || "";
       } else if (typeof currentUser.role === 'string') {
-        roleName = currentUser.role;
+        roleCode = currentUser.role;
       }
       
       setFormData(prev => ({
         ...prev,
-        role: roleName
+        role: roleCode
       }));
     }
   }, [currentUser]);
