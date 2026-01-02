@@ -1,5 +1,5 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LayoutDashboard, Microscope, FlaskConical, Stethoscope, LogOut, User, Settings, UserCircle } from "lucide-react";
 import {
   Sidebar,
@@ -39,10 +39,6 @@ export function AppSidebar() {
   const dispatch = useDispatch<AppDispatch>();
   const { list: roles, loading: rolesLoading } = useSelector((state: RootState) => state.role);
 
-  // Debug: Log user object to check profile_image
-  console.log('User object in AppSidebar:', user);
-  console.log('Profile image URL:', user?.profile_image);
-
   // Get role from localStorage
   const userRole = useMemo(() => {
     try {
@@ -67,21 +63,29 @@ export function AppSidebar() {
     }
   }, [userRole, dispatch]);
 
-  // Get module permissions from role data
-  const modulePermissions = useMemo(() => {
-    if (roles.length > 0) {
-      const role = roles[0]; // API returns array with single role when role query param is used
-      if (role?.role_assign_module) {
-        // Create a map of module_name -> is_view
-        const permissions: Record<string, boolean> = {};
-        role.role_assign_module.forEach((module: any) => {
-          permissions[module.module_name] = module.is_view === true;
-        });
-        return permissions;
-      }
-    }
-    return {};
-  }, [roles]);
+  // Cache module permissions for the currently logged-in user's role.
+  // This prevents Settings pages (Role Management) from overwriting `state.role.list`
+  // and accidentally changing sidebar visibility.
+  const [cachedModulePermissions, setCachedModulePermissions] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!userRole || !Array.isArray(roles) || roles.length === 0) return;
+
+    // Try to find the matching role in the current list. Depending on API payload,
+    // role code is typically "ADMIN", "PREGEN", etc.
+    const matchingRole =
+      (roles as any[]).find((r) => r?.code === userRole) ||
+      (roles as any[]).find((r) => r?.name === userRole);
+
+    if (!matchingRole?.role_assign_module) return;
+
+    const permissions: Record<string, boolean> = {};
+    matchingRole.role_assign_module.forEach((module: any) => {
+      permissions[module.module_name] = module.is_view === true;
+    });
+
+    setCachedModulePermissions(permissions);
+  }, [roles, userRole]);
 
   // Filter nav items based on permissions - only show items where is_view is true
   const navItems = useMemo(() => {
@@ -91,9 +95,9 @@ export function AppSidebar() {
         return true;
       }
       // Check if the module has view permission
-      return modulePermissions[item.moduleName] === true;
+      return cachedModulePermissions[item.moduleName] === true;
     });
-  }, [modulePermissions]);
+  }, [cachedModulePermissions]);
 
   const handleLogout = () => {
     logout();

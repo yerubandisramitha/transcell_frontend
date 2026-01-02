@@ -20,6 +20,25 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Best-effort JWT expiry check. If token is not a JWT or can't be decoded, assume "not expired".
+const isJwtExpired = (token: string) => {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+
+    const base64Url = parts[1];
+    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const json = atob(padded);
+    const payload = JSON.parse(json) as { exp?: number };
+
+    if (typeof payload.exp !== "number") return false;
+    return payload.exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+};
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -32,6 +51,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
 
       if (storedToken && storedUser) {
+        // If token is expired, clear it and force login
+        if (isJwtExpired(storedToken)) {
+          localStorage.removeItem("auth_token");
+          localStorage.removeItem("auth_user");
+          sessionStorage.removeItem("auth_token");
+          sessionStorage.removeItem("auth_user");
+          setIsLoading(false);
+          return;
+        }
         try {
           setToken(storedToken);
           setUser(JSON.parse(storedUser));
@@ -78,7 +106,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     token,
     login,
     logout,
-    isAuthenticated: !!token && !!user,
+    isAuthenticated: !!token && !!user && !isJwtExpired(token),
     isLoading,
   };
 
