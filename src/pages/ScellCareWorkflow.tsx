@@ -338,7 +338,8 @@ const ScellCareWorkflow = () => {
         setTotalCellCount(currentLead.technical_processing.total_cell_count || "");
         setCollectedVolume(currentLead.technical_processing.collected_volume || "");
         setFinalStorageVolume(currentLead.technical_processing.final_storage_volume || "");
-        setStoragePlan(currentLead.technical_processing.storage_plan || "");
+        // storagePlan is derived from payment package (not editable)
+        // It will be set in a dedicated effect below.
         setStorageTankNo(currentLead.technical_processing.storage_tank_no || "");
         setStorageQuadrantNo(currentLead.technical_processing.storage_quadrant_no || "");
         setStorageFrameNo(currentLead.technical_processing.storage_frame_no || "");
@@ -521,6 +522,24 @@ const ScellCareWorkflow = () => {
   const [amountApprovalStatus, setAmountApprovalStatus] = useState<string>("");
   const [priceEdited, setPriceEdited] = useState(false);
   const [isEditingPackage, setIsEditingPackage] = useState(false);
+
+  // Product Storage Plan is derived from payment package and is not editable.
+  // sapphire/diamond => Life Time, else => today + 21 years (YYYY-MM-DD)
+  const computeStoragePlan = (pkg?: string | null) => {
+    const p = (pkg || "").toLowerCase();
+    if (p === "sapphire" || p === "diamond") return "Life Time";
+    const d = new Date();
+    d.setFullYear(d.getFullYear() + 21);
+    return d.toISOString().split("T")[0];
+  };
+
+  useEffect(() => {
+    // Prefer currently selected packageType, fallback to lead payment_package
+    const pkg = (packageType || (currentLead as any)?.payment_package || "") as string;
+    if (!pkg) return;
+    setStoragePlan(computeStoragePlan(pkg));
+    clearError("storagePlan");
+  }, [packageType, currentLead]);
 
   // Selected package amount from executive packages
   const selectedPackageAmount = useMemo(() => {
@@ -4527,11 +4546,7 @@ const ScellCareWorkflow = () => {
                     <Label className="font-semibold">Product Storage Plan <span className="text-red-500">*</span></Label>
                     <Input
                       value={storagePlan}
-                      onChange={(e) => {
-                        setStoragePlan(e.target.value);
-                        clearError("storagePlan");
-                      }}
-                      disabled={isTechnicalViewMode}
+                      disabled={true}
                       placeholder="e.g., Life Time"
                       className={`h-9 ${errors.storagePlan ? "border-red-500" : ""}`}
                     />

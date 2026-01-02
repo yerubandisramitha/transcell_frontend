@@ -25,6 +25,7 @@ const LoginMethod = () => {
   const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
   const [loginMethod, setLoginMethod] = useState<"otp" | "password">("otp");
+  // Store backend role code (e.g. "ADMIN", "PREGEN_TECHNICAL") as the value
   const [department, setDepartment] = useState("");
   const [keepLoggedIn, setKeepLoggedIn] = useState(false);
   const [showHospitalDialog, setShowHospitalDialog] = useState(false);
@@ -38,21 +39,21 @@ const LoginMethod = () => {
     email: ""
   });
 
-  const departments = [
-    "Master",
-    "Admin",
-    "Sales head",
-    "Accounts",
-    "Counsellor",
-    "Tele caller",
-    "Sales executive",
-    "Channel Partner",
-    "Scellcare Technical",
-    "Pregen Technical",
-    "Transvidan Technical",
-    "Relationship Manager",
-    "Scellcare Lead",
-    "Pregen"
+  const departments: Array<{ label: string; value: string }> = [
+    { label: "Master", value: "MASTER" },
+    { label: "Admin", value: "ADMIN" },
+    { label: "Sales head", value: "SALES_HEAD" },
+    { label: "Accounts", value: "ACCOUNTS" },
+    { label: "Counsellor", value: "COUNSELLOR" },
+    { label: "Tele caller", value: "TELE_CALLER" },
+    { label: "Sales executive", value: "SALES_EXECUTIVE" },
+    { label: "Channel Partner", value: "CHANNEL_PARTNER" },
+    { label: "Scellcare Technical", value: "SCELLCARE_TECHNICAL" },
+    { label: "Pregen Technical", value: "PREGEN_TECHNICAL" },
+    { label: "Transvidan Technical", value: "TRANSVIDAN_TECHNICAL" },
+    { label: "Relationship Manager", value: "RELATIONSHIP_MANAGER" },
+    { label: "Scellcare Lead", value: "SCELLCARE_LEAD" },
+    { label: "Pregen", value: "PREGEN" },
   ];
 
   const handleSendOTP = async () => {
@@ -71,7 +72,7 @@ const LoginMethod = () => {
     try {
       const response = await dispatch(sendOTP({
         email: email,
-        role: department,
+        role: department, // send backend role code
       }) as any);
 
       toast.success(response?.meta?.message || "OTP sent to your email");
@@ -96,7 +97,7 @@ const LoginMethod = () => {
       const response = await dispatch(verifyOTP({
         email: email,
         otp: otp,
-        role: department,
+        role: department, // send backend role code
         keep_logged_in: keepLoggedIn,
       }) as any);
 
@@ -140,7 +141,7 @@ const LoginMethod = () => {
       const response = await dispatch(login({
         user_name: email,
         password: password,
-        role: department,
+        role: department, // send backend role code
         keep_logged_in: keepLoggedIn,
       }) as any);
 
@@ -218,8 +219,8 @@ const LoginMethod = () => {
               </SelectTrigger>
               <SelectContent className="max-h-[250px] overflow-y-auto">
                 {departments.map((dept) => (
-                  <SelectItem key={dept} value={dept}>
-                    {dept}
+                  <SelectItem key={dept.value} value={dept.value}>
+                    {dept.label}
                   </SelectItem>
                 ))}
               </SelectContent>
