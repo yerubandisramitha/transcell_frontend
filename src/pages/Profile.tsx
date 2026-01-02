@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { useDispatch, useSelector } from "react-redux";
 import { getProfile, updateProfile } from "@/redux/Action/action";
 import { uploadFile } from "@/services/api/fileUpload";
+import { useAuth } from "@/contexts/AuthContext";
 import type { AppDispatch } from "@/redux/store";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 
@@ -17,9 +18,11 @@ export default function Profile() {
   const dispatch = useDispatch<AppDispatch>();
   const authLoading = useSelector((state: RootState) => state.auth.loading);
   const authUser = useSelector((state: RootState) => state.auth.user);
+  const { updateUser } = useAuth();
   
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [profileData, setProfileData] = useState<any>(null);
   const [formData, setFormData] = useState({
     user_name: "",
@@ -27,6 +30,7 @@ export default function Profile() {
   });
   const [previewImage, setPreviewImage] = useState<string>("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [originalUsername, setOriginalUsername] = useState<string>("");
 
   useEffect(() => {
     fetchProfile();
@@ -38,10 +42,12 @@ export default function Profile() {
       const response = await dispatch(getProfile() as any);
       if (response?.data) {
         setProfileData(response.data);
+        const username = response.data.username || "";
         setFormData({
-          user_name: response.data.username || "",
+          user_name: username,
           profile_image: response.data.profile_image || ""
         });
+        setOriginalUsername(username);
         setPreviewImage(response.data.profile_image || "");
       }
     } catch (error: any) {
@@ -52,7 +58,7 @@ export default function Profile() {
     }
   };
 
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
@@ -65,12 +71,48 @@ export default function Profile() {
         return;
       }
 
-      setSelectedFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setPreviewImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      try {
+        setIsUploadingImage(true);
+        setSelectedFile(file);
+        
+        // Show preview immediately
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setPreviewImage(reader.result as string);
+        };
+        reader.readAsDataURL(file);
+        
+        // Upload image immediately
+        const imageUrl = await uploadFile(file, 'profile');
+        
+        // Update backend
+        await dispatch(updateProfile({ profile_image: imageUrl }) as any);
+        
+        // Update local state
+        if (profileData) {
+          setProfileData(prev => ({
+            ...prev,
+            profile_image: imageUrl
+          }));
+        }
+        
+        setFormData(prev => ({ ...prev, profile_image: imageUrl }));
+        setSelectedFile(null);
+        
+        // Update auth context to reflect changes in sidebar immediately
+        updateUser({ profile_image: imageUrl });
+        
+        toast.success("Profile image updated successfully");
+      } catch (error: any) {
+        console.error("Failed to upload profile image:", error);
+        toast.error(error.message || "Failed to upload profile image");
+        
+        // Reset preview on error
+        setPreviewImage(profileData?.profile_image || "");
+        setSelectedFile(null);
+      } finally {
+        setIsUploadingImage(false);
+      }
     }
   };
 
@@ -91,6 +133,9 @@ export default function Profile() {
         }));
       }
       
+      // Update auth context to reflect changes in sidebar immediately
+      updateUser({ profile_image: "" });
+      
       toast.success("Profile image removed successfully");
     } catch (error: any) {
       console.error("Failed to remove profile image:", error);
@@ -104,42 +149,31 @@ export default function Profile() {
     try {
       setIsUpdating(true);
       
-      let updateData: any = {
+      // Only update username
+      const updateData: any = {
         user_name: formData.user_name.trim()
       };
-
-      // Handle real image upload
-      if (selectedFile) {
-        try {
-          const imageUrl = await uploadFile(selectedFile, 'profile');
-          updateData.profile_image = imageUrl;
-        } catch (uploadError: any) {
-          console.error("Image upload failed:", uploadError);
-          toast.error(uploadError.message || "Failed to upload profile image");
-          return; // Stop the update if image upload fails
-        }
-      } else if (previewImage === "") {
-        updateData.profile_image = "";
-      }
 
       const response = await dispatch(updateProfile(updateData) as any);
       
       if (response?.data) {
-        toast.success("Profile updated successfully");
+        toast.success("Username updated successfully");
         
         // Update local state
         setProfileData(prev => ({
           ...prev,
-          user_name: updateData.user_name,
-          profile_image: updateData.profile_image
+          user_name: updateData.user_name
         }));
         
-        // Clear selected file after successful update
-        setSelectedFile(null);
+        // Update original username
+        setOriginalUsername(updateData.user_name);
+        
+        // Update auth context to reflect changes in sidebar immediately
+        updateUser({ name: updateData.user_name });
       }
     } catch (error: any) {
-      console.error("Failed to update profile:", error);
-      toast.error(error.message || "Failed to update profile");
+      console.error("Failed to update username:", error);
+      toast.error(error.message || "Failed to update username");
     } finally {
       setIsUpdating(false);
     }
@@ -183,7 +217,11 @@ export default function Profile() {
             <div className="flex flex-col items-center text-center space-y-4">
               <div className="relative group">
                 <div className="w-32 h-32 rounded-full bg-primary/10 flex items-center justify-center overflow-hidden border-4 border-background shadow-lg">
-                  {previewImage ? (
+                  {isUploadingImage ? (
+                    <div className="w-full h-full flex items-center justify-center bg-black/20">
+                      <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    </div>
+                  ) : previewImage ? (
                     <img 
                       src={previewImage} 
                       alt="Profile" 
@@ -195,15 +233,22 @@ export default function Profile() {
                 </div>
                 <label 
                   htmlFor="profile-image"
-                  className="absolute inset-0 w-32 h-32 rounded-full bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  className={`absolute inset-0 w-32 h-32 rounded-full bg-black/50 flex items-center justify-center transition-opacity cursor-pointer ${
+                    isUploadingImage ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                  }`}
                 >
-                  <Camera className="w-8 h-8 text-white" />
+                  {isUploadingImage ? (
+                    <div className="text-white text-xs text-center px-2">Uploading...</div>
+                  ) : (
+                    <Camera className="w-8 h-8 text-white" />
+                  )}
                 </label>
                 <input
                   id="profile-image"
                   type="file"
                   accept="image/*"
                   onChange={handleImageChange}
+                  disabled={isUploadingImage}
                   className="hidden"
                 />
               </div>
@@ -287,7 +332,7 @@ export default function Profile() {
                   </Button>
                   <Button
                     type="submit"
-                    disabled={isUpdating || (!formData.user_name.trim() && !selectedFile)}
+                    disabled={isUpdating || isUploadingImage || formData.user_name.trim() === originalUsername}
                   >
                     {isUpdating ? (
                       <>

@@ -20,6 +20,25 @@ export default function ViewInventory() {
   const inventory = useSelector((state: RootState) => state.inventory?.selected);
   const [loading, setLoading] = useState(true);
 
+  // Get user role
+  const { user: reduxUser } = useSelector((state: RootState) => state.auth);
+  const user = reduxUser || (() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      return storedUser ? JSON.parse(storedUser) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const userRole = (() => {
+    if (!user) return "";
+    if (typeof user.role === 'string') return user.role;
+    return (user.role as any).code || "";
+  })();
+
+  const isAdmin = userRole === "ADMIN";
+
   useEffect(() => {
     if (!id) return;
     
@@ -78,35 +97,35 @@ export default function ViewInventory() {
   }
 
   return (
-    <div className="p-4 lg:p-8 max-w-4xl mx-auto animate-fade-in">
+    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
       {/* Breadcrumb */}
-      <div className="text-sm text-muted-foreground mb-6">
+      <div className="text-sm text-muted-foreground">
         <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; 
         <Link to="/settings/inventory" className="hover:text-foreground"> Inventory</Link> &gt; 
         <span className="text-foreground font-medium"> View Inventory</span>
       </div>
 
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
           <Link to="/settings/inventory">
             <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-5 w-5" />
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Inventory Details</h1>
-            <p className="text-muted-foreground">View inventory information</p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Inventory Details</h1>
+            <p className="text-sm sm:text-base text-muted-foreground mt-1">View inventory information</p>
           </div>
         </div>
-        <div className="flex gap-2">
+        {!isAdmin && (
           <Link to={`/settings/inventory/edit/${inventory.id}`}>
             <Button variant="outline">
               <Edit className="h-4 w-4 mr-2" />
               Edit
             </Button>
           </Link>
-        </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

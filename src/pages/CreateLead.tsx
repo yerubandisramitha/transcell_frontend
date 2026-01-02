@@ -82,12 +82,6 @@ export default function CreateLead() {
       pincode: "",
       phone: "",
       email: "",
-      departments: "",
-      doctorName: "",
-      doctorEmail: "",
-      hospitalAlternatePhone: "",
-      doctorPrimaryPhone: "",
-      doctorAlternatePhone: "",
     },
     leadType: "",
     teleCallingRequired: "",
@@ -149,12 +143,6 @@ export default function CreateLead() {
             pincode: hospital.hospital_address?.postal_code || "",
             phone: hospital.hospital_primary_phone || "",
             email: hospital.hospital_email || "",
-            departments: hospital.departments || "",
-            doctorName: hospital.doctor_name || "",
-            doctorEmail: hospital.doctor_email || "",
-            hospitalAlternatePhone: hospital.hospital_alternate_phone || "",
-            doctorPrimaryPhone: hospital.doctor_primary_phone || "",
-            doctorAlternatePhone: hospital.doctor_alternate_phone || ""
           }
         }));
       }
@@ -305,12 +293,6 @@ export default function CreateLead() {
               pincode: hospitalData?.hospital_address?.postal_code || leadData.address?.postal_code || "",
               phone: hospitalData?.hospital_primary_phone || leadData.hospital_info?.phone || "",
               email: hospitalData?.hospital_email || leadData.hospital_info?.email || "",
-              departments: hospitalData?.departments || leadData.hospital_info?.departments || "",
-              doctorName: hospitalData?.doctorName || leadData.hospital_info?.doctorName || "",
-              doctorEmail: hospitalData?.doctorEmail || leadData.hospital_info?.doctorEmail || "",
-              hospitalAlternatePhone: hospitalData?.hospitalAlternatePhone || leadData.hospital_info?.hospitalAlternatePhone || "",
-              doctorPrimaryPhone: hospitalData?.doctorPrimaryPhone || leadData.hospital_info?.doctorPrimaryPhone || "",
-              doctorAlternatePhone: hospitalData?.doctorAlternatePhone || leadData.hospital_info?.doctorAlternatePhone || "",
             },
             leadType: leadData.lead_type || "",
             teleCallingRequired: leadData.tele_calling_required || "",
@@ -407,32 +389,40 @@ export default function CreateLead() {
       newErrors.email = "Invalid email address";
     }
 
-    // Address validation - at least one address field is required
-    if (!formData.streetNo.trim() && !formData.block.trim() && !formData.area.trim() && !formData.city.trim() && !formData.state.trim()) {
-      newErrors.streetNo = "Please provide at least one address field";
-    }
-
-    if (formData.streetNo && formData.streetNo.length > 100) {
+    // Address validation - all address fields are now required
+    if (!formData.streetNo.trim()) {
+      newErrors.streetNo = "Street number is required";
+    } else if (formData.streetNo.length > 100) {
       newErrors.streetNo = "Street number must be 100 characters or less";
     }
 
-    if (formData.block && formData.block.length > 50) {
+    if (!formData.block.trim()) {
+      newErrors.block = "Block is required";
+    } else if (formData.block.length > 50) {
       newErrors.block = "Block must be 50 characters or less";
     }
 
-    if (formData.area && formData.area.length > 100) {
+    if (!formData.area.trim()) {
+      newErrors.area = "Area is required";
+    } else if (formData.area.length > 100) {
       newErrors.area = "Area must be 100 characters or less";
     }
 
-    if (formData.city && formData.city.length > 50) {
+    if (!formData.city.trim()) {
+      newErrors.city = "City is required";
+    } else if (formData.city.length > 50) {
       newErrors.city = "City must be 50 characters or less";
     }
 
-    if (formData.state && formData.state.length > 50) {
+    if (!formData.state.trim()) {
+      newErrors.state = "State is required";
+    } else if (formData.state.length > 50) {
       newErrors.state = "State must be 50 characters or less";
     }
 
-    if (formData.pincode && !/^\d{6}$/.test(formData.pincode)) {
+    if (!formData.pincode.trim()) {
+      newErrors.pincode = "Pincode is required";
+    } else if (!/^\d{6}$/.test(formData.pincode)) {
       newErrors.pincode = "Pincode must be 6 digits";
     }
 
@@ -914,11 +904,11 @@ export default function CreateLead() {
               </div>
               <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="address">
-                  Address for Communication <span className="text-red-500">*</span>
+                  Address for Communication 
                 </Label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="streetNo">Street No.</Label>
+                    <Label htmlFor="streetNo">Street No. <span className="text-red-500">*</span></Label>
                     <Input
                       id="streetNo"
                       name="streetNo"
@@ -933,7 +923,7 @@ export default function CreateLead() {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="block">Block</Label>
+                    <Label htmlFor="block">Block <span className="text-red-500">*</span></Label>
                     <Input
                       id="block"
                       name="block"
@@ -948,7 +938,7 @@ export default function CreateLead() {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="area">Area</Label>
+                    <Label htmlFor="area">Area <span className="text-red-500">*</span></Label>
                     <Input
                       id="area"
                       name="area"
@@ -963,7 +953,7 @@ export default function CreateLead() {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="city">City</Label>
+                    <Label htmlFor="city">City <span className="text-red-500">*</span></Label>
                     <Input
                       id="city"
                       name="city"
@@ -978,7 +968,7 @@ export default function CreateLead() {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="state">State</Label>
+                    <Label htmlFor="state">State <span className="text-red-500">*</span></Label>
                     <Input
                       id="state"
                       name="state"
@@ -993,7 +983,7 @@ export default function CreateLead() {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="pincode">Pincode</Label>
+                    <Label htmlFor="pincode">Pincode <span className="text-red-500">*</span></Label>
                     <Input
                       id="pincode"
                       name="pincode"
@@ -1373,107 +1363,6 @@ export default function CreateLead() {
                         readOnly={true}
                         className="bg-gray-50"
                       />
-                    </div>
-                  </div>
-
-                  {/* Additional fields - always show all hospital details */}
-                  <div className="border-t pt-4">
-                    <h5 className="text-sm font-semibold text-gray-700 mb-3">Additional Hospital Details</h5>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="departments">Departments</Label>
-                        <Input
-                          id="departments"
-                          name="hospitalInfo.departments"
-                          value={formData.hospitalInfo.departments}
-                          onChange={handleChange}
-                          placeholder="Enter departments"
-                          readOnly={true}
-                          className="bg-gray-50"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="doctorName">Doctor Name</Label>
-                        <Input
-                          id="doctorName"
-                          name="hospitalInfo.doctorName"
-                          value={formData.hospitalInfo.doctorName}
-                          onChange={handleChange}
-                          placeholder="Enter doctor name"
-                          readOnly={true}
-                          className="bg-gray-50"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="doctorEmail">Doctor Email</Label>
-                        <Input
-                          id="doctorEmail"
-                          name="hospitalInfo.doctorEmail"
-                          type="email"
-                          value={formData.hospitalInfo.doctorEmail}
-                          onChange={handleChange}
-                          placeholder="doctor@hospital.com"
-                          readOnly={true}
-                          className="bg-gray-50"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="hospitalAlternatePhone">Hospital Alternate Phone</Label>
-                        <div className="flex items-center">
-                          <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
-                            +91
-                          </span>
-                          <Input
-                            id="hospitalAlternatePhone"
-                            name="hospitalInfo.hospitalAlternatePhone"
-                            type="tel"
-                            value={formData.hospitalInfo.hospitalAlternatePhone}
-                            onChange={handleChange}
-                            placeholder="9876543210"
-                            maxLength={10}
-                            readOnly={true}
-                            className="rounded-l-none bg-gray-50"
-                          />
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="doctorPrimaryPhone">Doctor Primary Phone</Label>
-                        <div className="flex items-center">
-                          <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
-                            +91
-                          </span>
-                          <Input
-                            id="doctorPrimaryPhone"
-                            name="hospitalInfo.doctorPrimaryPhone"
-                            type="tel"
-                            value={formData.hospitalInfo.doctorPrimaryPhone}
-                            onChange={handleChange}
-                            placeholder="9876543210"
-                            maxLength={10}
-                            readOnly={true}
-                            className="rounded-l-none bg-gray-50"
-                          />
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="doctorAlternatePhone">Doctor Alternate Phone</Label>
-                        <div className="flex items-center">
-                          <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
-                            +91
-                          </span>
-                          <Input
-                            id="doctorAlternatePhone"
-                            name="hospitalInfo.doctorAlternatePhone"
-                            type="tel"
-                            value={formData.hospitalInfo.doctorAlternatePhone}
-                            onChange={handleChange}
-                            placeholder="9876543210"
-                            maxLength={10}
-                            readOnly={true}
-                            className="rounded-l-none bg-gray-50"
-                          />
-                        </div>
-                      </div>
                     </div>
                   </div>
                 </div>

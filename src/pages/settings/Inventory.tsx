@@ -24,6 +24,25 @@ export default function Inventory() {
   const pagination = useSelector((state: RootState) => state.inventory?.pagination);
   const { toast } = useToast();
 
+  // Get user role
+  const { user: reduxUser } = useSelector((state: RootState) => state.auth);
+  const user = reduxUser || (() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      return storedUser ? JSON.parse(storedUser) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const userRole = (() => {
+    if (!user) return "";
+    if (typeof user.role === 'string') return user.role;
+    return (user.role as any).code || "";
+  })();
+
+  const isAdmin = userRole === "ADMIN";
+
   // Fetch via Redux
   useEffect(() => {
     const params: any = {
@@ -68,14 +87,16 @@ export default function Inventory() {
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Inventory</h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage inventory items and feedback</p>
         </div>
-        <div className="flex flex-col sm:flex-row gap-3">
-          <Link to="/settings/inventory/create">
-            <Button className="w-full sm:w-auto">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Item
-            </Button>
-          </Link>
-        </div>
+        {!isAdmin && (
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Link to="/settings/inventory/create">
+              <Button className="w-full sm:w-auto">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Item
+              </Button>
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Search */}
@@ -102,12 +123,14 @@ export default function Inventory() {
             <p className="text-muted-foreground mb-4">
               {searchQuery ? "Try adjusting your search criteria" : "Get started by adding your first inventory item"}
             </p>
-            <Link to="/settings/inventory/create">
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Item
-              </Button>
-            </Link>
+            {!isAdmin && (
+              <Link to="/settings/inventory/create">
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Item
+                </Button>
+              </Link>
+            )}
           </CardContent>
         </Card>
       ) : (
@@ -143,11 +166,13 @@ export default function Inventory() {
                               <Eye className="h-4 w-4" />
                             </Button>
                           </Link>
-                          <Link to={`/settings/inventory/edit/${item.id}`}>
-                            <Button variant="ghost" size="icon">
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                          </Link>
+                          {!isAdmin && (
+                            <Link to={`/settings/inventory/edit/${item.id}`}>
+                              <Button variant="ghost" size="icon">
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            </Link>
+                          )}
                         </div>
                       </td>
                     </tr>

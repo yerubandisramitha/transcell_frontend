@@ -34,7 +34,6 @@ export interface MotherDetails {
   multiple_births?: string;
   multiple_births_specify?: string;
   permanent_address?: Address;
-  house_address?: Address;
 }
 
 export interface FatherDetails {
@@ -146,6 +145,18 @@ export interface TechnicalProcessing {
   storage_frame_no?: string;
   storage_slot_no?: string;
   report_generated?: boolean;
+  // Sample reception fields
+  sample_received_date_time?: string;
+  received_by?: string;
+  source_received_by?: string;
+  kitbox_temperature?: string;
+  // Contents fields
+  blood_bag?: boolean;
+  gel_packs?: boolean;
+  cord_tissue?: boolean;
+  maternal_blood?: boolean;
+  checklist_duly_filled?: boolean;
+  sample_status?: 'accepted' | 'rejected';
 }
 
 export interface ScellcareLead {

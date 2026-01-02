@@ -343,6 +343,18 @@ const ScellCareWorkflow = () => {
         setStorageQuadrantNo(currentLead.technical_processing.storage_quadrant_no || "");
         setStorageFrameNo(currentLead.technical_processing.storage_frame_no || "");
         setStorageSlotNo(currentLead.technical_processing.storage_slot_no || "");
+        // Sample reception fields
+        setSampleReceivedDateTime(currentLead.technical_processing.sample_received_date_time || "");
+        setReceivedBy(currentLead.technical_processing.received_by || "");
+        setSourceReceivedBy(currentLead.technical_processing.source_received_by || "");
+        setKitboxTemperature(currentLead.technical_processing.kitbox_temperature || "");
+        // Contents fields
+        setBloodBag(currentLead.technical_processing.blood_bag || false);
+        setGelPacks(currentLead.technical_processing.gel_packs || false);
+        setCordTissue(currentLead.technical_processing.cord_tissue || false);
+        setMaternalBlood(currentLead.technical_processing.maternal_blood || false);
+        setChecklistDulyFilled(currentLead.technical_processing.checklist_duly_filled || false);
+        setSampleStatus(currentLead.technical_processing.sample_status || 'accepted');
       }
 
       // Documents
@@ -580,7 +592,7 @@ const ScellCareWorkflow = () => {
     
     // Mother Info
     const m = ag.agreement_mother_details || {};
-    if (!m.client_name || !m.surname || !m.expected_delivery_date || !m.occupation || !m.cell_phone_1 || !m.email_1 || !m.scheduled_cesarean || !m.multiple_births || !m.permanent_address || !m.house_address) return false;
+    if (!m.client_name || !m.surname || !m.expected_delivery_date || !m.occupation || !m.cell_phone_1 || !m.email_1 || !m.scheduled_cesarean || !m.multiple_births || !m.permanent_address) return false;
     
     // Father Info
     const f = ag.agreement_father_details || {};
@@ -588,7 +600,7 @@ const ScellCareWorkflow = () => {
     
     // Delivery Info
     const d = ag.agreement_delivery_details || {};
-    if (!d.hospital_name || !d.hospital_location || !d.contact_no || !d.doctor_name || !d.doctor_phone) return false;
+    if (!d.hospital_name || !d.hospital_location || !d.contact_no) return false;
     
     // Health Questionnaire - check required fields
     const h = ag.agreement_health_questionnaire || {};
@@ -736,6 +748,20 @@ const ScellCareWorkflow = () => {
   const [storageQuadrantNo, setStorageQuadrantNo] = useState(currentLead?.technical_processing?.storage_quadrant_no || "");
   const [storageFrameNo, setStorageFrameNo] = useState(currentLead?.technical_processing?.storage_frame_no || "");
   const [storageSlotNo, setStorageSlotNo] = useState(currentLead?.technical_processing?.storage_slot_no || "");
+
+  // Sample Reception fields - Initialize from lead data
+  const [sampleReceivedDateTime, setSampleReceivedDateTime] = useState(currentLead?.technical_processing?.sample_received_date_time || "");
+  const [receivedBy, setReceivedBy] = useState(currentLead?.technical_processing?.received_by || "");
+  const [sourceReceivedBy, setSourceReceivedBy] = useState(currentLead?.technical_processing?.source_received_by || "");
+  const [kitboxTemperature, setKitboxTemperature] = useState(currentLead?.technical_processing?.kitbox_temperature || "");
+
+  // Contents fields - Initialize from lead data
+  const [bloodBag, setBloodBag] = useState(currentLead?.technical_processing?.blood_bag || false);
+  const [gelPacks, setGelPacks] = useState(currentLead?.technical_processing?.gel_packs || false);
+  const [cordTissue, setCordTissue] = useState(currentLead?.technical_processing?.cord_tissue || false);
+  const [maternalBlood, setMaternalBlood] = useState(currentLead?.technical_processing?.maternal_blood || false);
+  const [checklistDulyFilled, setChecklistDulyFilled] = useState(currentLead?.technical_processing?.checklist_duly_filled || false);
+  const [sampleStatus, setSampleStatus] = useState<'accepted' | 'rejected'>(currentLead?.technical_processing?.sample_status || 'accepted');
 
   // Validation functions
   const validatePhone = (phone: string) => {
@@ -971,7 +997,6 @@ const ScellCareWorkflow = () => {
               full_address: appointmentPlace,
               city: currentLead?.address?.city || "",
               state: currentLead?.address?.state || "",
-              country: currentLead?.address?.country || "India",
               postal_code: (currentLead?.address as any)?.postal_code || "",
             };
           }
@@ -1405,6 +1430,27 @@ const ScellCareWorkflow = () => {
       newErrors.storageSlotNo = "Storage slot number is required";
     }
     
+    // Validation for new sample reception fields
+    if (!sampleReceivedDateTime.trim()) {
+      newErrors.sampleReceivedDateTime = "Sample received date and time is required";
+    }
+    if (!receivedBy.trim()) {
+      newErrors.receivedBy = "Received by is required";
+    } else if (receivedBy.length > 100) {
+      newErrors.receivedBy = "Received by name must be 100 characters or less";
+    }
+    if (!sourceReceivedBy.trim()) {
+      newErrors.sourceReceivedBy = "Source received by is required";
+    } else if (sourceReceivedBy.length > 100) {
+      newErrors.sourceReceivedBy = "Source received by name must be 100 characters or less";
+    }
+    if (!kitboxTemperature.trim()) {
+      newErrors.kitboxTemperature = "Kitbox temperature is required";
+    }
+    if (!sampleStatus) {
+      newErrors.sampleStatus = "Sample status (Accepted/Rejected) is required";
+    }
+    
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
@@ -1441,6 +1487,18 @@ const ScellCareWorkflow = () => {
           storage_quadrant_no: storageQuadrantNo,
           storage_frame_no: storageFrameNo,
           storage_slot_no: storageSlotNo,
+          // Sample reception fields
+          sample_received_date_time: sampleReceivedDateTime,
+          received_by: receivedBy,
+          source_received_by: sourceReceivedBy,
+          kitbox_temperature: kitboxTemperature,
+          // Contents fields
+          blood_bag: bloodBag,
+          gel_packs: gelPacks,
+          cord_tissue: cordTissue,
+          maternal_blood: maternalBlood,
+          checklist_duly_filled: checklistDulyFilled,
+          sample_status: sampleStatus,
           report_generated: false,
         },
       })) as any);
@@ -3600,22 +3658,6 @@ const ScellCareWorkflow = () => {
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <Label className="font-semibold">Time Interval <span className="text-red-500">*</span></Label>
-                  <Input
-                    value={timeInterval}
-                    onChange={(e) => {
-                      setTimeInterval(e.target.value);
-                      clearError("timeInterval");
-                    }}
-                    disabled={sampleCollectionCompleted && technicalDataSaved}
-                    placeholder="Enter time in minutes"
-                    className={`h-9 ${errors.timeInterval ? "border-red-500" : ""}`}
-                  />
-                  {errors.timeInterval && (
-                    <p className="text-sm text-red-500 mt-1">{errors.timeInterval}</p>
-                  )}
-                </div>
 
                 <div className="space-y-2 md:col-span-2">
                   <Label className="font-semibold">Nature of Collection of cord blood and cod tissue <span className="text-red-500">*</span></Label>
@@ -3717,22 +3759,6 @@ const ScellCareWorkflow = () => {
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <Label className="font-semibold">Hospital Name <span className="text-red-500">*</span></Label>
-                  <Input
-                    value={deliveryHospitalName}
-                    onChange={(e) => {
-                      setDeliveryHospitalName(e.target.value);
-                      clearError("deliveryHospitalName");
-                    }}
-                    disabled={sampleCollectionCompleted && technicalDataSaved}
-                    placeholder="Enter hospital name"
-                    className={`h-9 ${errors.deliveryHospitalName ? "border-red-500" : ""}`}
-                  />
-                  {errors.deliveryHospitalName && (
-                    <p className="text-sm text-red-500 mt-1">{errors.deliveryHospitalName}</p>
-                  )}
-                </div>
               </div>
 
               {!(sampleCollectionCompleted && technicalDataSaved) && (
@@ -4026,6 +4052,180 @@ const ScellCareWorkflow = () => {
                     />
                     {errors.cryopreservationExpiry && (
                       <p className="text-sm text-red-500 mt-1">{errors.cryopreservationExpiry}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Sample Reception at Lab */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-semibold border-b pb-2 text-primary">Sample received at lab</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Date & Time <span className="text-red-500">*</span></Label>
+                    <Input
+                      type="datetime-local"
+                      value={sampleReceivedDateTime}
+                      onChange={(e) => {
+                        setSampleReceivedDateTime(e.target.value);
+                        clearError("sampleReceivedDateTime");
+                      }}
+                      disabled={isTechnicalViewMode}
+                      className={`h-9 ${errors.sampleReceivedDateTime ? "border-red-500" : ""}`}
+                    />
+                    {errors.sampleReceivedDateTime && (
+                      <p className="text-sm text-red-500 mt-1">{errors.sampleReceivedDateTime}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Received by <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={receivedBy}
+                      onChange={(e) => {
+                        setReceivedBy(e.target.value);
+                        clearError("receivedBy");
+                      }}
+                      disabled={isTechnicalViewMode}
+                      placeholder="Enter receiver name"
+                      className={`h-9 ${errors.receivedBy ? "border-red-500" : ""}`}
+                    />
+                    {errors.receivedBy && (
+                      <p className="text-sm text-red-500 mt-1">{errors.receivedBy}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Source received by <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={sourceReceivedBy}
+                      onChange={(e) => {
+                        setSourceReceivedBy(e.target.value);
+                        clearError("sourceReceivedBy");
+                      }}
+                      disabled={isTechnicalViewMode}
+                      placeholder="Enter source name"
+                      className={`h-9 ${errors.sourceReceivedBy ? "border-red-500" : ""}`}
+                    />
+                    {errors.sourceReceivedBy && (
+                      <p className="text-sm text-red-500 mt-1">{errors.sourceReceivedBy}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Kitbox temperature <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={kitboxTemperature}
+                      onChange={(e) => {
+                        setKitboxTemperature(e.target.value);
+                        clearError("kitboxTemperature");
+                      }}
+                      disabled={isTechnicalViewMode}
+                      placeholder="e.g., 2-8°C"
+                      className={`h-9 ${errors.kitboxTemperature ? "border-red-500" : ""}`}
+                    />
+                    {errors.kitboxTemperature && (
+                      <p className="text-sm text-red-500 mt-1">{errors.kitboxTemperature}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h4 className="text-md font-semibold">Contents:</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        id="bloodBag"
+                        checked={bloodBag}
+                        onChange={(e) => {
+                          setBloodBag(e.target.checked);
+                        }}
+                        disabled={isTechnicalViewMode}
+                        className="h-4 w-4"
+                      />
+                      <Label htmlFor="bloodBag" className="cursor-pointer">Blood Bag</Label>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        id="gelPacks"
+                        checked={gelPacks}
+                        onChange={(e) => {
+                          setGelPacks(e.target.checked);
+                        }}
+                        disabled={isTechnicalViewMode}
+                        className="h-4 w-4"
+                      />
+                      <Label htmlFor="gelPacks" className="cursor-pointer">Gel Packs</Label>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        id="cordTissue"
+                        checked={cordTissue}
+                        onChange={(e) => {
+                          setCordTissue(e.target.checked);
+                        }}
+                        disabled={isTechnicalViewMode}
+                        className="h-4 w-4"
+                      />
+                      <Label htmlFor="cordTissue" className="cursor-pointer">Cord Tissue</Label>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        id="maternalBlood"
+                        checked={maternalBlood}
+                        onChange={(e) => {
+                          setMaternalBlood(e.target.checked);
+                        }}
+                        disabled={isTechnicalViewMode}
+                        className="h-4 w-4"
+                      />
+                      <Label htmlFor="maternalBlood" className="cursor-pointer">Maternal Blood</Label>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        id="checklistDulyFilled"
+                        checked={checklistDulyFilled}
+                        onChange={(e) => {
+                          setChecklistDulyFilled(e.target.checked);
+                        }}
+                        disabled={isTechnicalViewMode}
+                        className="h-4 w-4"
+                      />
+                      <Label htmlFor="checklistDulyFilled" className="cursor-pointer">Checklist duly filled</Label>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold">Sample - Accepted or Rejected <span className="text-red-500">*</span></Label>
+                    <RadioGroup 
+                      value={sampleStatus} 
+                      onValueChange={(value: 'accepted' | 'rejected') => {
+                        setSampleStatus(value);
+                        clearError("sampleStatus");
+                      }} 
+                      disabled={isTechnicalViewMode}
+                      className={`flex gap-4 ${errors.sampleStatus ? "border border-red-500 rounded-lg p-2" : ""}`}
+                    >
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="accepted" id="sample-accepted" />
+                        <Label htmlFor="sample-accepted" className="cursor-pointer">Accepted</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="rejected" id="sample-rejected" />
+                        <Label htmlFor="sample-rejected" className="cursor-pointer">Rejected</Label>
+                      </div>
+                    </RadioGroup>
+                    {errors.sampleStatus && (
+                      <p className="text-sm text-red-500 mt-1">{errors.sampleStatus}</p>
                     )}
                   </div>
                 </div>

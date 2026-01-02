@@ -183,24 +183,31 @@ export default function EditInventory() {
   }
 
   return (
-    <div className="p-4 lg:p-8 max-w-2xl mx-auto animate-fade-in">
+    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
       {/* Breadcrumb */}
-      <div className="text-sm text-muted-foreground mb-6">
+      <div className="text-sm text-muted-foreground">
         <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; 
         <Link to="/settings/inventory" className="hover:text-foreground"> Inventory</Link> &gt; 
         <span className="text-foreground font-medium"> Edit Inventory</span>
       </div>
 
-      <Card>
+      {/* Header */}
+      <div className="flex items-center gap-4">
+        <Link to="/settings/inventory">
+          <Button variant="ghost" size="icon">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+        </Link>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Edit Inventory</h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1">Update inventory item information</p>
+        </div>
+      </div>
+
+      {/* Form */}
+      <Card className="mx-auto">
         <CardHeader>
-          <div className="flex items-center gap-3">
-            <Link to="/settings/inventory">
-              <Button variant="ghost" size="icon">
-                <ArrowLeft className="h-4 w-4" />
-              </Button>
-            </Link>
-            <CardTitle>Edit Inventory</CardTitle>
-          </div>
+          <CardTitle>Edit Inventory</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -221,11 +228,12 @@ export default function EditInventory() {
                 <Input
                   id="mobile"
                   type="tel"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   value={formData.mobile}
-                  onChange={(e) => handleInputChange("mobile", e.target.value)}
+                  onChange={(e) => handleInputChange("mobile", e.target.value.replace(/\D/g, ""))}
                   placeholder="Enter 10-digit mobile number"
                   maxLength={10}
-                  pattern="[0-9]{10}"
                   required
                 />
               </div>

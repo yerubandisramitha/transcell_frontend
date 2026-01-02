@@ -64,7 +64,6 @@ export default function ClientAgreementForm() {
     multipleBirths: string;
     multipleBirthsSpecify: string;
     permanentAddress: Address | {};
-    houseAddress: Address | {};
   }>({
     clientName: "",
     surname: "",
@@ -80,7 +79,6 @@ export default function ClientAgreementForm() {
     multipleBirths: "",
     multipleBirthsSpecify: "",
     permanentAddress: {},
-    houseAddress: {},
   });
 
   // Father's Information
@@ -163,7 +161,6 @@ export default function ClientAgreementForm() {
           cellPhone1: leadData.mobile_number || prev.cellPhone1,
           email1: leadData.email || prev.email1,
           permanentAddress: leadData.address?.full_address || prev.permanentAddress,
-          houseAddress: leadData.address?.full_address || prev.houseAddress,
         }));
 
         // Father basic details
@@ -235,14 +232,6 @@ export default function ClientAgreementForm() {
               city: leadData.agreement_mother_details.permanent_address?.city || leadData.agreement_mother_details.city || "",
               state: leadData.agreement_mother_details.permanent_address?.state || leadData.agreement_mother_details.state || "",
               pincode: leadData.agreement_mother_details.permanent_address?.pincode || leadData.agreement_mother_details.postal_code || ""
-            } : {},
-            houseAddress: leadData.agreement_mother_details.house_address ? {
-              street_no: leadData.agreement_mother_details.house_address?.street_no || "",
-              block: leadData.agreement_mother_details.house_address?.block || "",
-              area: leadData.agreement_mother_details.house_address?.area || "",
-              city: leadData.agreement_mother_details.house_address?.city || leadData.agreement_mother_details.city || "",
-              state: leadData.agreement_mother_details.house_address?.state || leadData.agreement_mother_details.state || "",
-              pincode: leadData.agreement_mother_details.house_address?.pincode || leadData.agreement_mother_details.postal_code || ""
             } : {},
           });
         }
@@ -350,7 +339,6 @@ export default function ClientAgreementForm() {
         multiple_births: motherData.multipleBirths || undefined,
         multiple_births_specify: motherData.multipleBirthsSpecify || undefined,
         permanent_address: motherData.permanentAddress && Object.keys(motherData.permanentAddress).length > 0 ? motherData.permanentAddress as any : undefined,
-        house_address: motherData.houseAddress && Object.keys(motherData.houseAddress).length > 0 ? motherData.houseAddress as any : undefined,
       },
       agreement_father_details: {
         first_name: fatherData.firstName || undefined,
@@ -620,21 +608,6 @@ export default function ClientAgreementForm() {
       }
     }
     
-    if (!motherData.houseAddress || !Object.keys(motherData.houseAddress).length) {
-      newErrors.motherHouseAddress = "House address is required";
-    } else {
-      // Check ALL fields in house address using superior validation
-      const houseAddr = motherData.houseAddress as any;
-      
-      // Check that ALL fields are filled (not empty and not just whitespace)
-      const allHouseFieldsFilled = Object.values(houseAddr).every((v: any) => v && (v as string).trim() !== '');
-      if (!allHouseFieldsFilled) {
-        newErrors.motherHouseAddress = "House address is required (all fields must be filled).";
-      } else if (!/^\d{6}$/.test(houseAddr.pincode || '')) {
-        newErrors.motherHouseAddress = "Pincode must be 6 digits in house address.";
-      }
-    }
-    
     // Father's Information
     if (!fatherData.firstName.trim()) {
       newErrors.fatherFirstName = "Father first name is required";
@@ -677,14 +650,6 @@ export default function ClientAgreementForm() {
       newErrors.hospitalContactNo = "Hospital contact number is required";
     } else if (!validatePhone(deliveryData.contactNo)) {
       newErrors.hospitalContactNo = "Phone number must be exactly 10 digits";
-    }
-    if (!deliveryData.doctorName.trim()) {
-      newErrors.doctorName = "Doctor name is required";
-    }
-    if (!deliveryData.doctorPhone.trim()) {
-      newErrors.doctorPhone = "Doctor phone is required";
-    } else if (!validatePhone(deliveryData.doctorPhone)) {
-      newErrors.doctorPhone = "Phone number must be exactly 10 digits";
     }
 
     // Health Questionnaire - All required
@@ -828,7 +793,10 @@ export default function ClientAgreementForm() {
       // PDF will be generated when proceeding to paramedic assignment
       
       // Navigate back to workflow at the Documents section - after saving agreement, go to Documents section
-      navigate(`/scellcare/workflow/${id}?section=${encodeURIComponent("Documents")}`);
+      // Add a small delay to ensure data is properly saved before navigation
+      setTimeout(() => {
+        navigate(`/scellcare/workflow/${id}?section=${encodeURIComponent("Documents")}`);
+      }, 500);
     } catch (error: any) {
       const errorMessage = error?.message || "Failed to save agreement. Please try again.";
       toast.error(errorMessage);
@@ -1150,19 +1118,6 @@ export default function ClientAgreementForm() {
                     />
                     {errors.motherPermanentAddress && <p className="text-sm text-red-600 mt-1">{errors.motherPermanentAddress}</p>}
                   </div>
-                  <div>
-                    <Label htmlFor="houseAddress">House Address <span className="text-red-600">*</span></Label>
-                    <AddressInput
-                      address={motherData.houseAddress}
-                      onChange={(address) => {
-                        setMotherData({ ...motherData, houseAddress: address });
-                        if (errors.motherHouseAddress) setErrors({ ...errors, motherHouseAddress: "" });
-                      }}
-                      prefix="mother"
-                      errors={errors}
-                    />
-                    {errors.motherHouseAddress && <p className="text-sm text-red-600 mt-1">{errors.motherHouseAddress}</p>}
-                  </div>
                 </div>
 
                 {/* <div className="mt-6 space-y-3">
@@ -1385,13 +1340,12 @@ export default function ClientAgreementForm() {
                     {errors.hospitalContactNo && <p className="text-sm text-red-600 mt-1">{errors.hospitalContactNo}</p>}
                   </div>
                   <div>
-                    <Label htmlFor="doctorName">Attending Delivery Doctor's Name <span className="text-red-600">*</span></Label>
+                    <Label htmlFor="doctorName">Attending Delivery Doctor's Name</Label>
                     <Input
                       id="doctorName"
                       value={deliveryData.doctorName}
                       onChange={(e) => {
                         setDeliveryData({ ...deliveryData, doctorName: e.target.value });
-                        if (errors.doctorName) setErrors({ ...errors, doctorName: "" });
                       }}
                       placeholder="Enter doctor's name"
                       className={errors.doctorName ? "border-red-500" : ""}
@@ -1399,13 +1353,12 @@ export default function ClientAgreementForm() {
                     {errors.doctorName && <p className="text-sm text-red-600 mt-1">{errors.doctorName}</p>}
                   </div>
                   <div>
-                    <Label htmlFor="doctorPhone">Attending Delivery Doctor's Phone <span className="text-red-600">*</span></Label>
+                    <Label htmlFor="doctorPhone">Attending Delivery Doctor's Phone</Label>
                     <Input
                       id="doctorPhone"
                       value={deliveryData.doctorPhone}
                       onChange={(e) => {
                         setDeliveryData({ ...deliveryData, doctorPhone: e.target.value });
-                        if (errors.doctorPhone) setErrors({ ...errors, doctorPhone: "" });
                       }}
                       placeholder="Enter 10-digit doctor's phone"
                       className={errors.doctorPhone ? "border-red-500" : ""}
@@ -2092,7 +2045,7 @@ export default function ClientAgreementForm() {
                   <p className="mb-4 font-semibold">By and Between:</p>
 
                   <p className="mb-4">
-                    <strong>I)</strong> Transcell Biolife Private Limited, a company incorporated under the companies
+                    <strong>I)</strong> Transcell Biosciences Private Limited, a company incorporated under the companies
                     Act, 1956, having its registered office at Corporate Office: Plot No. 70-A/B, Door No.8-293/82/2,
                     Sri Venkateshwara Road, Road No.12, Banjara Hills, MLA Colony, Hyderabad - 500 034, Telangana,
                     India., (hereinafter referred to as 'Transcell", which terms unless repugnant to the context shall
@@ -2323,7 +2276,7 @@ export default function ClientAgreementForm() {
                   <ol className="list-decimal pl-6 space-y-3">
                     <li>
                       Execute the enrollment, consent form along with the agreement form and all the required documents.
-                      The same shall be submitted to Transcell representative/s or Transcell Biolife Pvt. Ltd., during
+                      The same shall be submitted to Transcell representative/s or Transcell Biosciences Pvt. Ltd., during
                       the time of registration, prior to delivery or within 48 hours form the delivery time so as to
                       process the specimen/s failing which Transcell would not own responsibility of processing the
                       specimen/s and issuing the confirmation of the same.
@@ -2482,7 +2435,7 @@ export default function ClientAgreementForm() {
                       child and his/her immediate family.
                     </li>
                     <li>
-                      Full payments should have been received by Transcell Biolife as per the plan without availing any
+                      Full payments should have been received by Transcell Biosciences as per the plan without availing any
                       discount and any payment default.
                     </li>
                   </ol>
@@ -2718,7 +2671,7 @@ export default function ClientAgreementForm() {
                 <div className="mt-8 bg-muted/20 p-6 rounded-lg">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <p className="font-semibold mb-2">For Transcell Biolife Private Limited</p>
+                      <p className="font-semibold mb-2">For Transcell Biosciences Private Limited</p>
                       <div className="mt-4">
                         <Label>Authorized Signature</Label>
                         <div className="border-t border-foreground mt-8 pt-2">
@@ -2751,7 +2704,7 @@ export default function ClientAgreementForm() {
                   <p className="mb-4">
                     I, am the mother of the unborn child ("Child") representing myself, the Child, its parents, and
                     legal guardians (collectively referred to as "the Client"). I am legally entitled to sign this
-                    document on behalf of my Child and all of its parents and guardians. I authorize Transcell Biolife
+                    document on behalf of my Child and all of its parents and guardians. I authorize Transcell Biosciences
                     Pvt. Ltd. (Transcell), to process, and store the stem cells contained therein (collectively, "Cord")
                     in accordance with the Client Service Agreement executed separately.
                   </p>
