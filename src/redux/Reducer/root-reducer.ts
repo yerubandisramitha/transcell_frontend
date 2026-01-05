@@ -1,5 +1,6 @@
 import { combineReducers } from "redux";
 import { hospitalReducer, salesExecutiveReducer, inventoryReducer, authReducer, scellcareLeadReducer, payoutReducer, pregenReducer, transvidanReducer, roleReducer, userReducer, dashboardReducer, leadDashboardReducer, pregenCountSummaryReducer, notificationReducer } from "@/redux/Reducer/reducer";
+import { userServerSettingsReducer } from "@/redux/Reducer/userServerSettingsReducer";
 
 export const rootReducer = combineReducers({
   hospital: hospitalReducer,
@@ -16,6 +17,7 @@ export const rootReducer = combineReducers({
   leadDashboard: leadDashboardReducer,
   pregenCountSummary: pregenCountSummaryReducer,
   notification: notificationReducer,
+  userServerSettings: userServerSettingsReducer,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;

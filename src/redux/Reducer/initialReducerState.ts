@@ -9,6 +9,7 @@ import type { Payout } from '@/services/types';
 import type { PregenClient, TransvidanCase } from "@/services/types";
 import type { NotificationItem } from "@/services/types";
 import type { PaginationInfo } from "@/components/DataTablePagination";
+import type { UserServerSettings } from "@/services/types/userServerSettings";
 
 export interface HospitalState {
   list: Hospital[];
@@ -218,6 +219,22 @@ export const initialTransvidanState: TransvidanState = {
   selectedId: null,
   listLoading: false,
   detailsLoading: false,
+  error: null,
+  pagination: null,
+};
+
+export interface UserServerSettingsState {
+  list: UserServerSettings[];
+  selected: UserServerSettings | null;
+  loading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+}
+
+export const initialUserServerSettingsState: UserServerSettingsState = {
+  list: [],
+  selected: null,
+  loading: false,
   error: null,
   pagination: null,
 };

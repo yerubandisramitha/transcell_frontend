@@ -44,6 +44,7 @@ const ScellCareWorkflow = () => {
   const [currentLead, setCurrentLead] = useState<ScellcareLead | null>(null);
   const [isLoadingLead, setIsLoadingLead] = useState(true);
   const [leadError, setLeadError] = useState<string | null>(null);
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const currentStageIndex = currentLead ? stageOrder.indexOf(currentLead.status || "Telecalling & Sales") : 0;
   
   // Refs for scrolling to incomplete sections
@@ -1161,6 +1162,8 @@ const ScellCareWorkflow = () => {
       // Generate PDF before proceeding to paramedic assignment
       if (!currentLead?.client_agreement_pdf_link) {
         toast.info("Generating Client Agreement PDF...");
+        setIsGeneratingPDF(true); // Start loading animation
+        
         try {
           const pdfResult = await fileUploadApi.generateClientAgreementPDF(id!);
           console.log("PDF generated successfully:", pdfResult);
@@ -1172,7 +1175,7 @@ const ScellCareWorkflow = () => {
           })) as any);
           
           console.log("PDF link saved to database");
-          toast.success("Client Agreement PDF generated successfully");
+          toast.success("Client Agreement PDF generated successfully. Scroll to top to download agreement.");
           
           // Refresh current lead data to show download button immediately
           setCurrentLead(prev => ({
@@ -1182,6 +1185,8 @@ const ScellCareWorkflow = () => {
         } catch (pdfError: any) {
           console.error("PDF generation error:", pdfError);
           toast.error("PDF generation failed, but proceeding to paramedic assignment");
+        } finally {
+          setIsGeneratingPDF(false); // Stop loading animation
         }
       }
 
@@ -1887,7 +1892,7 @@ const ScellCareWorkflow = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => window.open(currentLead.client_agreement_pdf_link, '_blank')}
-                  className="gap-1"
+                  className="gap-1 bg-green-600 text-white hover:bg-green-700"
                 >
                   <Download className="h-4 w-4" />
                   Download Agreement
@@ -3228,8 +3233,16 @@ const ScellCareWorkflow = () => {
                     onClick={handleProceedToParamedic}
                     size="sm"
                     className="w-auto"
+                    disabled={isGeneratingPDF}
                   >
-                    Proceed to Paramedic Assignment
+                    {isGeneratingPDF ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent border-r-transparent border-b-transparent animate-spin rounded-full mr-2"></div>
+                        Generating PDF...
+                      </>
+                    ) : (
+                      "Proceed to Paramedic Assignment"
+                    )}
                   </Button>
                 </div>
               )}

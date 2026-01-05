@@ -16,6 +16,7 @@ import type {
 import type { SalesExecutive, SalesExecutiveListParams } from "@/services/types";
 import type { LoginPayload, LoginResponse, User, ScellcareLead, ScellcareLeadListParams, CreateLeadPayload } from "@/services/types";
 import type { Payout, PayoutListParams } from "@/services/types";
+import type { UserServerSettings, UserServerSettingsListParams, CreateUserServerSettingsPayload, UpdateUserServerSettingsPayload } from "@/services/types/userServerSettings";
 import {
   HOSPITAL_LIST_REQUEST,
   HOSPITAL_LIST_SUCCESS,
@@ -92,6 +93,25 @@ import {
   NOTIFICATION_MARK_READ_REQUEST,
   NOTIFICATION_MARK_READ_SUCCESS,
   NOTIFICATION_MARK_READ_FAIL,
+  USER_SERVER_SETTINGS_LIST_REQUEST,
+  USER_SERVER_SETTINGS_LIST_SUCCESS,
+  USER_SERVER_SETTINGS_LIST_FAIL,
+  USER_SERVER_SETTINGS_DETAILS_REQUEST,
+  USER_SERVER_SETTINGS_DETAILS_SUCCESS,
+  USER_SERVER_SETTINGS_DETAILS_FAIL,
+  USER_SERVER_SETTINGS_CLEAR_SELECTED,
+  USER_SERVER_SETTINGS_CREATE_REQUEST,
+  USER_SERVER_SETTINGS_CREATE_SUCCESS,
+  USER_SERVER_SETTINGS_CREATE_FAIL,
+  USER_SERVER_SETTINGS_UPDATE_REQUEST,
+  USER_SERVER_SETTINGS_UPDATE_SUCCESS,
+  USER_SERVER_SETTINGS_UPDATE_FAIL,
+  USER_SERVER_SETTINGS_DELETE_REQUEST,
+  USER_SERVER_SETTINGS_DELETE_SUCCESS,
+  USER_SERVER_SETTINGS_DELETE_FAIL,
+  USER_SERVER_SETTINGS_UPSERT_REQUEST,
+  USER_SERVER_SETTINGS_UPSERT_SUCCESS,
+  USER_SERVER_SETTINGS_UPSERT_FAIL,
 } from "@/redux/Action/actionType";
 
 // Auth/User constants (re-added if removed)
@@ -1376,4 +1396,162 @@ export type DashboardActions =
   | { type: typeof DASHBOARD_DATA_REQUEST }
   | { type: typeof DASHBOARD_DATA_SUCCESS; payload: any }
   | { type: typeof DASHBOARD_DATA_FAIL; payload: string };
+
+// User Server Settings Actions
+export const listUserServerSettings = (params: UserServerSettingsListParams) => async (dispatch: Dispatch) => {
+  dispatch({ type: USER_SERVER_SETTINGS_LIST_REQUEST });
+  try {
+    const queryParams = new URLSearchParams();
+    if (params?.page_no) queryParams.append("page_no", String(params.page_no));
+    if (params?.per_page) queryParams.append("per_page", String(params.per_page));
+    if (params?.is_active !== undefined) queryParams.append("is_active", String(params.is_active));
+    if (params?.company_id) queryParams.append("company_id", String(params.company_id));
+    if (params?.code) queryParams.append("code", params.code);
+    if (params?.setting_type) queryParams.append("setting_type", params.setting_type);
+    if (params?.search) queryParams.append("search", params.search);
+    
+    const response: any = await apiCall(`/user_server_settings?${queryParams.toString()}`);
+    dispatch({
+      type: USER_SERVER_SETTINGS_LIST_SUCCESS,
+      payload: response,
+    });
+  } catch (error: any) {
+    dispatch({
+      type: USER_SERVER_SETTINGS_LIST_FAIL,
+      payload: error.message || 'Failed to fetch user server settings',
+    });
+  }
+};
+
+export const getUserServerSettings = (id: number) => async (dispatch: Dispatch) => {
+  dispatch({ type: USER_SERVER_SETTINGS_DETAILS_REQUEST });
+  try {
+    const response: any = await apiCall(`/user_server_settings/${id}`);
+    dispatch({
+      type: USER_SERVER_SETTINGS_DETAILS_SUCCESS,
+      payload: response,
+    });
+  } catch (error: any) {
+    dispatch({
+      type: USER_SERVER_SETTINGS_DETAILS_FAIL,
+      payload: error.message || 'Failed to fetch user server settings',
+    });
+  }
+};
+
+export const getUserServerSettingsByCode = (code: string) => async (dispatch: Dispatch) => {
+  dispatch({ type: USER_SERVER_SETTINGS_DETAILS_REQUEST });
+  try {
+    const response: any = await apiCall(`/user_server_settings/code/${code}`);
+    dispatch({
+      type: USER_SERVER_SETTINGS_DETAILS_SUCCESS,
+      payload: response,
+    });
+  } catch (error: any) {
+    dispatch({
+      type: USER_SERVER_SETTINGS_DETAILS_FAIL,
+      payload: error.message || 'Failed to fetch user server settings',
+    });
+  }
+};
+
+export const createUserServerSettings = (data: CreateUserServerSettingsPayload) => async (dispatch: Dispatch) => {
+  dispatch({ type: USER_SERVER_SETTINGS_CREATE_REQUEST });
+  try {
+    const response: any = await apiCall(`/user_server_settings`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    dispatch({
+      type: USER_SERVER_SETTINGS_CREATE_SUCCESS,
+      payload: response,
+    });
+  } catch (error: any) {
+    dispatch({
+      type: USER_SERVER_SETTINGS_CREATE_FAIL,
+      payload: error.message || 'Failed to create user server settings',
+    });
+  }
+};
+
+export const updateUserServerSettings = (id: number, data: UpdateUserServerSettingsPayload) => async (dispatch: Dispatch) => {
+  dispatch({ type: USER_SERVER_SETTINGS_UPDATE_REQUEST });
+  try {
+    const response: any = await apiCall(`/user_server_settings/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    dispatch({
+      type: USER_SERVER_SETTINGS_UPDATE_SUCCESS,
+      payload: response,
+    });
+  } catch (error: any) {
+    dispatch({
+      type: USER_SERVER_SETTINGS_UPDATE_FAIL,
+      payload: error.message || 'Failed to update user server settings',
+    });
+  }
+};
+
+export const upsertUserServerSettings = (data: UpdateUserServerSettingsPayload) => async (dispatch: Dispatch) => {
+  dispatch({ type: USER_SERVER_SETTINGS_UPSERT_REQUEST });
+  try {
+    const response: any = await apiCall(`/user_server_settings`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    dispatch({
+      type: USER_SERVER_SETTINGS_UPSERT_SUCCESS,
+      payload: response,
+    });
+  } catch (error: any) {
+    dispatch({
+      type: USER_SERVER_SETTINGS_UPSERT_FAIL,
+      payload: error.message || 'Failed to upsert user server settings',
+    });
+  }
+};
+
+export const deleteUserServerSettings = (id: number) => async (dispatch: Dispatch) => {
+  dispatch({ type: USER_SERVER_SETTINGS_DELETE_REQUEST });
+  try {
+    const response: any = await apiCall(`/user_server_settings/${id}`, {
+      method: 'DELETE',
+    });
+    dispatch({
+      type: USER_SERVER_SETTINGS_DELETE_SUCCESS,
+      payload: response,
+    });
+  } catch (error: any) {
+    dispatch({
+      type: USER_SERVER_SETTINGS_DELETE_FAIL,
+      payload: error.message || 'Failed to delete user server settings',
+    });
+  }
+};
+
+export const clearSelectedUserServerSettings = () => (dispatch: Dispatch) => {
+  dispatch({ type: USER_SERVER_SETTINGS_CLEAR_SELECTED });
+};
+
+export type UserServerSettingsActions =
+  | { type: typeof USER_SERVER_SETTINGS_LIST_REQUEST }
+  | { type: typeof USER_SERVER_SETTINGS_LIST_SUCCESS; payload: any }
+  | { type: typeof USER_SERVER_SETTINGS_LIST_FAIL; payload: string }
+  | { type: typeof USER_SERVER_SETTINGS_DETAILS_REQUEST }
+  | { type: typeof USER_SERVER_SETTINGS_DETAILS_SUCCESS; payload: any }
+  | { type: typeof USER_SERVER_SETTINGS_DETAILS_FAIL; payload: string }
+  | { type: typeof USER_SERVER_SETTINGS_CLEAR_SELECTED }
+  | { type: typeof USER_SERVER_SETTINGS_CREATE_REQUEST }
+  | { type: typeof USER_SERVER_SETTINGS_CREATE_SUCCESS; payload: any }
+  | { type: typeof USER_SERVER_SETTINGS_CREATE_FAIL; payload: string }
+  | { type: typeof USER_SERVER_SETTINGS_UPDATE_REQUEST }
+  | { type: typeof USER_SERVER_SETTINGS_UPDATE_SUCCESS; payload: any }
+  | { type: typeof USER_SERVER_SETTINGS_UPDATE_FAIL; payload: string }
+  | { type: typeof USER_SERVER_SETTINGS_DELETE_REQUEST }
+  | { type: typeof USER_SERVER_SETTINGS_DELETE_SUCCESS; payload: any }
+  | { type: typeof USER_SERVER_SETTINGS_DELETE_FAIL; payload: string }
+  | { type: typeof USER_SERVER_SETTINGS_UPSERT_REQUEST }
+  | { type: typeof USER_SERVER_SETTINGS_UPSERT_SUCCESS; payload: any }
+  | { type: typeof USER_SERVER_SETTINGS_UPSERT_FAIL; payload: string };
 

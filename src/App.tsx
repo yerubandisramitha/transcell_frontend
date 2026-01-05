@@ -57,6 +57,7 @@ import Inventory from "./pages/settings/Inventory";
 import CreateInventory from "./pages/settings/CreateInventory";
 import EditInventory from "./pages/settings/EditInventory";
 import ViewInventory from "./pages/settings/ViewInventory";
+import PaymentProviders from "./pages/settings/PaymentProviders";
 import ClientAgreementForm from "./pages/scellcare/ClientAgreementForm";
 import Profile from "./pages/Profile";
 import CallLead from "./pages/scellcare/CallLead";
@@ -144,6 +145,7 @@ const App = () => (
             <Route path="/settings/inventory/create" element={<CreateInventory />} />
             <Route path="/settings/inventory/view/:id" element={<ViewInventory />} />
             <Route path="/settings/inventory/edit/:id" element={<EditInventory />} />
+            <Route path="/settings/payment-providers" element={<PaymentProviders />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Route>
