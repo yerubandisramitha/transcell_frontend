@@ -226,7 +226,7 @@ export default function PatientView() {
               <p className="text-sm font-medium text-muted-foreground">Doctor's Name</p>
               <div className="flex items-center gap-2 p-3 bg-info/10 rounded-lg">
                 <User className="h-5 w-5 text-info" />
-                <p className="text-base font-medium">{patientData.doctor_details?.name || "-"}</p>
+                <p className="text-base font-medium">{patientData.hospital_details?.doctor_name || "-"}</p>
               </div>
             </div>
             <div className="space-y-1">

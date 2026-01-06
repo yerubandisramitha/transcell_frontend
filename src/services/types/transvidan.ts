@@ -33,6 +33,7 @@ export interface NomineeDetails {
 
 export interface HospitalDetails {
   name?: string;
+  doctor_name?: string;
   contact_number?: string;
   address?: Address;
 }
@@ -87,7 +88,7 @@ export interface TransvidanCase {
   hospital_details?: HospitalDetails;
 
   // Doctor Details
-  doctor_details?: DoctorDetails;
+  // doctor_details?: DoctorDetails;
 
   // Attendant Details
   attendant_details?: AttendantDetails;
