@@ -45,6 +45,8 @@ const getStatusBadgeClasses = (status?: string) => {
       return "bg-sky-100 text-sky-800 border border-sky-200";
     case "generated pdf":
       return "bg-green-200 text-green-900 border border-green-300";
+    case "rejected":
+      return "bg-red-100 text-red-800 border border-red-200";
     case "documents pending":
       return "bg-rose-100 text-rose-800 border border-rose-200";
     default:
@@ -162,7 +164,7 @@ export default function ScellCare() {
           <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage and track all your leads</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
-          {userRole === "ADMIN" && (
+          {["ADMIN", "MASTER", "SALES_HEAD", "COUNSELLOR", "TELE_CALLER", "SALES_EXECUTIVE"].includes(userRole) && (
           <>
           <Link to="/scellcare/bulk-upload">
             <Button variant="outline" className="w-full sm:w-auto">
@@ -281,6 +283,8 @@ export default function ScellCare() {
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Age</th>
                   {/* <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Address</th> */}
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Hospital Name</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead Created By</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead Follow-up Date</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead Type</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Stage</th>
                   <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">Actions</th>
@@ -296,6 +300,8 @@ export default function ScellCare() {
                     <td className="px-6 py-4 text-sm text-muted-foreground">{lead.mother_age || "N/A"}</td>
                     {/* <td className="px-6 py-4 text-sm text-muted-foreground">{lead.address?.full_address || lead.address?.city || "N/A"}</td> */}
                     <td className="px-6 py-4 text-sm text-muted-foreground">{(lead.hospital_info as any)?.name || "N/A"}</td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead.created_by_name || "N/A"}</td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead.follow_up_date || "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{formatLeadType(lead.lead_type)}</td>
                     <td className="px-6 py-4">
                       <Badge variant="outline" className={`text-xs font-semibold ${getStatusBadgeClasses(lead.status)}`}>
@@ -310,12 +316,14 @@ export default function ScellCare() {
                             View
                           </Button>
                         </Link>
+                        {userRole !== "COUNSELLOR" && (
                         <Link to={`/scellcare/edit/${lead.id}`}>
                           <Button variant="ghost" size="sm">
                             <Edit className="h-4 w-4 mr-1" />
                             Edit
                           </Button>
                         </Link>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -376,12 +384,14 @@ export default function ScellCare() {
                         View
                       </Button>
                     </Link>
-                    <Link to={`/scellcare/edit/${lead.id}`} className="flex-1">
-                      <Button variant="outline" size="sm" className="w-full">
-                        <Edit className="h-4 w-4 mr-1" />
-                        Edit
-                      </Button>
-                    </Link>
+                    {userRole !== "COUNSELLOR" && (
+                      <Link to={`/scellcare/edit/${lead.id}`} className="flex-1">
+                        <Button variant="outline" size="sm" className="w-full">
+                          <Edit className="h-4 w-4 mr-1" />
+                          Edit
+                        </Button>
+                      </Link>
+                    )}
                   </div>
                 </div>
               </CardContent>

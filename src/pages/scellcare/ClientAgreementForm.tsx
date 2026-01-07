@@ -24,6 +24,14 @@ import type { AppDispatch } from "@/redux/store";
 import { uploadBase64, generateClientAgreementPDF } from "@/services/api/fileUpload";
 
 export default function ClientAgreementForm() {
+  const getTodayYMD = () => {
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
   const navigate = useNavigate();
   const { id } = useParams();
   const dispatch = useDispatch<AppDispatch>();
@@ -35,7 +43,7 @@ export default function ClientAgreementForm() {
   const [showImagePreview, setShowImagePreview] = useState(false);
 
   // Agreement Date
-  const [agreementDate, setAgreementDate] = useState("");
+  const [agreementDate, setAgreementDate] = useState(getTodayYMD());
 
   // Client Party Information
   const [clientPartyInfo, setClientPartyInfo] = useState({
@@ -133,12 +141,12 @@ export default function ClientAgreementForm() {
   // Mother signature details
   const [motherName, setMotherName] = useState("");
   const [motherSignature, setMotherSignature] = useState("");
-  const [motherSignatureDate, setMotherSignatureDate] = useState("");
+  const [motherSignatureDate, setMotherSignatureDate] = useState(getTodayYMD());
   
   // Father signature details
   const [fatherName, setFatherName] = useState("");
   const [fatherSignature, setFatherSignature] = useState<string>("");
-  const [fatherSignatureDate, setFatherSignatureDate] = useState("");
+  const [fatherSignatureDate, setFatherSignatureDate] = useState(getTodayYMD());
 
   const { state: sidebarState } = useSidebar();
   const sidebarWidth = sidebarState === 'expanded' ? '16rem' : '3rem';
@@ -189,11 +197,11 @@ export default function ClientAgreementForm() {
           state: leadData.address?.state || prev.state,
         }));
 
-        // Agreement date – prefer saved value, else fall back to delivery due date
+        // Agreement date – prefer saved value, else default to today's date (non-editable)
         if (leadData.agreement_date) {
           setAgreementDate(leadData.agreement_date);
-        } else if (leadData.delivery_due_date) {
-          setAgreementDate(leadData.delivery_due_date);
+        } else {
+          setAgreementDate(getTodayYMD());
         }
 
         // Populate agreement-specific client party information (overrides defaults)
@@ -291,10 +299,10 @@ export default function ClientAgreementForm() {
         if (leadData.agreement_signatures) {
           setMotherName(leadData.agreement_signatures.mother_name || leadData.mother_name || "");
           setMotherSignature(leadData.agreement_signatures.mother_signature || "");
-          setMotherSignatureDate(leadData.agreement_signatures.mother_signature_date || "");
+          setMotherSignatureDate(leadData.agreement_signatures.mother_signature_date || getTodayYMD());
           setFatherName(leadData.agreement_signatures.father_name || leadData.father_name ||"");
           setFatherSignature(leadData.agreement_signatures.father_signature || "");
-          setFatherSignatureDate(leadData.agreement_signatures.father_signature_date || "");
+          setFatherSignatureDate(leadData.agreement_signatures.father_signature_date || getTodayYMD());
         }
         
       } catch (error: any) {
@@ -1909,10 +1917,7 @@ export default function ClientAgreementForm() {
                             id="motherSignatureDate"
                             type="date"
                             value={motherSignatureDate}
-                            onChange={(e) => {
-                              setMotherSignatureDate(e.target.value);
-                              if (errors.motherSignatureDate) setErrors({ ...errors, motherSignatureDate: "" });
-                            }}
+                            disabled
                             className={errors.motherSignatureDate ? "border-red-500" : ""}
                           />
                           {errors.motherSignatureDate && <p className="text-sm text-red-600 mt-1">{errors.motherSignatureDate}</p>}
@@ -1974,10 +1979,7 @@ export default function ClientAgreementForm() {
                             id="fatherSignatureDate"
                             type="date"
                             value={fatherSignatureDate}
-                            onChange={(e) => {
-                              setFatherSignatureDate(e.target.value);
-                              if (errors.fatherSignatureDate) setErrors({ ...errors, fatherSignatureDate: "" });
-                            }}
+                            disabled
                             className={errors.fatherSignatureDate ? "border-red-500" : ""}
                           />
                           {errors.fatherSignatureDate && <p className="text-sm text-red-600 mt-1">{errors.fatherSignatureDate}</p>}
@@ -2033,10 +2035,7 @@ export default function ClientAgreementForm() {
                       id="agreementDate"
                       type="date"
                       value={agreementDate}
-                      onChange={(e) => {
-                        setAgreementDate(e.target.value);
-                        if (errors.agreementDate) setErrors({ ...errors, agreementDate: "" });
-                      }}
+                      disabled
                       className={`max-w-xs ${errors.agreementDate ? "border-red-500" : ""}`}
                     />
                     {errors.agreementDate && <p className="text-sm text-red-600 mt-1">{errors.agreementDate}</p>}

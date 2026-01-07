@@ -15,7 +15,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { createRazorpayOrder, razorpayCallback } from "@/redux/Action/action";
-import { format } from "date-fns";
+import { format, startOfDay } from "date-fns";
 import { CalendarIcon, Check, Phone, Upload, FileCheck, X, Eye, Loader2, Download } from "lucide-react";
 import "../index.css";
 import type { ScellcareLead } from "@/services/types";
@@ -70,10 +70,62 @@ const ScellCareWorkflow = () => {
   const reportInfo = useSelector((state: RootState) => state.scellcare.reportInfo);
   const [reportLink, setReportLink] = useState<string | null>(null);
   // const [reportFilename, setReportFilename] = useState<string>("Client Report");
+  const [showRemainingPaymentDialog, setShowRemainingPaymentDialog] = useState(false);
 
   const technicalEditOverrideRef = useRef(false);
 
   const isTechnicalViewMode = reportGenerated && !technicalEditOverrideRef.current;
+
+  const remainingAmountValue = useMemo(() => {
+    const raw = (currentLead as any)?.remaining_amount;
+    const n = typeof raw === "string" ? Number(raw) : (raw as number);
+    return Number.isFinite(n) ? n : 0;
+  }, [currentLead]);
+
+  const hasRemainingPaymentDue = useMemo(() => {
+    const paymentType = (currentLead as any)?.payment_type;
+    return paymentType === "PARTIAL_PAYMENT" && remainingAmountValue > 0;
+  }, [currentLead, remainingAmountValue]);
+
+  const handleViewReportClick = async () => {
+    if (!reportLink) return;
+    // Show remaining-payment blocking popup only for ScellCare Lead.
+    // Other roles can still view the report link.
+    if (isScellcareLead && hasRemainingPaymentDue) {
+      setShowRemainingPaymentDialog(true);
+      return;
+    }
+    window.open(reportLink, "_blank", "noopener,noreferrer");
+
+    // Track report download only for ScellCare Lead
+    if (!isScellcareLead || !id) return;
+    try {
+      const payload: any = { is_client_downloaded_technical_report: true };
+      await (dispatch(updateScellcareLead(id, payload)) as any);
+      setCurrentLead((prev) => (prev ? ({ ...prev, ...payload } as any) : prev));
+    } catch (e) {
+      // Non-blocking: user already got the report
+      console.error("Failed to update technical report download flag:", e);
+    }
+  };
+
+  const handleDownloadAgreementClick = async () => {
+    const link = (currentLead as any)?.client_agreement_pdf_link as string | undefined;
+    if (!link) return;
+
+    window.open(link, "_blank", "noopener,noreferrer");
+
+    // Track download only for ScellCare Lead
+    if (!isScellcareLead || !id) return;
+    try {
+      const payload: any = { is_client_downloaded_agreement_pdf: true };
+      await (dispatch(updateScellcareLead(id, payload)) as any);
+      setCurrentLead((prev) => (prev ? ({ ...prev, ...payload } as any) : prev));
+    } catch (e) {
+      // Non-blocking: user already got the file
+      console.error("Failed to update agreement download flag:", e);
+    }
+  };
 
   // Get user role from localStorage
   const userRole = useMemo(() => {
@@ -537,8 +589,12 @@ const ScellCareWorkflow = () => {
     // Prefer currently selected packageType, fallback to lead payment_package
     const pkg = (packageType || (currentLead as any)?.payment_package || "") as string;
     if (!pkg) return;
-    setStoragePlan(computeStoragePlan(pkg));
+    const plan = computeStoragePlan(pkg);
+    setStoragePlan(plan);
+    // Keep cryopreservation expiry derived from the same package rule (non-editable)
+    setCryopreservationExpiry(plan);
     clearError("storagePlan");
+    clearError("cryopreservationExpiry");
   }, [packageType, currentLead]);
 
   // Selected package amount from executive packages
@@ -876,6 +932,11 @@ const ScellCareWorkflow = () => {
                   const updatePayload: any = {
                     payment_type: paymentTypeValue,
                   };
+                  const leadStatus = (currentLead as any)?.status;
+                  const leadStageIndex = stageOrder.indexOf(leadStatus);
+                  const documentsStageIndex = stageOrder.indexOf("Documents");
+                  const canMoveToDocuments =
+                    documentsStageIndex !== -1 && (leadStageIndex === -1 || leadStageIndex < documentsStageIndex);
 
                   if (paymentType === "full") {
                     // Full payment - set status to PAID and move to Documents
@@ -902,8 +963,8 @@ const ScellCareWorkflow = () => {
                       // Still has remaining amount
                       updatePayload.payment_status = "PARTIALLY_PAID";
                     }
-                    // Always move to Documents stage for partial payments
-                    updatePayload.status = "Documents";
+                    // Move to Documents only if lead isn't already in later stages.
+                    if (canMoveToDocuments) updatePayload.status = "Documents";
                   }
 
                   await (dispatch(updateScellcareLead(id!, updatePayload)) as any);
@@ -1049,6 +1110,11 @@ const ScellCareWorkflow = () => {
         if (appointmentDate || salesExecutive) {
           payload.status = "Package Approval";
         }
+      }
+
+      // If call outcome is rejected, mark overall lead status as Rejected
+      if (callOutcome === "rejected") {
+        payload.status = "Rejected";
       }
 
       // Save call outcome and remarks = "Package Approval";
@@ -1876,17 +1942,45 @@ const ScellCareWorkflow = () => {
 
   return (
     <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
+      <Dialog open={showRemainingPaymentDialog} onOpenChange={setShowRemainingPaymentDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Payment Pending</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Complete the remaining payment amount to view the report.
+            </p>
+            <p className="text-sm font-semibold">
+              Remaining Amount: ₹{Math.max(0, Math.round(remainingAmountValue)).toLocaleString("en-IN")}
+            </p>
+            <div className="flex gap-2 justify-end pt-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowRemainingPaymentDialog(false);
+                  paymentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              >
+                Go to Payment
+              </Button>
+              <Button onClick={() => setShowRemainingPaymentDialog(false)}>OK</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
       {/* Sticky Header */}
       <div className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b pb-3 mb-4">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-2">
               <h1 className="text-2xl sm:text-3xl font-bold">ScellCare Lead Workflow</h1>
-              {currentLead?.client_agreement_pdf_link && (
+              {currentLead?.client_agreement_pdf_link &&
+                (!isScellcareLead || !(currentLead as any)?.is_client_downloaded_agreement_pdf) && (
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => window.open(currentLead.client_agreement_pdf_link, '_blank')}
+                  onClick={handleDownloadAgreementClick}
                   className="gap-1"
                 >
                   <Download className="h-4 w-4" />
@@ -1902,10 +1996,11 @@ const ScellCareWorkflow = () => {
             </div>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
-            {isScellcareLead && reportLink && (
+            {reportLink &&
+              (!isScellcareLead || !(currentLead as any)?.is_client_downloaded_technical_report) && (
               <Button
                 variant="secondary"
-                onClick={() => window.open(reportLink, "_blank", "noopener,noreferrer")}
+                onClick={handleViewReportClick}
                 className="w-full sm:w-auto"
               >
                 View Report
@@ -3281,7 +3376,7 @@ const ScellCareWorkflow = () => {
                           setDeliveryDueDate(date);
                           clearError("deliveryDueDate");
                         }} 
-                        disabled={(date) => date < new Date()}
+                        disabled={(date) => date < startOfDay(new Date())}
                         initialFocus 
                         className="pointer-events-auto" 
                       />
@@ -3425,7 +3520,8 @@ const ScellCareWorkflow = () => {
                           setDeliveryDate(date);
                           clearError("deliveryDate");
                         }} 
-                        disabled={(date) => date > new Date()}
+                        // Disable only past dates; keep today enabled.
+                        disabled={(date) => date < startOfDay(new Date())}
                         initialFocus 
                         className="pointer-events-auto" 
                       />
@@ -3850,7 +3946,7 @@ const ScellCareWorkflow = () => {
                     Edit
                   </Button>
                   )}
-                  {reportLink && (
+                  {/* {reportLink && (
                     <Button
                       variant="secondary"
                       size="sm"
@@ -3859,7 +3955,7 @@ const ScellCareWorkflow = () => {
                     >
                       View Report
                     </Button>
-                  )}
+                  )} */}
                   {isScellcareTechnical && (
                   <Button 
                     onClick={handleGeneratePDF}
@@ -4065,7 +4161,7 @@ const ScellCareWorkflow = () => {
                         setCryopreservationExpiry(e.target.value);
                         clearError("cryopreservationExpiry");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={true}
                       placeholder="e.g., Life Time Of The Baby"
                       className={`h-9 ${errors.cryopreservationExpiry ? "border-red-500" : ""}`}
                     />
@@ -4708,6 +4804,8 @@ const ScellCareWorkflow = () => {
                     mode="single"
                     selected={appointmentDate}
                     onSelect={setAppointmentDate}
+                    // Allow only current & future dates
+                    disabled={(date) => date < startOfDay(new Date())}
                     initialFocus
                   />
                 </PopoverContent>
