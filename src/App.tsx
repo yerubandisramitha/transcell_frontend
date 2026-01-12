@@ -29,6 +29,9 @@ import WorkOrdersPayment from "./pages/transvidhan/WorkOrdersPayment";
 import SampleTracking from "./pages/transvidhan/SampleTracking";
 import SampleProcessing from "./pages/transvidhan/SampleProcessing";
 import ProductShipment from "./pages/transvidhan/ProductShipment";
+import ThreeStepPayment from "./pages/transvidhan/ThreeStepPayment";
+import ThreeStepSampleReceived from "./pages/transvidhan/ThreeStepSampleReceived";
+import ThreeStepProductRetrieval from "./pages/transvidhan/ThreeStepProductRetrieval";
 import FollowUp1 from "./pages/transvidhan/FollowUp1";
 import FollowUp2 from "./pages/transvidhan/FollowUp2";
 import FollowUp3 from "./pages/transvidhan/FollowUp3";
@@ -115,14 +118,18 @@ const App = () => (
             <Route path="/pregen/report" element={<ReportGeneration />} />
             <Route path="/transvidhan" element={<TransVidhan />} />
             <Route path="/transvidhan/patient-enrollment" element={<PatientEnrollment />} />
-            <Route path="/transvidhan/donor-selection" element={<DonorSelection />} />
-            <Route path="/transvidhan/work-orders" element={<WorkOrdersPayment />} />
-            <Route path="/transvidhan/sample-tracking" element={<SampleTracking />} />
-            <Route path="/transvidhan/sample-processing" element={<SampleProcessing />} />
-            <Route path="/transvidhan/product-shipment" element={<ProductShipment />} />
-            <Route path="/transvidhan/follow-up-1" element={<FollowUp1 />} />
-            <Route path="/transvidhan/follow-up-2" element={<FollowUp2 />} />
-            <Route path="/transvidhan/follow-up-3" element={<FollowUp3 />} />
+            <Route path="/transvidhan/patient-enrollment/:id" element={<PatientEnrollment />} />
+            <Route path="/transvidhan/donor-selection/:id" element={<DonorSelection />} />
+            <Route path="/transvidhan/work-orders/:id" element={<WorkOrdersPayment />} />
+            <Route path="/transvidhan/sample-tracking/:id" element={<SampleTracking />} />
+            <Route path="/transvidhan/sample-processing/:id" element={<SampleProcessing />} />
+            <Route path="/transvidhan/product-shipment/:id" element={<ProductShipment />} />
+            <Route path="/transvidhan/follow-up-1/:id" element={<FollowUp1 />} />
+            <Route path="/transvidhan/follow-up-2/:id" element={<FollowUp2 />} />
+            <Route path="/transvidhan/follow-up-3/:id" element={<FollowUp3 />} />
+            <Route path="/transvidhan/3step/payment/:id" element={<ThreeStepPayment />} />
+            <Route path="/transvidhan/3step/sample-received/:id" element={<ThreeStepSampleReceived />} />
+            <Route path="/transvidhan/3step/product-retrieval/:id" element={<ThreeStepProductRetrieval />} />
                         <Route path="/transvidhan/patient-view/:id" element={<PatientView />} />
             <Route path="/transvidhan/patient-edit/:id" element={<PatientEdit />} />
             <Route path="/settings" element={<Settings />} />

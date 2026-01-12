@@ -8,6 +8,7 @@ interface AddressInputProps {
   errors?: Record<string, string>;
   prefix?: string;
   disabled?: boolean;
+  required?: boolean;
 }
 
 export function AddressInput({
@@ -16,6 +17,7 @@ export function AddressInput({
   errors = {},
   prefix = "",
   disabled = false,
+  required = true,
 }: AddressInputProps) {
   const handleChange = (field: string, value: string) => {
     // Special handling for pincode - only allow digits
@@ -48,7 +50,7 @@ export function AddressInput({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor={`${prefix}_street`}>
-            Street No. <span className="text-red-500">*</span>
+            Street No. {required && <span className="text-red-500">*</span>}
           </Label>
           <Input
             id={`${prefix}_street`}
@@ -65,7 +67,7 @@ export function AddressInput({
 
         <div className="space-y-2">
           <Label htmlFor={`${prefix}_block`}>
-            Block <span className="text-red-500">*</span>
+            Block {required && <span className="text-red-500">*</span>}
           </Label>
           <Input
             id={`${prefix}_block`}
@@ -82,7 +84,7 @@ export function AddressInput({
 
         <div className="space-y-2">
           <Label htmlFor={`${prefix}_area`}>
-            Area <span className="text-red-500">*</span>
+            Area {required && <span className="text-red-500">*</span>}
           </Label>
           <Input
             id={`${prefix}_area`}
@@ -99,7 +101,7 @@ export function AddressInput({
 
         <div className="space-y-2">
           <Label htmlFor={`${prefix}_city`}>
-            City <span className="text-red-500">*</span>
+            City {required && <span className="text-red-500">*</span>}
           </Label>
           <Input
             id={`${prefix}_city`}
@@ -116,7 +118,7 @@ export function AddressInput({
 
         <div className="space-y-2">
           <Label htmlFor={`${prefix}_state`}>
-            State <span className="text-red-500">*</span>
+            State {required && <span className="text-red-500">*</span>}
           </Label>
           <Input
             id={`${prefix}_state`}
@@ -133,7 +135,7 @@ export function AddressInput({
 
         <div className="space-y-2">
           <Label htmlFor={`${prefix}_pincode`}>
-            Pincode <span className="text-red-500">*</span>
+            Pincode {required && <span className="text-red-500">*</span>}
           </Label>
           <Input
             id={`${prefix}_pincode`}

@@ -183,12 +183,28 @@ export interface PregenState {
   detailsLoading: boolean;
   error: string | null;
   pagination: PaginationResponse | null;
+  paymentTypes: PregenPaymentType[];
+  paymentTypesLoading: boolean;
+  paymentTypesError: string | null;
   summary: {
     total: number;
     paymentPending: number;
     reportGenerated: number;
     completed: number;
   } | null;
+}
+
+export interface PregenPaymentType {
+  id: number;
+  payment_type_name: string;
+  description?: string | null;
+  amount: number;
+  duration?: string | null;
+  category_type?: string;
+  is_active?: boolean;
+  created_by_id?: number;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export const initialPregenState: PregenState = {
@@ -199,6 +215,9 @@ export const initialPregenState: PregenState = {
   detailsLoading: false,
   error: null,
   pagination: null,
+  paymentTypes: [],
+  paymentTypesLoading: false,
+  paymentTypesError: null,
   summary: null,
 };
 

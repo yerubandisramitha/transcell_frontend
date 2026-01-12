@@ -22,8 +22,10 @@ import {
   updatePregenClient,
   createRazorpayOrder,
   razorpayCallback,
+  listPregenPaymentTypes,
 } from "@/redux/Action/action";
 import { getStagePath } from "./workflowConfig";
+import type { PregenPaymentType } from "@/redux/Reducer/initialReducerState";
 
 export default function Payment() {
   const navigate = useNavigate();
@@ -33,11 +35,19 @@ export default function Payment() {
   const { selected, selectedId, detailsLoading, error } = useSelector(
     (state: RootState) => state.pregen
   );
-  const [paymentMethod, setPaymentMethod] = useState("upi");
+  const { paymentTypes, paymentTypesLoading, paymentTypesError } = useSelector(
+    (state: RootState) => state.pregen
+  );
   const [isSaving, setIsSaving] = useState(false);
 
-  const enrollmentFee = 5000;
-  const packageName = "Pregen Genetic Counseling Package";
+  const [selectedPaymentTypeId, setSelectedPaymentTypeId] = useState<string>("");
+
+  const selectedPaymentType = useMemo(() => {
+    return paymentTypes.find((pt) => String(pt.id) === String(selectedPaymentTypeId)) || null;
+  }, [paymentTypes, selectedPaymentTypeId]);
+
+  const selectedAmount = selectedPaymentType?.amount ?? 0;
+  const packageName = selectedPaymentType?.payment_type_name || "Select Payment Option";
 
   // Get user role from localStorage
   const userRole = useMemo(() => {
@@ -82,6 +92,18 @@ export default function Payment() {
     };
   }, [dispatch, clientId]);
 
+  useEffect(() => {
+    // Default category_type is "Pregen", but passing explicitly keeps intent clear.
+    dispatch(listPregenPaymentTypes({ category_type: "Pregen" }) as any);
+  }, []);
+
+  useEffect(() => {
+    if (selectedPaymentTypeId) return;
+    if (!paymentTypes || paymentTypes.length === 0) return;
+    const firstActive = paymentTypes.find((x: PregenPaymentType) => x?.is_active) || paymentTypes[0];
+    if (firstActive) setSelectedPaymentTypeId(String(firstActive.id));
+  }, [paymentTypes, selectedPaymentTypeId]);
+
   const isClientLoading =
     detailsLoading &&
     (!selectedId || String(selectedId) === clientId ? !client : true);
@@ -92,6 +114,16 @@ export default function Payment() {
       return;
     }
 
+    if (!selectedPaymentType) {
+      toast.error("Please select a payment option");
+      return;
+    }
+
+    if (!Number.isFinite(selectedAmount) || selectedAmount <= 0) {
+      toast.error("Invalid amount for selected payment option");
+      return;
+    }
+
     try {
       setIsSaving(true);
       const toastId = toast.loading("Please wait...");
@@ -99,7 +131,7 @@ export default function Payment() {
       // Create Razorpay order via Redux - fixed amount, PREGEN category
       const orderResponse: any = await dispatch(
         createRazorpayOrder({
-          amount: Number((enrollmentFee * 100)?.toPrecision(12)),
+          amount: Number(((selectedAmount * 100) as number).toPrecision(12)),
           category: "PREGEN",
         }) as any
       );
@@ -122,7 +154,7 @@ export default function Payment() {
           name:
             (client && `${client.first_name} ${client.last_name}`.trim()) ||
             "Pregen Client",
-          description: "Pregen Enrollment Fee",
+          description: packageName,
           order_id: orderResponse.data.id,
           handler: async (response: any) => {
             try {
@@ -144,6 +176,8 @@ export default function Payment() {
                       status: "Payment Completed",
                       payment_status: "completed",
                       enrollment_step: "health-check",
+                      payment_amount: Number(selectedAmount),
+                      payment_package_type: selectedPaymentType?.payment_type_name,
                     }) as any
                   );
                   // Navigate directly to health-check step after successful payment
@@ -286,6 +320,10 @@ export default function Payment() {
 
   // If payment is already completed, don't show payment UI again
   if (client && client.payment_status === "completed") {
+    const paidPackage = client.payment_package_type || "—";
+    const paidAmount =
+      typeof client.payment_amount === "number" ? client.payment_amount : null;
+
     return (
       <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
         <Breadcrumb>
@@ -328,6 +366,23 @@ export default function Payment() {
               <p className="text-sm text-muted-foreground">
                 Your enrollment payment has already been processed. Continue to the next step.
               </p>
+
+              <div className="mt-2 rounded-md border bg-muted/30 p-4 text-left space-y-2">
+                <p className="text-sm font-medium text-foreground">Payment Summary</p>
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-muted-foreground">Package</span>
+                  <span className="font-medium text-foreground text-right">
+                    {paidPackage}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-muted-foreground">Amount</span>
+                  <span className="font-semibold text-foreground">
+                    {paidAmount !== null ? `₹${paidAmount.toLocaleString()}` : "—"}
+                  </span>
+                </div>
+              </div>
+
               <div className="flex flex-col gap-3 mt-6">
                 <Button onClick={() => navigate(getStagePath("health-check", clientId))}>
                   Continue to Health Check
@@ -415,30 +470,94 @@ export default function Payment() {
                     </p>
                   )}
                   <p className="text-sm text-muted-foreground mt-1">
-                    Comprehensive genetic counseling and predictive health
-                    assessment
+                    {selectedPaymentType?.description ||
+                      "Select a payment option to continue with the enrollment payment."}
                   </p>
                 </div>
               </div>
+
+              <div className="pt-2">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm font-medium text-foreground">Payment Options</p>
+                  {paymentTypesLoading && (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Loading...
+                    </div>
+                  )}
+                </div>
+
+                {paymentTypesError && (
+                  <div className="mt-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+                    {paymentTypesError}
+                  </div>
+                )}
+
+                {!paymentTypesLoading && !paymentTypesError && paymentTypes.length === 0 && (
+                  <div className="mt-2 rounded-md border border-muted p-3 text-xs text-muted-foreground">
+                    No payment options available.
+                  </div>
+                )}
+
+                {paymentTypes.length > 0 && (
+                  <RadioGroup
+                    className="mt-3 space-y-3"
+                    value={selectedPaymentTypeId}
+                    onValueChange={setSelectedPaymentTypeId}
+                  >
+                    {paymentTypes
+                      .filter((x) => x?.is_active !== false)
+                      .map((pt) => (
+                        <div
+                          key={pt.id}
+                          className="flex items-start justify-between gap-3 rounded-md border p-3"
+                        >
+                          <div className="flex items-start gap-3">
+                            <RadioGroupItem value={String(pt.id)} id={`payment-type-${pt.id}`} />
+                            <div className="space-y-1">
+                              <Label
+                                htmlFor={`payment-type-${pt.id}`}
+                                className="font-medium"
+                              >
+                                {pt.payment_type_name}
+                              </Label>
+                              {/* {pt.description && (
+                                <p className="text-xs text-muted-foreground">
+                                  {pt.description}
+                                </p>
+                              )} */}
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-sm font-semibold text-foreground">
+                              ₹{Number(pt.amount || 0).toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                  </RadioGroup>
+                )}
+              </div>
+
               <div className="pt-4 border-t flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="flex flex-col">
                   <span className="text-lg font-semibold text-foreground">
                     Enrollment Fee
                   </span>
                   <span className="text-2xl font-bold text-primary">
-                    ₹{enrollmentFee.toLocaleString()}
+                    ₹{Number(selectedAmount || 0).toLocaleString()}
                   </span>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <Button
                     onClick={handlePayment}
                     className="w-full sm:w-auto"
-                    disabled={isSaving}
+                    disabled={isSaving || !selectedPaymentType || paymentTypesLoading}
                   >
                     {isSaving && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                    Pay ₹{enrollmentFee.toLocaleString()}
+                    Pay ₹{Number(selectedAmount || 0).toLocaleString()}
                   </Button>
                   <Button
                     variant="outline"

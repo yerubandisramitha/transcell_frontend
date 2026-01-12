@@ -175,56 +175,58 @@ export default function Pregen() {
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <Card className="border-primary/20 hover:shadow-md transition-shadow">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Clients</p>
-                <p className="text-2xl font-bold text-foreground mt-1">
-                  {summary?.total || 0}
-                </p>
+      {/* Stats Cards (hide for PREGEN users) */}
+      {!isPregenUser && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <Card className="border-primary/20 hover:shadow-md transition-shadow">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Total Clients</p>
+                  <p className="text-2xl font-bold text-foreground mt-1">
+                    {summary?.total || 0}
+                  </p>
+                </div>
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                  <User className="h-6 w-6 text-primary" />
+                </div>
               </div>
-              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                <User className="h-6 w-6 text-primary" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        <Card className="border-warning/20 hover:shadow-md transition-shadow">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Payment Pending</p>
-                <p className="text-2xl font-bold text-foreground mt-1">
-                  {summary?.paymentPending || 0}
-                </p>
+          <Card className="border-warning/20 hover:shadow-md transition-shadow">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Payment Pending</p>
+                  <p className="text-2xl font-bold text-foreground mt-1">
+                    {summary?.paymentPending || 0}
+                  </p>
+                </div>
+                <div className="w-12 h-12 rounded-full bg-warning/10 flex items-center justify-center">
+                  <Clock className="h-6 w-6 text-warning" />
+                </div>
               </div>
-              <div className="w-12 h-12 rounded-full bg-warning/10 flex items-center justify-center">
-                <Clock className="h-6 w-6 text-warning" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        <Card className="border-success/20 hover:shadow-md transition-shadow">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Report Generated</p>
-                <p className="text-2xl font-bold text-foreground mt-1">
-                  {summary?.reportGenerated || 0}
-                </p>
+          <Card className="border-success/20 hover:shadow-md transition-shadow">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground">Report Generated</p>
+                  <p className="text-2xl font-bold text-foreground mt-1">
+                    {summary?.reportGenerated || 0}
+                  </p>
+                </div>
+                <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center">
+                  <CheckCircle2 className="h-6 w-6 text-success" />
+                </div>
               </div>
-              <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center">
-                <CheckCircle2 className="h-6 w-6 text-success" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Search and Filters */}
       <Card>
@@ -291,6 +293,12 @@ export default function Pregen() {
                       Contact
                     </th>
                     <th className="h-12 px-6 py-4 text-left text-sm font-semibold text-foreground">
+                     Payment Package Type
+                    </th>
+                    <th className="h-12 px-6 py-4 text-left text-sm font-semibold text-foreground">
+                      Amount
+                    </th>
+                    <th className="h-12 px-6 py-4 text-left text-sm font-semibold text-foreground">
                       Enrollment Date
                     </th>
                     <th className="h-12 px-6 py-4 text-left text-sm font-semibold text-foreground">
@@ -328,6 +336,18 @@ export default function Pregen() {
                           <div className="text-sm text-muted-foreground flex flex-col gap-1">
                             <span>{client.mobile_number || "—"}</span>
                             <span>{client.email}</span>
+                          </div>
+                        </td>
+                        <td className="p-4 align-middle">
+                          <div className="text-sm">
+                            {client.payment_package_type || "—"}
+                          </div>
+                        </td>
+                        <td className="p-4 align-middle">
+                          <div className="text-sm">
+                            {typeof client.payment_amount === "number"
+                              ? `₹${client.payment_amount.toLocaleString()}`
+                              : "—"}
                           </div>
                         </td>
                         <td className="p-4 align-middle">

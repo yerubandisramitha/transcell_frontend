@@ -97,6 +97,15 @@ export default function PatientView() {
             </div>
           </div>
         </div>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <Button
+            variant="outline"
+            onClick={() => navigate(`/transvidhan/3step/payment/${id}`)}
+            className="border-slate-200"
+          >
+            Start Workflow
+          </Button>
+        </div>
       </div>
 
       {/* Patient Details */}

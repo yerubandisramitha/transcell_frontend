@@ -134,6 +134,9 @@ import {
   PREGEN_UPDATE_REQUEST,
   PREGEN_UPDATE_SUCCESS,
   PREGEN_UPDATE_FAIL,
+  PREGEN_PAYMENT_TYPES_REQUEST,
+  PREGEN_PAYMENT_TYPES_SUCCESS,
+  PREGEN_PAYMENT_TYPES_FAIL,
   TRANSVIDAN_LIST_REQUEST,
   TRANSVIDAN_LIST_SUCCESS,
   TRANSVIDAN_LIST_FAIL,
@@ -561,6 +564,18 @@ export function pregenReducer(state: PregenState = initialPregenState, action: P
     case PREGEN_CREATE_FAIL:
     case PREGEN_UPDATE_FAIL:
       return { ...state, error: action.payload };
+    case PREGEN_PAYMENT_TYPES_REQUEST:
+      return { ...state, paymentTypesLoading: true, paymentTypesError: null };
+    case PREGEN_PAYMENT_TYPES_SUCCESS: {
+      const payload = action.payload as any;
+      return {
+        ...state,
+        paymentTypesLoading: false,
+        paymentTypes: Array.isArray(payload?.data) ? payload.data : [],
+      };
+    }
+    case PREGEN_PAYMENT_TYPES_FAIL:
+      return { ...state, paymentTypesLoading: false, paymentTypesError: action.payload };
     default:
       return state;
   }

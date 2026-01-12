@@ -58,6 +58,9 @@ import {
   PREGEN_UPDATE_REQUEST,
   PREGEN_UPDATE_SUCCESS,
   PREGEN_UPDATE_FAIL,
+  PREGEN_PAYMENT_TYPES_REQUEST,
+  PREGEN_PAYMENT_TYPES_SUCCESS,
+  PREGEN_PAYMENT_TYPES_FAIL,
   TRANSVIDAN_LIST_REQUEST,
   TRANSVIDAN_LIST_SUCCESS,
   TRANSVIDAN_LIST_FAIL,
@@ -1052,6 +1055,24 @@ export const updatePregenClient = (id: number | string, payload: UpdatePregenCli
   }
 };
 
+export const listPregenPaymentTypes = (params?: { category_type?: string; page_no?: number; per_page?: number }) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PREGEN_PAYMENT_TYPES_REQUEST });
+    const query = new URLSearchParams();
+    query.append("category_type", params?.category_type || "Pregen");
+    if (params?.page_no) query.append("page_no", String(params.page_no));
+    if (params?.per_page) query.append("per_page", String(params.per_page));
+    const qs = query.toString();
+    const response = await apiCall(`/payment_type${qs ? `?${qs}` : ""}`);
+    dispatch({ type: PREGEN_PAYMENT_TYPES_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch payment types";
+    dispatch({ type: PREGEN_PAYMENT_TYPES_FAIL, payload: message });
+    throw error;
+  }
+};
+
 // Transvidan workflow thunks
 export const listTransvidanCases = (params?: TransvidanListParams) => async (dispatch: Dispatch) => {
   try {
@@ -1352,7 +1373,10 @@ export type PregenActions =
   | { type: typeof PREGEN_CREATE_FAIL; payload: string }
   | { type: typeof PREGEN_UPDATE_REQUEST }
   | { type: typeof PREGEN_UPDATE_SUCCESS; payload: ApiResponse<PregenClient> }
-  | { type: typeof PREGEN_UPDATE_FAIL; payload: string };
+  | { type: typeof PREGEN_UPDATE_FAIL; payload: string }
+  | { type: typeof PREGEN_PAYMENT_TYPES_REQUEST }
+  | { type: typeof PREGEN_PAYMENT_TYPES_SUCCESS; payload: any }
+  | { type: typeof PREGEN_PAYMENT_TYPES_FAIL; payload: string };
 
 export type TransvidanActions =
   | { type: typeof TRANSVIDAN_LIST_REQUEST }
