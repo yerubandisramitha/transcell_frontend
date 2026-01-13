@@ -20,6 +20,20 @@ import {
 import { uploadFile } from "@/services/api/fileUpload";
 import { toast } from "sonner";
 
+const splitDateTime = (iso?: string) => {
+  if (!iso) return { date: "", time: "" };
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return { date: "", time: "" };
+  const date = d.toISOString().slice(0, 10);
+  const time = d.toISOString().slice(11, 16);
+  return { date, time };
+};
+
+const joinDateTime = (date: string, time: string) => {
+  if (!date || !time) return undefined;
+  return `${date}T${time}:00.000Z`;
+};
+
 function StepHeader({ current }: { current: 1 | 2 | 3 }) {
   const steps = [
     { id: 1, label: "Payment" },
@@ -53,8 +67,13 @@ export default function ThreeStepProductRetrieval() {
 
   const [retrievalDate, setRetrievalDate] = useState("");
   const [retrievalTime, setRetrievalTime] = useState("");
-  const [retrievedBy, setRetrievedBy] = useState("");
-  const [handoverTo, setHandoverTo] = useState("");
+
+  const [deliveryHospitalDemographics, setDeliveryHospitalDemographics] = useState("");
+  const [doctorDemographics, setDoctorDemographics] = useState("");
+
+  const [totalCassettesDispatched, setTotalCassettesDispatched] = useState<string>("");
+  const [logisticsDetails, setLogisticsDetails] = useState("");
+
   const [notes, setNotes] = useState("");
   const [docFile, setDocFile] = useState<File | null>(null);
   const [docName, setDocName] = useState("");
@@ -62,6 +81,32 @@ export default function ThreeStepProductRetrieval() {
   useEffect(() => {
     if (caseId) dispatch(getTransvidanCase(caseId));
   }, [dispatch, caseId]);
+
+  useEffect(() => {
+    if (!caseData) return;
+
+    const pr = (caseData as any).product_retrieval_details || {};
+    const dt = splitDateTime(pr.product_retrieval_datetime);
+    if (!retrievalDate && dt.date) setRetrievalDate(dt.date);
+    if (!retrievalTime && dt.time) setRetrievalTime(dt.time);
+
+    if (!deliveryHospitalDemographics && pr.delivery_hospital_details_demographics)
+      setDeliveryHospitalDemographics(pr.delivery_hospital_details_demographics);
+    if (!doctorDemographics && pr.doctor_details_demographics)
+      setDoctorDemographics(pr.doctor_details_demographics);
+
+    if (!totalCassettesDispatched && typeof (caseData as any).total_cassettes_dispatched === "number")
+      setTotalCassettesDispatched(String((caseData as any).total_cassettes_dispatched));
+    if (!logisticsDetails && pr.logistics_details) setLogisticsDetails(pr.logistics_details);
+  }, [
+    caseData,
+    retrievalDate,
+    retrievalTime,
+    deliveryHospitalDemographics,
+    doctorDemographics,
+    totalCassettesDispatched,
+    logisticsDetails,
+  ]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,6 +116,40 @@ export default function ThreeStepProductRetrieval() {
       return;
     }
 
+    const totalCryoPreserved = Number((caseData as any)?.total_cassettes_cryo_preserved);
+    const dispatchedCount = Number(totalCassettesDispatched);
+
+    if (!retrievalDate || !retrievalTime) {
+      toast.error("Please enter date and time.");
+      return;
+    }
+
+    if (!deliveryHospitalDemographics.trim()) {
+      toast.error("Delivery hospital details demographics is required.");
+      return;
+    }
+    if (!doctorDemographics.trim()) {
+      toast.error("Doctor detail demographics is required.");
+      return;
+    }
+
+    if (totalCassettesDispatched === "" || Number.isNaN(dispatchedCount) || dispatchedCount < 0) {
+      toast.error("Please enter no of cassettes dispatched.");
+      return;
+    }
+
+    // Can't dispatch more than what we have cryo preserved (from Step 2)
+    if (!Number.isFinite(totalCryoPreserved) || totalCryoPreserved < 0) {
+      toast.error("Total cassettes cryo preserved is missing. Please complete Step 2 first.");
+      return;
+    }
+    if (dispatchedCount > totalCryoPreserved) {
+      toast.error(`No of cassettes dispatched cannot be greater than total cassettes cryo preserved (${totalCryoPreserved}).`);
+      return;
+    }
+
+    const remainingAfterDispatch = totalCryoPreserved - dispatchedCount;
+
     try {
       if (docFile) {
         await uploadFile(docFile, "transvidan");
@@ -79,6 +158,15 @@ export default function ThreeStepProductRetrieval() {
       // Finish the 3-step flow by moving forward in the existing backend stage model.
       await dispatch(
         updateTransvidanCase(caseId, {
+          total_cassettes_dispatched: dispatchedCount,
+          remaining_cassettes_cryo_preserved: remainingAfterDispatch,
+          product_retrieval_details: {
+            product_retrieval_datetime: joinDateTime(retrievalDate, retrievalTime),
+            delivery_hospital_details_demographics: deliveryHospitalDemographics.trim(),
+            doctor_details_demographics: doctorDemographics.trim(),
+            logistics_details: logisticsDetails.trim() || undefined,
+          },
+
           enrollment_step: "product-shipment",
           status: "product-shipment",
         } as any) as any
@@ -128,88 +216,84 @@ export default function ThreeStepProductRetrieval() {
         <StepHeader current={3} />
       </div>
 
-      <Card className="mx-auto">
-        <CardHeader>
-          <CardTitle>Product Retrieval</CardTitle>
+      <Card className="mx-auto border-primary/10 shadow-sm">
+        <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent">
+          <CardTitle className="text-lg">Product Retrieval</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label>Retrieval Date</Label>
-                <Input
-                  type="date"
-                  value={retrievalDate}
-                  onChange={(e) => setRetrievalDate(e.target.value)}
-                  disabled={detailsLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Retrieval Time</Label>
-                <Input
-                  type="time"
-                  value={retrievalTime}
-                  onChange={(e) => setRetrievalTime(e.target.value)}
-                  disabled={detailsLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Retrieved By (optional)</Label>
-                <Input
-                  value={retrievedBy}
-                  onChange={(e) => setRetrievedBy(e.target.value)}
-                  placeholder="Name"
-                  disabled={detailsLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Handover To (optional)</Label>
-                <Input
-                  value={handoverTo}
-                  onChange={(e) => setHandoverTo(e.target.value)}
-                  placeholder="Name / team"
-                  disabled={detailsLoading}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Notes (optional)</Label>
-              <Textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={3}
-                disabled={detailsLoading}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label>Upload Retrieval Document (optional)</Label>
-              <input
-                type="file"
-                id="productRetrievalDoc"
-                accept=".pdf,.jpg,.jpeg,.png"
-                className="hidden"
-                disabled={detailsLoading}
-                onChange={(e) => {
-                  const f = e.target.files?.[0] || null;
-                  setDocFile(f);
-                  setDocName(f?.name || "");
-                }}
-              />
-              <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => document.getElementById("productRetrievalDoc")?.click()}
-                  disabled={detailsLoading}
-                >
-                  <Upload className="h-4 w-4 mr-2" />
-                  Choose File
-                </Button>
-                <span className="text-sm text-muted-foreground">
-                  {docName || "No file selected"}
-                </span>
+            <div className="rounded-lg border bg-muted/20 p-4">
+              <p className="text-sm font-semibold text-foreground">Dispatch Timeline</p>
+              <p className="text-xs text-muted-foreground mt-1">Date and time of product retrieval.</p>
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label>
+                    Date <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="date"
+                    value={retrievalDate}
+                    onChange={(e) => setRetrievalDate(e.target.value)}
+                    disabled={detailsLoading}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    Time <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="time"
+                    value={retrievalTime}
+                    onChange={(e) => setRetrievalTime(e.target.value)}
+                    disabled={detailsLoading}
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label>
+                    Delivery Hospital details demographics <span className="text-destructive">*</span>
+                  </Label>
+                  <Textarea
+                    value={deliveryHospitalDemographics}
+                    onChange={(e) => setDeliveryHospitalDemographics(e.target.value)}
+                    rows={4}
+                    disabled={detailsLoading}
+                    placeholder="Enter full hospital details (name, location, address, contact, etc.)"
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label>
+                    Doctor detail demographics <span className="text-destructive">*</span>
+                  </Label>
+                  <Textarea
+                    value={doctorDemographics}
+                    onChange={(e) => setDoctorDemographics(e.target.value)}
+                    rows={4}
+                    disabled={detailsLoading}
+                    placeholder="Enter full doctor details (name, mobile, address, etc.)"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    No of cassettes dispatched <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="number"
+                    value={totalCassettesDispatched}
+                    onChange={(e) => setTotalCassettesDispatched(e.target.value)}
+                    placeholder="0"
+                    disabled={detailsLoading}
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label>Logistics details (manual entry) (optional)</Label>
+                  <Textarea
+                    value={logisticsDetails}
+                    onChange={(e) => setLogisticsDetails(e.target.value)}
+                    rows={3}
+                    disabled={detailsLoading}
+                    placeholder="Courier / tracking / ice packs / box no / remarks"
+                  />
+                </div>
               </div>
             </div>
 

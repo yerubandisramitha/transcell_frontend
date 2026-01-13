@@ -62,6 +62,34 @@ export default function PatientView() {
 
   const patientData = selected;
 
+  const handleStartWorkflow = () => {
+    const step = (patientData as any)?.enrollment_step as string | undefined;
+    const status = (patientData as any)?.status as string | undefined;
+    const paymentStatus = (patientData as any)?.payment_status as string | undefined;
+
+    // If sample step is already completed, go to product retrieval step.
+    if (
+      step === "sample-processing" ||
+      step === "product-shipment" ||
+      step === "follow-up-1" ||
+      step === "follow-up-2" ||
+      step === "follow-up-3" ||
+      step === "completed"
+    ) {
+      navigate(`/transvidhan/3step/product-retrieval/${id}`);
+      return;
+    }
+
+    // If payment is completed, go directly to sample received step.
+    if (status === "payment-completed" || step === "work-orders" || paymentStatus === "PAID") {
+      navigate(`/transvidhan/3step/sample-received/${id}`);
+      return;
+    }
+
+    // Default: start from payment selection
+    navigate(`/transvidhan/3step/payment/${id}`);
+  };
+
   return (
     <div className="min-h-screen p-4 lg:p-8 space-y-6 bg-slate-50/50 animate-fade-in">
       {/* Breadcrumb */}
@@ -100,7 +128,7 @@ export default function PatientView() {
         <div className="flex flex-col sm:flex-row gap-2">
           <Button
             variant="outline"
-            onClick={() => navigate(`/transvidhan/3step/payment/${id}`)}
+            onClick={handleStartWorkflow}
             className="border-slate-200"
           >
             Start Workflow
@@ -182,7 +210,7 @@ export default function PatientView() {
       </Card>
 
       {/* Nominee Details */}
-      <Card className="border-0 shadow-sm">
+      {/* <Card className="border-0 shadow-sm">
         <CardHeader className="bg-violet-500/5 border-b">
           <CardTitle className="flex items-center gap-3 text-violet-700">
             <div className="p-1.5 bg-violet-100 rounded-lg">
@@ -217,7 +245,7 @@ export default function PatientView() {
             </div>
           </div>
         </CardContent>
-      </Card>
+      </Card> */}
 
       {/* Hospital & Doctor Details */}
       <Card className="border-0 shadow-sm">

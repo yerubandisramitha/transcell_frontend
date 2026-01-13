@@ -74,10 +74,10 @@ export interface TransvidanCase {
   first_name: string;
   middle_name?: string;
   last_name: string;
-  date_of_birth: string;
-  age: number;
+  date_of_birth?: string;
+  age?: number;
   mobile_number: string;
-  email: string;
+  email?: string;
   gender?: string;
   address: Address;
 
@@ -117,6 +117,56 @@ export interface TransvidanCase {
   created_by_id?: string;
   createdAt?: string;
   updatedAt?: string;
+
+  // --- 3-step workflow (Payment -> Sample Received -> Product Retrieval) ---
+  // Payment selection (stored optionally if backend supports)
+  payment_package_id?: number;
+  payment_package_type?: string;
+  payment_package_name?: string;
+  payment_package_duration?: string;
+  payment_package_amount?: number;
+  payment_final_amount?: number;
+  payment_mode?: "CASH" | "ONLINE";
+  payment_status?: string;
+  payment_online_mode?: "UPI" | "NET_BANKING" | "CREDIT_CARD" | "DEBIT_CARD";
+  payment_transaction_id?: string;
+  payment_transaction_datetime?: string; // ISO string
+  payment_transaction_status?: "SUCCESS" | "PENDING" | "FAILED";
+  payment_receipt_link?: string;
+  payment_transaction_notes?: string;
+
+  sample_collection_datetime?: string; // ISO string
+  sample_received_datetime?: string; // ISO string
+  sample_received_by?: string;
+  sample_processed_datetime?: string; // ISO string
+  total_cassettes_cryo_preserved?: number;
+  remaining_cassettes_cryo_preserved?: number;
+
+  // Step 2: Product Accountability Record (kept as one object; treated mandatory in UI)
+  product_accountability_record?: {
+    // Product + lab values
+    product_code?: string;
+    sample_source?: string;
+    apheresis_done_date?: string; // YYYY-MM-DD
+    initial_sample_volume_ml?: number;
+    viable_cd45_count_cells_per_ul?: number;
+    cd34_percent_of_cd45?: number;
+    total_cd34_count_cells_per_ul?: number;
+    viability_cd34_percent?: number;
+    final_product_volume_ml?: number;
+
+    // Storage
+    volume_per_bag_ml?: number;
+    cryopreservation_expiry_date?: string; // YYYY-MM-DD
+  };
+  total_cassettes_dispatched?: number;
+  // Step 3: Product Retrieval (kept as one object; hospital + doctor under one entry)
+  product_retrieval_details?: {
+    product_retrieval_datetime?: string; // ISO string
+    delivery_hospital_details_demographics?: string;
+    doctor_details_demographics?: string;
+    logistics_details?: string;
+  };
 }
 
 export interface TransvidanListParams {

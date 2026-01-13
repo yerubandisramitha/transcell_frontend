@@ -1,14 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import { getTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
-import { ArrowLeft, Save, Upload } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -17,8 +16,51 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { uploadFile } from "@/services/api/fileUpload";
 import { toast } from "sonner";
+
+const splitDateTime = (iso?: string) => {
+  if (!iso) return { date: "", time: "" };
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return { date: "", time: "" };
+  const date = d.toISOString().slice(0, 10);
+  const time = d.toISOString().slice(11, 16);
+  return { date, time };
+};
+
+const joinDateTime = (date: string, time: string) => {
+  if (!date || !time) return undefined;
+  return `${date}T${time}:00.000Z`;
+};
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const formatYMD = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+const addDays = (d: Date, days: number) => {
+  const out = new Date(d);
+  out.setDate(out.getDate() + days);
+  return out;
+};
+
+const addYears = (d: Date, years: number) => {
+  const out = new Date(d);
+  out.setFullYear(out.getFullYear() + years);
+  return out;
+};
+
+// returns max duration like {unit:"years", value:3} from "1-3 Years"
+const parseMaxDuration = (duration?: string) => {
+  if (!duration) return null;
+  const s = duration.trim().toLowerCase();
+  const uptoDays = s.match(/upto\s*(\d+)\s*days?/);
+  if (uptoDays) return { unit: "days" as const, value: Number(uptoDays[1]) };
+  const rangeDays = s.match(/(\d+)\s*-\s*(\d+)\s*days?/);
+  if (rangeDays) return { unit: "days" as const, value: Number(rangeDays[2]) };
+  const rangeYears = s.match(/(\d+)\s*-\s*(\d+)\s*years?/);
+  if (rangeYears) return { unit: "years" as const, value: Number(rangeYears[2]) };
+  const singleYears = s.match(/(\d+)\s*years?/);
+  if (singleYears) return { unit: "years" as const, value: Number(singleYears[1]) };
+  return null;
+};
 
 function StepHeader({ current }: { current: 1 | 2 | 3 }) {
   const steps = [
@@ -51,17 +93,123 @@ export default function ThreeStepSampleReceived() {
   const dispatch = useDispatch<AppDispatch>();
   const { selected: caseData, detailsLoading } = useSelector((s: RootState) => s.transvidan);
 
+  const [collectionDate, setCollectionDate] = useState("");
+  const [collectionTime, setCollectionTime] = useState("");
   const [receivedDate, setReceivedDate] = useState("");
   const [receivedTime, setReceivedTime] = useState("");
   const [receivedBy, setReceivedBy] = useState("");
+  const [processedDate, setProcessedDate] = useState("");
+  const [processedTime, setProcessedTime] = useState("");
+  const [totalCassettesCryo, setTotalCassettesCryo] = useState<string>("");
   const [condition, setCondition] = useState("");
-  const [remarks, setRemarks] = useState("");
-  const [docFile, setDocFile] = useState<File | null>(null);
-  const [docName, setDocName] = useState("");
+  const [remainingCassettesCryo, setRemainingCassettesCryo] = useState<string>("");
+
+  // Product Accountability Record fields (from the sheet)
+  const [productCode, setProductCode] = useState("");
+  const [sampleSource, setSampleSource] = useState("");
+  const [apheresisDoneDate, setApheresisDoneDate] = useState("");
+  const [initialSampleVolumeMl, setInitialSampleVolumeMl] = useState<string>("");
+  const [viableCd45, setViableCd45] = useState<string>("");
+  const [cd34PercentOfCd45, setCd34PercentOfCd45] = useState<string>("");
+  const [totalCd34, setTotalCd34] = useState<string>("");
+  const [viabilityCd34Percent, setViabilityCd34Percent] = useState<string>("");
+  const [finalProductVolumeMl, setFinalProductVolumeMl] = useState<string>("");
+  const [volumePerBagMl, setVolumePerBagMl] = useState<string>("");
+  const [cryoExpiryDate, setCryoExpiryDate] = useState("");
+
+  const isViewOnly = useMemo(() => (caseData as any)?.status === "product-shipment", [caseData]);
+  const paymentDuration = useMemo(
+    () => (caseData as any)?.payment_package_duration as string | undefined,
+    [caseData]
+  );
 
   useEffect(() => {
     if (caseId) dispatch(getTransvidanCase(caseId));
   }, [dispatch, caseId]);
+
+  useEffect(() => {
+    if (!caseData) return;
+
+    const par = (caseData as any).product_accountability_record || {};
+    const col = splitDateTime((caseData as any).sample_collection_datetime);
+    const rec = splitDateTime((caseData as any).sample_received_datetime);
+    const proc = splitDateTime((caseData as any).sample_processed_datetime);
+
+    if (!collectionDate && col.date) setCollectionDate(col.date);
+    if (!collectionTime && col.time) setCollectionTime(col.time);
+    if (!receivedDate && rec.date) setReceivedDate(rec.date);
+    if (!receivedTime && rec.time) setReceivedTime(rec.time);
+    if (!processedDate && proc.date) setProcessedDate(proc.date);
+    if (!processedTime && proc.time) setProcessedTime(proc.time);
+
+    if (!receivedBy && (caseData as any).sample_received_by)
+      setReceivedBy((caseData as any).sample_received_by);
+
+    if (!totalCassettesCryo && typeof (caseData as any).total_cassettes_cryo_preserved === "number") {
+      setTotalCassettesCryo(String((caseData as any).total_cassettes_cryo_preserved));
+    }
+    if (!remainingCassettesCryo && typeof (caseData as any).remaining_cassettes_cryo_preserved === "number") {
+      setRemainingCassettesCryo(String((caseData as any).remaining_cassettes_cryo_preserved));
+    }
+
+    if (!productCode && par.product_code) setProductCode(par.product_code);
+    if (!sampleSource && par.sample_source) setSampleSource(par.sample_source);
+    if (!apheresisDoneDate && par.apheresis_done_date) setApheresisDoneDate(par.apheresis_done_date);
+    if (!initialSampleVolumeMl && par.initial_sample_volume_ml != null) setInitialSampleVolumeMl(String(par.initial_sample_volume_ml));
+    if (!viableCd45 && par.viable_cd45_count_cells_per_ul != null) setViableCd45(String(par.viable_cd45_count_cells_per_ul));
+    if (!cd34PercentOfCd45 && par.cd34_percent_of_cd45 != null) setCd34PercentOfCd45(String(par.cd34_percent_of_cd45));
+    if (!totalCd34 && par.total_cd34_count_cells_per_ul != null) setTotalCd34(String(par.total_cd34_count_cells_per_ul));
+    if (!viabilityCd34Percent && par.viability_cd34_percent != null) setViabilityCd34Percent(String(par.viability_cd34_percent));
+    if (!finalProductVolumeMl && par.final_product_volume_ml != null) setFinalProductVolumeMl(String(par.final_product_volume_ml));
+    if (!volumePerBagMl && par.volume_per_bag_ml != null) setVolumePerBagMl(String(par.volume_per_bag_ml));
+    if (!cryoExpiryDate && par.cryopreservation_expiry_date) setCryoExpiryDate(par.cryopreservation_expiry_date);
+  }, [
+    caseData,
+    collectionDate,
+    collectionTime,
+    receivedDate,
+    receivedTime,
+    processedDate,
+    processedTime,
+    receivedBy,
+    totalCassettesCryo,
+    remainingCassettesCryo,
+    productCode,
+    sampleSource,
+    apheresisDoneDate,
+    initialSampleVolumeMl,
+    viableCd45,
+    cd34PercentOfCd45,
+    totalCd34,
+    viabilityCd34Percent,
+    finalProductVolumeMl,
+    volumePerBagMl,
+    cryoExpiryDate,
+  ]);
+
+  // Auto-calculate Cryopreservation Expiry Date from payment_package_duration (e.g., "1-3 Years")
+  useEffect(() => {
+    // In view-only mode we still allow computing if backend didn't store it yet,
+    // but we never overwrite an existing stored value.
+    if (isViewOnly && cryoExpiryDate) return;
+    if (!paymentDuration) return;
+    if (!processedDate) return;
+
+    const base = new Date(`${processedDate}T00:00:00`);
+    if (Number.isNaN(base.getTime())) return;
+
+    const max = parseMaxDuration(paymentDuration);
+    if (!max) return;
+
+    const computed =
+      max.unit === "years"
+        ? formatYMD(addYears(base, max.value))
+        : formatYMD(addDays(base, max.value));
+
+    if (computed && computed !== cryoExpiryDate) {
+      setCryoExpiryDate(computed);
+    }
+  }, [cryoExpiryDate, isViewOnly, paymentDuration, processedDate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,14 +219,98 @@ export default function ThreeStepSampleReceived() {
       return;
     }
 
-    try {
-      if (docFile) {
-        await uploadFile(docFile, "transvidan");
-      }
+    if (isViewOnly) {
+      navigate(`/transvidhan/3step/product-retrieval/${caseId}`);
+      return;
+    }
 
+    if (!collectionDate || !collectionTime) {
+      toast.error("Please enter sample collection date and time.");
+      return;
+    }
+    if (!receivedDate || !receivedTime) {
+      toast.error("Please enter sample received date and time.");
+      return;
+    }
+    if (!receivedBy.trim()) {
+      toast.error("Please enter sample received by.");
+      return;
+    }
+    if (!processedDate || !processedTime) {
+      toast.error("Please enter sample processed date and time.");
+      return;
+    }
+    if (totalCassettesCryo === "" || Number.isNaN(Number(totalCassettesCryo)) || Number(totalCassettesCryo) < 0) {
+      toast.error("Please enter total no of cassettes cryo preserved.");
+      return;
+    }
+    if (
+      remainingCassettesCryo === "" ||
+      Number.isNaN(Number(remainingCassettesCryo)) ||
+      Number(remainingCassettesCryo) < 0
+    ) {
+      toast.error("Please enter remaining cassettes cryo preserved.");
+      return;
+    }
+    if (!productCode.trim()) {
+      toast.error("Product code is required (Product Accountability Record).");
+      return;
+    }
+    if (!sampleSource.trim()) {
+      toast.error("Sample source is required (Product Accountability Record).");
+      return;
+    }
+    if (!apheresisDoneDate) {
+      toast.error("Apheresis done date is required (Product Accountability Record).");
+      return;
+    }
+    const requiredNumbers: Array<[string, string]> = [
+      ["Initial Sample Volume (mL)", initialSampleVolumeMl],
+      ["Viable CD45 Count (Cells/μL)", viableCd45],
+      ["CD34% of CD45 (%)", cd34PercentOfCd45],
+      ["Total CD34 Count (Cells/μL)", totalCd34],
+      ["Viability of CD34% (%)", viabilityCd34Percent],
+      ["Final Product Volume (mL)", finalProductVolumeMl],
+      ["Volume / Bag (mL)", volumePerBagMl],
+    ];
+    for (const [label, val] of requiredNumbers) {
+      const n = Number(val);
+      if (val === "" || Number.isNaN(n)) {
+        toast.error(`${label} is required (Product Accountability Record).`);
+        return;
+      }
+    }
+    if (!cryoExpiryDate) {
+      toast.error("Cryopreservation expiry date is required (Product Accountability Record).");
+      return;
+    }
+
+    try {
       // Advance to next step (using existing backend stage model)
       await dispatch(
         updateTransvidanCase(caseId, {
+          sample_collection_datetime: joinDateTime(collectionDate, collectionTime),
+          sample_received_datetime: joinDateTime(receivedDate, receivedTime),
+          sample_received_by: receivedBy.trim(),
+          sample_processed_datetime: joinDateTime(processedDate, processedTime),
+          total_cassettes_cryo_preserved: Number(totalCassettesCryo),
+          remaining_cassettes_cryo_preserved:
+            Number(remainingCassettesCryo),
+
+          product_accountability_record: {
+            product_code: productCode.trim(),
+            sample_source: sampleSource.trim(),
+            apheresis_done_date: apheresisDoneDate,
+            initial_sample_volume_ml: Number(initialSampleVolumeMl),
+            viable_cd45_count_cells_per_ul: Number(viableCd45),
+            cd34_percent_of_cd45: Number(cd34PercentOfCd45),
+            total_cd34_count_cells_per_ul: Number(totalCd34),
+            viability_cd34_percent: Number(viabilityCd34Percent),
+            final_product_volume_ml: Number(finalProductVolumeMl),
+            volume_per_bag_ml: Number(volumePerBagMl),
+            cryopreservation_expiry_date: cryoExpiryDate,
+          },
+
           enrollment_step: "sample-processing",
           status: "sample-processing",
         } as any) as any
@@ -128,96 +360,296 @@ export default function ThreeStepSampleReceived() {
         <StepHeader current={2} />
       </div>
 
-      <Card className="mx-auto">
-        <CardHeader>
-          <CardTitle>Sample Received</CardTitle>
+      <Card className="mx-auto border-primary/10 shadow-sm">
+        <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent">
+          <CardTitle className="text-lg">Sample Received</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label>Received Date</Label>
-                <Input
-                  type="date"
-                  value={receivedDate}
-                  onChange={(e) => setReceivedDate(e.target.value)}
-                  disabled={detailsLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Received Time</Label>
-                <Input
-                  type="time"
-                  value={receivedTime}
-                  onChange={(e) => setReceivedTime(e.target.value)}
-                  disabled={detailsLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Received By</Label>
-                <Input
-                  value={receivedBy}
-                  onChange={(e) => setReceivedBy(e.target.value)}
-                  placeholder="Name"
-                  disabled={detailsLoading}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>Condition (optional)</Label>
-                <Input
-                  value={condition}
-                  onChange={(e) => setCondition(e.target.value)}
-                  placeholder="e.g., Cold chain intact"
-                  disabled={detailsLoading}
-                />
+            <div className="rounded-lg border bg-muted/20 p-4">
+              <p className="text-sm font-semibold text-foreground">Timeline</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Sample collection, received, and processed timestamps.
+              </p>
+
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label>
+                    Sample Collection Date <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="date"
+                    value={collectionDate}
+                    onChange={(e) => setCollectionDate(e.target.value)}
+                    disabled={detailsLoading || isViewOnly}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    Sample Collection Time <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="time"
+                    value={collectionTime}
+                    onChange={(e) => setCollectionTime(e.target.value)}
+                    disabled={detailsLoading || isViewOnly}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>
+                    Sample Received Date <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="date"
+                    value={receivedDate}
+                    onChange={(e) => setReceivedDate(e.target.value)}
+                    disabled={detailsLoading || isViewOnly}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    Sample Received Time <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="time"
+                    value={receivedTime}
+                    onChange={(e) => setReceivedTime(e.target.value)}
+                    disabled={detailsLoading || isViewOnly}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>
+                    Sample Received By <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    value={receivedBy}
+                    onChange={(e) => setReceivedBy(e.target.value)}
+                    placeholder="Name"
+                    disabled={detailsLoading || isViewOnly}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>
+                    Sample Processed Date <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="date"
+                    value={processedDate}
+                    onChange={(e) => setProcessedDate(e.target.value)}
+                    disabled={detailsLoading || isViewOnly}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    Sample Processed Time <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="time"
+                    value={processedTime}
+                    onChange={(e) => setProcessedTime(e.target.value)}
+                    disabled={detailsLoading || isViewOnly}
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label>Remarks (optional)</Label>
-              <Textarea
-                value={remarks}
-                onChange={(e) => setRemarks(e.target.value)}
-                rows={3}
-                disabled={detailsLoading}
-              />
-            </div>
+            <div className="rounded-lg border bg-background p-4 shadow-sm">
+              <p className="text-sm font-semibold text-foreground">Product Accountability Record</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                All fields below are mandatory (as per the accountability sheet).
+              </p>
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label>
+                    Total no of cassettes cryo preserved <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="number"
+                    value={totalCassettesCryo}
+                    onChange={(e) => setTotalCassettesCryo(e.target.value)}
+                    placeholder="0"
+                    disabled={detailsLoading || isViewOnly}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    Remaining cassettes cryo preserved <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="number"
+                    value={remainingCassettesCryo}
+                    onChange={(e) => setRemainingCassettesCryo(e.target.value)}
+                    placeholder="0"
+                    disabled={detailsLoading || isViewOnly}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    Cryopreservation Expiry Date <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="date"
+                    value={cryoExpiryDate}
+                    disabled
+                    className="bg-muted"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Auto-calculated from package duration ({(caseData as any)?.payment_package_duration || "—"}).
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    Product Code <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    value={productCode}
+                    onChange={(e) => setProductCode(e.target.value)}
+                    placeholder="e.g., HS0"
+                    disabled={detailsLoading || isViewOnly}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    Sample Source <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    value={sampleSource}
+                    onChange={(e) => setSampleSource(e.target.value)}
+                    placeholder="e.g., Peripheral Blood Stem Cells Apheresis Product"
+                    disabled={detailsLoading || isViewOnly}
+                  />
+                </div>
 
-            <div className="space-y-2">
-              <Label>Upload Receiving Document (optional)</Label>
-              <input
-                type="file"
-                id="sampleReceivedDoc"
-                accept=".pdf,.jpg,.jpeg,.png"
-                className="hidden"
-                disabled={detailsLoading}
-                onChange={(e) => {
-                  const f = e.target.files?.[0] || null;
-                  setDocFile(f);
-                  setDocName(f?.name || "");
-                }}
-              />
-              <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => document.getElementById("sampleReceivedDoc")?.click()}
-                  disabled={detailsLoading}
-                >
-                  <Upload className="h-4 w-4 mr-2" />
-                  Choose File
-                </Button>
-                <span className="text-sm text-muted-foreground">
-                  {docName || "No file selected"}
-                </span>
+                <div className="space-y-2">
+                  <Label>
+                    Apheresis done Date <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="date"
+                    value={apheresisDoneDate}
+                    onChange={(e) => setApheresisDoneDate(e.target.value)}
+                    disabled={detailsLoading}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    Initial Sample Volume (mL) <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="number"
+                    value={initialSampleVolumeMl}
+                    onChange={(e) => setInitialSampleVolumeMl(e.target.value)}
+                    placeholder="mL"
+                    disabled={detailsLoading}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>
+                    Viable CD45 Count (Cells/μL) <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="number"
+                    value={viableCd45}
+                    onChange={(e) => setViableCd45(e.target.value)}
+                    placeholder="Cells/μL"
+                    disabled={detailsLoading}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    CD34% of CD45 (%) <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="number"
+                    value={cd34PercentOfCd45}
+                    onChange={(e) => setCd34PercentOfCd45(e.target.value)}
+                    placeholder="%"
+                    disabled={detailsLoading}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>
+                    Total CD34 Count (Cells/μL) <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="number"
+                    value={totalCd34}
+                    onChange={(e) => setTotalCd34(e.target.value)}
+                    placeholder="Cells/μL"
+                    disabled={detailsLoading}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    Viability of CD34% (%) <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="number"
+                    value={viabilityCd34Percent}
+                    onChange={(e) => setViabilityCd34Percent(e.target.value)}
+                    placeholder="%"
+                    disabled={detailsLoading}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>
+                    Final Product Volume (mL) <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="number"
+                    value={finalProductVolumeMl}
+                    onChange={(e) => setFinalProductVolumeMl(e.target.value)}
+                    placeholder="mL"
+                    disabled={detailsLoading}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>
+                    Volume / Bag (mL) <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="number"
+                    value={volumePerBagMl}
+                    onChange={(e) => setVolumePerBagMl(e.target.value)}
+                    placeholder="mL"
+                    disabled={detailsLoading}
+                  />
+                </div>
+
+                <div className="space-y-2 md:col-span-2">
+                  <Label>Condition (optional)</Label>
+                  <Input
+                    value={condition}
+                    onChange={(e) => setCondition(e.target.value)}
+                    placeholder="e.g., Cold chain intact"
+                    disabled={detailsLoading || isViewOnly}
+                  />
+                </div>
               </div>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-3">
-              <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none">
-                <Save className="h-4 w-4 mr-2" />
-                Save & Continue
-              </Button>
+              {!isViewOnly ? (
+                <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none">
+                  <Save className="h-4 w-4 mr-2" />
+                  Save & Continue
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  className="flex-1 sm:flex-none"
+                  onClick={() => navigate(`/transvidhan/3step/product-retrieval/${caseId}`)}
+                >
+                  Continue
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"

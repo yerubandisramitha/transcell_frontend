@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import { getTransvidanCase, listPregenPaymentTypes, updateTransvidanCase } from "@/redux/Action/action";
-import { ArrowLeft, Save, Loader2 } from "lucide-react";
+import { ArrowLeft, Save, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -19,6 +19,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { uploadFile } from "@/services/api/fileUpload";
 import { toast } from "sonner";
 
 const formatDuration = (days?: number | null) => {
@@ -71,9 +72,17 @@ export default function ThreeStepPayment() {
   const [expandedServices, setExpandedServices] = useState<string[]>([]);
   const [selectedPackageId, setSelectedPackageId] = useState<number | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>("");
+  const [showPackages, setShowPackages] = useState<boolean>(true);
   const [finalAmount, setFinalAmount] = useState<number | null>(null);
   const [paymentMode, setPaymentMode] = useState<"CASH" | "ONLINE" | "">("");
+  const [onlineMode, setOnlineMode] = useState<"UPI" | "NET_BANKING" | "CREDIT_CARD" | "DEBIT_CARD" | "">("");
   const [transactionId, setTransactionId] = useState<string>("");
+  const [transactionDate, setTransactionDate] = useState<string>("");
+  const [transactionTime, setTransactionTime] = useState<string>("");
+  const [transactionStatus, setTransactionStatus] = useState<"SUCCESS" | "PENDING" | "FAILED" | "">("");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [receiptName, setReceiptName] = useState<string>("");
+  const [receiptLink, setReceiptLink] = useState<string>("");
   const [transactionNotes, setTransactionNotes] = useState<string>("");
 
   const activePaymentTypes = useMemo(() => {
@@ -157,6 +166,8 @@ export default function ThreeStepPayment() {
     setSelectedPackageId(row.id);
     // default final amount to package price when selecting a package
     setFinalAmount(Number(row.amount || 0));
+    // UX: once selected, hide packages list (can be re-opened via "Change package")
+    setShowPackages(false);
     if (row.payment_type_name && !expandedServices.includes(row.payment_type_name)) {
       setExpandedServices((prev) => [...prev, row.payment_type_name as string]);
     }
@@ -179,6 +190,63 @@ export default function ThreeStepPayment() {
   useEffect(() => {
     if (caseId) dispatch(getTransvidanCase(caseId));
   }, [dispatch, caseId]);
+
+  // Prefill payment fields when revisiting
+  useEffect(() => {
+    if (!caseData) return;
+    const pm = (caseData as any).payment_mode as "CASH" | "ONLINE" | undefined;
+    if (pm && !paymentMode) setPaymentMode(pm);
+
+    if ((caseData as any).payment_package_id && !selectedPackageId) {
+      setSelectedPackageId(Number((caseData as any).payment_package_id));
+    }
+
+    if ((caseData as any).payment_final_amount != null && finalAmount == null) {
+      setFinalAmount(Number((caseData as any).payment_final_amount));
+    }
+
+    if ((caseData as any).payment_online_mode && !onlineMode) setOnlineMode((caseData as any).payment_online_mode);
+    if ((caseData as any).payment_transaction_id && !transactionId) setTransactionId((caseData as any).payment_transaction_id);
+    if ((caseData as any).payment_transaction_status && !transactionStatus) {
+      setTransactionStatus((caseData as any).payment_transaction_status);
+    }
+    if ((caseData as any).payment_receipt_link && !receiptLink) {
+      setReceiptLink((caseData as any).payment_receipt_link);
+    }
+    if ((caseData as any).payment_transaction_notes && !transactionNotes) {
+      setTransactionNotes((caseData as any).payment_transaction_notes);
+    }
+
+    const dt = (caseData as any).payment_transaction_datetime;
+    if (dt && (!transactionDate || !transactionTime)) {
+      const d = new Date(dt);
+      if (!Number.isNaN(d.getTime())) {
+        if (!transactionDate) setTransactionDate(d.toISOString().slice(0, 10));
+        if (!transactionTime) setTransactionTime(d.toISOString().slice(11, 16));
+      }
+    }
+  }, [
+    caseData,
+    paymentMode,
+    selectedPackageId,
+    finalAmount,
+    onlineMode,
+    transactionId,
+    transactionDate,
+    transactionTime,
+    transactionStatus,
+    receiptLink,
+    transactionNotes,
+  ]);
+
+  // Default behavior: if package is selected, keep the packages list hidden by default.
+  useEffect(() => {
+    if (selectedPackageId) {
+      setShowPackages(false);
+    } else {
+      setShowPackages(true);
+    }
+  }, [selectedPackageId]);
 
   useEffect(() => {
     // fetch all payment types for Transvidhan (per_page big to avoid pagination handling)
@@ -203,11 +271,40 @@ export default function ThreeStepPayment() {
     setExpandedServices(allOpen ? [] : allServices);
   };
 
+  const isPaymentStepDone = useMemo(() => {
+    const step = (caseData as any)?.enrollment_step as string | undefined;
+    const doneSteps = new Set([
+      "work-orders",
+      "sample-tracking",
+      "sample-processing",
+      "product-shipment",
+      "follow-up-1",
+      "follow-up-2",
+      "follow-up-3",
+      "completed",
+    ]);
+    return Boolean((caseData as any)?.payment_package_id) && (!!step ? doneSteps.has(step) : false);
+  }, [caseData]);
+
+  const isFormComplete = useMemo(() => {
+    if (!selectedPackageId) return false;
+    if (!paymentMode) return false;
+    if (paymentMode === "CASH") return true;
+    // ONLINE: required fields that are currently shown in UI
+    return Boolean(transactionId.trim() && transactionDate && transactionTime);
+  }, [paymentMode, selectedPackageId, transactionDate, transactionId, transactionTime]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!caseId || !caseData) {
       toast.error("Case not found. Please open from a patient.");
       navigate("/transvidhan");
+      return;
+    }
+
+    // If this step is already completed, keep it view-only and just move forward.
+    if (isPaymentStepDone) {
+      navigate(`/transvidhan/3step/sample-received/${caseId}`);
       return;
     }
 
@@ -231,24 +328,54 @@ export default function ThreeStepPayment() {
       return;
     }
 
-    if (paymentMode === "ONLINE" && !transactionId.trim()) {
-      toast.error("Please enter transaction details.");
-      return;
+    const txAmountResolved = resolvedFinalAmount;
+
+    if (paymentMode === "ONLINE") {
+      if (!transactionId.trim()) {
+        toast.error("Please enter Transaction ID.");
+        return;
+      }
+      // Amount is auto-filled from Final Amount (non-editable)
+      if (!transactionDate || !transactionTime) {
+        toast.error("Please enter transaction date & time.");
+        return;
+      }
+      // Receipt is optional for online payments (still upload if provided)
     }
 
     try {
+      let uploadedReceiptLink = receiptLink;
+      if (paymentMode === "ONLINE" && receiptFile) {
+        uploadedReceiptLink = await uploadFile(receiptFile, "transvidan");
+        setReceiptLink(uploadedReceiptLink);
+      }
+
+      const txDatetime =
+        paymentMode === "ONLINE" && transactionDate && transactionTime
+          ? `${transactionDate}T${transactionTime}:00.000Z`
+          : undefined;
+
       // Move to the next step in the existing backend stage model.
       await dispatch(
         updateTransvidanCase(caseId, {
           enrollment_step: "work-orders",
-          status: "work-orders",
+          status: "payment-completed",
+          payment_status:"PAID",
           // Persist selected package + payment info if backend supports; safe as optional.
           payment_package_id: selectedPackageId,
           payment_package_type: selectedService,
+          payment_package_name: selectedDescription || undefined,
+          payment_package_duration: selectedDuration || undefined,
           payment_package_amount: selectedPrice,
           payment_final_amount: resolvedFinalAmount,
           payment_mode: paymentMode,
+          payment_online_mode: paymentMode === "ONLINE" && onlineMode ? (onlineMode as any) : undefined,
           payment_transaction_id: paymentMode === "ONLINE" ? transactionId.trim() : undefined,
+          payment_transaction_datetime: paymentMode === "ONLINE" ? txDatetime : undefined,
+          payment_transaction_status:
+            paymentMode === "ONLINE" && transactionStatus ? (transactionStatus as any) : undefined,
+          payment_receipt_link:
+            paymentMode === "ONLINE" && uploadedReceiptLink ? uploadedReceiptLink : undefined,
           payment_transaction_notes: paymentMode === "ONLINE" ? transactionNotes.trim() || undefined : undefined,
         } as any) as any
       );
@@ -290,21 +417,94 @@ export default function ThreeStepPayment() {
         <StepHeader current={1} />
       </div>
 
-      <Card className="mx-auto border-primary/10 shadow-sm">
+      <Card className="mx-auto overflow-hidden border-primary/10 shadow-sm">
         <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent">
           <CardTitle className="text-lg">Payment Selection</CardTitle>
         </CardHeader>
         <CardContent className="pt-6">
           <form onSubmit={handleSubmit} className="space-y-6">
+            {isPaymentStepDone ? (
+              <Card className="overflow-hidden border-primary/20 shadow-sm">
+                <CardHeader className="bg-primary/5 border-b">
+                  <CardTitle className="text-base">Payment Completed</CardTitle>
+                </CardHeader>
+                <CardContent className="p-4 space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+                    <div className="rounded-md border bg-background p-3">
+                      <p className="text-xs text-muted-foreground">Service</p>
+                      <p className="font-medium">{(caseData as any)?.payment_package_type || "—"}</p>
+                    </div>
+                    <div className="rounded-md border bg-background p-3">
+                      <p className="text-xs text-muted-foreground">Duration</p>
+                      <p className="font-medium">{(caseData as any)?.payment_package_duration || "—"}</p>
+                    </div>
+                    <div className="rounded-md border bg-background p-3">
+                      <p className="text-xs text-muted-foreground">Amount</p>
+                      <p className="font-semibold">
+                        {(caseData as any)?.payment_package_amount != null
+                          ? `₹${Number((caseData as any).payment_package_amount).toLocaleString()}`
+                          : "—"}
+                      </p>
+                    </div>
+                    <div className="rounded-md border bg-background p-3">
+                      <p className="text-xs text-muted-foreground">Final Amount</p>
+                      <p className="font-semibold">
+                        {(caseData as any)?.payment_final_amount != null
+                          ? `₹${Number((caseData as any).payment_final_amount).toLocaleString()}`
+                          : "—"}
+                      </p>
+                    </div>
+                  </div>
 
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                    <div className="rounded-md border bg-background p-3">
+                      <p className="text-xs text-muted-foreground">Payment Mode</p>
+                      <p className="font-medium">{(caseData as any)?.payment_mode || "—"}</p>
+                    </div>
+                    {(caseData as any)?.payment_mode === "ONLINE" ? (
+                      <div className="rounded-md border bg-background p-3">
+                        <p className="text-xs text-muted-foreground">Transaction ID</p>
+                        <p className="font-medium">{(caseData as any)?.payment_transaction_id || "—"}</p>
+                      </div>
+                    ) : null}
+                  </div>
 
-            {selectedPackageId ? (
-              <Card className="border-primary/20 shadow-sm">
+                  {(caseData as any)?.payment_mode === "ONLINE" ? (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                      <div className="rounded-md border bg-background p-3">
+                        <p className="text-xs text-muted-foreground">Date & Time</p>
+                        <p className="font-medium">
+                          {(caseData as any)?.payment_transaction_datetime
+                            ? new Date((caseData as any).payment_transaction_datetime).toLocaleString()
+                            : "—"}
+                        </p>
+                      </div>
+                      <div className="rounded-md border bg-background p-3">
+                        <p className="text-xs text-muted-foreground">Receipt</p>
+                        {(caseData as any)?.payment_receipt_link ? (
+                          <a
+                            href={(caseData as any).payment_receipt_link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary underline"
+                          >
+                            View receipt
+                          </a>
+                        ) : (
+                          <p className="font-medium">—</p>
+                        )}
+                      </div>
+                    </div>
+                  ) : null}
+                </CardContent>
+              </Card>
+            ) : selectedPackageId ? (
+              <Card className="overflow-hidden border-primary/20 shadow-sm">
                 <CardHeader className="bg-primary/5 border-b">
                   <CardTitle className="text-base">Selected Package</CardTitle>
                 </CardHeader>
                 <CardContent className="p-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
                     <div className="rounded-md border bg-background p-3 transition-shadow hover:shadow-sm">
                       <p className="text-xs text-muted-foreground">Service</p>
                       <p className="font-medium">{selectedService || "—"}</p>
@@ -321,14 +521,6 @@ export default function ThreeStepPayment() {
                         {selectedPrice ? `₹${selectedPrice.toLocaleString()}` : "—"}
                       </p>
                     </div>
-                  </div>
-                  {selectedDescription ? (
-                    <p className="mt-3 text-sm text-muted-foreground">
-                      <span className="font-medium text-foreground">Qty:</span>{" "}
-                      {selectedDescription}
-                    </p>
-                  ) : null}
-                  <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="rounded-md border bg-background p-3">
                       <p className="text-xs text-muted-foreground">Final Amount</p>
                       <Input
@@ -349,8 +541,145 @@ export default function ThreeStepPayment() {
                         </p>
                       ) : null}
                     </div>
+                    
+                  </div>
+                  
+                  {selectedDescription ? (
+                      <p className="text-sm text-muted-foreground">
+                        <span className="font-medium text-foreground">Qty:</span>{" "}
+                        {selectedDescription}
+                      </p>
+                    ) : null}
+
+
+                  {/* Package list stays inside the card once a package is selected */}
+                  <div className="mt-6 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-semibold text-foreground">Payment Packages <span className="text-destructive">*</span></p>
+                      <div className="flex items-center gap-2">
+                        {selectedPackageId ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8"
+                            onClick={() => setShowPackages((v) => !v)}
+                          >
+                            {showPackages ? "Hide packages" : "Change package"}
+                          </Button>
+                        ) : null}
+
+                        {!paymentTypesLoading && groupedByService.length > 0 && showPackages ? (
+                          <Button type="button" variant="outline" size="sm" className="h-8" onClick={toggleAll}>
+                            {allOpen ? "Collapse all" : "Open all"}
+                          </Button>
+                        ) : null}
+                        {paymentTypesLoading ? (
+                          <span className="text-xs text-muted-foreground">
+                            <Loader2 className="inline-block h-3.5 w-3.5 mr-2 animate-spin" />
+                            Loading...
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    {showPackages ? (
+                      !paymentTypesLoading && filteredPaymentTypes.length === 0 ? (
+                        <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">
+                          No payment packages found.
+                        </div>
+                      ) : (
+                        <RadioGroup
+                          value={selectedPackageId ? String(selectedPackageId) : ""}
+                          onValueChange={(val) => {
+                            const id = Number(val);
+                            const row = activePaymentTypes.find((r) => r.id === id);
+                            if (!row) return;
+                            setSelectedPackageId(id);
+                            setFinalAmount(Number(row.amount || 0));
+                            // Hide after selection; user can re-open if needed.
+                            setShowPackages(false);
+                            if (row.payment_type_name && !expandedServices.includes(row.payment_type_name)) {
+                              setExpandedServices((prev) => [...prev, row.payment_type_name as string]);
+                            }
+                          }}
+                          className="w-full"
+                        >
+                          <Accordion
+                            type="multiple"
+                            className="w-full space-y-2"
+                            value={expandedServices}
+                            onValueChange={(v) => setExpandedServices(v)}
+                          >
+                          {groupedByService.map(({ service, rows }) => (
+                            <AccordionItem key={service} value={service} className="rounded-lg border bg-background shadow-sm">
+                              <AccordionTrigger className="px-4 py-3 hover:no-underline">
+                                <div className="flex w-full items-center justify-between gap-3">
+                                  <span className="font-medium">{service}</span>
+                                  <div className="text-right">
+                                    <span className="block text-xs text-muted-foreground">
+                                      Duration: {getDurationSummary(rows)}
+                                    </span>
+                                  </div>
+                                </div>
+                              </AccordionTrigger>
+                              <AccordionContent className="px-4 pb-4">
+                                <div className="space-y-3">
+                                  {rows.map((row) => {
+                                    const isSelected = selectedPackageId === row.id;
+                                    return (
+                                      <div
+                                        key={row.id}
+                                        className={`rounded-md border p-4 transition-colors ${
+                                          isSelected
+                                            ? "border-primary bg-primary/5"
+                                            : "bg-background hover:bg-muted/20 hover:border-primary/30"
+                                        }`}
+                                      >
+                                        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                                          <label className="flex items-start gap-3 cursor-pointer">
+                                            <RadioGroupItem value={String(row.id)} id={`pkg-${row.id}`} />
+                                            <div className="space-y-1">
+                                              <p className="text-sm font-medium text-foreground">
+                                                {row.description || "—"}
+                                              </p>
+                                            </div>
+                                          </label>
+                                          <div className="flex items-center justify-between md:justify-end gap-3">
+                                            <p className="text-sm font-semibold">
+                                              ₹{Number(row.amount || 0).toLocaleString()}
+                                            </p>
+                                            {isSelected ? (
+                                              <span className="text-xs font-medium text-primary">Selected</span>
+                                            ) : null}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </AccordionContent>
+                            </AccordionItem>
+                          ))}
+                          </Accordion>
+                        </RadioGroup>
+                      )
+                    ) : (
+                      selectedPackageId ? (
+                        <div className="rounded-md border bg-muted/20 p-4 text-sm text-muted-foreground">
+                          Packages are hidden. Click <span className="font-medium text-foreground">Change package</span> to reselect.
+                        </div>
+                      ) : null
+                    )}
+
+                  
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="rounded-md border bg-background p-3">
-                      <p className="text-xs text-muted-foreground">Payment Mode</p>
+                      <p className="text-xs text-muted-foreground">
+                        Payment Mode <span className="text-destructive">*</span>
+                      </p>
                       <RadioGroup
                         value={paymentMode}
                         onValueChange={(v) => setPaymentMode(v as any)}
@@ -370,136 +699,237 @@ export default function ThreeStepPayment() {
 
                   {paymentMode === "ONLINE" ? (
                     <div className="mt-3 rounded-md border bg-background p-3 space-y-3">
+                      {/* <div className="space-y-1">
+                        <Label className="text-sm">Online Mode</Label>
+                        <Select value={onlineMode} onValueChange={(v) => setOnlineMode(v as any)}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select mode" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="UPI">UPI</SelectItem>
+                            <SelectItem value="NET_BANKING">Net Banking</SelectItem>
+                            <SelectItem value="CREDIT_CARD">Credit Card</SelectItem>
+                            <SelectItem value="DEBIT_CARD">Debit Card</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div> */}
+
                       <div className="space-y-1">
-                        <Label className="text-sm">Transaction Details</Label>
+                        <Label className="text-sm">
+                          Transaction ID <span className="text-destructive">*</span>
+                        </Label>
                         <Input
                           value={transactionId}
                           onChange={(e) => setTransactionId(e.target.value)}
                           placeholder="Transaction ID / UTR / Ref No."
                         />
                       </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <Label className="text-sm">Amount</Label>
+                          <Input
+                            type="number"
+                            value={String(finalAmount ?? selectedPrice ?? 0)}
+                            disabled
+                            className="bg-muted"
+                          />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Auto-filled from Final Amount.
+                          </p>
+                        </div>
+                        {/* <div className="space-y-1">
+                          <Label className="text-sm">Status</Label>
+                          <Select value={transactionStatus} onValueChange={(v) => setTransactionStatus(v as any)}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="SUCCESS">Success</SelectItem>
+                              <SelectItem value="PENDING">Pending</SelectItem>
+                              <SelectItem value="FAILED">Failed</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div> */}
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <Label className="text-sm">
+                            Date <span className="text-destructive">*</span>
+                          </Label>
+                          <Input
+                            type="date"
+                            value={transactionDate}
+                            onChange={(e) => setTransactionDate(e.target.value)}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-sm">
+                            Time <span className="text-destructive">*</span>
+                          </Label>
+                          <Input
+                            type="time"
+                            value={transactionTime}
+                            onChange={(e) => setTransactionTime(e.target.value)}
+                          />
+                        </div>
+                      </div>
+
                       <div className="space-y-1">
+                        <Label className="text-sm">Transaction Receipt</Label>
+                        <input
+                          type="file"
+                          id="paymentReceipt"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0] || null;
+                            setReceiptFile(f);
+                            setReceiptName(f?.name || "");
+                          }}
+                        />
+                        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => document.getElementById("paymentReceipt")?.click()}
+                          >
+                            <Upload className="h-4 w-4 mr-2" />
+                            Choose File
+                          </Button>
+                          <span className="text-sm text-muted-foreground">
+                            {receiptName || (receiptLink ? "Receipt already uploaded" : "No file selected")}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* <div className="space-y-1">
                         <Label className="text-sm">Notes (optional)</Label>
                         <Input
                           value={transactionNotes}
                           onChange={(e) => setTransactionNotes(e.target.value)}
                           placeholder="Bank / remarks"
                         />
-                      </div>
+                      </div> */}
                     </div>
                   ) : null}
                 </CardContent>
               </Card>
             ) : null}
 
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold text-foreground">Payment Packages</p>
-                <div className="flex items-center gap-2">
-                  {!paymentTypesLoading && groupedByService.length > 0 ? (
-                    <Button type="button" variant="outline" size="sm" className="h-8" onClick={toggleAll}>
-                      {allOpen ? "Collapse all" : "Open all"}
-                    </Button>
-                  ) : null}
-                  {paymentTypesLoading ? (
-                    <span className="text-xs text-muted-foreground">
-                      <Loader2 className="inline-block h-3.5 w-3.5 mr-2 animate-spin" />
-                      Loading...
-                    </span>
-                  ) : null}
+            {!isPaymentStepDone && !selectedPackageId ? (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold text-foreground">Payment Packages <span className="text-destructive">*</span></p>
+                  <div className="flex items-center gap-2">
+                    {!paymentTypesLoading && groupedByService.length > 0 && showPackages ? (
+                      <Button type="button" variant="outline" size="sm" className="h-8" onClick={toggleAll}>
+                        {allOpen ? "Collapse all" : "Open all"}
+                      </Button>
+                    ) : null}
+                    {paymentTypesLoading ? (
+                      <span className="text-xs text-muted-foreground">
+                        <Loader2 className="inline-block h-3.5 w-3.5 mr-2 animate-spin" />
+                        Loading...
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
 
-              {!paymentTypesLoading && filteredPaymentTypes.length === 0 ? (
-                <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">
-                  No payment packages found.
-                </div>
-              ) : (
-                <RadioGroup
-                  value={selectedPackageId ? String(selectedPackageId) : ""}
-                  onValueChange={(val) => {
-                    const id = Number(val);
-                    const row = activePaymentTypes.find((r) => r.id === id);
-                    if (!row) return;
-                    setSelectedPackageId(id);
-                    if (row.payment_type_name && !expandedServices.includes(row.payment_type_name)) {
-                      setExpandedServices((prev) => [...prev, row.payment_type_name as string]);
-                    }
-                  }}
-                  className="w-full"
-                >
-                  <Accordion
-                    type="multiple"
-                    className="w-full space-y-2"
-                    value={expandedServices}
-                    onValueChange={(v) => setExpandedServices(v)}
-                  >
-                  {groupedByService.map(({ service, rows }) => (
-                    <AccordionItem key={service} value={service} className="rounded-lg border bg-background shadow-sm">
-                      <AccordionTrigger className="px-4 py-3 hover:no-underline">
-                        <div className="flex w-full items-center justify-between gap-3">
-                          <span className="font-medium">{service}</span>
-                          <div className="text-right">
-                            <span className="block text-xs text-muted-foreground">
-                              Duration: {getDurationSummary(rows)}
-                            </span>
-                            {/* <span className="block text-xs text-muted-foreground">
-                              {rows.length} option{rows.length === 1 ? "" : "s"}
-                            </span> */}
-                          </div>
-                        </div>
-                      </AccordionTrigger>
-                      <AccordionContent className="px-4 pb-4">
-                        <div className="space-y-3">
-                          {rows.map((row) => {
-                            const isSelected = selectedPackageId === row.id;
-                            return (
-                              <div
-                                key={row.id}
-                                className={`rounded-md border p-4 transition-colors ${
-                                  isSelected
-                                    ? "border-primary bg-primary/5"
-                                    : "bg-background hover:bg-muted/20 hover:border-primary/30"
-                                }`}
-                              >
-                                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                                  <label className="flex items-start gap-3 cursor-pointer">
-                                    <RadioGroupItem value={String(row.id)} id={`pkg-${row.id}`} />
-                                    <div className="space-y-1">
-                                      <p className="text-sm font-medium text-foreground">
-                                        {row.description || "—"}
-                                      </p>
-                                    </div>
-                                  </label>
-                                  <div className="flex items-center justify-between md:justify-end gap-3">
-                                    <p className="text-sm font-semibold">
-                                      ₹{Number(row.amount || 0).toLocaleString()}
-                                    </p>
-                                    {isSelected ? (
-                                      <span className="text-xs font-medium text-primary">Selected</span>
-                                    ) : null}
-                                  </div>
-                                </div>
+                {showPackages ? (
+                  !paymentTypesLoading && filteredPaymentTypes.length === 0 ? (
+                    <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">
+                      No payment packages found.
+                    </div>
+                  ) : (
+                    <RadioGroup
+                      value={selectedPackageId ? String(selectedPackageId) : ""}
+                      onValueChange={(val) => {
+                        const id = Number(val);
+                        const row = activePaymentTypes.find((r) => r.id === id);
+                        if (!row) return;
+                        setSelectedPackageId(id);
+                        setFinalAmount(Number(row.amount || 0));
+                        // Hide after selection; user can re-open if needed.
+                        setShowPackages(false);
+                        if (row.payment_type_name && !expandedServices.includes(row.payment_type_name)) {
+                          setExpandedServices((prev) => [...prev, row.payment_type_name as string]);
+                        }
+                      }}
+                      className="w-full"
+                    >
+                      <Accordion
+                        type="multiple"
+                        className="w-full space-y-2"
+                        value={expandedServices}
+                        onValueChange={(v) => setExpandedServices(v)}
+                      >
+                      {groupedByService.map(({ service, rows }) => (
+                        <AccordionItem key={service} value={service} className="rounded-lg border bg-background shadow-sm">
+                          <AccordionTrigger className="px-4 py-3 hover:no-underline">
+                            <div className="flex w-full items-center justify-between gap-3">
+                              <span className="font-medium">{service}</span>
+                              <div className="text-right">
+                                <span className="block text-xs text-muted-foreground">
+                                  Duration: {getDurationSummary(rows)}
+                                </span>
                               </div>
-                            );
-                          })}
-                        </div>
-                      </AccordionContent>
-                    </AccordionItem>
-                  ))}
-                  </Accordion>
-                </RadioGroup>
-              )}
-            </div>
+                            </div>
+                          </AccordionTrigger>
+                          <AccordionContent className="px-4 pb-4">
+                            <div className="space-y-3">
+                              {rows.map((row) => {
+                                const isSelected = selectedPackageId === row.id;
+                                return (
+                                  <div
+                                    key={row.id}
+                                    className={`rounded-md border p-4 transition-colors ${
+                                      isSelected
+                                        ? "border-primary bg-primary/5"
+                                        : "bg-background hover:bg-muted/20 hover:border-primary/30"
+                                    }`}
+                                  >
+                                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                                      <label className="flex items-start gap-3 cursor-pointer">
+                                        <RadioGroupItem value={String(row.id)} id={`pkg-${row.id}`} />
+                                        <div className="space-y-1">
+                                          <p className="text-sm font-medium text-foreground">
+                                            {row.description || "—"}
+                                          </p>
+                                        </div>
+                                      </label>
+                                      <div className="flex items-center justify-between md:justify-end gap-3">
+                                        <p className="text-sm font-semibold">
+                                          ₹{Number(row.amount || 0).toLocaleString()}
+                                        </p>
+                                        {isSelected ? (
+                                          <span className="text-xs font-medium text-primary">Selected</span>
+                                        ) : null}
+                                      </div>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </AccordionContent>
+                        </AccordionItem>
+                      ))}
+                      </Accordion>
+                    </RadioGroup>
+                  )
+                ) : null}
+              </div>
+            ) : null}
 
             <div className="flex flex-col sm:flex-row gap-3">
               <Button
                 type="submit"
                 className="flex-1 sm:flex-none"
-                disabled={paymentTypesLoading || !selectedPackageId}
+                disabled={paymentTypesLoading || (!isPaymentStepDone && !isFormComplete)}
               >
                 <Save className="h-4 w-4 mr-2" />
-                Save & Continue
+                {isPaymentStepDone ? "Continue" : "Save & Continue"}
               </Button>
               <Button type="button" variant="outline" onClick={() => navigate(`/transvidhan/patient-view/${caseId}`)}>
                 Back to Patient

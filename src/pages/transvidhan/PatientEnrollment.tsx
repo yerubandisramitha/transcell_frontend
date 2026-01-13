@@ -511,13 +511,18 @@ export default function PatientEnrollment({
       // Combine with existing medical records
       const allMedicalRecords = [...medicalRecordsPreviews, ...uploadedMedicalRecords];
 
+      const ageNum =
+        formData.patientAge && Number.isFinite(Number(formData.patientAge))
+          ? Number(formData.patientAge)
+          : undefined;
+
       // Map form data to API payload structure
       const payload = {
         first_name: formData.patientFirstName,
         middle_name: formData.patientMiddleName || undefined,
         last_name: formData.patientLastName,
         date_of_birth: formData.patientDOB || undefined,
-        age: formData.patientAge ? parseInt(formData.patientAge) : undefined,
+        ...(typeof ageNum === "number" ? { age: ageNum } : {}),
         mobile_number: formData.patientContact,
         email: formData.patientEmail || undefined,
         gender: formData.patientGender,
@@ -612,13 +617,18 @@ export default function PatientEnrollment({
       // Combine with existing medical records
       const allMedicalRecords = [...medicalRecordsPreviews, ...uploadedMedicalRecords];
 
+      const ageNum =
+        formData.patientAge && Number.isFinite(Number(formData.patientAge))
+          ? Number(formData.patientAge)
+          : undefined;
+
       // Map form data to API payload structure
       const payload = {
         first_name: formData.patientFirstName,
         middle_name: formData.patientMiddleName || undefined,
         last_name: formData.patientLastName,
         date_of_birth: formData.patientDOB || undefined,
-        age: parseInt(formData.patientAge),
+        ...(typeof ageNum === "number" ? { age: ageNum } : {}),
         mobile_number: formData.patientContact,
         email: formData.patientEmail || undefined,
         gender: formData.patientGender,
