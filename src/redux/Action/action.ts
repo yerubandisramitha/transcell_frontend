@@ -77,6 +77,9 @@ import {
   TRANSVIDAN_DELETE_REQUEST,
   TRANSVIDAN_DELETE_SUCCESS,
   TRANSVIDAN_DELETE_FAIL,
+  TRANSVIDAN_ACCOUNTABILITY_PDF_REQUEST,
+  TRANSVIDAN_ACCOUNTABILITY_PDF_SUCCESS,
+  TRANSVIDAN_ACCOUNTABILITY_PDF_FAIL,
   DASHBOARD_DATA_REQUEST,
   DASHBOARD_DATA_SUCCESS,
   DASHBOARD_DATA_FAIL,
@@ -86,6 +89,9 @@ import {
   PREGEN_COUNT_SUMMARY_REQUEST,
   PREGEN_COUNT_SUMMARY_SUCCESS,
   PREGEN_COUNT_SUMMARY_FAIL,
+  TRANSVIDAN_COUNT_SUMMARY_REQUEST,
+  TRANSVIDAN_COUNT_SUMMARY_SUCCESS,
+  TRANSVIDAN_COUNT_SUMMARY_FAIL,
   NOTIFICATION_LIST_REQUEST,
   NOTIFICATION_LIST_SUCCESS,
   NOTIFICATION_LIST_FAIL,
@@ -1128,6 +1134,24 @@ export const updateTransvidanCase = (id: number | string, payload: UpdateTransvi
   }
 };
 
+export const generateTransvidanAccountabilityPdf = (id: number | string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDAN_ACCOUNTABILITY_PDF_REQUEST });
+    const response = await fileUploadCall<{
+      meta?: { status?: boolean; message?: string };
+      data?: { link?: string; filename?: string };
+    }>(`/api/v1/transcell/file_upload/transvidan/${id}/product_accountability_report`, {
+      method: "GET",
+    });
+    dispatch({ type: TRANSVIDAN_ACCOUNTABILITY_PDF_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to generate accountability PDF";
+    dispatch({ type: TRANSVIDAN_ACCOUNTABILITY_PDF_FAIL, payload: message });
+    throw error;
+  }
+};
+
 export const deleteTransvidanCase = (id: number | string) => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: TRANSVIDAN_DELETE_REQUEST });
@@ -1205,10 +1229,31 @@ export const getPregenCountSummary = () => async (dispatch: Dispatch) => {
   }
 };
 
+export const getTransvidanCountSummary = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDAN_COUNT_SUMMARY_REQUEST });
+    // endpoint as provided: /dashboard/tranvidan_count_summary
+    const response = await apiCall("/dashboard/tranvidan_count_summary", {
+      method: "GET",
+    });
+    dispatch({ type: TRANSVIDAN_COUNT_SUMMARY_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch transvidan count summary";
+    dispatch({ type: TRANSVIDAN_COUNT_SUMMARY_FAIL, payload: message });
+    throw error;
+  }
+};
+
 export type PregenCountSummaryActions =
   | { type: typeof PREGEN_COUNT_SUMMARY_REQUEST }
   | { type: typeof PREGEN_COUNT_SUMMARY_SUCCESS; payload: any }
   | { type: typeof PREGEN_COUNT_SUMMARY_FAIL; payload: string };
+
+export type TransvidanCountSummaryActions =
+  | { type: typeof TRANSVIDAN_COUNT_SUMMARY_REQUEST }
+  | { type: typeof TRANSVIDAN_COUNT_SUMMARY_SUCCESS; payload: any }
+  | { type: typeof TRANSVIDAN_COUNT_SUMMARY_FAIL; payload: string };
 
 export const listRoles = (params?: RoleListParams) => async (dispatch: Dispatch) => {
   try {
@@ -1394,7 +1439,10 @@ export type TransvidanActions =
   | { type: typeof TRANSVIDAN_UPDATE_FAIL; payload: string }
   | { type: typeof TRANSVIDAN_DELETE_REQUEST }
   | { type: typeof TRANSVIDAN_DELETE_SUCCESS; payload: ApiResponse<TransvidanCase> }
-  | { type: typeof TRANSVIDAN_DELETE_FAIL; payload: string };
+  | { type: typeof TRANSVIDAN_DELETE_FAIL; payload: string }
+  | { type: typeof TRANSVIDAN_ACCOUNTABILITY_PDF_REQUEST }
+  | { type: typeof TRANSVIDAN_ACCOUNTABILITY_PDF_SUCCESS; payload: any }
+  | { type: typeof TRANSVIDAN_ACCOUNTABILITY_PDF_FAIL; payload: string };
 
 export type DashboardActions =
   | { type: typeof DASHBOARD_DATA_REQUEST }

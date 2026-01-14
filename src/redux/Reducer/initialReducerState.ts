@@ -331,6 +331,8 @@ export interface PregenCountSummaryData {
   total: number;
   paymentPending: number;
   paymentCompleted: number;
+  samplesCollected?: number;
+  totalPayoutAmount?: number;
   reportGenerated: number;
   completed: number;
 }
@@ -342,6 +344,25 @@ export interface PregenCountSummaryState {
 }
 
 export const initialPregenCountSummaryState: PregenCountSummaryState = {
+  data: null,
+  loading: false,
+  error: null,
+};
+
+export interface TransvidanCountSummaryData {
+  totalTransvidanRecords: number;
+  productReceivedCount: number;
+  productDispatchedCount: number;
+  productCompletedCount: number;
+}
+
+export interface TransvidanCountSummaryState {
+  data: TransvidanCountSummaryData | null;
+  loading: boolean;
+  error: string | null;
+}
+
+export const initialTransvidanCountSummaryState: TransvidanCountSummaryState = {
   data: null,
   loading: false,
   error: null,

@@ -3,7 +3,7 @@ import {
   ArrowLeft, User, Users, Building2, List, FileText, Phone, Mail, MapPin, 
   Calendar, HeartPulse, Stethoscope, ClipboardList, ClipboardCheck, 
   UserCheck, Activity, Droplets, Syringe, FileSignature, ClipboardEdit,
-  ClipboardCheck as ClipboardCheckIcon, BadgeCheck, AlertCircle
+  ClipboardCheck as ClipboardCheckIcon, BadgeCheck, AlertCircle, Loader2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,10 +18,11 @@ import {
 } from "@/components/ui/breadcrumb";
 import InformedConsentForm from "@/components/InformedConsentForm";
 import { AddressDisplay } from "@/components/AddressDisplay";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "@/redux/store";
 import { getTransvidanCase } from "@/redux/Action/action";
+import { toast } from "sonner";
 
 export default function PatientView() {
   const { id } = useParams();
@@ -76,18 +77,28 @@ export default function PatientView() {
       step === "follow-up-3" ||
       step === "completed"
     ) {
-      navigate(`/transvidhan/3step/product-retrieval/${id}`);
+      navigate(`/transvidhan/workflow/product-retrieval/${id}`);
       return;
     }
 
     // If payment is completed, go directly to sample received step.
     if (status === "payment-completed" || step === "work-orders" || paymentStatus === "PAID") {
-      navigate(`/transvidhan/3step/sample-received/${id}`);
+      navigate(`/transvidhan/workflow/sample-received/${id}`);
       return;
     }
 
     // Default: start from payment selection
-    navigate(`/transvidhan/3step/payment/${id}`);
+    navigate(`/transvidhan/workflow/payment/${id}`);
+  };
+
+  const accountabilityLink = (patientData as any)?.accountability_sheet_link as string | undefined;
+
+  const handleOpenAccountabilityPdf = () => {
+    if (!accountabilityLink) return;
+    const w = window.open(accountabilityLink, "_blank", "noopener,noreferrer");
+    if (!w) {
+      toast.error("Popup blocked. Please allow popups to open the PDF.");
+    }
   };
 
   return (
@@ -131,8 +142,18 @@ export default function PatientView() {
             onClick={handleStartWorkflow}
             className="border-slate-200"
           >
-            Start Workflow
+            Workflow
           </Button>
+          {accountabilityLink ? (
+            <Button
+              variant="outline"
+              onClick={handleOpenAccountabilityPdf}
+              className="border-slate-200"
+            >
+              <FileText className="h-4 w-4 mr-2" />
+              Accountability Sheet
+            </Button>
+          ) : null}
         </div>
       </div>
 

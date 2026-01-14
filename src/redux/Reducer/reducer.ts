@@ -27,6 +27,8 @@ import {
   type LeadDashboardState, 
   initialPregenCountSummaryState,
   type PregenCountSummaryState,
+  initialTransvidanCountSummaryState,
+  type TransvidanCountSummaryState,
   initialNotificationState, 
   type NotificationState 
 } from "@/redux/Reducer/initialReducerState";
@@ -44,6 +46,7 @@ import type {
   DashboardActions, 
   LeadDashboardActions, 
   PregenCountSummaryActions,
+  TransvidanCountSummaryActions,
   NotificationActions 
 } from "@/redux/Action/action";
 
@@ -187,6 +190,9 @@ import {
   PREGEN_COUNT_SUMMARY_REQUEST,
   PREGEN_COUNT_SUMMARY_SUCCESS,
   PREGEN_COUNT_SUMMARY_FAIL,
+  TRANSVIDAN_COUNT_SUMMARY_REQUEST,
+  TRANSVIDAN_COUNT_SUMMARY_SUCCESS,
+  TRANSVIDAN_COUNT_SUMMARY_FAIL,
   NOTIFICATION_LIST_REQUEST,
   NOTIFICATION_LIST_SUCCESS,
   NOTIFICATION_LIST_FAIL,
@@ -775,6 +781,28 @@ export function pregenCountSummaryReducer(
       };
     }
     case PREGEN_COUNT_SUMMARY_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    default:
+      return state;
+  }
+}
+
+export function transvidanCountSummaryReducer(
+  state: TransvidanCountSummaryState = initialTransvidanCountSummaryState,
+  action: TransvidanCountSummaryActions,
+): TransvidanCountSummaryState {
+  switch (action.type) {
+    case TRANSVIDAN_COUNT_SUMMARY_REQUEST:
+      return { ...state, loading: true, error: null };
+    case TRANSVIDAN_COUNT_SUMMARY_SUCCESS: {
+      const payload = action.payload as any;
+      return {
+        ...state,
+        loading: false,
+        data: payload?.data || null,
+      };
+    }
+    case TRANSVIDAN_COUNT_SUMMARY_FAIL:
       return { ...state, loading: false, error: action.payload };
     default:
       return state;

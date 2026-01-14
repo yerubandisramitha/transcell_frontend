@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => ({
     strictPort: true,
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  // Vite treats lowercase .jpg/.jpeg as assets by default; include uppercase extensions too.
+  assetsInclude: ["**/*.JPG", "**/*.JPEG"],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

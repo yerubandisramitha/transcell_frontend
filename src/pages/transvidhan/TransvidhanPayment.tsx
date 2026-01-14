@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ThreeStepHeader } from "./TransvidhanStepHeader";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -31,31 +32,6 @@ const formatDuration = (days?: number | null) => {
   if (days >= 365) return `${days} Days`;
   return `${days} Days`;
 };
-
-function StepHeader({ current }: { current: 1 | 2 | 3 }) {
-  const steps = [
-    { id: 1, label: "Payment" },
-    { id: 2, label: "Sample Received Details" },
-    { id: 3, label: "Product Retrieval Details" },
-  ] as const;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      {steps.map((s) => (
-        <div
-          key={s.id}
-          className={`rounded-full px-3 py-1 border ${
-            s.id === current
-              ? "bg-primary text-primary-foreground border-primary"
-              : "bg-muted/30 text-muted-foreground border-border"
-          }`}
-        >
-          {s.id}. {s.label}
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export default function ThreeStepPayment() {
   const navigate = useNavigate();
@@ -304,7 +280,7 @@ export default function ThreeStepPayment() {
 
     // If this step is already completed, keep it view-only and just move forward.
     if (isPaymentStepDone) {
-      navigate(`/transvidhan/3step/sample-received/${caseId}`);
+      navigate(`/transvidhan/workflow/sample-received/${caseId}`);
       return;
     }
 
@@ -380,7 +356,7 @@ export default function ThreeStepPayment() {
         } as any) as any
       );
       toast.success("Payment selection saved");
-      navigate(`/transvidhan/3step/sample-received/${caseId}`);
+      navigate(`/transvidhan/workflow/sample-received/${caseId}`);
     } catch (err: any) {
       toast.error(err?.message || "Failed to save payment selection");
     }
@@ -406,7 +382,11 @@ export default function ThreeStepPayment() {
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+        <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => navigate(`/transvidhan/patient-view/${caseId}`)}
+          >
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
@@ -414,7 +394,7 @@ export default function ThreeStepPayment() {
             <p className="text-sm text-muted-foreground mt-1">Step 1 of 3</p>
           </div>
         </div>
-        <StepHeader current={1} />
+        <ThreeStepHeader current={1} caseId={caseId} caseData={caseData as any} />
       </div>
 
       <Card className="mx-auto overflow-hidden border-primary/10 shadow-sm">
@@ -922,19 +902,18 @@ export default function ThreeStepPayment() {
               </div>
             ) : null}
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Button
-                type="submit"
-                className="flex-1 sm:flex-none"
-                disabled={paymentTypesLoading || (!isPaymentStepDone && !isFormComplete)}
-              >
-                <Save className="h-4 w-4 mr-2" />
-                {isPaymentStepDone ? "Continue" : "Save & Continue"}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => navigate(`/transvidhan/patient-view/${caseId}`)}>
-                Back to Patient
-              </Button>
-            </div>
+            {!isPaymentStepDone ? (
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Button
+                  type="submit"
+                  className="flex-1 sm:flex-none"
+                  disabled={paymentTypesLoading || (!isPaymentStepDone && !isFormComplete)}
+                >
+                  <Save className="h-4 w-4 mr-2" />
+                  Save
+                </Button>
+              </div>
+            ) : null}
           </form>
         </CardContent>
       </Card>

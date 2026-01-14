@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
-import { getTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
+import { generateTransvidanAccountabilityPdf, getTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
 import { ArrowLeft, Save, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { uploadFile } from "@/services/api/fileUpload";
 import { toast } from "sonner";
+import { ThreeStepHeader } from "./TransvidhanStepHeader";
 
 const splitDateTime = (iso?: string) => {
   if (!iso) return { date: "", time: "" };
@@ -34,36 +35,17 @@ const joinDateTime = (date: string, time: string) => {
   return `${date}T${time}:00.000Z`;
 };
 
-function StepHeader({ current }: { current: 1 | 2 | 3 }) {
-  const steps = [
-    { id: 1, label: "Payment" },
-    { id: 2, label: "Sample Received Details" },
-    { id: 3, label: "Product Retrieval Details" },
-  ] as const;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      {steps.map((s) => (
-        <div
-          key={s.id}
-          className={`rounded-full px-3 py-1 border ${
-            s.id === current
-              ? "bg-primary text-primary-foreground border-primary"
-              : "bg-muted/30 text-muted-foreground border-border"
-          }`}
-        >
-          {s.id}. {s.label}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export default function ThreeStepProductRetrieval() {
   const navigate = useNavigate();
   const { id: caseId } = useParams<{ id: string }>();
   const dispatch = useDispatch<AppDispatch>();
   const { selected: caseData, detailsLoading } = useSelector((s: RootState) => s.transvidan);
+
+  const isViewOnly = useMemo(() => {
+    const status = (caseData as any)?.status;
+    const remaining = (caseData as any)?.remaining_cassettes_cryo_preserved;
+    return status === "product-shipment" && Number(remaining) === 0;
+  }, [caseData]);
 
   const [retrievalDate, setRetrievalDate] = useState("");
   const [retrievalTime, setRetrievalTime] = useState("");
@@ -113,6 +95,11 @@ export default function ThreeStepProductRetrieval() {
     if (!caseId || !caseData) {
       toast.error("Case not found. Please open from a patient.");
       navigate("/transvidhan");
+      return;
+    }
+
+    if (isViewOnly) {
+      navigate(`/transvidhan/patient-view/${caseId}`);
       return;
     }
 
@@ -172,6 +159,18 @@ export default function ThreeStepProductRetrieval() {
         } as any) as any
       );
 
+      // Generate the Product Accountability Record PDF and persist its link on the case.
+      try {
+        const pdfRes = (await dispatch(generateTransvidanAccountabilityPdf(caseId) as any)) as any;
+        const link = pdfRes?.data?.link as string | undefined;
+        if (link) {
+          await dispatch(updateTransvidanCase(caseId, { accountability_sheet_link: link } as any) as any);
+        }
+      } catch (e: any) {
+        // Don't block the workflow if PDF generation fails
+        toast.error(e?.message || "Failed to generate Product Accountability Record PDF");
+      }
+
       toast.success("Product retrieval details saved");
       navigate(`/transvidhan/patient-view/${caseId}`);
     } catch (err: any) {
@@ -202,7 +201,7 @@ export default function ThreeStepProductRetrieval() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate(`/transvidhan/3step/sample-received/${caseId}`)}
+            onClick={() => navigate(`/transvidhan/workflow/sample-received/${caseId}`)}
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -213,7 +212,7 @@ export default function ThreeStepProductRetrieval() {
             <p className="text-sm text-muted-foreground mt-1">Step 3 of 3</p>
           </div>
         </div>
-        <StepHeader current={3} />
+        <ThreeStepHeader current={3} caseId={caseId} caseData={caseData as any} />
       </div>
 
       <Card className="mx-auto border-primary/10 shadow-sm">
@@ -221,6 +220,45 @@ export default function ThreeStepProductRetrieval() {
           <CardTitle className="text-lg">Product Retrieval</CardTitle>
         </CardHeader>
         <CardContent className="pt-6">
+          <div className="mb-6">
+            <div className="overflow-hidden rounded-xl border bg-gradient-to-r from-primary/5 to-transparent shadow-sm">
+              <div className="px-4 py-3 border-b bg-background/60 backdrop-blur">
+                <p className="text-sm font-semibold text-foreground">Cassettes Summary</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Quick view of total preserved, dispatched, and remaining cassettes.
+                </p>
+              </div>
+
+              <div className="p-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="rounded-lg border bg-background p-4 shadow-sm">
+                    <p className="text-xs text-muted-foreground">Total cryo preserved</p>
+                    <p className="mt-1 text-2xl sm:text-3xl font-semibold text-foreground leading-none">
+                      {typeof (caseData as any)?.total_cassettes_cryo_preserved === "number"
+                        ? (caseData as any).total_cassettes_cryo_preserved
+                        : "—"}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border bg-background p-4 shadow-sm">
+                    <p className="text-xs text-muted-foreground">Dispatched</p>
+                    <p className="mt-1 text-2xl sm:text-3xl font-semibold text-foreground leading-none">
+                      {typeof (caseData as any)?.total_cassettes_dispatched === "number"
+                        ? (caseData as any).total_cassettes_dispatched
+                        : "—"}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border bg-background p-4 shadow-sm">
+                    <p className="text-xs text-muted-foreground">Remaining</p>
+                    <p className="mt-1 text-2xl sm:text-3xl font-semibold text-foreground leading-none">
+                      {typeof (caseData as any)?.remaining_cassettes_cryo_preserved === "number"
+                        ? (caseData as any).remaining_cassettes_cryo_preserved
+                        : "—"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="rounded-lg border bg-muted/20 p-4">
               <p className="text-sm font-semibold text-foreground">Dispatch Timeline</p>
@@ -234,7 +272,7 @@ export default function ThreeStepProductRetrieval() {
                     type="date"
                     value={retrievalDate}
                     onChange={(e) => setRetrievalDate(e.target.value)}
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                   />
                 </div>
                 <div className="space-y-2">
@@ -245,7 +283,7 @@ export default function ThreeStepProductRetrieval() {
                     type="time"
                     value={retrievalTime}
                     onChange={(e) => setRetrievalTime(e.target.value)}
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                   />
                 </div>
                 <div className="space-y-2 md:col-span-2">
@@ -256,7 +294,7 @@ export default function ThreeStepProductRetrieval() {
                     value={deliveryHospitalDemographics}
                     onChange={(e) => setDeliveryHospitalDemographics(e.target.value)}
                     rows={4}
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                     placeholder="Enter full hospital details (name, location, address, contact, etc.)"
                   />
                 </div>
@@ -268,7 +306,7 @@ export default function ThreeStepProductRetrieval() {
                     value={doctorDemographics}
                     onChange={(e) => setDoctorDemographics(e.target.value)}
                     rows={4}
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                     placeholder="Enter full doctor details (name, mobile, address, etc.)"
                   />
                 </div>
@@ -281,7 +319,7 @@ export default function ThreeStepProductRetrieval() {
                     value={totalCassettesDispatched}
                     onChange={(e) => setTotalCassettesDispatched(e.target.value)}
                     placeholder="0"
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                   />
                 </div>
                 <div className="space-y-2 md:col-span-2">
@@ -290,26 +328,21 @@ export default function ThreeStepProductRetrieval() {
                     value={logisticsDetails}
                     onChange={(e) => setLogisticsDetails(e.target.value)}
                     rows={3}
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                     placeholder="Courier / tracking / ice packs / box no / remarks"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none">
-                <Save className="h-4 w-4 mr-2" />
-                Save & Finish
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => navigate(`/transvidhan/patient-view/${caseId}`)}
-              >
-                Back to Patient
-              </Button>
-            </div>
+            {!isViewOnly ? (
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none">
+                  <Save className="h-4 w-4 mr-2" />
+                  Save
+                </Button>
+              </div>
+            ) : null}
           </form>
         </CardContent>
       </Card>

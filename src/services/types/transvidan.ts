@@ -118,6 +118,9 @@ export interface TransvidanCase {
   createdAt?: string;
   updatedAt?: string;
 
+  // Generated documents
+  accountability_sheet_link?: string;
+
   // --- 3-step workflow (Payment -> Sample Received -> Product Retrieval) ---
   // Payment selection (stored optionally if backend supports)
   payment_package_id?: number;

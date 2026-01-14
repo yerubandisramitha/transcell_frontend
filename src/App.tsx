@@ -29,9 +29,9 @@ import WorkOrdersPayment from "./pages/transvidhan/WorkOrdersPayment";
 import SampleTracking from "./pages/transvidhan/SampleTracking";
 import SampleProcessing from "./pages/transvidhan/SampleProcessing";
 import ProductShipment from "./pages/transvidhan/ProductShipment";
-import ThreeStepPayment from "./pages/transvidhan/ThreeStepPayment";
-import ThreeStepSampleReceived from "./pages/transvidhan/ThreeStepSampleReceived";
-import ThreeStepProductRetrieval from "./pages/transvidhan/ThreeStepProductRetrieval";
+import ThreeStepPayment from "./pages/transvidhan/TransvidhanPayment";
+import ThreeStepSampleReceived from "./pages/transvidhan/TransvidhanSampleReceived";
+import ThreeStepProductRetrieval from "./pages/transvidhan/TransvidhanProductRetrieval";
 import FollowUp1 from "./pages/transvidhan/FollowUp1";
 import FollowUp2 from "./pages/transvidhan/FollowUp2";
 import FollowUp3 from "./pages/transvidhan/FollowUp3";
@@ -127,9 +127,9 @@ const App = () => (
             <Route path="/transvidhan/follow-up-1/:id" element={<FollowUp1 />} />
             <Route path="/transvidhan/follow-up-2/:id" element={<FollowUp2 />} />
             <Route path="/transvidhan/follow-up-3/:id" element={<FollowUp3 />} />
-            <Route path="/transvidhan/3step/payment/:id" element={<ThreeStepPayment />} />
-            <Route path="/transvidhan/3step/sample-received/:id" element={<ThreeStepSampleReceived />} />
-            <Route path="/transvidhan/3step/product-retrieval/:id" element={<ThreeStepProductRetrieval />} />
+            <Route path="/transvidhan/workflow/payment/:id" element={<ThreeStepPayment />} />
+            <Route path="/transvidhan/workflow/sample-received/:id" element={<ThreeStepSampleReceived />} />
+            <Route path="/transvidhan/workflow/product-retrieval/:id" element={<ThreeStepProductRetrieval />} />
                         <Route path="/transvidhan/patient-view/:id" element={<PatientView />} />
             <Route path="/transvidhan/patient-edit/:id" element={<PatientEdit />} />
             <Route path="/settings" element={<Settings />} />

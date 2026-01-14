@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ThreeStepHeader } from "./TransvidhanStepHeader";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -50,42 +51,38 @@ const addYears = (d: Date, years: number) => {
 // returns max duration like {unit:"years", value:3} from "1-3 Years"
 const parseMaxDuration = (duration?: string) => {
   if (!duration) return null;
-  const s = duration.trim().toLowerCase();
-  const uptoDays = s.match(/upto\s*(\d+)\s*days?/);
+  const s = duration
+    .trim()
+    .toLowerCase()
+    // normalize dash variants like 31–90
+    .replace(/[–—]/g, "-")
+    .replace(/\s+/g, " ");
+
+  const uptoDays = s.match(/up\s*to\s*(\d+)\s*days?/) || s.match(/upto\s*(\d+)\s*days?/);
   if (uptoDays) return { unit: "days" as const, value: Number(uptoDays[1]) };
   const rangeDays = s.match(/(\d+)\s*-\s*(\d+)\s*days?/);
   if (rangeDays) return { unit: "days" as const, value: Number(rangeDays[2]) };
+  const singleDays = s.match(/(^| )(\d+)\s*days?( |$)/);
+  if (singleDays) return { unit: "days" as const, value: Number(singleDays[2]) };
   const rangeYears = s.match(/(\d+)\s*-\s*(\d+)\s*years?/);
   if (rangeYears) return { unit: "years" as const, value: Number(rangeYears[2]) };
   const singleYears = s.match(/(\d+)\s*years?/);
   if (singleYears) return { unit: "years" as const, value: Number(singleYears[1]) };
+
+  // fallback: "31-90" without unit (assume days)
+  const rangeNoUnit = s.match(/(\d+)\s*-\s*(\d+)/);
+  if (rangeNoUnit) return { unit: "days" as const, value: Number(rangeNoUnit[2]) };
+
+  // fallback: pick max number and infer unit from text
+  const nums = Array.from(s.matchAll(/\d+/g))
+    .map((m) => Number(m[0]))
+    .filter((n) => Number.isFinite(n));
+  if (nums.length > 0) {
+    const max = Math.max(...nums);
+    return { unit: s.includes("year") ? ("years" as const) : ("days" as const), value: max };
+  }
   return null;
 };
-
-function StepHeader({ current }: { current: 1 | 2 | 3 }) {
-  const steps = [
-    { id: 1, label: "Payment" },
-    { id: 2, label: "Sample Received Details" },
-    { id: 3, label: "Product Retrieval Details" },
-  ] as const;
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      {steps.map((s) => (
-        <div
-          key={s.id}
-          className={`rounded-full px-3 py-1 border ${
-            s.id === current
-              ? "bg-primary text-primary-foreground border-primary"
-              : "bg-muted/30 text-muted-foreground border-border"
-          }`}
-        >
-          {s.id}. {s.label}
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export default function ThreeStepSampleReceived() {
   const navigate = useNavigate();
@@ -102,7 +99,7 @@ export default function ThreeStepSampleReceived() {
   const [processedTime, setProcessedTime] = useState("");
   const [totalCassettesCryo, setTotalCassettesCryo] = useState<string>("");
   const [condition, setCondition] = useState("");
-  const [remainingCassettesCryo, setRemainingCassettesCryo] = useState<string>("");
+  // const [remainingCassettesCryo, setRemainingCassettesCryo] = useState<string>("");
 
   // Product Accountability Record fields (from the sheet)
   const [productCode, setProductCode] = useState("");
@@ -117,7 +114,16 @@ export default function ThreeStepSampleReceived() {
   const [volumePerBagMl, setVolumePerBagMl] = useState<string>("");
   const [cryoExpiryDate, setCryoExpiryDate] = useState("");
 
-  const isViewOnly = useMemo(() => (caseData as any)?.status === "product-shipment", [caseData]);
+  const isViewOnly = useMemo(() => {
+    const status = (caseData as any)?.status;
+    const step = (caseData as any)?.enrollment_step;
+    return (
+      status === "sample-processing" ||
+      status === "product-shipment" ||
+      step === "sample-processing" ||
+      step === "product-shipment"
+    );
+  }, [caseData]);
   const paymentDuration = useMemo(
     () => (caseData as any)?.payment_package_duration as string | undefined,
     [caseData]
@@ -148,9 +154,9 @@ export default function ThreeStepSampleReceived() {
     if (!totalCassettesCryo && typeof (caseData as any).total_cassettes_cryo_preserved === "number") {
       setTotalCassettesCryo(String((caseData as any).total_cassettes_cryo_preserved));
     }
-    if (!remainingCassettesCryo && typeof (caseData as any).remaining_cassettes_cryo_preserved === "number") {
-      setRemainingCassettesCryo(String((caseData as any).remaining_cassettes_cryo_preserved));
-    }
+    // if (!remainingCassettesCryo && typeof (caseData as any).remaining_cassettes_cryo_preserved === "number") {
+    //   setRemainingCassettesCryo(String((caseData as any).remaining_cassettes_cryo_preserved));
+    // }
 
     if (!productCode && par.product_code) setProductCode(par.product_code);
     if (!sampleSource && par.sample_source) setSampleSource(par.sample_source);
@@ -173,7 +179,7 @@ export default function ThreeStepSampleReceived() {
     processedTime,
     receivedBy,
     totalCassettesCryo,
-    remainingCassettesCryo,
+    // remainingCassettesCryo,
     productCode,
     sampleSource,
     apheresisDoneDate,
@@ -193,9 +199,9 @@ export default function ThreeStepSampleReceived() {
     // but we never overwrite an existing stored value.
     if (isViewOnly && cryoExpiryDate) return;
     if (!paymentDuration) return;
-    if (!processedDate) return;
-
-    const base = new Date(`${processedDate}T00:00:00`);
+    // Always compute immediately from package duration (base date = today).
+    const base = new Date();
+    base.setHours(0, 0, 0, 0);
     if (Number.isNaN(base.getTime())) return;
 
     const max = parseMaxDuration(paymentDuration);
@@ -209,7 +215,7 @@ export default function ThreeStepSampleReceived() {
     if (computed && computed !== cryoExpiryDate) {
       setCryoExpiryDate(computed);
     }
-  }, [cryoExpiryDate, isViewOnly, paymentDuration, processedDate]);
+  }, [cryoExpiryDate, isViewOnly, paymentDuration]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -220,7 +226,7 @@ export default function ThreeStepSampleReceived() {
     }
 
     if (isViewOnly) {
-      navigate(`/transvidhan/3step/product-retrieval/${caseId}`);
+      navigate(`/transvidhan/workflow/product-retrieval/${caseId}`);
       return;
     }
 
@@ -244,14 +250,14 @@ export default function ThreeStepSampleReceived() {
       toast.error("Please enter total no of cassettes cryo preserved.");
       return;
     }
-    if (
-      remainingCassettesCryo === "" ||
-      Number.isNaN(Number(remainingCassettesCryo)) ||
-      Number(remainingCassettesCryo) < 0
-    ) {
-      toast.error("Please enter remaining cassettes cryo preserved.");
-      return;
-    }
+    // if (
+    //   remainingCassettesCryo === "" ||
+    //   Number.isNaN(Number(remainingCassettesCryo)) ||
+    //   Number(remainingCassettesCryo) < 0
+    // ) {
+    //   toast.error("Please enter remaining cassettes cryo preserved.");
+    //   return;
+    // }
     if (!productCode.trim()) {
       toast.error("Product code is required (Product Accountability Record).");
       return;
@@ -294,8 +300,7 @@ export default function ThreeStepSampleReceived() {
           sample_received_by: receivedBy.trim(),
           sample_processed_datetime: joinDateTime(processedDate, processedTime),
           total_cassettes_cryo_preserved: Number(totalCassettesCryo),
-          remaining_cassettes_cryo_preserved:
-            Number(remainingCassettesCryo),
+          remaining_cassettes_cryo_preserved: Number(totalCassettesCryo),
 
           product_accountability_record: {
             product_code: productCode.trim(),
@@ -317,7 +322,7 @@ export default function ThreeStepSampleReceived() {
       );
 
       toast.success("Sample received details saved");
-      navigate(`/transvidhan/3step/product-retrieval/${caseId}`);
+      navigate(`/transvidhan/workflow/product-retrieval/${caseId}`);
     } catch (err: any) {
       toast.error(err?.message || "Failed to save sample received details");
     }
@@ -346,7 +351,7 @@ export default function ThreeStepSampleReceived() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate(`/transvidhan/3step/payment/${caseId}`)}
+            onClick={() => navigate(`/transvidhan/workflow/payment/${caseId}`)}
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
@@ -357,7 +362,7 @@ export default function ThreeStepSampleReceived() {
             <p className="text-sm text-muted-foreground mt-1">Step 2 of 3</p>
           </div>
         </div>
-        <StepHeader current={2} />
+        <ThreeStepHeader current={2} caseId={caseId} caseData={caseData as any} />
       </div>
 
       <Card className="mx-auto border-primary/10 shadow-sm">
@@ -419,17 +424,7 @@ export default function ThreeStepSampleReceived() {
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label>
-                    Sample Received By <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    value={receivedBy}
-                    onChange={(e) => setReceivedBy(e.target.value)}
-                    placeholder="Name"
-                    disabled={detailsLoading || isViewOnly}
-                  />
-                </div>
+                
 
                 <div className="space-y-2">
                   <Label>
@@ -450,6 +445,17 @@ export default function ThreeStepSampleReceived() {
                     type="time"
                     value={processedTime}
                     onChange={(e) => setProcessedTime(e.target.value)}
+                    disabled={detailsLoading || isViewOnly}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    Sample Received By <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    value={receivedBy}
+                    onChange={(e) => setReceivedBy(e.target.value)}
+                    placeholder="Name"
                     disabled={detailsLoading || isViewOnly}
                   />
                 </div>
@@ -474,7 +480,7 @@ export default function ThreeStepSampleReceived() {
                     disabled={detailsLoading || isViewOnly}
                   />
                 </div>
-                <div className="space-y-2">
+                {/* <div className="space-y-2">
                   <Label>
                     Remaining cassettes cryo preserved <span className="text-destructive">*</span>
                   </Label>
@@ -485,7 +491,7 @@ export default function ThreeStepSampleReceived() {
                     placeholder="0"
                     disabled={detailsLoading || isViewOnly}
                   />
-                </div>
+                </div> */}
                 <div className="space-y-2">
                   <Label>
                     Cryopreservation Expiry Date <span className="text-destructive">*</span>
@@ -531,7 +537,7 @@ export default function ThreeStepSampleReceived() {
                     type="date"
                     value={apheresisDoneDate}
                     onChange={(e) => setApheresisDoneDate(e.target.value)}
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                   />
                 </div>
                 <div className="space-y-2">
@@ -543,7 +549,7 @@ export default function ThreeStepSampleReceived() {
                     value={initialSampleVolumeMl}
                     onChange={(e) => setInitialSampleVolumeMl(e.target.value)}
                     placeholder="mL"
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                   />
                 </div>
 
@@ -556,7 +562,7 @@ export default function ThreeStepSampleReceived() {
                     value={viableCd45}
                     onChange={(e) => setViableCd45(e.target.value)}
                     placeholder="Cells/μL"
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                   />
                 </div>
                 <div className="space-y-2">
@@ -568,7 +574,7 @@ export default function ThreeStepSampleReceived() {
                     value={cd34PercentOfCd45}
                     onChange={(e) => setCd34PercentOfCd45(e.target.value)}
                     placeholder="%"
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                   />
                 </div>
 
@@ -581,7 +587,7 @@ export default function ThreeStepSampleReceived() {
                     value={totalCd34}
                     onChange={(e) => setTotalCd34(e.target.value)}
                     placeholder="Cells/μL"
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                   />
                 </div>
                 <div className="space-y-2">
@@ -593,7 +599,7 @@ export default function ThreeStepSampleReceived() {
                     value={viabilityCd34Percent}
                     onChange={(e) => setViabilityCd34Percent(e.target.value)}
                     placeholder="%"
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                   />
                 </div>
 
@@ -606,7 +612,7 @@ export default function ThreeStepSampleReceived() {
                     value={finalProductVolumeMl}
                     onChange={(e) => setFinalProductVolumeMl(e.target.value)}
                     placeholder="mL"
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                   />
                 </div>
 
@@ -619,7 +625,7 @@ export default function ThreeStepSampleReceived() {
                     value={volumePerBagMl}
                     onChange={(e) => setVolumePerBagMl(e.target.value)}
                     placeholder="mL"
-                    disabled={detailsLoading}
+                    disabled={detailsLoading || isViewOnly}
                   />
                 </div>
 
@@ -635,29 +641,14 @@ export default function ThreeStepSampleReceived() {
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              {!isViewOnly ? (
+            {!isViewOnly ? (
+              <div className="flex flex-col sm:flex-row gap-3">
                 <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none">
                   <Save className="h-4 w-4 mr-2" />
-                  Save & Continue
+                  Save
                 </Button>
-              ) : (
-                <Button
-                  type="button"
-                  className="flex-1 sm:flex-none"
-                  onClick={() => navigate(`/transvidhan/3step/product-retrieval/${caseId}`)}
-                >
-                  Continue
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => navigate(`/transvidhan/patient-view/${caseId}`)}
-              >
-                Back to Patient
-              </Button>
-            </div>
+              </div>
+            ) : null}
           </form>
         </CardContent>
       </Card>

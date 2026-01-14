@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DataTablePagination } from "@/components/DataTablePagination";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -37,10 +38,12 @@ import {
 
 export default function Pregen() {
   const dispatch = useDispatch<AppDispatch>();
-  const { list, listLoading, error, summary } = useSelector((state: RootState) => state.pregen);
+  const { list, listLoading, error, summary, pagination } = useSelector((state: RootState) => state.pregen);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedStage, setSelectedStage] = useState<string>("all");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
   const isFetching = listLoading;
 
   // Stage options for filter - using enrollment_step values from database
@@ -64,8 +67,15 @@ export default function Pregen() {
     const params: any = {};
     if (debouncedSearch) params.search = debouncedSearch;
     if (selectedStage !== "all") params.status = selectedStage;
+    params.page_no = currentPage;
+    params.per_page = perPage;
     dispatch(listPregenClients(Object.keys(params).length > 0 ? params : undefined));
-  }, [dispatch, debouncedSearch, selectedStage]);
+  }, [dispatch, debouncedSearch, selectedStage, currentPage, perPage]);
+
+  // Reset to page 1 when search/stage filter changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, selectedStage]);
 
   const clients = list;
 
@@ -73,6 +83,8 @@ export default function Pregen() {
     const params: any = {};
     if (debouncedSearch) params.search = debouncedSearch;
     if (selectedStage !== "all") params.status = selectedStage;
+    params.page_no = currentPage;
+    params.per_page = perPage;
     dispatch(listPregenClients(Object.keys(params).length > 0 ? params : undefined));
   };
 
@@ -392,6 +404,21 @@ export default function Pregen() {
               </table>
             )}
           </div>
+          {pagination && (
+            <DataTablePagination
+              pagination={{
+                page_no: pagination.page,
+                per_page: pagination.limit,
+                total_rows: pagination.total,
+                total_pages: pagination.totalPages,
+              }}
+              onPageChange={(page) => setCurrentPage(page)}
+              onPerPageChange={(newPerPage) => {
+                setPerPage(newPerPage);
+                setCurrentPage(1);
+              }}
+            />
+          )}
         </div>
       </div>
     </div>
