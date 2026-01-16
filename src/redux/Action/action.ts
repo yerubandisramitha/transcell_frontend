@@ -1310,6 +1310,7 @@ export type RoleActions =
 export interface UserListParams {
   page_no?: number;
   per_page?: number;
+  search?: string;
 }
 
 export const listUsers = (params?: UserListParams) => async (dispatch: Dispatch) => {
@@ -1318,6 +1319,7 @@ export const listUsers = (params?: UserListParams) => async (dispatch: Dispatch)
     const queryParams = new URLSearchParams();
     if (params?.page_no) queryParams.append("page_no", String(params.page_no));
     if (params?.per_page) queryParams.append("per_page", String(params.per_page));
+    if (params?.search) queryParams.append("search", params.search);
     const url = `/user${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
     const response = await apiCall(url);
     dispatch({ type: USER_LIST_SUCCESS, payload: response });
