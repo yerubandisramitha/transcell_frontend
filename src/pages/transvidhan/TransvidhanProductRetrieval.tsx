@@ -125,6 +125,11 @@ export default function ThreeStepProductRetrieval() {
       return;
     }
 
+    if (!logisticsDetails.trim()) {
+      toast.error("Logistics details is required.");
+      return;
+    }
+
     // Can't dispatch more than what we have cryo preserved (from Step 2)
     if (!Number.isFinite(totalCryoPreserved) || totalCryoPreserved < 0) {
       toast.error("Total cassettes cryo preserved is missing. Please complete Step 2 first.");
@@ -151,7 +156,7 @@ export default function ThreeStepProductRetrieval() {
             product_retrieval_datetime: joinDateTime(retrievalDate, retrievalTime),
             delivery_hospital_details_demographics: deliveryHospitalDemographics.trim(),
             doctor_details_demographics: doctorDemographics.trim(),
-            logistics_details: logisticsDetails.trim() || undefined,
+            logistics_details: logisticsDetails.trim(),
           },
 
           enrollment_step: "product-shipment",
@@ -323,7 +328,9 @@ export default function ThreeStepProductRetrieval() {
                   />
                 </div>
                 <div className="space-y-2 md:col-span-2">
-                  <Label>Logistics details (manual entry) (optional)</Label>
+                  <Label>
+                    Logistics details <span className="text-destructive">*</span>
+                  </Label>
                   <Textarea
                     value={logisticsDetails}
                     onChange={(e) => setLogisticsDetails(e.target.value)}

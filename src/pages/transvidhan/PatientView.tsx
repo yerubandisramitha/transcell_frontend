@@ -137,14 +137,7 @@ export default function PatientView() {
           </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
-          <Button
-            variant="outline"
-            onClick={handleStartWorkflow}
-            className="border-slate-200"
-          >
-            Workflow
-          </Button>
-          {accountabilityLink ? (
+        {accountabilityLink ? (
             <Button
               variant="outline"
               onClick={handleOpenAccountabilityPdf}
@@ -154,6 +147,14 @@ export default function PatientView() {
               Accountability Sheet
             </Button>
           ) : null}
+          <Button
+            variant="outline"
+            onClick={handleStartWorkflow}
+            className="border-slate-200"
+          >
+            Workflow
+          </Button>
+          
         </div>
       </div>
 

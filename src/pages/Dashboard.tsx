@@ -112,7 +112,7 @@ export default function Dashboard() {
     dispatch(getDashboardData()).catch(() => {
       // Error handled via toast
     });
-    if (isAdmin || isPregenTechnical) {
+    if (isAdmin || isPregenTechnical ) {
       dispatch(getPregenCountSummary()).catch(() => {
         // Error handled via toast
       });
@@ -159,16 +159,18 @@ export default function Dashboard() {
 
     if (isAdmin || isPregenTechnical) {
       // Admin / Pregen Technical: keep existing global summary
-      cards.push({
-        title: "Total Leads",
-        value: formatNumber(dashboardData.totalLeads || 0),
-        icon: Users,
-        color: "text-blue-600 dark:text-blue-400",
-        bgColor:
-          "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
-        borderColor: "border-blue-200/50 dark:border-blue-800/50",
-        iconBg: "bg-blue-500/20",
-      });
+      if (isAdmin) {
+        cards.push({
+          title: "Total Leads",
+          value: formatNumber(dashboardData.totalLeads || 0),
+          icon: Users,
+          color: "text-blue-600 dark:text-blue-400",
+          bgColor:
+            "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
+          borderColor: "border-blue-200/50 dark:border-blue-800/50",
+          iconBg: "bg-blue-500/20",
+        });
+      }
 
       if (showPregenData && pregenCountSummaryData) {
         cards.push({
@@ -198,16 +200,18 @@ export default function Dashboard() {
         });
       }
 
-      cards.push({
-        title: "Total Amount",
-        value: formatCurrency(dashboardData.totalPayoutAmount || 0),
-        icon: DollarSign,
-        color: "text-emerald-600 dark:text-emerald-400",
-        bgColor:
-          "from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20",
-        borderColor: "border-emerald-200/50 dark:border-emerald-800/50",
-        iconBg: "bg-emerald-500/20",
-      });
+      if (isAdmin) {
+        cards.push({
+          title: "Total Amount",
+          value: formatCurrency(dashboardData.totalPayoutAmount || 0),
+          icon: DollarSign,
+          color: "text-emerald-600 dark:text-emerald-400",
+          bgColor:
+            "from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20",
+          borderColor: "border-emerald-200/50 dark:border-emerald-800/50",
+          iconBg: "bg-emerald-500/20",
+        });
+      }
 
       return cards;
     }
@@ -709,8 +713,8 @@ export default function Dashboard() {
 
        
 
-        {/* Pregen Count Summary - Only for Admin or Pregen Technical */}
-        {showPregenData && (
+        {/* Pregen Count Summary - Only for Admin or Pregen Technical or Transvidan Technical */}
+        {(showPregenData || isTransvidanTechnical) && (
           <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
             <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-transparent rounded-t-lg">
               <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
@@ -737,48 +741,54 @@ export default function Dashboard() {
                     </p>
                   </div> */}
 
-                  <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20 border border-emerald-200/50 dark:border-emerald-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide">
-                        Total Payout Amount
-                      </p>
-                      <div className="p-2 rounded-lg bg-emerald-500/20">
-                        <DollarSign className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                  {/* Payment-related cards - hidden for Transvidan Technical and Pregen Technical */}
+                  {!isPregenTechnical && (
+                    <>
+                      <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20 border border-emerald-200/50 dark:border-emerald-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide">
+                            Total Payout Amount
+                          </p>
+                          <div className="p-2 rounded-lg bg-emerald-500/20">
+                            <DollarSign className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                          </div>
+                        </div>
+                        <p className="text-3xl sm:text-4xl font-bold text-emerald-900 dark:text-emerald-100">
+                          {formatCurrency((pregenCountSummaryData as any).totalPayoutAmount || 0)}
+                        </p>
                       </div>
-                    </div>
-                    <p className="text-3xl sm:text-4xl font-bold text-emerald-900 dark:text-emerald-100">
-                      {formatCurrency((pregenCountSummaryData as any).totalPayoutAmount || 0)}
-                    </p>
-                  </div>
 
-                  <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20 border border-emerald-200/50 dark:border-emerald-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide">
-                        Payment Completed
-                      </p>
-                      <div className="p-2 rounded-lg bg-emerald-500/20">
-                        <CreditCard className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                      <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20 border border-emerald-200/50 dark:border-emerald-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide">
+                            Payment Completed
+                          </p>
+                          <div className="p-2 rounded-lg bg-emerald-500/20">
+                            <CreditCard className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                          </div>
+                        </div>
+                        <p className="text-3xl sm:text-4xl font-bold text-emerald-900 dark:text-emerald-100">
+                          {formatNumber(pregenCountSummaryData.paymentCompleted || 0)}
+                        </p>
                       </div>
-                    </div>
-                    <p className="text-3xl sm:text-4xl font-bold text-emerald-900 dark:text-emerald-100">
-                      {formatNumber(pregenCountSummaryData.paymentCompleted || 0)}
-                    </p>
-                  </div>
 
-                  <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20 border border-amber-200/50 dark:border-amber-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wide">
-                        Payment Pending
-                      </p>
-                      <div className="p-2 rounded-lg bg-amber-500/20">
-                        <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                      <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20 border border-amber-200/50 dark:border-amber-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wide">
+                            Payment Pending
+                          </p>
+                          <div className="p-2 rounded-lg bg-amber-500/20">
+                            <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                          </div>
+                        </div>
+                        <p className="text-3xl sm:text-4xl font-bold text-amber-900 dark:text-amber-100">
+                          {formatNumber(pregenCountSummaryData.paymentPending || 0)}
+                        </p>
                       </div>
-                    </div>
-                    <p className="text-3xl sm:text-4xl font-bold text-amber-900 dark:text-amber-100">
-                      {formatNumber(pregenCountSummaryData.paymentPending || 0)}
-                    </p>
-                  </div>
+                    </>
+                  )}
 
+                  {/* Sample-related cards - shown for all (Admin, Pregen Technical, Transvidan Technical) */}
                   <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-cyan-50 to-cyan-100/50 dark:from-cyan-950/30 dark:to-cyan-900/20 border border-cyan-200/50 dark:border-cyan-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
                     <div className="flex items-center justify-between">
                       <p className="text-xs sm:text-sm font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wide">

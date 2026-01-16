@@ -127,6 +127,7 @@ export default function Pregen() {
   const isPregenTechnician = userRole === "PREGEN_TECHNICAL";
 
   const isPregenUser = userRole === "PREGEN";
+  
 
   // Get navigation path for a client
   const getClientViewPath = (client: PregenClient) => {
@@ -188,7 +189,7 @@ export default function Pregen() {
       </div>
 
       {/* Stats Cards (hide for PREGEN users) */}
-      {!isPregenUser && (
+      {!isPregenUser && !isPregenTechnician && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <Card className="border-primary/20 hover:shadow-md transition-shadow">
             <CardContent className="p-6">

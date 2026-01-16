@@ -124,6 +124,9 @@ export default function ThreeStepSampleReceived() {
       step === "product-shipment"
     );
   }, [caseData]);
+
+  // Get today's date in YYYY-MM-DD format for max date restriction
+  const todayDate = useMemo(() => formatYMD(new Date()), []);
   const paymentDuration = useMemo(
     () => (caseData as any)?.payment_package_duration as string | undefined,
     [caseData]
@@ -387,6 +390,7 @@ export default function ThreeStepSampleReceived() {
                     value={collectionDate}
                     onChange={(e) => setCollectionDate(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
+                    max={todayDate}
                   />
                 </div>
                 <div className="space-y-2">
@@ -410,6 +414,7 @@ export default function ThreeStepSampleReceived() {
                     value={receivedDate}
                     onChange={(e) => setReceivedDate(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
+                    max={todayDate}
                   />
                 </div>
                 <div className="space-y-2">
@@ -435,6 +440,7 @@ export default function ThreeStepSampleReceived() {
                     value={processedDate}
                     onChange={(e) => setProcessedDate(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
+                    max={todayDate}
                   />
                 </div>
                 <div className="space-y-2">
@@ -538,6 +544,7 @@ export default function ThreeStepSampleReceived() {
                     value={apheresisDoneDate}
                     onChange={(e) => setApheresisDoneDate(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
+                    max={todayDate}
                   />
                 </div>
                 <div className="space-y-2">
@@ -629,7 +636,7 @@ export default function ThreeStepSampleReceived() {
                   />
                 </div>
 
-                <div className="space-y-2 md:col-span-2">
+                {/* <div className="space-y-2 md:col-span-2">
                   <Label>Condition (optional)</Label>
                   <Input
                     value={condition}
@@ -637,7 +644,7 @@ export default function ThreeStepSampleReceived() {
                     placeholder="e.g., Cold chain intact"
                     disabled={detailsLoading || isViewOnly}
                   />
-                </div>
+                </div> */}
               </div>
             </div>
 

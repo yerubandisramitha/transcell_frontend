@@ -442,9 +442,15 @@ export default function PatientEditForm({
     checkLength("patientMiddleName", "Middle Name", 100);
     checkRequired("patientLastName", "Last Name");
     checkLength("patientLastName", "Last Name", 100);
-    checkRequired("patientDOB", "Date of Birth");
+    // DOB is optional
     checkPhone("patientContact", "Contact Number");
-    checkEmail("patientEmail", "Email ID");
+    // Email is optional - only validate format if provided
+    const patientEmailValue = formData.patientEmail;
+    if (patientEmailValue && typeof patientEmailValue === 'string' && patientEmailValue.trim() !== '') {
+      if (!emailRegex.test(patientEmailValue)) {
+        newErrors.patientEmail = "Email ID is not a valid email address.";
+      }
+    }
     checkRequired("patientGender", "Gender");
     checkRequired("patientAddress", "Address");
     checkLength("patientAddress", "Address", 500);
@@ -531,13 +537,18 @@ export default function PatientEditForm({
       // Combine with existing medical records
       const allMedicalRecords = [...medicalRecordsPreviews, ...uploadedMedicalRecords];
 
+      const ageNum =
+        formData.patientAge && Number.isFinite(Number(formData.patientAge))
+          ? Number(formData.patientAge)
+          : undefined;
+
       // Map form data to API payload structure
       const payload = {
         first_name: formData.patientFirstName,
         middle_name: formData.patientMiddleName || undefined,
         last_name: formData.patientLastName,
         date_of_birth: formData.patientDOB,
-        age: formData.patientAge ? parseInt(formData.patientAge) : undefined,
+        ...(typeof ageNum === "number" ? { age: ageNum } : {}),
         mobile_number: formData.patientContact,
         email: formData.patientEmail,
         gender: formData.patientGender,
@@ -631,13 +642,18 @@ export default function PatientEditForm({
       // Combine with existing medical records
       const allMedicalRecords = [...medicalRecordsPreviews, ...uploadedMedicalRecords];
 
+      const ageNum =
+        formData.patientAge && Number.isFinite(Number(formData.patientAge))
+          ? Number(formData.patientAge)
+          : undefined;
+
       // Map form data to API payload structure
       const payload = {
         first_name: formData.patientFirstName,
         middle_name: formData.patientMiddleName || undefined,
         last_name: formData.patientLastName,
         date_of_birth: formData.patientDOB,
-        age: parseInt(formData.patientAge),
+        ...(typeof ageNum === "number" ? { age: ageNum } : {}),
         mobile_number: formData.patientContact,
         email: formData.patientEmail,
         gender: formData.patientGender,
@@ -823,7 +839,7 @@ export default function PatientEditForm({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="patientDOB">
-                  Date of Birth <span className="text-red-500">*</span>
+                  Date of Birth
                 </Label>
                 <Input
                   id="patientDOB"
@@ -839,7 +855,7 @@ export default function PatientEditForm({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="patientAge">
-                  Age in Years <span className="text-red-500">*</span>
+                  Age in Years
                 </Label>
                 <Input
                   id="patientAge"
@@ -880,7 +896,7 @@ export default function PatientEditForm({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="patientEmail">
-                  Email ID <span className="text-red-500">*</span>
+                  Email ID
                 </Label>
                 <Input
                   id="patientEmail"
