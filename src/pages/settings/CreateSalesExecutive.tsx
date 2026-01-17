@@ -17,6 +17,9 @@ export default function CreateSalesExecutive() {
   const dispatch = useDispatch<AppDispatch>();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null); // State for the file object
+  
+  // Get today's date in YYYY-MM-DD format for max date restriction
+  const todayDate = new Date().toISOString().split('T')[0];
   const [formData, setFormData] = useState({
     full_name: "",
     chp_code: "",
@@ -245,6 +248,7 @@ export default function CreateSalesExecutive() {
                   onChange={handleChange}
                   required
                   disabled={isSubmitting}
+                  max={todayDate}
                 />
               </div>
             </div>

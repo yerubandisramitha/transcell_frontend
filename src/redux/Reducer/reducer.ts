@@ -83,6 +83,9 @@ import {
   SALES_EXECUTIVE_DELETE_REQUEST,
   SALES_EXECUTIVE_DELETE_SUCCESS,
   SALES_EXECUTIVE_DELETE_FAIL,
+  SALES_EXECUTIVE_PROFILE_REQUEST,
+  SALES_EXECUTIVE_PROFILE_SUCCESS,
+  SALES_EXECUTIVE_PROFILE_FAIL,
   INVENTORY_LIST_REQUEST,
   INVENTORY_LIST_SUCCESS,
   INVENTORY_LIST_FAIL,
@@ -329,6 +332,18 @@ export function salesExecutiveReducer(state: SalesExecutiveState = initialSalesE
       return { ...state };
     case SALES_EXECUTIVE_DELETE_FAIL:
       return { ...state, error: action.payload };
+    case SALES_EXECUTIVE_PROFILE_REQUEST:
+      return { ...state, profileLoading: true, error: null };
+    case SALES_EXECUTIVE_PROFILE_SUCCESS: {
+      const payload = action.payload as any;
+      return { 
+        ...state, 
+        profileLoading: false, 
+        isSalesExecutive: payload?.data?.is_sales_executive ?? false 
+      };
+    }
+    case SALES_EXECUTIVE_PROFILE_FAIL:
+      return { ...state, profileLoading: false, error: action.payload, isSalesExecutive: false };
     default:
       return state;
   }

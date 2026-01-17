@@ -62,6 +62,9 @@ import EditInventory from "./pages/settings/EditInventory";
 import ViewInventory from "./pages/settings/ViewInventory";
 import ClientAgreementForm from "./pages/scellcare/ClientAgreementForm";
 import Profile from "./pages/Profile";
+import ProfilePregen from "./pages/profile/ProfilePregen";
+import ProfilePregenEdit from "./pages/profile/ProfilePregenEdit";
+import ProfileScellcare from "./pages/profile/ProfileScellcare";
 import CallLead from "./pages/scellcare/CallLead";
 import Notifications from "./pages/Notifications";
 
@@ -98,6 +101,9 @@ const App = () => (
               <Route element={<Layout />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/profile/pregen" element={<ProfilePregen />} />
+            <Route path="/profile/pregen/edit" element={<ProfilePregenEdit />} />
+            <Route path="/profile/scellcare" element={<ProfileScellcare />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/scellcare" element={<ScellCare />} />
             <Route path="/scellcare/create" element={<CreateLead />} />

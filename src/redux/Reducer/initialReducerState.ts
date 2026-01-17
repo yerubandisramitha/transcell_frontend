@@ -32,6 +32,8 @@ export interface SalesExecutiveState {
   loading: boolean;
   error: string | null;
   pagination: PaginationResponse | null;
+  isSalesExecutive: boolean | null;
+  profileLoading: boolean;
 }
 
 export const initialSalesExecutiveState: SalesExecutiveState = {
@@ -40,6 +42,8 @@ export const initialSalesExecutiveState: SalesExecutiveState = {
   loading: false,
   error: null,
   pagination: null,
+  isSalesExecutive: null,
+  profileLoading: false,
 };
 
 export interface InventoryState {

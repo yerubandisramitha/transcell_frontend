@@ -139,6 +139,9 @@ import {
   SALES_EXECUTIVE_DELETE_REQUEST,
   SALES_EXECUTIVE_DELETE_SUCCESS,
   SALES_EXECUTIVE_DELETE_FAIL,
+  SALES_EXECUTIVE_PROFILE_REQUEST,
+  SALES_EXECUTIVE_PROFILE_SUCCESS,
+  SALES_EXECUTIVE_PROFILE_FAIL,
   INVENTORY_LIST_REQUEST,
   INVENTORY_LIST_SUCCESS,
   INVENTORY_LIST_FAIL,
@@ -386,6 +389,18 @@ export const deleteSalesExecutive = (id: number) => async (dispatch: Dispatch) =
   }
 };
 
+export const getSalesExecutiveProfile = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SALES_EXECUTIVE_PROFILE_REQUEST });
+    const response = await apiCall(`/user/get_sales_executive`);
+    dispatch({ type: SALES_EXECUTIVE_PROFILE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: SALES_EXECUTIVE_PROFILE_FAIL, payload: error?.message || "Failed to fetch sales executive profile" });
+    throw error;
+  }
+};
+
 // Inventory Actions
 export const listInventory = (params?: any) => async (dispatch: Dispatch) => {
   try {
@@ -499,7 +514,10 @@ export type SalesExecutiveActions =
   | { type: typeof SALES_EXECUTIVE_UPDATE_FAIL; payload: string }
   | { type: typeof SALES_EXECUTIVE_DELETE_REQUEST }
   | { type: typeof SALES_EXECUTIVE_DELETE_SUCCESS; payload: any }
-  | { type: typeof SALES_EXECUTIVE_DELETE_FAIL; payload: string };
+  | { type: typeof SALES_EXECUTIVE_DELETE_FAIL; payload: string }
+  | { type: typeof SALES_EXECUTIVE_PROFILE_REQUEST }
+  | { type: typeof SALES_EXECUTIVE_PROFILE_SUCCESS; payload: any }
+  | { type: typeof SALES_EXECUTIVE_PROFILE_FAIL; payload: string };
 
 // Scellcare lead thunks
 export const listScellcareLeads = (params?: ScellcareLeadListParams) => async (dispatch: Dispatch) => {
@@ -1177,10 +1195,19 @@ export interface RoleListParams {
   per_page?: number;
 }
 
-export const getDashboardData = () => async (dispatch: Dispatch) => {
+export const getDashboardData = (params?: { from_date?: string; to_date?: string }) => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: DASHBOARD_DATA_REQUEST });
-    const response = await apiCall("/dashboard/role_dashboard", {
+    const queryParams = new URLSearchParams();
+    if (params?.from_date) {
+      queryParams.append("from_date", params.from_date);
+    }
+    if (params?.to_date) {
+      queryParams.append("to_date", params.to_date);
+    }
+    const queryString = queryParams.toString();
+    const url = `/dashboard/role_dashboard${queryString ? `?${queryString}` : ""}`;
+    const response = await apiCall(url, {
       method: "GET",
     });
     dispatch({ type: DASHBOARD_DATA_SUCCESS, payload: response });

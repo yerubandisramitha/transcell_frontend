@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams, Link } from "react-router-dom";
+import { useNavigate, useParams, Link, useLocation } from "react-router-dom";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,8 +14,10 @@ import { uploadFile } from "@/services/api/fileUpload"; // Import the upload ser
 export default function EditSalesExecutive() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const dispatch = useDispatch<AppDispatch>();
+  const fromProfile = (location.state as any)?.fromProfile || false;
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null); // State for new file object
@@ -155,7 +157,7 @@ export default function EditSalesExecutive() {
         title: "Success",
         description: "Sales executive updated successfully",
       });
-      navigate(`/settings/sales-executives/view/${id}`);
+      navigate(-1);
 
     } catch (error) {
       toast({
@@ -182,12 +184,14 @@ export default function EditSalesExecutive() {
 
   return (
     <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
-      {/* Breadcrumb */}
-      <div className="text-sm text-muted-foreground">
-        <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; 
-        <Link to="/settings/sales-executives" className="hover:text-foreground"> Sales Executives</Link> &gt; 
-        <span className="text-foreground font-medium"> Edit</span>
-      </div>
+      {/* Breadcrumb - only show if not from profile */}
+      {!fromProfile && (
+        <div className="text-sm text-muted-foreground">
+          <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; 
+          <Link to="/settings/sales-executives" className="hover:text-foreground"> Sales Executives</Link> &gt; 
+          <span className="text-foreground font-medium"> Edit</span>
+        </div>
+      )}
 
       {/* Header */}
       <div className="flex items-center gap-4">

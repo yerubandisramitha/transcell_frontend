@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { toast } from "sonner";
 import { createRazorpayOrder, razorpayCallback } from "@/redux/Action/action";
 import { format, startOfDay } from "date-fns";
-import { CalendarIcon, Check, Phone, Upload, FileCheck, X, Eye, Loader2, Download } from "lucide-react";
+import { CalendarIcon, Check, Phone, Upload, FileCheck, X, Eye, Loader2, Download, Clock } from "lucide-react";
 import "../index.css";
 import type { ScellcareLead } from "@/services/types";
 import type { RootState } from "@/redux/Reducer/root-reducer";
@@ -511,8 +511,8 @@ const ScellCareWorkflow = () => {
   const salesExecList = useSelector((state: RootState) => state.salesExecutive.list);
   const [salesExecSearch, setSalesExecSearch] = useState("");
   useEffect(() => {
-    // Load a larger page to populate dropdown
-    dispatch(listSalesExecutives({ per_page: 1000 } as any) as any);
+    // Load all sales executives to populate dropdown
+    dispatch(listSalesExecutives({ per_page: -1 } as any) as any);
   }, [dispatch]);
   // Fetch selected executive details when selection changes
   useEffect(() => {
@@ -558,7 +558,7 @@ const ScellCareWorkflow = () => {
   // Debounced search for executives
   useEffect(() => {
     const handle = setTimeout(() => {
-      const params: any = { page_no: 1, per_page: 10, is_active: true };
+      const params: any = { page_no: 1, per_page: -1, is_active: true };
       if (salesExecSearch.trim()) {
         params.full_name = salesExecSearch.trim();
       }
@@ -2013,6 +2013,135 @@ const ScellCareWorkflow = () => {
         </div>
       </div>
 
+      {/* Status Cards for SALES_EXECUTIVE - Show only first incomplete step and subsequent steps */}
+      {isSalesExecutive && currentLead && (!telecallingCompleted || !packageCompleted || !paymentCompleted || !documentsCompleted) && (
+        <div className="mb-6">
+          <Card className="border-2 max-w-2xl mx-auto">
+            <CardContent className="p-6 text-center space-y-4">
+              <div className="flex justify-center">
+                <div className={`w-16 h-16 rounded-full flex items-center justify-center ${
+                  (!telecallingCompleted || !packageCompleted || !paymentCompleted || !documentsCompleted) 
+                    ? "bg-yellow-100 dark:bg-yellow-900/30" 
+                    : "bg-green-100 dark:bg-green-900/30"
+                }`}>
+                  {(!telecallingCompleted || !packageCompleted || !paymentCompleted || !documentsCompleted) ? (
+                    <Clock className="h-8 w-8 text-yellow-600 dark:text-yellow-400" />
+                  ) : (
+                    <Check className="h-8 w-8 text-green-600 dark:text-green-400" />
+                  )}
+                </div>
+              </div>
+              <div>
+                {!telecallingCompleted ? (
+                  <>
+                    <h3 className="text-lg font-bold text-foreground mb-2">
+                      Telecalling & Sales Pending
+                    </h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Telecalling & Sales, package approval, payment, and document collection are currently pending. Please wait for these steps to be completed.
+                    </p>
+                    <div className="space-y-2 text-left max-w-md mx-auto">
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                        <span className="text-sm">Telecalling & Sales</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                        <span className="text-sm">Package Approval</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                        <span className="text-sm">Payment</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                        <span className="text-sm">Documents</span>
+                      </div>
+                    </div>
+                  </>
+                ) : !packageCompleted ? (
+                  <>
+                    <h3 className="text-lg font-bold text-foreground mb-2">
+                      Package Approval Pending
+                    </h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Package approval, payment, and document collection are currently pending. Please wait for these steps to be completed.
+                    </p>
+                    <div className="space-y-2 text-left max-w-md mx-auto">
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                        <span className="text-sm">Package Approval</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                        <span className="text-sm">Payment</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                        <span className="text-sm">Documents</span>
+                      </div>
+                    </div>
+                  </>
+                ) : !paymentCompleted ? (
+                  <>
+                    <h3 className="text-lg font-bold text-foreground mb-2">
+                      Payment Pending
+                    </h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Payment and document collection are currently pending. Please wait for these steps to be completed.
+                    </p>
+                    <div className="space-y-2 text-left max-w-md mx-auto">
+                      <div className="flex items-center gap-2">
+                        <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+                        <span className="text-sm">Package Approval (Completed)</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                        <span className="text-sm">Payment</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                        <span className="text-sm">Documents</span>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="text-lg font-bold text-foreground mb-2">
+                      Documents Pending
+                    </h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Document collection is currently pending. Please wait for the documents to be completed.
+                    </p>
+                    <div className="space-y-2 text-left max-w-md mx-auto">
+                      <div className="flex items-center gap-2">
+                        <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+                        <span className="text-sm">Package Approval (Completed)</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+                        <span className="text-sm">Payment (Completed)</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                        <span className="text-sm">Documents</span>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+              <Button 
+                variant="outline" 
+                onClick={() => navigate("/scellcare")}
+                className="w-full mt-4"
+              >
+                Back to List
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Telecalling Section - Show only if tele_calling_required is "yes" and user role is ADMIN or TELE_CALLER */}
       {shouldShowTelecalling && (
       <Card ref={telecallingRef} className={telecallingCompleted ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
@@ -2456,6 +2585,7 @@ const ScellCareWorkflow = () => {
                     finalPrice !== "" &&
                     priceEdited &&
                     Number(finalPrice) < Number(selectedPackageAmount) &&
+                    Number(finalPrice) < 10000 &&
                     (!hasAmtStatus || isRejected || allowEditFlow);
                   const canProceedDirect =
                     !packageCompleted &&

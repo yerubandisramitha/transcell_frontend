@@ -93,7 +93,7 @@ export default function CreateLead() {
 
   // Fetch hospitals on component mount
   useEffect(() => {
-    dispatch(listHospitals() as any);
+    dispatch(listHospitals({ per_page: -1 }) as any);
   }, [dispatch]);
 
   // Hospital selection handler
@@ -213,7 +213,7 @@ export default function CreateLead() {
         setSelectedHospital(String(response.data.id));
         
         // Refresh hospital list
-        dispatch(listHospitals() as any);
+        dispatch(listHospitals({ per_page: -1 }) as any);
         
         // Clear any hospital-related errors
         setErrors(prev => {

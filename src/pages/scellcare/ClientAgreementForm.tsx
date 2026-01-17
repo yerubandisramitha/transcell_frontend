@@ -168,7 +168,14 @@ export default function ClientAgreementForm() {
           edd: leadData.delivery_due_date || prev.edd,
           cellPhone1: leadData.mobile_number || prev.cellPhone1,
           email1: leadData.email || prev.email1,
-          permanentAddress: leadData.address?.full_address || prev.permanentAddress,
+          permanentAddress: leadData.address && Object.keys(leadData.address).length > 0 ? {
+            street_no: leadData.address.street_no || "",
+            block: leadData.address.block || "",
+            area: leadData.address.area || "",
+            city: leadData.address.city || "",
+            state: leadData.address.state || "",
+            pincode: leadData.address.postal_code || "",
+          } : prev.permanentAddress,
         }));
 
         // Father basic details
@@ -219,6 +226,29 @@ export default function ClientAgreementForm() {
 
         // Populate mother's information from saved agreement (overrides defaults)
         if (leadData.agreement_mother_details) {
+          // Use saved permanent address if exists, otherwise fall back to lead address
+          let permanentAddress = {};
+          if (leadData.agreement_mother_details.permanent_address && Object.keys(leadData.agreement_mother_details.permanent_address).length > 0) {
+            permanentAddress = {
+              street_no: leadData.agreement_mother_details.permanent_address?.street_no || "",
+              block: leadData.agreement_mother_details.permanent_address?.block || "",
+              area: leadData.agreement_mother_details.permanent_address?.area || "",
+              city: leadData.agreement_mother_details.permanent_address?.city || leadData.agreement_mother_details.city || "",
+              state: leadData.agreement_mother_details.permanent_address?.state || leadData.agreement_mother_details.state || "",
+              pincode: leadData.agreement_mother_details.permanent_address?.pincode || leadData.agreement_mother_details.postal_code || ""
+            };
+          } else if (leadData.address && Object.keys(leadData.address).length > 0) {
+            // Fall back to lead address if saved permanent address doesn't exist
+            permanentAddress = {
+              street_no: leadData.address.street_no || "",
+              block: leadData.address.block || "",
+              area: leadData.address.area || "",
+              city: leadData.address.city || "",
+              state: leadData.address.state || "",
+              pincode: leadData.address.pincode || "",
+            };
+          }
+          
           setMotherData({
             clientName: leadData.agreement_mother_details.client_name || "",
             surname: leadData.agreement_mother_details.surname || "",
@@ -233,14 +263,7 @@ export default function ClientAgreementForm() {
             scheduledCesarean: leadData.agreement_mother_details.scheduled_cesarean || "",
             multipleBirths: leadData.agreement_mother_details.multiple_births || "",
             multipleBirthsSpecify: leadData.agreement_mother_details.multiple_births_specify || "",
-            permanentAddress: leadData.agreement_mother_details.permanent_address ? {
-              street_no: leadData.agreement_mother_details.permanent_address?.street_no || "",
-              block: leadData.agreement_mother_details.permanent_address?.block || "",
-              area: leadData.agreement_mother_details.permanent_address?.area || "",
-              city: leadData.agreement_mother_details.permanent_address?.city || leadData.agreement_mother_details.city || "",
-              state: leadData.agreement_mother_details.permanent_address?.state || leadData.agreement_mother_details.state || "",
-              pincode: leadData.agreement_mother_details.permanent_address?.pincode || leadData.agreement_mother_details.postal_code || ""
-            } : {},
+            permanentAddress: permanentAddress,
           });
         }
 
@@ -300,9 +323,13 @@ export default function ClientAgreementForm() {
           setMotherName(leadData.agreement_signatures.mother_name || leadData.mother_name || "");
           setMotherSignature(leadData.agreement_signatures.mother_signature || "");
           setMotherSignatureDate(leadData.agreement_signatures.mother_signature_date || getTodayYMD());
-          setFatherName(leadData.agreement_signatures.father_name || leadData.father_name ||"");
+          setFatherName(leadData.agreement_signatures.father_name || leadData.father_name || "");
           setFatherSignature(leadData.agreement_signatures.father_signature || "");
           setFatherSignatureDate(leadData.agreement_signatures.father_signature_date || getTodayYMD());
+        } else {
+          // Prepopulate signature names from lead data if agreement signatures don't exist
+          setMotherName(leadData.mother_name || "");
+          setFatherName(leadData.father_name || "");
         }
         
       } catch (error: any) {
