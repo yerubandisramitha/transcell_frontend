@@ -59,6 +59,9 @@ import {
   PREGEN_UPDATE_REQUEST,
   PREGEN_UPDATE_SUCCESS,
   PREGEN_UPDATE_FAIL,
+  PREGEN_PAYMENT_TYPES_REQUEST,
+  PREGEN_PAYMENT_TYPES_SUCCESS,
+  PREGEN_PAYMENT_TYPES_FAIL,
   TRANSVIDAN_LIST_REQUEST,
   TRANSVIDAN_LIST_SUCCESS,
   TRANSVIDAN_LIST_FAIL,
@@ -75,6 +78,9 @@ import {
   TRANSVIDAN_DELETE_REQUEST,
   TRANSVIDAN_DELETE_SUCCESS,
   TRANSVIDAN_DELETE_FAIL,
+  TRANSVIDAN_ACCOUNTABILITY_PDF_REQUEST,
+  TRANSVIDAN_ACCOUNTABILITY_PDF_SUCCESS,
+  TRANSVIDAN_ACCOUNTABILITY_PDF_FAIL,
   DASHBOARD_DATA_REQUEST,
   DASHBOARD_DATA_SUCCESS,
   DASHBOARD_DATA_FAIL,
@@ -84,6 +90,9 @@ import {
   PREGEN_COUNT_SUMMARY_REQUEST,
   PREGEN_COUNT_SUMMARY_SUCCESS,
   PREGEN_COUNT_SUMMARY_FAIL,
+  TRANSVIDAN_COUNT_SUMMARY_REQUEST,
+  TRANSVIDAN_COUNT_SUMMARY_SUCCESS,
+  TRANSVIDAN_COUNT_SUMMARY_FAIL,
   NOTIFICATION_LIST_REQUEST,
   NOTIFICATION_LIST_SUCCESS,
   NOTIFICATION_LIST_FAIL,
@@ -150,6 +159,9 @@ import {
   SALES_EXECUTIVE_DELETE_REQUEST,
   SALES_EXECUTIVE_DELETE_SUCCESS,
   SALES_EXECUTIVE_DELETE_FAIL,
+  SALES_EXECUTIVE_PROFILE_REQUEST,
+  SALES_EXECUTIVE_PROFILE_SUCCESS,
+  SALES_EXECUTIVE_PROFILE_FAIL,
   INVENTORY_LIST_REQUEST,
   INVENTORY_LIST_SUCCESS,
   INVENTORY_LIST_FAIL,
@@ -397,6 +409,18 @@ export const deleteSalesExecutive = (id: number) => async (dispatch: Dispatch) =
   }
 };
 
+export const getSalesExecutiveProfile = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: SALES_EXECUTIVE_PROFILE_REQUEST });
+    const response = await apiCall(`/user/get_sales_executive`);
+    dispatch({ type: SALES_EXECUTIVE_PROFILE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: SALES_EXECUTIVE_PROFILE_FAIL, payload: error?.message || "Failed to fetch sales executive profile" });
+    throw error;
+  }
+};
+
 // Inventory Actions
 export const listInventory = (params?: any) => async (dispatch: Dispatch) => {
   try {
@@ -510,7 +534,10 @@ export type SalesExecutiveActions =
   | { type: typeof SALES_EXECUTIVE_UPDATE_FAIL; payload: string }
   | { type: typeof SALES_EXECUTIVE_DELETE_REQUEST }
   | { type: typeof SALES_EXECUTIVE_DELETE_SUCCESS; payload: any }
-  | { type: typeof SALES_EXECUTIVE_DELETE_FAIL; payload: string };
+  | { type: typeof SALES_EXECUTIVE_DELETE_FAIL; payload: string }
+  | { type: typeof SALES_EXECUTIVE_PROFILE_REQUEST }
+  | { type: typeof SALES_EXECUTIVE_PROFILE_SUCCESS; payload: any }
+  | { type: typeof SALES_EXECUTIVE_PROFILE_FAIL; payload: string };
 
 // Scellcare lead thunks
 export const listScellcareLeads = (params?: ScellcareLeadListParams) => async (dispatch: Dispatch) => {
@@ -1072,6 +1099,24 @@ export const updatePregenClient = (id: number | string, payload: UpdatePregenCli
   }
 };
 
+export const listPregenPaymentTypes = (params?: { category_type?: string; page_no?: number; per_page?: number }) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PREGEN_PAYMENT_TYPES_REQUEST });
+    const query = new URLSearchParams();
+    query.append("category_type", params?.category_type || "Pregen");
+    if (params?.page_no) query.append("page_no", String(params.page_no));
+    if (params?.per_page) query.append("per_page", String(params.per_page));
+    const qs = query.toString();
+    const response = await apiCall(`/payment_type${qs ? `?${qs}` : ""}`);
+    dispatch({ type: PREGEN_PAYMENT_TYPES_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch payment types";
+    dispatch({ type: PREGEN_PAYMENT_TYPES_FAIL, payload: message });
+    throw error;
+  }
+};
+
 // Transvidan workflow thunks
 export const listTransvidanCases = (params?: TransvidanListParams) => async (dispatch: Dispatch) => {
   try {
@@ -1127,6 +1172,24 @@ export const updateTransvidanCase = (id: number | string, payload: UpdateTransvi
   }
 };
 
+export const generateTransvidanAccountabilityPdf = (id: number | string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDAN_ACCOUNTABILITY_PDF_REQUEST });
+    const response = await fileUploadCall<{
+      meta?: { status?: boolean; message?: string };
+      data?: { link?: string; filename?: string };
+    }>(`/api/v1/transcell/file_upload/transvidan/${id}/product_accountability_report`, {
+      method: "GET",
+    });
+    dispatch({ type: TRANSVIDAN_ACCOUNTABILITY_PDF_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to generate accountability PDF";
+    dispatch({ type: TRANSVIDAN_ACCOUNTABILITY_PDF_FAIL, payload: message });
+    throw error;
+  }
+};
+
 export const deleteTransvidanCase = (id: number | string) => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: TRANSVIDAN_DELETE_REQUEST });
@@ -1152,10 +1215,19 @@ export interface RoleListParams {
   per_page?: number;
 }
 
-export const getDashboardData = () => async (dispatch: Dispatch) => {
+export const getDashboardData = (params?: { from_date?: string; to_date?: string }) => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: DASHBOARD_DATA_REQUEST });
-    const response = await apiCall("/dashboard/role_dashboard", {
+    const queryParams = new URLSearchParams();
+    if (params?.from_date) {
+      queryParams.append("from_date", params.from_date);
+    }
+    if (params?.to_date) {
+      queryParams.append("to_date", params.to_date);
+    }
+    const queryString = queryParams.toString();
+    const url = `/dashboard/role_dashboard${queryString ? `?${queryString}` : ""}`;
+    const response = await apiCall(url, {
       method: "GET",
     });
     dispatch({ type: DASHBOARD_DATA_SUCCESS, payload: response });
@@ -1204,10 +1276,31 @@ export const getPregenCountSummary = () => async (dispatch: Dispatch) => {
   }
 };
 
+export const getTransvidanCountSummary = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDAN_COUNT_SUMMARY_REQUEST });
+    // endpoint as provided: /dashboard/tranvidan_count_summary
+    const response = await apiCall("/dashboard/tranvidan_count_summary", {
+      method: "GET",
+    });
+    dispatch({ type: TRANSVIDAN_COUNT_SUMMARY_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch transvidan count summary";
+    dispatch({ type: TRANSVIDAN_COUNT_SUMMARY_FAIL, payload: message });
+    throw error;
+  }
+};
+
 export type PregenCountSummaryActions =
   | { type: typeof PREGEN_COUNT_SUMMARY_REQUEST }
   | { type: typeof PREGEN_COUNT_SUMMARY_SUCCESS; payload: any }
   | { type: typeof PREGEN_COUNT_SUMMARY_FAIL; payload: string };
+
+export type TransvidanCountSummaryActions =
+  | { type: typeof TRANSVIDAN_COUNT_SUMMARY_REQUEST }
+  | { type: typeof TRANSVIDAN_COUNT_SUMMARY_SUCCESS; payload: any }
+  | { type: typeof TRANSVIDAN_COUNT_SUMMARY_FAIL; payload: string };
 
 export const listRoles = (params?: RoleListParams) => async (dispatch: Dispatch) => {
   try {
@@ -1264,6 +1357,7 @@ export type RoleActions =
 export interface UserListParams {
   page_no?: number;
   per_page?: number;
+  search?: string;
 }
 
 export const listUsers = (params?: UserListParams) => async (dispatch: Dispatch) => {
@@ -1272,6 +1366,7 @@ export const listUsers = (params?: UserListParams) => async (dispatch: Dispatch)
     const queryParams = new URLSearchParams();
     if (params?.page_no) queryParams.append("page_no", String(params.page_no));
     if (params?.per_page) queryParams.append("per_page", String(params.per_page));
+    if (params?.search) queryParams.append("search", params.search);
     const url = `/user${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
     const response = await apiCall(url);
     dispatch({ type: USER_LIST_SUCCESS, payload: response });
@@ -1372,7 +1467,10 @@ export type PregenActions =
   | { type: typeof PREGEN_CREATE_FAIL; payload: string }
   | { type: typeof PREGEN_UPDATE_REQUEST }
   | { type: typeof PREGEN_UPDATE_SUCCESS; payload: ApiResponse<PregenClient> }
-  | { type: typeof PREGEN_UPDATE_FAIL; payload: string };
+  | { type: typeof PREGEN_UPDATE_FAIL; payload: string }
+  | { type: typeof PREGEN_PAYMENT_TYPES_REQUEST }
+  | { type: typeof PREGEN_PAYMENT_TYPES_SUCCESS; payload: any }
+  | { type: typeof PREGEN_PAYMENT_TYPES_FAIL; payload: string };
 
 export type TransvidanActions =
   | { type: typeof TRANSVIDAN_LIST_REQUEST }
@@ -1390,7 +1488,10 @@ export type TransvidanActions =
   | { type: typeof TRANSVIDAN_UPDATE_FAIL; payload: string }
   | { type: typeof TRANSVIDAN_DELETE_REQUEST }
   | { type: typeof TRANSVIDAN_DELETE_SUCCESS; payload: ApiResponse<TransvidanCase> }
-  | { type: typeof TRANSVIDAN_DELETE_FAIL; payload: string };
+  | { type: typeof TRANSVIDAN_DELETE_FAIL; payload: string }
+  | { type: typeof TRANSVIDAN_ACCOUNTABILITY_PDF_REQUEST }
+  | { type: typeof TRANSVIDAN_ACCOUNTABILITY_PDF_SUCCESS; payload: any }
+  | { type: typeof TRANSVIDAN_ACCOUNTABILITY_PDF_FAIL; payload: string };
 
 export type DashboardActions =
   | { type: typeof DASHBOARD_DATA_REQUEST }

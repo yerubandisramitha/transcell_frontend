@@ -181,6 +181,7 @@ export interface ScellcareLead {
   lead_type?: 'in-person' | 'social-media' | 'referral' | 'other';
   tele_calling_required?: 'yes' | 'no';
   enrollment_date?: string;
+  follow_up_date?: string;
   remarks?: string;
   source_data?: string;
   documents?: DocumentsDetails;
@@ -212,6 +213,7 @@ export interface ScellcareLead {
   call_sid?: string;
   
   created_by_id?: number;
+  created_by_name?: string;
   created_at?: Date;
   updated_at?: Date;
   createdAt?: Date;

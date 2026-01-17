@@ -8,6 +8,7 @@ import type { TransvidanListParams } from "@/services/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { DataTablePagination } from "@/components/DataTablePagination";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -22,15 +23,16 @@ export default function TransVidhan() {
   );
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
 
   useEffect(() => {
     const params: TransvidanListParams = {
       page_no: currentPage,
-      per_page: 10,
+      per_page: perPage,
       ...(searchQuery && { search: searchQuery }),
     };
     dispatch(listTransvidanCases(params));
-  }, [dispatch, currentPage, searchQuery]);
+  }, [dispatch, currentPage, perPage, searchQuery]);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -124,11 +126,11 @@ export default function TransVidhan() {
                   <thead className="bg-primary/10">
                     <tr className="border-b">
                       <th className="text-left p-4 font-semibold text-sm">Name</th>
-                      <th className="text-left p-4 font-semibold text-sm">Age</th>
                       <th className="text-left p-4 font-semibold text-sm">Gender</th>
-                      <th className="text-left p-4 font-semibold text-sm">Email</th>
                       <th className="text-left p-4 font-semibold text-sm">Contact</th>
-                      <th className="text-left p-4 font-semibold text-sm">Hospital</th>
+                      <th className="text-left p-4 font-semibold text-sm">Email</th>
+                      <th className="text-left p-4 font-semibold text-sm">Attendant Name</th>
+                      {/* <th className="text-left p-4 font-semibold text-sm">Age</th> */}
                       <th className="text-left p-4 font-semibold text-sm">Actions</th>
                     </tr>
                   </thead>
@@ -141,13 +143,14 @@ export default function TransVidhan() {
                           </div>
                           <div className="text-xs text-muted-foreground">ID: {case_.id}</div>
                         </td>
-                        <td className="p-4 text-sm">{case_.age !== undefined && case_.age !== null ? case_.age : "-"}</td>
                         <td className="p-4 text-sm">{case_.gender || "-"}</td>
-                        <td className="p-4 text-sm">{case_.email}</td>
                         <td className="p-4 text-sm">{case_.mobile_number}</td>
-                        <td className="p-4 text-sm">
+                        <td className="p-4 text-sm">{case_.email}</td>
+                        <td className="p-4 text-sm">{case_.attendant_details?.name || "-"}</td>
+                        {/* <td className="p-4 text-sm">{case_.age !== undefined && case_.age !== null ? case_.age : "-"}</td> */}
+                        {/* <td className="p-4 text-sm">
                           {case_.hospital_details?.name || "-"}
-                        </td>
+                        </td> */}
                         <td className="p-4">
                           <div className="flex gap-2">
                             <Link to={`/transvidhan/patient-view/${case_.id}`}>
@@ -173,26 +176,20 @@ export default function TransVidhan() {
       </div>
 
       {/* Pagination */}
-      {pagination && pagination.totalPages > 1 && (
-        <div className="flex justify-center items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-            disabled={!pagination.hasPrevPage || listLoading}
-          >
-            Previous
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            Page {pagination.page} of {pagination.totalPages}
-          </span>
-          <Button
-            variant="outline"
-            onClick={() => setCurrentPage(p => p + 1)}
-            disabled={!pagination.hasNextPage || listLoading}
-          >
-            Next
-          </Button>
-        </div>
+      {pagination && (
+        <DataTablePagination
+          pagination={{
+            page_no: pagination.page,
+            per_page: pagination.limit,
+            total_rows: pagination.total,
+            total_pages: pagination.totalPages,
+          }}
+          onPageChange={(page) => setCurrentPage(page)}
+          onPerPageChange={(newPerPage) => {
+            setPerPage(newPerPage);
+            setCurrentPage(1);
+          }}
+        />
       )}
     </div>
   );

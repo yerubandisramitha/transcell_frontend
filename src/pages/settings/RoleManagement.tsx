@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Search, Edit, Loader2, Users2, User } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -17,11 +17,13 @@ import type { Role, UserListItem } from "@/redux/Reducer/initialReducerState";
 export default function RoleManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [userSearchQuery, setUserSearchQuery] = useState("");
+  const [debouncedUserSearch, setDebouncedUserSearch] = useState("");
   const [activeTab, setActiveTab] = useState("roles");
   const [rolesPage, setRolesPage] = useState(1);
   const [rolesPerPage, setRolesPerPage] = useState(10);
   const [usersPage, setUsersPage] = useState(1);
   const [usersPerPage, setUsersPerPage] = useState(10);
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const roles = useSelector((state: RootState) => state.role.list) as Role[];
@@ -40,13 +42,34 @@ export default function RoleManagement() {
     });
   }, [dispatch, rolesPage, rolesPerPage]);
 
+  // Debounce user search query
+  useEffect(() => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    searchTimeoutRef.current = setTimeout(() => {
+      setDebouncedUserSearch(userSearchQuery);
+    }, 500);
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, [userSearchQuery]);
+
   useEffect(() => {
     if (activeTab === "users") {
-      dispatch(listUsers({ page_no: usersPage, per_page: usersPerPage })).catch(() => {
+      dispatch(
+        listUsers({
+          page_no: usersPage,
+          per_page: usersPerPage,
+          search: debouncedUserSearch || undefined,
+        })
+      ).catch(() => {
         // Error handled via toast
       });
     }
-  }, [dispatch, activeTab, usersPage, usersPerPage]);
+  }, [dispatch, activeTab, usersPage, usersPerPage, debouncedUserSearch]);
 
   // Reset to page 1 when search changes
   useEffect(() => {
@@ -55,7 +78,7 @@ export default function RoleManagement() {
 
   useEffect(() => {
     setUsersPage(1);
-  }, [userSearchQuery]);
+  }, [debouncedUserSearch]);
 
   useEffect(() => {
     if (rolesError) {
@@ -99,18 +122,8 @@ export default function RoleManagement() {
     ).length;
   };
 
-  const filteredUsers = users.filter((user) => {
-    if (!userSearchQuery) return true;
-    const query = userSearchQuery.toLowerCase();
-    return (
-      user.first_name.toLowerCase().includes(query) ||
-      user.last_name.toLowerCase().includes(query) ||
-      user.email.toLowerCase().includes(query) ||
-      user.user_name.toLowerCase().includes(query) ||
-      user.role?.name?.toLowerCase().includes(query) ||
-      user.role?.code?.toLowerCase().includes(query)
-    );
-  });
+  // Server-side search is handled by API, so we use users directly
+  const filteredUsers = users;
 
   // Convert pagination format for DataTablePagination component
   const rolesPaginationInfo: PaginationInfo | null = useMemo(() => {
@@ -366,7 +379,7 @@ export default function RoleManagement() {
                 <User className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                 <h3 className="text-lg font-semibold mb-2">No users found</h3>
                 <p className="text-muted-foreground">
-                  {userSearchQuery ? "Try adjusting your search criteria" : "No users available"}
+                  {debouncedUserSearch ? "Try adjusting your search criteria" : "No users available"}
                 </p>
               </CardContent>
             </Card>

@@ -1,5 +1,5 @@
 import { combineReducers } from "redux";
-import { hospitalReducer, salesExecutiveReducer, inventoryReducer, authReducer, scellcareLeadReducer, payoutReducer, pregenReducer, transvidanReducer, roleReducer, userReducer, dashboardReducer, leadDashboardReducer, pregenCountSummaryReducer, notificationReducer } from "@/redux/Reducer/reducer";
+import { hospitalReducer, salesExecutiveReducer, inventoryReducer, authReducer, scellcareLeadReducer, payoutReducer, pregenReducer, transvidanReducer, roleReducer, userReducer, dashboardReducer, leadDashboardReducer, pregenCountSummaryReducer, transvidanCountSummaryReducer, notificationReducer } from "@/redux/Reducer/reducer";
 import { userServerSettingsReducer } from "@/redux/Reducer/userServerSettingsReducer";
 
 export const rootReducer = combineReducers({
@@ -16,6 +16,7 @@ export const rootReducer = combineReducers({
   dashboard: dashboardReducer,
   leadDashboard: leadDashboardReducer,
   pregenCountSummary: pregenCountSummaryReducer,
+  transvidanCountSummary: transvidanCountSummaryReducer,
   notification: notificationReducer,
   userServerSettings: userServerSettingsReducer,
 });

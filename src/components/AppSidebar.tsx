@@ -21,6 +21,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { listRoles } from "@/redux/Action/action";
 import type { AppDispatch } from "@/redux/store";
 import type { RootState } from "@/redux/Reducer/root-reducer";
+import TranscellLogo from "@/assets/TranscellBiosciencesLogo.JPG";
 
 // Map of module names from API to navigation items
 const allNavItems = [
@@ -67,6 +68,12 @@ export function AppSidebar() {
   // This prevents Settings pages (Role Management) from overwriting `state.role.list`
   // and accidentally changing sidebar visibility.
   const [cachedModulePermissions, setCachedModulePermissions] = useState<Record<string, boolean>>({});
+  const [profileImgFailed, setProfileImgFailed] = useState(false);
+
+  useEffect(() => {
+    // reset when user/image changes
+    setProfileImgFailed(false);
+  }, [user?.profile_image]);
 
   useEffect(() => {
     if (!userRole || !Array.isArray(roles) || roles.length === 0) return;
@@ -105,18 +112,31 @@ export function AppSidebar() {
     navigate("/auth");
   };
 
+  console.log("user",user);
+
   return (
     <Sidebar collapsible="icon" className="z-50">
       <SidebarContent>
         {/* Logo Section */}
         <div className="h-16 flex items-center px-4 border-b">
           <div className="flex items-center gap-3 w-full">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center flex-shrink-0">
-              <span className="text-primary-foreground font-bold text-sm">TB</span>
+            <div
+              className={cn(
+                "flex items-center justify-center flex-shrink-0 rounded-lg overflow-hidden bg-white",
+                collapsed ? "w-7 h-7" : "w-8 h-8",
+              )}
+            >
+              <img
+                src={TranscellLogo}
+                alt="Transcell Biosciences"
+                className="h-full w-full object-contain"
+              />
             </div>
-            <span className="text-sidebar-foreground font-semibold truncate">
-              Transcell Biosciences
-            </span>
+            {!collapsed && (
+              <span className="text-sidebar-foreground font-semibold truncate">
+                Transcell Biosciences
+              </span>
+            )}
           </div>
         </div>
 
@@ -154,30 +174,21 @@ export function AppSidebar() {
         <div 
           className={cn(
             "flex items-center gap-3 px-3 py-2 cursor-pointer hover:bg-sidebar-accent transition-colors rounded-md",
-            collapsed && "justify-center"
+            collapsed && "justify-center px-2 gap-0"
           )}
           onClick={() => navigate("/profile")}
         >
-          <div className="relative">
-            {user.profile_image ? (
-              <img 
-                src={user.profile_image} 
-                alt="Profile" 
-                className="w-8 h-8 rounded-full object-cover flex-shrink-0"
-                onError={(e) => {
-                  console.error('Profile image failed to load:', user.profile_image);
-                  e.currentTarget.style.display = 'none';
-                  const fallback = e.currentTarget.nextElementSibling as HTMLElement;
-                  if (fallback) fallback.style.display = 'flex';
-                }}
-                onLoad={() => {
-                  console.log('Profile image loaded successfully:', user.profile_image);
-                }}
+          <div className="h-9 w-9 rounded-full overflow-hidden bg-accent flex items-center justify-center flex-shrink-0 ring-1 ring-border/50">
+            {user?.profile_image && !profileImgFailed ? (
+              <img
+                src={user.profile_image}
+                alt="Profile"
+                className="h-full w-full object-cover"
+                onError={() => setProfileImgFailed(true)}
               />
-            ) : null}
-            <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center flex-shrink-0" style={{ display: user.profile_image ? 'none' : 'flex' }}>
+            ) : (
               <User className="h-4 w-4 text-sidebar-foreground" />
-            </div>
+            )}
           </div>
           {!collapsed && user && (
             <div className="flex-1 min-w-0">

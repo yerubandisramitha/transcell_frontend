@@ -95,6 +95,8 @@ export interface PregenClient {
   enrollment_step?: PregenStage;
   status?: string;
   payment_status?: 'pending' | 'completed' | 'failed';
+  payment_amount?: number;
+  payment_package_type?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -116,6 +118,8 @@ export interface CreatePregenClientPayload
   source?: string;
   enrollment_step?: PregenStage;
   status?: string;
+  payment_amount?: number;
+  payment_package_type?: string;
 }
 
 export type UpdatePregenClientPayload = Partial<Omit<PregenClient, "id">>;

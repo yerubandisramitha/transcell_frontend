@@ -33,6 +33,8 @@ export interface SalesExecutiveState {
   loading: boolean;
   error: string | null;
   pagination: PaginationResponse | null;
+  isSalesExecutive: boolean | null;
+  profileLoading: boolean;
 }
 
 export const initialSalesExecutiveState: SalesExecutiveState = {
@@ -41,6 +43,8 @@ export const initialSalesExecutiveState: SalesExecutiveState = {
   loading: false,
   error: null,
   pagination: null,
+  isSalesExecutive: null,
+  profileLoading: false,
 };
 
 export interface InventoryState {
@@ -184,12 +188,28 @@ export interface PregenState {
   detailsLoading: boolean;
   error: string | null;
   pagination: PaginationResponse | null;
+  paymentTypes: PregenPaymentType[];
+  paymentTypesLoading: boolean;
+  paymentTypesError: string | null;
   summary: {
     total: number;
     paymentPending: number;
     reportGenerated: number;
     completed: number;
   } | null;
+}
+
+export interface PregenPaymentType {
+  id: number;
+  payment_type_name: string;
+  description?: string | null;
+  amount: number;
+  duration?: string | null;
+  category_type?: string;
+  is_active?: boolean;
+  created_by_id?: number;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export const initialPregenState: PregenState = {
@@ -200,6 +220,9 @@ export const initialPregenState: PregenState = {
   detailsLoading: false,
   error: null,
   pagination: null,
+  paymentTypes: [],
+  paymentTypesLoading: false,
+  paymentTypesError: null,
   summary: null,
 };
 
@@ -329,6 +352,8 @@ export interface PregenCountSummaryData {
   total: number;
   paymentPending: number;
   paymentCompleted: number;
+  samplesCollected?: number;
+  totalPayoutAmount?: number;
   reportGenerated: number;
   completed: number;
 }
@@ -340,6 +365,25 @@ export interface PregenCountSummaryState {
 }
 
 export const initialPregenCountSummaryState: PregenCountSummaryState = {
+  data: null,
+  loading: false,
+  error: null,
+};
+
+export interface TransvidanCountSummaryData {
+  totalTransvidanRecords: number;
+  productReceivedCount: number;
+  productDispatchedCount: number;
+  productCompletedCount: number;
+}
+
+export interface TransvidanCountSummaryState {
+  data: TransvidanCountSummaryData | null;
+  loading: boolean;
+  error: string | null;
+}
+
+export const initialTransvidanCountSummaryState: TransvidanCountSummaryState = {
   data: null,
   loading: false,
   error: null,

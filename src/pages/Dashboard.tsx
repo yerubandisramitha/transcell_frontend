@@ -1,12 +1,19 @@
-import { useEffect, useMemo } from "react";
-import { Users, DollarSign, Phone, PhoneOff, PhoneIncoming, FileText, Clock, CheckCircle2, CreditCard, AlertCircle, Calendar } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Users, DollarSign, Phone, PhoneOff, PhoneIncoming, FileText, Clock, CheckCircle2, CreditCard, AlertCircle, Calendar as CalendarIcon, Truck, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useDispatch, useSelector } from "react-redux";
-import { getDashboardData, getPregenCountSummary } from "@/redux/Action/action";
+import { getDashboardData, getPregenCountSummary, getTransvidanCountSummary } from "@/redux/Action/action";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
 import { toast } from "sonner";
+import { format } from "date-fns";
+import type { DateRange } from "react-day-picker";
 import LeadDashboard from "./LeadDashboard";
 import PregenDashboard from "./pregen/PregenDashboard";
 
@@ -64,6 +71,10 @@ export default function Dashboard() {
   const isPregenCountLoading = useSelector((state: RootState) => state.pregenCountSummary.loading);
   const pregenCountError = useSelector((state: RootState) => state.pregenCountSummary.error);
 
+  const transvidanCountSummaryData = useSelector((state: RootState) => state.transvidanCountSummary.data);
+  const isTransvidanCountLoading = useSelector((state: RootState) => state.transvidanCountSummary.loading);
+  const transvidanCountError = useSelector((state: RootState) => state.transvidanCountSummary.error);
+
   // Get user role to determine which dashboard to show
   const userRole = useMemo(() => {
     try {
@@ -85,11 +96,20 @@ export default function Dashboard() {
   const isCounsellor = useMemo(() => userRole === "Counsellor" || userRole === "COUNSELLOR", [userRole]);
   const isScellcareTechnical = useMemo(() => userRole === "Scellcare Technical" || userRole === "SCELLCARE_TECHNICAL", [userRole]);
   const isSalesExecutive = useMemo(() => userRole === "Sales executive" || userRole === "SALES_EXECUTIVE", [userRole]);
+  const isTransvidanTechnical = useMemo(() => userRole === "Transvidan Technical" || userRole === "TRANSVIDAN_TECHNICAL", [userRole]);
+  const isAccounts = useMemo(() => userRole === "ACCOUNTS" || userRole === "Accounts", [userRole]);
+
+  // Date range state for ACCOUNTS role
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const showPregenData = useMemo(
     () => isAdmin || isPregenTechnical,
     [isAdmin, isPregenTechnical],
   );
-
+  const showTransvidanData = useMemo(
+    () => isAdmin || isTransvidanTechnical,
+    [isAdmin, isTransvidanTechnical],
+  );
   // Show LeadDashboard for SCELLCARE_LEAD role
   if (userRole === "SCELLCARE_LEAD") {
     return <LeadDashboard />;
@@ -101,15 +121,44 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
-    dispatch(getDashboardData()).catch(() => {
-      // Error handled via toast
-    });
-    if (isAdmin || isPregenTechnical) {
+    // Initial load - for ACCOUNTS, only fetch if dates are set, otherwise fetch without dates
+    if (isAccounts && !dateRange?.from && !dateRange?.to) {
+      dispatch(getDashboardData()).catch(() => {
+        // Error handled via toast
+      });
+    } else if (!isAccounts) {
+      dispatch(getDashboardData()).catch(() => {
+        // Error handled via toast
+      });
+    }
+    
+    if (isAdmin || isPregenTechnical ) {
       dispatch(getPregenCountSummary()).catch(() => {
         // Error handled via toast
       });
     }
-  }, [dispatch, isAdmin, isPregenTechnical]);
+    if (isAdmin || isTransvidanTechnical) {
+      dispatch(getTransvidanCountSummary()).catch(() => {
+        // Error handled via toast
+      });
+    }
+  }, [dispatch, isAdmin, isPregenTechnical, isAccounts]);
+
+  // Auto-fetch when date range is complete for ACCOUNTS role
+  useEffect(() => {
+    if (isAccounts && dateRange?.from && dateRange?.to) {
+      // Close the popover when both dates are selected
+      setIsDatePickerOpen(false);
+      
+      const params = {
+        from_date: format(dateRange.from, "yyyy-MM-dd"),
+        to_date: format(dateRange.to, "yyyy-MM-dd"),
+      };
+      dispatch(getDashboardData(params)).catch(() => {
+        // Error handled via toast
+      });
+    }
+  }, [dateRange, isAccounts, dispatch]);
 
   useEffect(() => {
     if (error) {
@@ -122,6 +171,12 @@ export default function Dashboard() {
       toast.error(pregenCountError);
     }
   }, [pregenCountError]);
+
+  useEffect(() => {
+    if (transvidanCountError) {
+      toast.error(transvidanCountError);
+    }
+  }, [transvidanCountError]);
 
   // Map API data to statsCards based on role
   const statsCards = useMemo(() => {
@@ -140,16 +195,18 @@ export default function Dashboard() {
 
     if (isAdmin || isPregenTechnical) {
       // Admin / Pregen Technical: keep existing global summary
-      cards.push({
-        title: "Total Leads",
-        value: formatNumber(dashboardData.totalLeads || 0),
-        icon: Users,
-        color: "text-blue-600 dark:text-blue-400",
-        bgColor:
-          "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
-        borderColor: "border-blue-200/50 dark:border-blue-800/50",
-        iconBg: "bg-blue-500/20",
-      });
+      if (isAdmin) {
+        cards.push({
+          title: "Total Leads",
+          value: formatNumber(dashboardData.totalLeads || 0),
+          icon: Users,
+          color: "text-blue-600 dark:text-blue-400",
+          bgColor:
+            "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
+          borderColor: "border-blue-200/50 dark:border-blue-800/50",
+          iconBg: "bg-blue-500/20",
+        });
+      }
 
       if (showPregenData && pregenCountSummaryData) {
         cards.push({
@@ -165,28 +222,32 @@ export default function Dashboard() {
       }
 
       if (isAdmin) {
+        // Keep "Total Transvidan Cases" also in the top cards (Admin only)
         cards.push({
           title: "Total Transvidan Cases",
-          value: formatNumber(dashboardData.totalTransvidanRecords || 0),
+          value: formatNumber(
+            transvidanCountSummaryData?.totalTransvidanRecords ?? dashboardData.totalTransvidanRecords ?? 0
+          ),
           icon: Users,
           color: "text-indigo-600 dark:text-indigo-400",
-          bgColor:
-            "from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20",
+          bgColor: "from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20",
           borderColor: "border-indigo-200/50 dark:border-indigo-800/50",
           iconBg: "bg-indigo-500/20",
         });
       }
 
-      cards.push({
-        title: "Total Amount",
-        value: formatCurrency(dashboardData.totalPayoutAmount || 0),
-        icon: DollarSign,
-        color: "text-emerald-600 dark:text-emerald-400",
-        bgColor:
-          "from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20",
-        borderColor: "border-emerald-200/50 dark:border-emerald-800/50",
-        iconBg: "bg-emerald-500/20",
-      });
+      if (isAdmin) {
+        cards.push({
+          title: "Total Amount",
+          value: formatCurrency(dashboardData.totalPayoutAmount || 0),
+          icon: DollarSign,
+          color: "text-emerald-600 dark:text-emerald-400",
+          bgColor:
+            "from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20",
+          borderColor: "border-emerald-200/50 dark:border-emerald-800/50",
+          iconBg: "bg-emerald-500/20",
+        });
+      }
 
       return cards;
     }
@@ -440,7 +501,96 @@ export default function Dashboard() {
       return cards;
     }
 
+    if (isAccounts) {
+      const accountsMetrics = (dashboardData as any)?.accountsMetrics;
+      if (accountsMetrics) {
+        cards.push({
+          title: "Total Amount",
+          value: formatCurrency(accountsMetrics.totalAmount || 0),
+          icon: DollarSign,
+          color: "text-emerald-600 dark:text-emerald-400",
+          bgColor:
+            "from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20",
+          borderColor: "border-emerald-200/50 dark:border-emerald-800/50",
+          iconBg: "bg-emerald-500/20",
+        });
+        cards.push({
+          title: "Total Scellcare Amount",
+          value: formatCurrency(accountsMetrics.totalScellcareAmount || 0),
+          icon: DollarSign,
+          color: "text-blue-600 dark:text-blue-400",
+          bgColor:
+            "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
+          borderColor: "border-blue-200/50 dark:border-blue-800/50",
+          iconBg: "bg-blue-500/20",
+        });
+        cards.push({
+          title: "Scellcare Remaining Amount",
+          value: formatCurrency(accountsMetrics.scellcareRemainingAmount || 0),
+          icon: AlertCircle,
+          color: "text-amber-600 dark:text-amber-400",
+          bgColor:
+            "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
+          borderColor: "border-amber-200/50 dark:border-amber-800/50",
+          iconBg: "bg-amber-500/20",
+        });
+        cards.push({
+          title: "Total Pregen Amount",
+          value: formatCurrency(accountsMetrics.totalPregenAmount || 0),
+          icon: DollarSign,
+          color: "text-purple-600 dark:text-purple-400",
+          bgColor:
+            "from-purple-50 to-purple-100/50 dark:from-purple-950/30 dark:to-purple-900/20",
+          borderColor: "border-purple-200/50 dark:border-purple-800/50",
+          iconBg: "bg-purple-500/20",
+        });
+        cards.push({
+          title: "Scellcare Completed",
+          value: formatNumber(accountsMetrics.scellcareCompletedCount || 0),
+          icon: CheckCircle2,
+          color: "text-green-600 dark:text-green-400",
+          bgColor:
+            "from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20",
+          borderColor: "border-green-200/50 dark:border-green-800/50",
+          iconBg: "bg-green-500/20",
+        });
+        cards.push({
+          title: "Scellcare Pending",
+          value: formatNumber(accountsMetrics.scellcarePendingCount || 0),
+          icon: AlertCircle,
+          color: "text-amber-600 dark:text-amber-400",
+          bgColor:
+            "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
+          borderColor: "border-amber-200/50 dark:border-amber-800/50",
+          iconBg: "bg-amber-500/20",
+        });
+        cards.push({
+          title: "Pregen Completed",
+          value: formatNumber(accountsMetrics.pregenCompletedCount || 0),
+          icon: CheckCircle2,
+          color: "text-green-600 dark:text-green-400",
+          bgColor:
+            "from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20",
+          borderColor: "border-green-200/50 dark:border-green-800/50",
+          iconBg: "bg-green-500/20",
+        });
+        cards.push({
+          title: "Pregen Pending",
+          value: formatNumber(accountsMetrics.pregenPendingCount || 0),
+          icon: AlertCircle,
+          color: "text-amber-600 dark:text-amber-400",
+          bgColor:
+            "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
+          borderColor: "border-amber-200/50 dark:border-amber-800/50",
+          iconBg: "bg-amber-500/20",
+        });
+      }
+
+      return cards;
+    }
+
     // Fallback: just show total leads if nothing else matches
+    if(!isTransvidanTechnical)
     cards.push({
       title: "Total Leads",
       value: formatNumber(dashboardData.totalLeads || 0),
@@ -456,6 +606,7 @@ export default function Dashboard() {
   }, [
     dashboardData,
     pregenCountSummaryData,
+    transvidanCountSummaryData,
     showPregenData,
     isAdmin,
     isPregenTechnical,
@@ -463,6 +614,7 @@ export default function Dashboard() {
     isCounsellor,
     isScellcareTechnical,
     isSalesExecutive,
+    isAccounts,
   ]);
 
   // Map API data to sampleStats
@@ -573,13 +725,73 @@ export default function Dashboard() {
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
       <div className="p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
         {/* Header */}
-        <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground tracking-tight">
-            Dashboard
-          </h1>
-          <p className="text-sm sm:text-base text-muted-foreground">
-            Welcome back! Here's your business overview
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground tracking-tight">
+              Dashboard
+            </h1>
+            <p className="text-sm sm:text-base text-muted-foreground">
+              Welcome back! Here's your business overview
+            </p>
+          </div>
+
+          {/* Date Range Selection for ACCOUNTS role */}
+          {isAccounts && (
+            <Card className="p-4">
+              <div className="flex flex-col sm:flex-row gap-3 items-end">
+                <div className="relative w-full sm:w-[250px]">
+                  <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal pr-8"
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {dateRange?.from ? (
+                          dateRange.to ? (
+                            <>
+                              {format(dateRange.from, "LLL dd, y")} -{" "}
+                              {format(dateRange.to, "LLL dd, y")}
+                            </>
+                          ) : (
+                            format(dateRange.from, "LLL dd, y")
+                          )
+                        ) : (
+                          <span>Pick a date range</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        initialFocus
+                        mode="range"
+                        defaultMonth={dateRange?.from}
+                        selected={dateRange}
+                        onSelect={setDateRange}
+                        numberOfMonths={1}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  {dateRange?.from && dateRange?.to && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDateRange(undefined);
+                        dispatch(getDashboardData()).catch(() => {
+                          // Error handled via toast
+                        });
+                      }}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </Card>
+          )}
         </div>
 
         {/* Main Stats */}
@@ -647,14 +859,14 @@ export default function Dashboard() {
         </Card> */}
 
         {/* Sample Summary - hide for Telecaller, Counsellor, Sales Executive */}
-        {!isPregenTechnical && !isTelecaller && !isCounsellor && !isSalesExecutive && (
+        {!isPregenTechnical && !isTelecaller && !isCounsellor && !isSalesExecutive && !isTransvidanTechnical && !isAccounts && (
         <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
           <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-cyan-500/10 via-orange-500/10 to-green-500/10 rounded-t-lg">
             <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
               <div className="p-2 rounded-lg bg-gradient-to-br from-cyan-500/20 to-green-500/20">
                 <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-cyan-600 dark:text-cyan-400" />
               </div>
-              Sample Summary
+              Scellcare Sample Summary
             </CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-4 sm:p-6">
@@ -683,8 +895,11 @@ export default function Dashboard() {
           </CardContent>
         </Card>
         )}
-        {/* Pregen Count Summary - Only for Admin or Pregen Technical */}
-        {showPregenData && (
+
+       
+
+        {/* Pregen Count Summary - Only for Admin or Pregen Technical or Transvidan Technical */}
+        {(showPregenData || isTransvidanTechnical) && (
           <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
             <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-transparent rounded-t-lg">
               <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
@@ -696,84 +911,196 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent className="p-4 sm:p-6 space-y-4">
               {pregenCountSummaryData ? (
-                <>
-                  {/* First Row - 3 Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20 border border-blue-200/50 dark:border-blue-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 uppercase tracking-wide">
-                          Total
-                        </p>
-                        <div className="p-2 rounded-lg bg-blue-500/20">
-                          <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                        </div>
-                      </div>
-                      <p className="text-3xl sm:text-4xl font-bold text-blue-900 dark:text-blue-100">
-                        {formatNumber(pregenCountSummaryData.total)}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                  {/* <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20 border border-blue-200/50 dark:border-blue-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 uppercase tracking-wide">
+                        Total
                       </p>
-                    </div>
-                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20 border border-amber-200/50 dark:border-amber-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wide">
-                          Payment Pending
-                        </p>
-                        <div className="p-2 rounded-lg bg-amber-500/20">
-                          <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-                        </div>
+                      <div className="p-2 rounded-lg bg-blue-500/20">
+                        <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                       </div>
-                      <p className="text-3xl sm:text-4xl font-bold text-amber-900 dark:text-amber-100">
-                        {formatNumber(pregenCountSummaryData.paymentPending)}
-                      </p>
                     </div>
-                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20 border border-emerald-200/50 dark:border-emerald-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide">
-                          Payment Completed
-                        </p>
-                        <div className="p-2 rounded-lg bg-emerald-500/20">
-                          <CreditCard className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                    <p className="text-3xl sm:text-4xl font-bold text-blue-900 dark:text-blue-100">
+                      {formatNumber(pregenCountSummaryData.total || 0)}
+                    </p>
+                  </div> */}
+
+                  {/* Payment-related cards - hidden for Transvidan Technical and Pregen Technical */}
+                  {!isPregenTechnical && (
+                    <>
+                      <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20 border border-emerald-200/50 dark:border-emerald-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide">
+                            Total Payout Amount
+                          </p>
+                          <div className="p-2 rounded-lg bg-emerald-500/20">
+                            <DollarSign className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                          </div>
                         </div>
+                        <p className="text-3xl sm:text-4xl font-bold text-emerald-900 dark:text-emerald-100">
+                          {formatCurrency((pregenCountSummaryData as any).totalPayoutAmount || 0)}
+                        </p>
                       </div>
-                      <p className="text-3xl sm:text-4xl font-bold text-emerald-900 dark:text-emerald-100">
-                        {formatNumber(pregenCountSummaryData.paymentCompleted)}
+
+                      <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20 border border-emerald-200/50 dark:border-emerald-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide">
+                            Payment Completed
+                          </p>
+                          <div className="p-2 rounded-lg bg-emerald-500/20">
+                            <CreditCard className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                          </div>
+                        </div>
+                        <p className="text-3xl sm:text-4xl font-bold text-emerald-900 dark:text-emerald-100">
+                          {formatNumber(pregenCountSummaryData.paymentCompleted || 0)}
+                        </p>
+                      </div>
+
+                      <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20 border border-amber-200/50 dark:border-amber-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wide">
+                            Payment Pending
+                          </p>
+                          <div className="p-2 rounded-lg bg-amber-500/20">
+                            <AlertCircle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                          </div>
+                        </div>
+                        <p className="text-3xl sm:text-4xl font-bold text-amber-900 dark:text-amber-100">
+                          {formatNumber(pregenCountSummaryData.paymentPending || 0)}
+                        </p>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Sample-related cards - shown for all (Admin, Pregen Technical, Transvidan Technical) */}
+                  <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-cyan-50 to-cyan-100/50 dark:from-cyan-950/30 dark:to-cyan-900/20 border border-cyan-200/50 dark:border-cyan-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs sm:text-sm font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wide">
+                        Samples Collected
                       </p>
+                      <div className="p-2 rounded-lg bg-cyan-500/20">
+                        <FileText className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
+                      </div>
                     </div>
+                    <p className="text-3xl sm:text-4xl font-bold text-cyan-900 dark:text-cyan-100">
+                      {formatNumber((pregenCountSummaryData as any).samplesCollected || 0)}
+                    </p>
                   </div>
-                  
-                  {/* Second Row - 2 Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20 border border-indigo-200/50 dark:border-indigo-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs sm:text-sm font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">
-                          Report Generated
-                        </p>
-                        <div className="p-2 rounded-lg bg-indigo-500/20">
-                          <FileText className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                        </div>
-                      </div>
-                      <p className="text-3xl sm:text-4xl font-bold text-indigo-900 dark:text-indigo-100">
-                        {formatNumber(pregenCountSummaryData.reportGenerated)}
+
+                  <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20 border border-indigo-200/50 dark:border-indigo-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs sm:text-sm font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">
+                        Sample Processed
                       </p>
-                    </div>
-                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-teal-50 to-teal-100/50 dark:from-teal-950/30 dark:to-teal-900/20 border border-teal-200/50 dark:border-teal-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs sm:text-sm font-semibold text-teal-700 dark:text-teal-300 uppercase tracking-wide">
-                          Completed
-                        </p>
-                        <div className="p-2 rounded-lg bg-teal-500/20">
-                          <CheckCircle2 className="h-5 w-5 text-teal-600 dark:text-teal-400" />
-                        </div>
+                      <div className="p-2 rounded-lg bg-indigo-500/20">
+                        <Clock className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
                       </div>
-                      <p className="text-3xl sm:text-4xl font-bold text-teal-900 dark:text-teal-100">
-                        {formatNumber(pregenCountSummaryData.completed)}
-                      </p>
                     </div>
+                    <p className="text-3xl sm:text-4xl font-bold text-indigo-900 dark:text-indigo-100">
+                      {formatNumber(pregenCountSummaryData.reportGenerated || 0)}
+                    </p>
                   </div>
-                </>
+
+                  <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-teal-50 to-teal-100/50 dark:from-teal-950/30 dark:to-teal-900/20 border border-teal-200/50 dark:border-teal-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs sm:text-sm font-semibold text-teal-700 dark:text-teal-300 uppercase tracking-wide">
+                        Report Dispatched
+                      </p>
+                      <div className="p-2 rounded-lg bg-teal-500/20">
+                        <Truck className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+                      </div>
+                    </div>
+                    <p className="text-3xl sm:text-4xl font-bold text-teal-900 dark:text-teal-100">
+                      {formatNumber(pregenCountSummaryData.reportGenerated || 0)}
+                    </p>
+                  </div>
+                </div>
               ) : (
                 <div className="text-center py-12">
                   <p className="text-sm text-muted-foreground">
                     {isPregenCountLoading ? "Loading..." : "No data available"}
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+         {/* Transvidan Count Summary - Only for Admin */}
+         {showTransvidanData && (
+          <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
+            <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-indigo-500/10 via-cyan-500/10 to-emerald-500/10 rounded-t-lg">
+              <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
+                <div className="p-2 rounded-lg bg-gradient-to-br from-indigo-500/20 to-cyan-500/20">
+                  <Users className="h-4 w-4 sm:h-5 sm:w-5 text-indigo-600 dark:text-indigo-400" />
+                </div>
+                Transvidhan Summary
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 sm:p-6">
+              {transvidanCountSummaryData ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                  {/* <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20 border border-indigo-200/50 dark:border-indigo-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs sm:text-sm font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">
+                        Total
+                      </p>
+                      <div className="p-2 rounded-lg bg-indigo-500/20">
+                        <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                      </div>
+                    </div>
+                    <p className="text-3xl sm:text-4xl font-bold text-indigo-900 dark:text-indigo-100">
+                      {formatNumber(transvidanCountSummaryData.totalTransvidanRecords || 0)}
+                    </p>
+                  </div> */}
+
+                  <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-cyan-50 to-cyan-100/50 dark:from-cyan-950/30 dark:to-cyan-900/20 border border-cyan-200/50 dark:border-cyan-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs sm:text-sm font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wide">
+                        Product Received
+                      </p>
+                      <div className="p-2 rounded-lg bg-cyan-500/20">
+                        <FileText className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
+                      </div>
+                    </div>
+                    <p className="text-3xl sm:text-4xl font-bold text-cyan-900 dark:text-cyan-100">
+                      {formatNumber(transvidanCountSummaryData.productReceivedCount || 0)}
+                    </p>
+                  </div>
+
+                  <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20 border border-amber-200/50 dark:border-amber-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wide">
+                        Product Dispatched
+                      </p>
+                      <div className="p-2 rounded-lg bg-amber-500/20">
+                        <Truck className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                      </div>
+                    </div>
+                    <p className="text-3xl sm:text-4xl font-bold text-amber-900 dark:text-amber-100">
+                      {formatNumber(transvidanCountSummaryData.productDispatchedCount || 0)}
+                    </p>
+                  </div>
+
+                  <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20 border border-emerald-200/50 dark:border-emerald-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide">
+                        Product Completed
+                      </p>
+                      <div className="p-2 rounded-lg bg-emerald-500/20">
+                        <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                      </div>
+                    </div>
+                    <p className="text-3xl sm:text-4xl font-bold text-emerald-900 dark:text-emerald-100">
+                      {formatNumber(transvidanCountSummaryData.productCompletedCount || 0)}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <p className="text-sm text-muted-foreground">
+                    {isTransvidanCountLoading ? "Loading..." : "No data available"}
                   </p>
                 </div>
               )}

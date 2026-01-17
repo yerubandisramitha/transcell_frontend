@@ -75,7 +75,7 @@ export default function PatientEditForm({
         nomineeAddress: typeof externalCaseData.nominee_details?.address === "object"
           ? externalCaseData.nominee_details.address
           : parseStringAddress(externalCaseData.nominee_details?.address || ""),
-        doctorName: externalCaseData.doctor_details?.name || "",
+        doctorName: externalCaseData.hospital_details?.doctor_name || "",
         hospitalName: externalCaseData.hospital_details?.name || "",
         hospitalContact: externalCaseData.hospital_details?.contact_number || "",
         hospitalAddress: typeof externalCaseData.hospital_details?.address === "object"
@@ -141,7 +141,7 @@ export default function PatientEditForm({
         nomineeAddress: typeof existingCase.nominee_details?.address === "object"
           ? existingCase.nominee_details.address
           : parseStringAddress(existingCase.nominee_details?.address || ""),
-        doctorName: existingCase.doctor_details?.name || "",
+        doctorName: existingCase.hospital_details?.doctor_name || "",
         hospitalName: existingCase.hospital_details?.name || "",
         hospitalContact: existingCase.hospital_details?.contact_number || "",
         hospitalAddress: typeof existingCase.hospital_details?.address === "object"
@@ -442,33 +442,31 @@ export default function PatientEditForm({
     checkLength("patientMiddleName", "Middle Name", 100);
     checkRequired("patientLastName", "Last Name");
     checkLength("patientLastName", "Last Name", 100);
-    checkRequired("patientDOB", "Date of Birth");
+    // DOB is optional
     checkPhone("patientContact", "Contact Number");
-    checkEmail("patientEmail", "Email ID");
+    // Email is optional - only validate format if provided
+    const patientEmailValue = formData.patientEmail;
+    if (patientEmailValue && typeof patientEmailValue === 'string' && patientEmailValue.trim() !== '') {
+      if (!emailRegex.test(patientEmailValue)) {
+        newErrors.patientEmail = "Email ID is not a valid email address.";
+      }
+    }
     checkRequired("patientGender", "Gender");
     checkRequired("patientAddress", "Address");
     checkLength("patientAddress", "Address", 500);
 
-    // Nominee Details
-    checkRequired("nomineeName", "Nominee Name");
-    checkLength("nomineeName", "Nominee Name", 100);
-    checkRequired("nomineeDOB", "Date of Birth");
-    checkRequired("nomineeRelationship", "Relationship");
-    checkLength("nomineeRelationship", "Relationship", 100);
-    checkRequired("nomineeGender", "Gender");
-    checkEmail("nomineeEmail", "Email ID");
-    checkPhone("nomineeContact", "Contact Number");
-    checkRequired("nomineeAddress", "Address");
-    checkLength("nomineeAddress", "Address", 500);
+    // Nominee Details removed (not mandatory / not part of edit flow)
 
-    // Hospital & Doctor
-    checkRequired("doctorName", "Doctor's Name");
+    // Hospital & Doctor (all optional)
     checkLength("doctorName", "Doctor's Name", 100);
-    checkRequired("hospitalName", "Hospital Name");
     checkLength("hospitalName", "Hospital Name", 100);
-    checkPhone("hospitalContact", "Hospital Contact");
-    checkRequired("hospitalAddress", "Hospital Address");
-    checkLength("hospitalAddress", "Hospital Address", 500);
+    if (formData.hospitalContact) {
+      const value = formData.hospitalContact;
+      // Skip Address type fields
+      if (typeof value !== "object" && !phoneRegex.test(value as string)) {
+        newErrors.hospitalContact = `Doctor Contact must be exactly 10 digits.`;
+      }
+    }
 
     // Attendant
     checkRequired("attendantName", "Attendant Name");
@@ -520,6 +518,11 @@ export default function PatientEditForm({
   };
   // --- End Validation ---
 
+  const isAddressEmpty = (addr: any) => {
+    if (!addr || typeof addr !== "object") return true;
+    return Object.values(addr).every((v) => !v || String(v).trim() === "");
+  };
+
   const handleSaveDraft = async () => {
     try {
       // Upload medical records files if present
@@ -534,38 +537,41 @@ export default function PatientEditForm({
       // Combine with existing medical records
       const allMedicalRecords = [...medicalRecordsPreviews, ...uploadedMedicalRecords];
 
+      const ageNum =
+        formData.patientAge && Number.isFinite(Number(formData.patientAge))
+          ? Number(formData.patientAge)
+          : undefined;
+
       // Map form data to API payload structure
       const payload = {
         first_name: formData.patientFirstName,
         middle_name: formData.patientMiddleName || undefined,
         last_name: formData.patientLastName,
         date_of_birth: formData.patientDOB,
-        age: formData.patientAge ? parseInt(formData.patientAge) : undefined,
+        ...(typeof ageNum === "number" ? { age: ageNum } : {}),
         mobile_number: formData.patientContact,
         email: formData.patientEmail,
         gender: formData.patientGender,
         address: formData.patientAddress,
-        nominee_details: {
-          first_name: formData.nomineeName ? formData.nomineeName.split(" ")[0] : "",
-          last_name: formData.nomineeName ? formData.nomineeName.split(" ").slice(1).join(" ") || formData.nomineeName : "",
-          date_of_birth: formData.nomineeDOB,
-          relationship_with_patient: formData.nomineeRelationship,
-          gender: formData.nomineeGender,
-          email: formData.nomineeEmail,
-          contact_number: formData.nomineeContact,
-          address: formData.nomineeAddress,
-        },
-        doctor_details: {
-          name: formData.doctorName,
-          mobile_number: "",
-          landline_number: "",
-          address: "",
-        },
-        hospital_details: {
-          name: formData.hospitalName,
-          contact_number: formData.hospitalContact,
-          address: formData.hospitalAddress,
-        },
+        // doctor_details: {
+        //   name: formData.doctorName,
+        //   mobile_number: "",
+        //   landline_number: "",
+        //   address: "",
+        // },
+        ...(formData.hospitalName ||
+        formData.doctorName ||
+        formData.hospitalContact ||
+        !isAddressEmpty(formData.hospitalAddress)
+          ? {
+              hospital_details: {
+                name: formData.hospitalName || undefined,
+                doctor_name: formData.doctorName || undefined,
+                contact_number: formData.hospitalContact || undefined,
+                address: isAddressEmpty(formData.hospitalAddress) ? undefined : formData.hospitalAddress,
+              },
+            }
+          : {}),
         medical_information: {
           patient_condition: formData.patientCondition,
           medical_records: allMedicalRecords,
@@ -636,45 +642,48 @@ export default function PatientEditForm({
       // Combine with existing medical records
       const allMedicalRecords = [...medicalRecordsPreviews, ...uploadedMedicalRecords];
 
+      const ageNum =
+        formData.patientAge && Number.isFinite(Number(formData.patientAge))
+          ? Number(formData.patientAge)
+          : undefined;
+
       // Map form data to API payload structure
       const payload = {
         first_name: formData.patientFirstName,
         middle_name: formData.patientMiddleName || undefined,
         last_name: formData.patientLastName,
         date_of_birth: formData.patientDOB,
-        age: parseInt(formData.patientAge),
+        ...(typeof ageNum === "number" ? { age: ageNum } : {}),
         mobile_number: formData.patientContact,
         email: formData.patientEmail,
         gender: formData.patientGender,
         address: formData.patientAddress,
-        nominee_details: {
-          first_name: formData.nomineeName.split(" ")[0] || "",
-          last_name: formData.nomineeName.split(" ").slice(1).join(" ") || formData.nomineeName,
-          date_of_birth: formData.nomineeDOB,
-          relationship_with_patient: formData.nomineeRelationship,
-          gender: formData.nomineeGender,
-          email: formData.nomineeEmail,
-          contact_number: formData.nomineeContact,
-          address: formData.nomineeAddress,
-        },
-        doctor_details: {
-          name: formData.doctorName,
-          mobile_number: "",
-          landline_number: "",
-          address: {
-            street_no: "",
-            block: "",
-            area: "",
-            city: "",
-            state: "",
-            pincode: "",
-          },
-        },
-        hospital_details: {
-          name: formData.hospitalName,
-          contact_number: formData.hospitalContact,
-          address: formData.hospitalAddress,
-        },
+        // doctor_details: {
+        //   name: formData.doctorName,
+        //   mobile_number: "",
+        //   landline_number: "",
+        //   address: {
+        //     street_no: "",
+        //     block: "",
+        //     area: "",
+        //     city: "",
+        //     state: "",
+        //     pincode: "",
+        //   },
+        // },
+        ...(formData.hospitalName ||
+        formData.doctorName ||
+        formData.hospitalContact ||
+        !isAddressEmpty(formData.hospitalAddress)
+          ? {
+              hospital_details: {
+                name: formData.hospitalName || undefined,
+                doctor_name: formData.doctorName || undefined,
+                contact_number: formData.hospitalContact || undefined,
+                address: isAddressEmpty(formData.hospitalAddress) ? undefined : formData.hospitalAddress,
+              },
+            }
+          : {}),
         medical_information: {
           patient_condition: formData.patientCondition,
           medical_records: allMedicalRecords,
@@ -830,7 +839,7 @@ export default function PatientEditForm({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="patientDOB">
-                  Date of Birth <span className="text-red-500">*</span>
+                  Date of Birth
                 </Label>
                 <Input
                   id="patientDOB"
@@ -846,7 +855,7 @@ export default function PatientEditForm({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="patientAge">
-                  Age in Years <span className="text-red-500">*</span>
+                  Age in Years
                 </Label>
                 <Input
                   id="patientAge"
@@ -887,7 +896,7 @@ export default function PatientEditForm({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="patientEmail">
-                  Email ID <span className="text-red-500">*</span>
+                  Email ID
                 </Label>
                 <Input
                   id="patientEmail"
@@ -952,8 +961,8 @@ export default function PatientEditForm({
           </CardContent>
         </Card>
 
-        {/* Nominee Details */}
-        <Card>
+        {/* Nominee Details removed as requested */}
+        {/* <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Users className="h-5 w-5 text-primary" />
@@ -1111,7 +1120,7 @@ export default function PatientEditForm({
               )}
             </div>
           </CardContent>
-        </Card>
+        </Card> */}
 
         {/* Hospital & Doctor Details */}
         <Card>
@@ -1125,7 +1134,7 @@ export default function PatientEditForm({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="doctorName">
-                  Doctor's Name <span className="text-red-500">*</span>
+                  Doctor's Name
                 </Label>
                 <Input
                   id="doctorName"
@@ -1144,7 +1153,7 @@ export default function PatientEditForm({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="hospitalName">
-                  Hospital Name <span className="text-red-500">*</span>
+                  Hospital Name
                 </Label>
                 <Input
                   id="hospitalName"
@@ -1166,7 +1175,7 @@ export default function PatientEditForm({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="hospitalContact">
-                  Hospital Contact <span className="text-red-500">*</span>
+                  Doctor Contact Number
                 </Label>
                 <div className="flex items-center">
                   <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
@@ -1194,13 +1203,14 @@ export default function PatientEditForm({
 
             <div className="space-y-2">
               <Label>
-                Hospital Address <span className="text-red-500">*</span>
+                Hospital Address
               </Label>
               <AddressInput
                 address={formData.hospitalAddress}
                 onChange={(addr) => handleAddressChange("hospitalAddress", addr)}
                 errors={errors}
                 prefix="hospitalAddress"
+                required={false}
               />
               {errors.hospitalAddress && (
                 <p className="text-sm text-red-500 mt-1">

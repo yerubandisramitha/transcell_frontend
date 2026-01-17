@@ -79,17 +79,7 @@ export default function PatientEnrollment({
         patientAddress: typeof externalCaseData.address === "object" 
           ? externalCaseData.address 
           : parseStringAddress(externalCaseData.address || ""),
-        nomineeName: externalCaseData.nominee_details ? 
-          `${externalCaseData.nominee_details.first_name} ${externalCaseData.nominee_details.last_name}`.trim() : "",
-        nomineeDOB: externalCaseData.nominee_details?.date_of_birth || "",
-        nomineeRelationship: externalCaseData.nominee_details?.relationship_with_patient || "",
-        nomineeGender: externalCaseData.nominee_details?.gender || "",
-        nomineeEmail: externalCaseData.nominee_details?.email || "",
-        nomineeContact: externalCaseData.nominee_details?.contact_number || "",
-        nomineeAddress: typeof externalCaseData.nominee_details?.address === "object"
-          ? externalCaseData.nominee_details.address
-          : parseStringAddress(externalCaseData.nominee_details?.address || ""),
-        doctorName: externalCaseData.doctor_details?.name || "",
+        doctorName: externalCaseData.hospital_details?.doctor_name || "",
         hospitalName: externalCaseData.hospital_details?.name || "",
         hospitalContact: externalCaseData.hospital_details?.contact_number || "",
         hospitalAddress: typeof externalCaseData.hospital_details?.address === "object"
@@ -145,17 +135,7 @@ export default function PatientEnrollment({
         patientAddress: typeof existingCase.address === "object"
           ? existingCase.address
           : parseStringAddress(existingCase.address || ""),
-        nomineeName: existingCase.nominee_details ? 
-          `${existingCase.nominee_details.first_name} ${existingCase.nominee_details.last_name}`.trim() : "",
-        nomineeDOB: existingCase.nominee_details?.date_of_birth || "",
-        nomineeRelationship: existingCase.nominee_details?.relationship_with_patient || "",
-        nomineeGender: existingCase.nominee_details?.gender || "",
-        nomineeEmail: existingCase.nominee_details?.email || "",
-        nomineeContact: existingCase.nominee_details?.contact_number || "",
-        nomineeAddress: typeof existingCase.nominee_details?.address === "object"
-          ? existingCase.nominee_details.address
-          : parseStringAddress(existingCase.nominee_details?.address || ""),
-        doctorName: existingCase.doctor_details?.name || "",
+        doctorName: existingCase.hospital_details?.doctor_name || "",
         hospitalName: existingCase.hospital_details?.name || "",
         hospitalContact: existingCase.hospital_details?.contact_number || "",
         hospitalAddress: typeof existingCase.hospital_details?.address === "object"
@@ -220,21 +200,6 @@ export default function PatientEnrollment({
     patientGender: "",
     // Patient Address fields
     patientAddress: {
-      street_no: "",
-      block: "",
-      area: "",
-      city: "",
-      state: "",
-      pincode: "",
-    } as Address,
-    nomineeName: "",
-    nomineeDOB: "",
-    nomineeRelationship: "",
-    nomineeGender: "",
-    nomineeEmail: "",
-    nomineeContact: "",
-    // Nominee Address fields
-    nomineeAddress: {
       street_no: "",
       block: "",
       area: "",
@@ -338,7 +303,7 @@ export default function PatientEnrollment({
 
   // Handler for address field changes
   const handleAddressChange = (
-    field: "patientAddress" | "nomineeAddress" | "hospitalAddress" | "donorAddress" | "partBDoctorAddress" | "partBHospitalAddress" | "pickupAddress",
+    field: "patientAddress" | "hospitalAddress" | "donorAddress" | "partBDoctorAddress" | "partBHospitalAddress" | "pickupAddress",
     address: Address
   ) => {
     setFormData((prev) => ({ ...prev, [field]: address }));
@@ -452,10 +417,11 @@ export default function PatientEnrollment({
     };
 
     const checkEmail = (field: keyof typeof formData, name: string) => {
-      checkRequired(field, name);
       const value = formData[field];
-      if (typeof value === "string" && value && !emailRegex.test(value)) {
-        newErrors[field] = `${name} is not a valid email address.`;
+      if (typeof value === "string" && value) {
+        if (!emailRegex.test(value)) {
+          newErrors[field] = `${name} is not a valid email address.`;
+        }
       }
     };
 
@@ -465,30 +431,20 @@ export default function PatientEnrollment({
     checkLength("patientMiddleName", "Middle Name", 100);
     checkRequired("patientLastName", "Last Name");
     checkLength("patientLastName", "Last Name", 100);
-    checkRequired("patientDOB", "Date of Birth");
     checkPhone("patientContact", "Contact Number");
     checkEmail("patientEmail", "Email ID");
     checkRequired("patientGender", "Gender");
     checkRequired("patientAddress", "Address");
 
-    // Nominee Details
-    checkRequired("nomineeName", "Nominee Name");
-    checkLength("nomineeName", "Nominee Name", 100);
-    checkRequired("nomineeDOB", "Date of Birth");
-    checkRequired("nomineeRelationship", "Relationship");
-    checkLength("nomineeRelationship", "Relationship", 100);
-    checkRequired("nomineeGender", "Gender");
-    checkEmail("nomineeEmail", "Email ID");
-    checkPhone("nomineeContact", "Contact Number");
-    checkRequired("nomineeAddress", "Address");
-
-    // Hospital & Doctor
-    checkRequired("doctorName", "Doctor's Name");
+    // Hospital & Doctor (all optional)
     checkLength("doctorName", "Doctor's Name", 100);
-    checkRequired("hospitalName", "Hospital Name");
     checkLength("hospitalName", "Hospital Name", 100);
-    checkPhone("hospitalContact", "Hospital Contact");
-    checkRequired("hospitalAddress", "Hospital Address");
+    if (formData.hospitalContact) {
+      const value = formData.hospitalContact;
+      if (typeof value === "string" && !phoneRegex.test(value)) {
+        newErrors.hospitalContact = `Doctor Contact must be exactly 10 digits.`;
+      }
+    }
 
     // Attendant
     checkRequired("attendantName", "Attendant Name");
@@ -555,35 +511,31 @@ export default function PatientEnrollment({
       // Combine with existing medical records
       const allMedicalRecords = [...medicalRecordsPreviews, ...uploadedMedicalRecords];
 
+      const ageNum =
+        formData.patientAge && Number.isFinite(Number(formData.patientAge))
+          ? Number(formData.patientAge)
+          : undefined;
+
       // Map form data to API payload structure
       const payload = {
         first_name: formData.patientFirstName,
         middle_name: formData.patientMiddleName || undefined,
         last_name: formData.patientLastName,
-        date_of_birth: formData.patientDOB,
-        age: formData.patientAge ? parseInt(formData.patientAge) : undefined,
+        date_of_birth: formData.patientDOB || undefined,
+        ...(typeof ageNum === "number" ? { age: ageNum } : {}),
         mobile_number: formData.patientContact,
-        email: formData.patientEmail,
+        email: formData.patientEmail || undefined,
         gender: formData.patientGender,
         address: formData.patientAddress,
-        nominee_details: {
-          first_name: formData.nomineeName ? formData.nomineeName.split(" ")[0] : "",
-          last_name: formData.nomineeName ? formData.nomineeName.split(" ").slice(1).join(" ") || formData.nomineeName : "",
-          date_of_birth: formData.nomineeDOB,
-          relationship_with_patient: formData.nomineeRelationship,
-          gender: formData.nomineeGender,
-          email: formData.nomineeEmail,
-          contact_number: formData.nomineeContact,
-          address: formData.nomineeAddress,
-        },
-        doctor_details: {
-          name: formData.doctorName,
-          mobile_number: "",
-          landline_number: "",
-          address: {} as Address,
-        },
+        // doctor_details: {
+        //   name: formData.doctorName,
+        //   mobile_number: "",
+        //   landline_number: "",
+        //   address: {} as Address,
+        // },
         hospital_details: {
           name: formData.hospitalName,
+          doctor_name: formData.doctorName,
           contact_number: formData.hospitalContact,
           address: formData.hospitalAddress,
         },
@@ -665,42 +617,38 @@ export default function PatientEnrollment({
       // Combine with existing medical records
       const allMedicalRecords = [...medicalRecordsPreviews, ...uploadedMedicalRecords];
 
+      const ageNum =
+        formData.patientAge && Number.isFinite(Number(formData.patientAge))
+          ? Number(formData.patientAge)
+          : undefined;
+
       // Map form data to API payload structure
       const payload = {
         first_name: formData.patientFirstName,
         middle_name: formData.patientMiddleName || undefined,
         last_name: formData.patientLastName,
-        date_of_birth: formData.patientDOB,
-        age: parseInt(formData.patientAge),
+        date_of_birth: formData.patientDOB || undefined,
+        ...(typeof ageNum === "number" ? { age: ageNum } : {}),
         mobile_number: formData.patientContact,
-        email: formData.patientEmail,
+        email: formData.patientEmail || undefined,
         gender: formData.patientGender,
         address: formData.patientAddress,
-        nominee_details: {
-          first_name: formData.nomineeName.split(" ")[0] || "",
-          last_name: formData.nomineeName.split(" ").slice(1).join(" ") || formData.nomineeName,
-          date_of_birth: formData.nomineeDOB,
-          relationship_with_patient: formData.nomineeRelationship,
-          gender: formData.nomineeGender,
-          email: formData.nomineeEmail,
-          contact_number: formData.nomineeContact,
-          address: formData.nomineeAddress,
-        },
-        doctor_details: {
-          name: formData.doctorName,
-          mobile_number: "",
-          landline_number: "",
-          address: {
-            street_no: "",
-            block: "",
-            area: "",
-            city: "",
-            state: "",
-            pincode: "",
-          },
-        },
+        // doctor_details: {
+        //   name: formData.doctorName,
+        //   mobile_number: "",
+        //   landline_number: "",
+        //   address: {
+        //     street_no: "",
+        //     block: "",
+        //     area: "",
+        //     city: "",
+        //     state: "",
+        //     pincode: "",
+        //   },
+        // },
         hospital_details: {
           name: formData.hospitalName,
+          doctor_name: formData.doctorName,
           contact_number: formData.hospitalContact,
           address: formData.hospitalAddress,
         },
@@ -864,7 +812,7 @@ export default function PatientEnrollment({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="patientDOB">
-                  Date of Birth <span className="text-red-500">*</span>
+                  Date of Birth
                 </Label>
                 <Input
                   id="patientDOB"
@@ -880,7 +828,7 @@ export default function PatientEnrollment({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="patientAge">
-                  Age in Years <span className="text-red-500">*</span>
+                  Age in Years
                 </Label>
                 <Input
                   id="patientAge"
@@ -921,7 +869,7 @@ export default function PatientEnrollment({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="patientEmail">
-                  Email ID <span className="text-red-500">*</span>
+                  Email ID
                 </Label>
                 <Input
                   id="patientEmail"
@@ -986,166 +934,6 @@ export default function PatientEnrollment({
           </CardContent>
         </Card>
 
-        {/* Nominee Details */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-primary" />
-              Nominee Details
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="nomineeName">
-                Nominee Name <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="nomineeName"
-                placeholder="Enter nominee's full name"
-                value={formData.nomineeName}
-                onChange={(e) => handleChange("nomineeName", e.target.value)}
-                maxLength={100}
-              />
-              {errors.nomineeName && (
-                <p className="text-sm text-red-500 mt-1">
-                  {errors.nomineeName}
-                </p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="nomineeDOB">
-                  Date of Birth <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="nomineeDOB"
-                  type="date"
-                  value={formData.nomineeDOB}
-                  onChange={(e) => handleChange("nomineeDOB", e.target.value)}
-                />
-                {errors.nomineeDOB && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {errors.nomineeDOB}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="nomineeRelationship">
-                  Relationship with Patient{" "}
-                  <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="nomineeRelationship"
-                  placeholder="e.g., Spouse, Parent, Sibling"
-                  value={formData.nomineeRelationship}
-                  onChange={(e) =>
-                    handleChange("nomineeRelationship", e.target.value)
-                  }
-                  maxLength={100}
-                />
-                {errors.nomineeRelationship && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {errors.nomineeRelationship}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="nomineeGender">
-                Gender <span className="text-red-500">*</span>
-              </Label>
-              <Select
-                value={formData.nomineeGender}
-                onValueChange={(value) =>
-                  handleSelectChange("nomineeGender", value)
-                }
-              >
-                <SelectTrigger id="nomineeGender">
-                  <SelectValue placeholder="Select gender" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="female">Female</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-              {errors.nomineeGender && (
-                <p className="text-sm text-red-500 mt-1">
-                  {errors.nomineeGender}
-                </p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="nomineeEmail">
-                  Email ID <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  id="nomineeEmail"
-                  type="email"
-                  placeholder="nominee@example.com"
-                  value={formData.nomineeEmail}
-                  onChange={(e) =>
-                    handleChange("nomineeEmail", e.target.value)
-                  }
-                  maxLength={100}
-                />
-                {errors.nomineeEmail && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {errors.nomineeEmail}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="nomineeContact">
-                  Contact Number <span className="text-red-500">*</span>
-                </Label>
-                <div className="flex items-center">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
-                    +91
-                  </span>
-                  <Input
-                    id="nomineeContact"
-                    type="tel"
-                    placeholder="9876543210"
-                    value={formData.nomineeContact}
-                    onChange={(e) =>
-                      handleChange("nomineeContact", e.target.value)
-                    }
-                    maxLength={10}
-                    className="rounded-l-none"
-                  />
-                </div>
-                {errors.nomineeContact && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {errors.nomineeContact}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>
-                Address <span className="text-red-500">*</span>
-              </Label>
-              <AddressInput
-                address={formData.nomineeAddress}
-                onChange={(addr) => handleAddressChange("nomineeAddress", addr)}
-                errors={errors}
-                prefix="nomineeAddress"
-              />
-              {errors.nomineeAddress && (
-                <p className="text-sm text-red-500 mt-1">
-                  {errors.nomineeAddress}
-                </p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
         {/* Hospital & Doctor Details */}
         <Card>
           <CardHeader>
@@ -1157,7 +945,7 @@ export default function PatientEnrollment({
           <CardContent className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="doctorName">
-                Doctor's Name <span className="text-red-500">*</span>
+              Doctor's Name
               </Label>
               <Input
                 id="doctorName"
@@ -1175,7 +963,7 @@ export default function PatientEnrollment({
 
             <div className="space-y-2">
               <Label htmlFor="hospitalName">
-                Hospital Name <span className="text-red-500">*</span>
+              Hospital Name
               </Label>
               <Input
                 id="hospitalName"
@@ -1193,7 +981,7 @@ export default function PatientEnrollment({
 
             <div className="space-y-2">
               <Label htmlFor="hospitalContact">
-                Hospital Contact Number <span className="text-red-500">*</span>
+              Doctor Contact Number
               </Label>
               <div className="flex items-center">
                   <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
@@ -1220,13 +1008,14 @@ export default function PatientEnrollment({
 
             <div className="space-y-2">
               <Label>
-                Hospital Address <span className="text-red-500">*</span>
+              Hospital Address
               </Label>
               <AddressInput
                 address={formData.hospitalAddress}
                 onChange={(addr) => handleAddressChange("hospitalAddress", addr)}
                 errors={errors}
                 prefix="hospitalAddress"
+                required={false}
               />
               {errors.hospitalAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1236,6 +1025,23 @@ export default function PatientEnrollment({
             </div>
           </CardContent>
         </Card>
+
+        {/* Nominee Details (Removed as requested)
+            Keeping the previous UI code commented instead of deleting.
+        */}
+        {/*
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-primary" />
+              Nominee Details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            // ... nominee fields were here ...
+          </CardContent>
+        </Card>
+        */}
 
         {/* Patient Attendant Details */}
         <Card>
