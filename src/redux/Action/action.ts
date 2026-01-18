@@ -121,6 +121,22 @@ import {
   USER_SERVER_SETTINGS_UPSERT_REQUEST,
   USER_SERVER_SETTINGS_UPSERT_SUCCESS,
   USER_SERVER_SETTINGS_UPSERT_FAIL,
+  NOTIFICATION_TEMPLATE_LIST_REQUEST,
+  NOTIFICATION_TEMPLATE_LIST_SUCCESS,
+  NOTIFICATION_TEMPLATE_LIST_FAIL,
+  NOTIFICATION_TEMPLATE_DETAILS_REQUEST,
+  NOTIFICATION_TEMPLATE_DETAILS_SUCCESS,
+  NOTIFICATION_TEMPLATE_DETAILS_FAIL,
+  NOTIFICATION_TEMPLATE_CLEAR_SELECTED,
+  NOTIFICATION_TEMPLATE_CREATE_REQUEST,
+  NOTIFICATION_TEMPLATE_CREATE_SUCCESS,
+  NOTIFICATION_TEMPLATE_CREATE_FAIL,
+  NOTIFICATION_TEMPLATE_UPDATE_REQUEST,
+  NOTIFICATION_TEMPLATE_UPDATE_SUCCESS,
+  NOTIFICATION_TEMPLATE_UPDATE_FAIL,
+  NOTIFICATION_TEMPLATE_DELETE_REQUEST,
+  NOTIFICATION_TEMPLATE_DELETE_SUCCESS,
+  NOTIFICATION_TEMPLATE_DELETE_FAIL,
 } from "@/redux/Action/actionType";
 
 // Auth/User constants (re-added if removed)
@@ -1656,3 +1672,175 @@ export type UserServerSettingsActions =
   | { type: typeof USER_SERVER_SETTINGS_UPSERT_SUCCESS; payload: any }
   | { type: typeof USER_SERVER_SETTINGS_UPSERT_FAIL; payload: string };
 
+// Notification Template Actions
+export interface NotificationTemplateListParams {
+  page_no?: number;
+  per_page?: number;
+  is_active?: boolean;
+  message_type?: string;
+  template_category?: string;
+  search?: string;
+  from_date?: string;
+  to_date?: string;
+}
+
+export interface NotificationTemplate {
+  id: number;
+  template_category: string;
+  subject: string;
+  description: string;
+  sms_description: string;
+  message_type: string;
+  email_template_id: string;
+  sms_template_id: string;
+  is_active: boolean;
+  user_type_id: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateNotificationTemplatePayload {
+  template_category: string;
+  subject: string;
+  description?: string;
+  sms_description?: string;
+  message_type: string;
+  email_template_id?: string;
+  sms_template_id?: string;
+  is_active?: boolean;
+  user_type_id?: number | null;
+}
+
+export interface UpdateNotificationTemplatePayload {
+  template_category?: string;
+  subject?: string;
+  description?: string;
+  sms_description?: string;
+  message_type?: string;
+  email_template_id?: string;
+  sms_template_id?: string;
+  is_active?: boolean;
+  user_type_id?: number | null;
+}
+
+export const listNotificationTemplates = (params?: NotificationTemplateListParams) => async (dispatch: Dispatch) => {
+  dispatch({ type: NOTIFICATION_TEMPLATE_LIST_REQUEST });
+  try {
+    const queryParams = new URLSearchParams();
+    if (params?.page_no) queryParams.append("page_no", String(params.page_no));
+    if (params?.per_page) queryParams.append("per_page", String(params.per_page));
+    if (params?.is_active !== undefined) queryParams.append("is_active", String(params.is_active));
+    if (params?.message_type) queryParams.append("message_type", params.message_type);
+    if (params?.template_category) queryParams.append("template_category", params.template_category);
+    if (params?.search) queryParams.append("search", params.search);
+    if (params?.from_date) queryParams.append("from_date", params.from_date);
+    if (params?.to_date) queryParams.append("to_date", params.to_date);
+    
+    const response: any = await apiCall(`/notification_template?${queryParams.toString()}`);
+    dispatch({
+      type: NOTIFICATION_TEMPLATE_LIST_SUCCESS,
+      payload: response,
+    });
+  } catch (error: any) {
+    dispatch({
+      type: NOTIFICATION_TEMPLATE_LIST_FAIL,
+      payload: error.message || 'Failed to fetch notification templates',
+    });
+  }
+};
+
+export const getNotificationTemplate = (id: number) => async (dispatch: Dispatch) => {
+  dispatch({ type: NOTIFICATION_TEMPLATE_DETAILS_REQUEST });
+  try {
+    const response: any = await apiCall(`/notification_template/${id}`);
+    dispatch({
+      type: NOTIFICATION_TEMPLATE_DETAILS_SUCCESS,
+      payload: response,
+    });
+    return response;
+  } catch (error: any) {
+    dispatch({
+      type: NOTIFICATION_TEMPLATE_DETAILS_FAIL,
+      payload: error.message || 'Failed to fetch notification template',
+    });
+    throw error;
+  }
+};
+
+export const createNotificationTemplate = (data: CreateNotificationTemplatePayload) => async (dispatch: Dispatch) => {
+  dispatch({ type: NOTIFICATION_TEMPLATE_CREATE_REQUEST });
+  try {
+    const response: any = await apiCall(`/notification_template/create`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    dispatch({
+      type: NOTIFICATION_TEMPLATE_CREATE_SUCCESS,
+      payload: response,
+    });
+  } catch (error: any) {
+    dispatch({
+      type: NOTIFICATION_TEMPLATE_CREATE_FAIL,
+      payload: error.message || 'Failed to create notification template',
+    });
+  }
+};
+
+export const updateNotificationTemplate = (id: number, data: UpdateNotificationTemplatePayload) => async (dispatch: Dispatch) => {
+  dispatch({ type: NOTIFICATION_TEMPLATE_UPDATE_REQUEST });
+  try {
+    const response: any = await apiCall(`/notification_template/${id}/update`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    dispatch({
+      type: NOTIFICATION_TEMPLATE_UPDATE_SUCCESS,
+      payload: response,
+    });
+  } catch (error: any) {
+    dispatch({
+      type: NOTIFICATION_TEMPLATE_UPDATE_FAIL,
+      payload: error.message || 'Failed to update notification template',
+    });
+  }
+};
+
+export const deleteNotificationTemplate = (id: number) => async (dispatch: Dispatch) => {
+  dispatch({ type: NOTIFICATION_TEMPLATE_DELETE_REQUEST });
+  try {
+    const response: any = await apiCall(`/notification_template/${id}/delete`, {
+      method: 'DELETE',
+    });
+    dispatch({
+      type: NOTIFICATION_TEMPLATE_DELETE_SUCCESS,
+      payload: response,
+    });
+  } catch (error: any) {
+    dispatch({
+      type: NOTIFICATION_TEMPLATE_DELETE_FAIL,
+      payload: error.message || 'Failed to delete notification template',
+    });
+  }
+};
+
+export const clearSelectedNotificationTemplate = () => (dispatch: Dispatch) => {
+  dispatch({ type: NOTIFICATION_TEMPLATE_CLEAR_SELECTED });
+};
+
+export type NotificationTemplateActions =
+  | { type: typeof NOTIFICATION_TEMPLATE_LIST_REQUEST }
+  | { type: typeof NOTIFICATION_TEMPLATE_LIST_SUCCESS; payload: any }
+  | { type: typeof NOTIFICATION_TEMPLATE_LIST_FAIL; payload: string }
+  | { type: typeof NOTIFICATION_TEMPLATE_DETAILS_REQUEST }
+  | { type: typeof NOTIFICATION_TEMPLATE_DETAILS_SUCCESS; payload: any }
+  | { type: typeof NOTIFICATION_TEMPLATE_DETAILS_FAIL; payload: string }
+  | { type: typeof NOTIFICATION_TEMPLATE_CLEAR_SELECTED }
+  | { type: typeof NOTIFICATION_TEMPLATE_CREATE_REQUEST }
+  | { type: typeof NOTIFICATION_TEMPLATE_CREATE_SUCCESS; payload: any }
+  | { type: typeof NOTIFICATION_TEMPLATE_CREATE_FAIL; payload: string }
+  | { type: typeof NOTIFICATION_TEMPLATE_UPDATE_REQUEST }
+  | { type: typeof NOTIFICATION_TEMPLATE_UPDATE_SUCCESS; payload: any }
+  | { type: typeof NOTIFICATION_TEMPLATE_UPDATE_FAIL; payload: string }
+  | { type: typeof NOTIFICATION_TEMPLATE_DELETE_REQUEST }
+  | { type: typeof NOTIFICATION_TEMPLATE_DELETE_SUCCESS; payload: any }
+  | { type: typeof NOTIFICATION_TEMPLATE_DELETE_FAIL; payload: string };

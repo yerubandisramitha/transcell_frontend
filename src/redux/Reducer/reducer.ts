@@ -32,7 +32,9 @@ import {
   initialNotificationState, 
   type NotificationState,
   initialUserServerSettingsState,
-  type UserServerSettingsState
+  type UserServerSettingsState,
+  initialNotificationTemplateState,
+  type NotificationTemplateState
 } from "@/redux/Reducer/initialReducerState";
 import type { 
   HospitalActions, 
@@ -50,7 +52,8 @@ import type {
   PregenCountSummaryActions,
   TransvidanCountSummaryActions,
   NotificationActions,
-  UserServerSettingsActions
+  UserServerSettingsActions,
+  NotificationTemplateActions
 } from "@/redux/Action/action";
 
 import {
@@ -202,6 +205,22 @@ import {
   NOTIFICATION_LIST_REQUEST,
   NOTIFICATION_LIST_SUCCESS,
   NOTIFICATION_LIST_FAIL,
+  NOTIFICATION_TEMPLATE_LIST_REQUEST,
+  NOTIFICATION_TEMPLATE_LIST_SUCCESS,
+  NOTIFICATION_TEMPLATE_LIST_FAIL,
+  NOTIFICATION_TEMPLATE_DETAILS_REQUEST,
+  NOTIFICATION_TEMPLATE_DETAILS_SUCCESS,
+  NOTIFICATION_TEMPLATE_DETAILS_FAIL,
+  NOTIFICATION_TEMPLATE_CLEAR_SELECTED,
+  NOTIFICATION_TEMPLATE_CREATE_REQUEST,
+  NOTIFICATION_TEMPLATE_CREATE_SUCCESS,
+  NOTIFICATION_TEMPLATE_CREATE_FAIL,
+  NOTIFICATION_TEMPLATE_UPDATE_REQUEST,
+  NOTIFICATION_TEMPLATE_UPDATE_SUCCESS,
+  NOTIFICATION_TEMPLATE_UPDATE_FAIL,
+  NOTIFICATION_TEMPLATE_DELETE_REQUEST,
+  NOTIFICATION_TEMPLATE_DELETE_SUCCESS,
+  NOTIFICATION_TEMPLATE_DELETE_FAIL,
 } from "@/redux/Action/actionType";
 
 export function hospitalReducer(state: HospitalState = initialHospitalState, action: HospitalActions): HospitalState {
@@ -940,3 +959,55 @@ export const inventoryReducer = (
       return state;
   }
 };
+
+// Notification Template Reducer
+export function notificationTemplateReducer(
+  state: NotificationTemplateState = initialNotificationTemplateState,
+  action: NotificationTemplateActions,
+): NotificationTemplateState {
+  switch (action.type) {
+    case NOTIFICATION_TEMPLATE_LIST_REQUEST:
+      return { ...state, loading: true, error: null };
+    case NOTIFICATION_TEMPLATE_LIST_SUCCESS: {
+      const { payload } = action;
+      const templates = Array.isArray(payload?.data) ? payload.data : [];
+      const pagination = payload?.meta?.pagination || null;
+      return {
+        ...state,
+        list: templates,
+        pagination,
+        loading: false,
+        error: null,
+      };
+    }
+    case NOTIFICATION_TEMPLATE_LIST_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case NOTIFICATION_TEMPLATE_DETAILS_REQUEST:
+      return { ...state, loading: true, error: null };
+    case NOTIFICATION_TEMPLATE_DETAILS_SUCCESS:
+      return {
+        ...state,
+        selected: action.payload?.data || null,
+        loading: false,
+        error: null,
+      };
+    case NOTIFICATION_TEMPLATE_DETAILS_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case NOTIFICATION_TEMPLATE_CLEAR_SELECTED:
+      return { ...state, selected: null };
+    case NOTIFICATION_TEMPLATE_CREATE_REQUEST:
+    case NOTIFICATION_TEMPLATE_UPDATE_REQUEST:
+    case NOTIFICATION_TEMPLATE_DELETE_REQUEST:
+      return { ...state, loading: true, error: null };
+    case NOTIFICATION_TEMPLATE_CREATE_SUCCESS:
+    case NOTIFICATION_TEMPLATE_UPDATE_SUCCESS:
+    case NOTIFICATION_TEMPLATE_DELETE_SUCCESS:
+      return { ...state, loading: false, error: null };
+    case NOTIFICATION_TEMPLATE_CREATE_FAIL:
+    case NOTIFICATION_TEMPLATE_UPDATE_FAIL:
+    case NOTIFICATION_TEMPLATE_DELETE_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    default:
+      return state;
+  }
+}

@@ -404,3 +404,19 @@ export const initialNotificationState: NotificationState = {
   pagination: null,
   unreadCount: 0,
 };
+
+export interface NotificationTemplateState {
+  list: any[];
+  selected: any | null;
+  loading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+}
+
+export const initialNotificationTemplateState: NotificationTemplateState = {
+  list: [],
+  selected: null,
+  loading: false,
+  error: null,
+  pagination: null,
+};

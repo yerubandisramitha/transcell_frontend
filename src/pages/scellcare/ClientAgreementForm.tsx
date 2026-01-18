@@ -851,21 +851,21 @@ export default function ClientAgreementForm() {
           top: '64px',
         }}
       >
-        <div className="w-full px-4 py-3 sm:py-4">
-          <div className="flex items-center justify-between w-full max-w-[100vw] overflow-hidden">
+        <div className="w-full px-2 sm:px-4 py-2 sm:py-3 md:py-4">
+          <div className="flex items-center justify-between w-full max-w-[100vw] overflow-hidden gap-2">
             <div className="flex-shrink-0">
               <Button
                 variant="ghost"
                 onClick={() => navigate(`/scellcare/workflow/${id}`)}
-                className="gap-2 px-2 sm:px-4 whitespace-nowrap"
+                className="gap-1 sm:gap-2 px-2 sm:px-4 whitespace-nowrap h-8 sm:h-10"
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span className="hidden sm:inline">Back to Workflow</span>
               </Button>
             </div>
             
-            <div className="flex-1 min-w-0 px-2 flex justify-center">
-              <h1 className="text-lg sm:text-xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent text-center whitespace-nowrap truncate">
+            <div className="flex-1 min-w-0 px-1 sm:px-2 flex justify-center">
+              <h1 className="text-sm sm:text-lg md:text-xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent text-center whitespace-nowrap truncate">
                 Client Agreement Form
               </h1>
             </div>
@@ -873,63 +873,62 @@ export default function ClientAgreementForm() {
             <div className="flex-shrink-0">
               <Button
                 variant="outline"
-                className="gap-2 px-2 sm:px-4 whitespace-nowrap bg-primary disabled:opacity-60"
+                className="gap-1 sm:gap-2 px-2 sm:px-4 whitespace-nowrap bg-primary disabled:opacity-60 h-8 sm:h-10 text-xs sm:text-sm"
                 onClick={handleSaveDraft}
                 disabled={isSavingDraft}
               >
-                <Save className="h-4 w-4 text-white" />
+                <Save className="h-3 w-3 sm:h-4 sm:w-4 text-white" />
                 <span className="hidden text-white sm:inline">
                   {isSavingDraft ? "Saving..." : "Save Draft"}
                 </span>
               </Button>
             </div>
-    </div>
-  </div>
-</div>
-
+          </div>
+        </div>
+      </div>
 
       {/* Main Content */}
       <div 
-        className="mx-auto px-3 sm:px-4 md:px-6 pt-[140px] sm:pt-[150px] md:pt-[100px] pb-8 transition-all duration-200 ease-in-out"
+        className="mx-auto px-2 sm:px-3 md:px-4 lg:px-6 pt-[100px] sm:pt-[120px] md:pt-[140px] pb-20 sm:pb-8 transition-all duration-200 ease-in-out max-w-full"
       >
         {/* Header Card with Background */}
-        <Card className="mb-4 sm:mb-6 overflow-hidden">
+        <Card className="mb-3 sm:mb-4 md:mb-6 overflow-hidden">
           <div
-            className="h-32 sm:h-40 md:h-48 bg-cover bg-center relative"
+            className="h-24 sm:h-32 md:h-40 lg:h-48 bg-cover bg-center relative"
             style={{ backgroundImage: `url(${consentBg})` }}
           >
             <div className="absolute inset-0 bg-gradient-to-b from-black/60 to-black/40" />
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-white px-4">
-              <h2 className="text-xl sm:text-3xl md:text-4xl font-bold mb-1 sm:mb-2 text-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-white px-2 sm:px-4">
+              <h2 className="text-base sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold mb-0.5 sm:mb-1 md:mb-2 text-center">
                 TRANSCELL BIOSCIENCES
               </h2>
-              <p className="text-base sm:text-xl font-semibold">Happy Family</p>
-              <p className="text-xs sm:text-sm italic">health is happiness</p>
-              <p className="text-xs sm:text-sm mt-2 sm:mt-4">Your 'Trusted' Partner</p>
-              <p className="text-xs mt-1 sm:mt-2">www.transcell.in</p>
+              <p className="text-xs sm:text-sm md:text-base lg:text-xl font-semibold">Happy Family</p>
+              <p className="text-[10px] sm:text-xs md:text-sm italic">health is happiness</p>
+              <p className="text-[10px] sm:text-xs md:text-sm mt-1 sm:mt-2 md:mt-4">Your 'Trusted' Partner</p>
+              <p className="text-[10px] sm:text-xs mt-0.5 sm:mt-1 md:mt-2">www.transcell.in</p>
             </div>
           </div>
         </Card>
 
         {/* Individual Account Section */}
-        <Card className="mb-4 sm:mb-6 shadow-lg">
-          <CardContent className="p-4 sm:p-6 md:p-8">
-            <div className="text-center mb-6 sm:mb-8">
-              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-2">INDIVIDUAL ACCOUNT</h2>
-              <h3 className="text-base sm:text-lg md:text-xl font-semibold mb-2">
+        <Card className="mb-3 sm:mb-4 md:mb-6 shadow-lg">
+          <CardContent className="p-3 sm:p-4 md:p-6 lg:p-8">
+            <div className="text-center mb-4 sm:mb-6 md:mb-8">
+              <h2 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-1 sm:mb-2">INDIVIDUAL ACCOUNT</h2>
+              <h3 className="text-sm sm:text-base md:text-lg lg:text-xl font-semibold mb-1 sm:mb-2">
                 CLIENT INFORMATION & HEALTH QUESTIONNAIRE
               </h3>
-              <p className="text-xs sm:text-sm text-muted-foreground">(ALL INFORMATION IS STRICTLY CONFIDENTIAL)</p>
+              <p className="text-[10px] sm:text-xs md:text-sm text-muted-foreground">(ALL INFORMATION IS STRICTLY CONFIDENTIAL)</p>
             </div>
 
             {/* Wrapper for scrolling the first 4 sections */}
-            <div className="overflow-y-auto max-h-screen pr-2 border-b mb-8 pb-8">
+            <div className="overflow-y-auto max-h-[calc(100vh-200px)] sm:max-h-[calc(100vh-250px)] md:max-h-screen pr-1 sm:pr-2 border-b mb-6 sm:mb-8 pb-6 sm:pb-8">
               {/* 1. Mother's Information */}
-              <div className="mb-6 sm:mb-8">
-                <h3 className="text-lg sm:text-xl md:text-2xl font-bold mb-4 sm:mb-6 text-primary">
+              <div className="mb-4 sm:mb-6 md:mb-8">
+                <h3 className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold mb-3 sm:mb-4 md:mb-6 text-primary break-words">
                   1. Mother's Information (Mother of unborn child)
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 md:gap-6">
                   <div>
                     <Label htmlFor="motherClientName">Client Name <span className="text-red-600">*</span></Label>
                     <Input
@@ -1078,9 +1077,9 @@ export default function ClientAgreementForm() {
                   </div>
                 </div>
 
-                <div className="mt-6 space-y-4">
+                <div className="mt-4 sm:mt-6 space-y-3 sm:space-y-4">
                   <div>
-                    <Label className="mb-3 block">Scheduled Cesarean <span className="text-red-600">*</span></Label>
+                    <Label className="mb-2 sm:mb-3 block text-sm sm:text-base">Scheduled Cesarean <span className="text-red-600">*</span></Label>
                     <RadioGroup
                       name="motherScheduledCesarean" // Added name for accessibility and form handling
                       value={motherData.scheduledCesarean}
@@ -1090,22 +1089,22 @@ export default function ClientAgreementForm() {
                       }}
                       className={errors.motherScheduledCesarean ? "rounded-lg border border-red-500 p-2" : ""}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="cesarean-yes" />
-                          <Label htmlFor="cesarean-yes">YES</Label>
+                          <Label htmlFor="cesarean-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="cesarean-no" />
-                          <Label htmlFor="cesarean-no">NO</Label>
+                          <Label htmlFor="cesarean-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.motherScheduledCesarean && <p className="text-sm text-red-600 mt-2">{errors.motherScheduledCesarean}</p>}
+                    {errors.motherScheduledCesarean && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.motherScheduledCesarean}</p>}
                   </div>
 
                   <div>
-                    <Label className="mb-3 block">Multiple Births (if any) <span className="text-red-600">*</span></Label>
+                    <Label className="mb-2 sm:mb-3 block text-sm sm:text-base">Multiple Births (if any) <span className="text-red-600">*</span></Label>
                     <RadioGroup
                       name="motherMultipleBirths" // Added name
                       value={motherData.multipleBirths}
@@ -1115,18 +1114,18 @@ export default function ClientAgreementForm() {
                       }}
                       className={errors.motherMultipleBirths ? "rounded-lg border border-red-500 p-2" : ""}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="multiple-yes" />
-                          <Label htmlFor="multiple-yes">YES</Label>
+                          <Label htmlFor="multiple-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="multiple-no" />
-                          <Label htmlFor="multiple-no">NO</Label>
+                          <Label htmlFor="multiple-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.motherMultipleBirths && <p className="text-sm text-red-600 mt-2">{errors.motherMultipleBirths}</p>}
+                    {errors.motherMultipleBirths && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.motherMultipleBirths}</p>}
 
                     {motherData.multipleBirths === "yes" && (
                       <Input
@@ -1139,9 +1138,9 @@ export default function ClientAgreementForm() {
                   </div>
                 </div>
 
-                <div className="mt-6 grid grid-cols-1 gap-6">
+                <div className="mt-4 sm:mt-6 grid grid-cols-1 gap-4 sm:gap-6">
                   <div>
-                    <Label htmlFor="permanentAddress">Permanent Mailing Address <span className="text-red-600">*</span></Label>
+                    <Label htmlFor="permanentAddress" className="text-sm sm:text-base">Permanent Mailing Address <span className="text-red-600">*</span></Label>
                     <AddressInput
                       address={motherData.permanentAddress}
                       onChange={(address) => {
@@ -1151,7 +1150,7 @@ export default function ClientAgreementForm() {
                       prefix="mother"
                       errors={errors}
                     />
-                    {errors.motherPermanentAddress && <p className="text-sm text-red-600 mt-1">{errors.motherPermanentAddress}</p>}
+                    {errors.motherPermanentAddress && <p className="text-xs sm:text-sm text-red-600 mt-1">{errors.motherPermanentAddress}</p>}
                   </div>
                 </div>
 
@@ -1187,11 +1186,11 @@ export default function ClientAgreementForm() {
               </div>
 
               {/* 2. Father's Information */}
-              <div className="mb-6 sm:mb-8 border-t pt-6 sm:pt-8">
-                <h3 className="text-lg sm:text-xl md:text-2xl font-bold mb-4 sm:mb-6 text-primary">
+              <div className="mb-4 sm:mb-6 md:mb-8 border-t pt-4 sm:pt-6 md:pt-8">
+                <h3 className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold mb-3 sm:mb-4 md:mb-6 text-primary break-words">
                   2. Father's Information (Father of unborn child)
                 </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 md:gap-6">
                   <div>
                     <Label htmlFor="fatherFirstName">First Name <span className="text-red-600">*</span></Label>
                     <Input
@@ -1326,9 +1325,9 @@ export default function ClientAgreementForm() {
               </div>
 
               {/* 3. Processing and Storage of specimen/s */}
-              <div className="mb-8 border-t pt-8">
-                <h3 className="text-2xl font-bold mb-6 text-primary">3. Processing and Storage of specimen/s</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="mb-6 sm:mb-8 border-t pt-6 sm:pt-8">
+                <h3 className="text-lg sm:text-xl md:text-2xl font-bold mb-4 sm:mb-6 text-primary break-words">3. Processing and Storage of specimen/s</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 md:gap-6">
                   <div>
                     <Label htmlFor="hospitalName">Delivery Hospital Name <span className="text-red-600">*</span></Label>
                     <Input
@@ -1404,27 +1403,27 @@ export default function ClientAgreementForm() {
                     {errors.doctorPhone && <p className="text-sm text-red-600 mt-1">{errors.doctorPhone}</p>}
                   </div>
                 </div>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-3 sm:mt-4">
+                <p className="text-xs sm:text-sm text-muted-foreground mt-2 sm:mt-3 md:mt-4 break-words">
                   (Please gather this from Respective Hospital where the Mother is expected to deliver.)
                 </p>
               </div>
 
               {/* 4. Health Questionnaire */}
-              <div className="mb-6 sm:mb-8 border-t pt-6 sm:pt-8">
-                <h3 className="text-lg sm:text-xl md:text-2xl font-bold mb-3 sm:mb-4 text-primary">
+              <div className="mb-4 sm:mb-6 md:mb-8 border-t pt-4 sm:pt-6 md:pt-8">
+                <h3 className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold mb-2 sm:mb-3 md:mb-4 text-primary break-words">
                   4. Health Questionnaire
                 </h3>
-                <p className="text-xs sm:text-sm mb-4 sm:mb-6 text-muted-foreground">
+                <p className="text-xs sm:text-sm mb-3 sm:mb-4 md:mb-6 text-muted-foreground break-words">
                   The following questions are to be answered by the mother and father of the unborn child (biological
                   parents). Answer YES or NO to the questions, by marking a corresponding box. An incomplete questionnaire
                   may result in regulatory restrictions being applied to the utilization and/or storage of your child's
                   sample.
                 </p>
 
-                <div className="space-y-3 sm:space-y-4">
+                <div className="space-y-2 sm:space-y-3 md:space-y-4">
                   {/* Question 1 */}
-                  <div className={`p-3 sm:p-4 border rounded-lg ${errors.feelingHealthyToday ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block font-semibold text-sm sm:text-base">
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.feelingHealthyToday ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block font-semibold text-xs sm:text-sm md:text-base break-words">
                       1) Are you feeling healthy and well today? <span className="text-red-600">*</span>
                     </Label>
                     <RadioGroup
@@ -1435,25 +1434,25 @@ export default function ClientAgreementForm() {
                         if (errors.feelingHealthyToday) setErrors({ ...errors, feelingHealthyToday: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-1-yes" />
-                          <Label htmlFor="health-1-yes">YES</Label>
+                          <Label htmlFor="health-1-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-1-no" />
-                          <Label htmlFor="health-1-no">NO</Label>
+                          <Label htmlFor="health-1-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.feelingHealthyToday && <p className="text-sm text-red-600 mt-2">{errors.feelingHealthyToday}</p>}
+                    {errors.feelingHealthyToday && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.feelingHealthyToday}</p>}
                   </div>
 
-                  <div className="font-semibold text-lg mt-6 mb-4">A) HAVE YOU</div>
+                  <div className="font-semibold text-base sm:text-lg mt-4 sm:mt-6 mb-3 sm:mb-4">A) HAVE YOU</div>
 
                   {/* Question 1a */}
-                  <div className={`p-4 border rounded-lg ${errors.complicationsThisPregnancy ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">1) a) Had any complications with this pregnancy? <span className="text-red-600">*</span></Label>
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.complicationsThisPregnancy ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">1) a) Had any complications with this pregnancy? <span className="text-red-600">*</span></Label>
                     <RadioGroup
                       name="complicationsThisPregnancy"
                       value={healthAnswers.complicationsThisPregnancy}
@@ -1462,23 +1461,23 @@ export default function ClientAgreementForm() {
                         if (errors.complicationsThisPregnancy) setErrors({ ...errors, complicationsThisPregnancy: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-1a-yes" />
-                          <Label htmlFor="health-1a-yes">YES</Label>
+                          <Label htmlFor="health-1a-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-1a-no" />
-                          <Label htmlFor="health-1a-no">NO</Label>
+                          <Label htmlFor="health-1a-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.complicationsThisPregnancy && <p className="text-sm text-red-600 mt-2">{errors.complicationsThisPregnancy}</p>}
+                    {errors.complicationsThisPregnancy && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.complicationsThisPregnancy}</p>}
                   </div>
 
                   {/* Question 1b */}
-                  <div className={`p-4 border rounded-lg ${errors.complicationsOtherPregnancy ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">b) Had any complications with any other pregnancy? <span className="text-red-600">*</span></Label>
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.complicationsOtherPregnancy ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">b) Had any complications with any other pregnancy? <span className="text-red-600">*</span></Label>
                     <RadioGroup
                       name="complicationsOtherPregnancy"
                       value={healthAnswers.complicationsOtherPregnancy}
@@ -1487,23 +1486,23 @@ export default function ClientAgreementForm() {
                         if (errors.complicationsOtherPregnancy) setErrors({ ...errors, complicationsOtherPregnancy: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-1b-yes" />
-                          <Label htmlFor="health-1b-yes">YES</Label>
+                          <Label htmlFor="health-1b-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-1b-no" />
-                          <Label htmlFor="health-1b-no">NO</Label>
+                          <Label htmlFor="health-1b-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.complicationsOtherPregnancy && <p className="text-sm text-red-600 mt-2">{errors.complicationsOtherPregnancy}</p>}
+                    {errors.complicationsOtherPregnancy && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.complicationsOtherPregnancy}</p>}
                   </div>
 
                   {/* Continue with more health questions... */}
-                  <div className={`p-4 border rounded-lg ${errors.priorHealthIssues ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">2) Prior to this pregnancy, had any health issues? <span className="text-red-600">*</span></Label>
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.priorHealthIssues ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">2) Prior to this pregnancy, had any health issues? <span className="text-red-600">*</span></Label>
                     <RadioGroup
                       name="priorHealthIssues"
                       value={healthAnswers.priorHealthIssues}
@@ -1512,22 +1511,22 @@ export default function ClientAgreementForm() {
                         if (errors.priorHealthIssues) setErrors({ ...errors, priorHealthIssues: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-2-yes" />
-                          <Label htmlFor="health-2-yes">YES</Label>
+                          <Label htmlFor="health-2-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-2-no" />
-                          <Label htmlFor="health-2-no">NO</Label>
+                          <Label htmlFor="health-2-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.priorHealthIssues && <p className="text-sm text-red-600 mt-2">{errors.priorHealthIssues}</p>}
+                    {errors.priorHealthIssues && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.priorHealthIssues}</p>}
                   </div>
 
-                  <div className={`p-4 border rounded-lg ${errors.maternalMedications ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.maternalMedications ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">
                       3) Been prescribed maternal medications for any reason, with the exception of vitamins, iron
                       supplements? <span className="text-red-600">*</span>
                     </Label>
@@ -1539,22 +1538,22 @@ export default function ClientAgreementForm() {
                         if (errors.maternalMedications) setErrors({ ...errors, maternalMedications: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-3-yes" />
-                          <Label htmlFor="health-3-yes">YES</Label>
+                          <Label htmlFor="health-3-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-3-no" />
-                          <Label htmlFor="health-3-no">NO</Label>
+                          <Label htmlFor="health-3-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.maternalMedications && <p className="text-sm text-red-600 mt-2">{errors.maternalMedications}</p>}
+                    {errors.maternalMedications && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.maternalMedications}</p>}
                   </div>
 
-                  <div className={`p-4 border rounded-lg ${errors.donorConception ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.donorConception ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">
                       4) Conceived as a result of using either donor sperm, donor ovum or surrogacy? If 'YES' attach
                       family medical history, if available. <span className="text-red-600">*</span>
                     </Label>
@@ -1566,22 +1565,22 @@ export default function ClientAgreementForm() {
                         if (errors.donorConception) setErrors({ ...errors, donorConception: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-4-yes" />
-                          <Label htmlFor="health-4-yes">YES</Label>
+                          <Label htmlFor="health-4-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-4-no" />
-                          <Label htmlFor="health-4-no">NO</Label>
+                          <Label htmlFor="health-4-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.donorConception && <p className="text-sm text-red-600 mt-2">{errors.donorConception}</p>}
+                    {errors.donorConception && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.donorConception}</p>}
                   </div>
 
-                  <div className={`p-4 border rounded-lg ${errors.previousCordBloodAttempt ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.previousCordBloodAttempt ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">
                       5) Ever attempted to collect cord blood using your current name or a different name at this cord
                       blood bank? <span className="text-red-600">*</span>
                     </Label>
@@ -1593,24 +1592,24 @@ export default function ClientAgreementForm() {
                         if (errors.previousCordBloodAttempt) setErrors({ ...errors, previousCordBloodAttempt: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-5-yes" />
-                          <Label htmlFor="health-5-yes">YES</Label>
+                          <Label htmlFor="health-5-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-5-no" />
-                          <Label htmlFor="health-5-no">NO</Label>
+                          <Label htmlFor="health-5-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.previousCordBloodAttempt && <p className="text-sm text-red-600 mt-2">{errors.previousCordBloodAttempt}</p>}
+                    {errors.previousCordBloodAttempt && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.previousCordBloodAttempt}</p>}
                   </div>
 
-                  <div className="font-semibold text-lg mt-6 mb-4">B) HAVE YOU EVER</div>
+                  <div className="font-semibold text-base sm:text-lg mt-4 sm:mt-6 mb-3 sm:mb-4">B) HAVE YOU EVER</div>
 
-                  <div className={`p-4 border rounded-lg ${errors.receivedGrowthHormones ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">a) Received human pituitary derived growth hormones? <span className="text-red-600">*</span></Label>
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.receivedGrowthHormones ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">a) Received human pituitary derived growth hormones? <span className="text-red-600">*</span></Label>
                     <RadioGroup
                       name="receivedGrowthHormones"
                       value={healthAnswers.receivedGrowthHormones}
@@ -1619,22 +1618,22 @@ export default function ClientAgreementForm() {
                         if (errors.receivedGrowthHormones) setErrors({ ...errors, receivedGrowthHormones: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-b1-yes" />
-                          <Label htmlFor="health-b1-yes">YES</Label>
+                          <Label htmlFor="health-b1-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-b1-no" />
-                          <Label htmlFor="health-b1-no">NO</Label>
+                          <Label htmlFor="health-b1-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.receivedGrowthHormones && <p className="text-sm text-red-600 mt-2">{errors.receivedGrowthHormones}</p>}
+                    {errors.receivedGrowthHormones && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.receivedGrowthHormones}</p>}
                   </div>
 
-                  <div className={`p-4 border rounded-lg ${errors.awareOfCordStemCell ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">b) Aware/opt cord stem cell use in cancer medication? <span className="text-red-600">*</span></Label>
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.awareOfCordStemCell ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">b) Aware/opt cord stem cell use in cancer medication? <span className="text-red-600">*</span></Label>
                     <RadioGroup
                       name="awareOfCordStemCell"
                       value={healthAnswers.awareOfCordStemCell}
@@ -1643,22 +1642,22 @@ export default function ClientAgreementForm() {
                         if (errors.awareOfCordStemCell) setErrors({ ...errors, awareOfCordStemCell: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-b2-yes" />
-                          <Label htmlFor="health-b2-yes">YES</Label>
+                          <Label htmlFor="health-b2-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-b2-no" />
-                          <Label htmlFor="health-b2-no">NO</Label>
+                          <Label htmlFor="health-b2-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.awareOfCordStemCell && <p className="text-sm text-red-600 mt-2">{errors.awareOfCordStemCell}</p>}
+                    {errors.awareOfCordStemCell && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.awareOfCordStemCell}</p>}
                   </div>
 
-                  <div className={`p-4 border rounded-lg ${errors.bloodDisorder ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.bloodDisorder ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">
                       c) Been diagnosed with a blood or bleeding disorder (i.e. leukemia)? <span className="text-red-600">*</span>
                     </Label>
                     <RadioGroup
@@ -1669,22 +1668,22 @@ export default function ClientAgreementForm() {
                         if (errors.bloodDisorder) setErrors({ ...errors, bloodDisorder: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-b3-yes" />
-                          <Label htmlFor="health-b3-yes">YES</Label>
+                          <Label htmlFor="health-b3-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-b3-no" />
-                          <Label htmlFor="health-b3-no">NO</Label>
+                          <Label htmlFor="health-b3-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.bloodDisorder && <p className="text-sm text-red-600 mt-2">{errors.bloodDisorder}</p>}
+                    {errors.bloodDisorder && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.bloodDisorder}</p>}
                   </div>
 
-                  <div className={`p-4 border rounded-lg ${errors.seizures ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">d) Had seizures, convulsions, or fainting spells? <span className="text-red-600">*</span></Label>
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.seizures ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">d) Had seizures, convulsions, or fainting spells? <span className="text-red-600">*</span></Label>
                     <RadioGroup
                       name="seizures"
                       value={healthAnswers.seizures}
@@ -1693,22 +1692,22 @@ export default function ClientAgreementForm() {
                         if (errors.seizures) setErrors({ ...errors, seizures: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-b4-yes" />
-                          <Label htmlFor="health-b4-yes">YES</Label>
+                          <Label htmlFor="health-b4-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-b4-no" />
-                          <Label htmlFor="health-b4-no">NO</Label>
+                          <Label htmlFor="health-b4-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.seizures && <p className="text-sm text-red-600 mt-2">{errors.seizures}</p>}
+                    {errors.seizures && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.seizures}</p>}
                   </div>
 
-                  <div className={`p-4 border rounded-lg ${errors.malariaRabies ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">e) Been diagnosed with malaria or rabies? <span className="text-red-600">*</span></Label>
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.malariaRabies ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">e) Been diagnosed with malaria or rabies? <span className="text-red-600">*</span></Label>
                     <RadioGroup
                       name="malariaRabies"
                       value={healthAnswers.malariaRabies}
@@ -1717,22 +1716,22 @@ export default function ClientAgreementForm() {
                         if (errors.malariaRabies) setErrors({ ...errors, malariaRabies: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-b5-yes" />
-                          <Label htmlFor="health-b5-yes">YES</Label>
+                          <Label htmlFor="health-b5-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-b5-no" />
-                          <Label htmlFor="health-b5-no">NO</Label>
+                          <Label htmlFor="health-b5-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.malariaRabies && <p className="text-sm text-red-600 mt-2">{errors.malariaRabies}</p>}
+                    {errors.malariaRabies && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.malariaRabies}</p>}
                   </div>
 
-                  <div className={`p-4 border rounded-lg ${errors.bloodDonorRefused ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">f) Been deferred or refused as a blood donor? <span className="text-red-600">*</span></Label>
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.bloodDonorRefused ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">f) Been deferred or refused as a blood donor? <span className="text-red-600">*</span></Label>
                     <RadioGroup
                       name="bloodDonorRefused"
                       value={healthAnswers.bloodDonorRefused}
@@ -1741,22 +1740,22 @@ export default function ClientAgreementForm() {
                         if (errors.bloodDonorRefused) setErrors({ ...errors, bloodDonorRefused: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-b6-yes" />
-                          <Label htmlFor="health-b6-yes">YES</Label>
+                          <Label htmlFor="health-b6-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-b6-no" />
-                          <Label htmlFor="health-b6-no">NO</Label>
+                          <Label htmlFor="health-b6-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.bloodDonorRefused && <p className="text-sm text-red-600 mt-2">{errors.bloodDonorRefused}</p>}
+                    {errors.bloodDonorRefused && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.bloodDonorRefused}</p>}
                   </div>
 
-                  <div className={`p-4 border rounded-lg ${errors.infectionsOrSurgery ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.infectionsOrSurgery ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">
                       g) Had any infections, surgery or serious illness such as Heart, Lung Disease, Cancer, Leukemia,
                       Lymphoma, Melanoma, Diabetes, Chest Pains, Asthma or Shortness of breath? <span className="text-red-600">*</span>
                     </Label>
@@ -1768,22 +1767,22 @@ export default function ClientAgreementForm() {
                         if (errors.infectionsOrSurgery) setErrors({ ...errors, infectionsOrSurgery: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-b7-yes" />
-                          <Label htmlFor="health-b7-yes">YES</Label>
+                          <Label htmlFor="health-b7-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-b7-no" />
-                          <Label htmlFor="health-b7-no">NO</Label>
+                          <Label htmlFor="health-b7-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.infectionsOrSurgery && <p className="text-sm text-red-600 mt-2">{errors.infectionsOrSurgery}</p>}
+                    {errors.infectionsOrSurgery && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.infectionsOrSurgery}</p>}
                   </div>
 
-                  <div className={`p-4 border rounded-lg ${errors.hepatitisJaundice ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.hepatitisJaundice ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">
                       h) Had Hepatitis, Yellow Jaundice, Liver Disease, or A Positive Blood test for Hepatitis A, B, or C? <span className="text-red-600">*</span>
                     </Label>
                     <RadioGroup
@@ -1794,22 +1793,22 @@ export default function ClientAgreementForm() {
                         if (errors.hepatitisJaundice) setErrors({ ...errors, hepatitisJaundice: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-b8-yes" />
-                          <Label htmlFor="health-b8-yes">YES</Label>
+                          <Label htmlFor="health-b8-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-b8-no" />
-                          <Label htmlFor="health-b8-no">NO</Label>
+                          <Label htmlFor="health-b8-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.hepatitisJaundice && <p className="text-sm text-red-600 mt-2">{errors.hepatitisJaundice}</p>}
+                    {errors.hepatitisJaundice && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.hepatitisJaundice}</p>}
                   </div>
 
-                  <div className={`p-4 border rounded-lg ${errors.hlaTyped ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">i) Been HLA tissue typed? <span className="text-red-600">*</span></Label>
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.hlaTyped ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">i) Been HLA tissue typed? <span className="text-red-600">*</span></Label>
                     <RadioGroup
                       name="hlaTyped"
                       value={healthAnswers.hlaTyped}
@@ -1818,22 +1817,22 @@ export default function ClientAgreementForm() {
                         if (errors.hlaTyped) setErrors({ ...errors, hlaTyped: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-b9-yes" />
-                          <Label htmlFor="health-b9-yes">YES</Label>
+                          <Label htmlFor="health-b9-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-b9-no" />
-                          <Label htmlFor="health-b9-no">NO</Label>
+                          <Label htmlFor="health-b9-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.hlaTyped && <p className="text-sm text-red-600 mt-2">{errors.hlaTyped}</p>}
+                    {errors.hlaTyped && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.hlaTyped}</p>}
                   </div>
 
-                  <div className={`p-4 border rounded-lg ${errors.hivTest ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.hivTest ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">
                       j) Had clinical or laboratory evidence (a positive test) of HIV, HTLV-I, VTLV-II HPV or Syphilis? <span className="text-red-600">*</span>
                     </Label>
                     <RadioGroup
@@ -1844,22 +1843,22 @@ export default function ClientAgreementForm() {
                         if (errors.hivTest) setErrors({ ...errors, hivTest: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-b10-yes" />
-                          <Label htmlFor="health-b10-yes">YES</Label>
+                          <Label htmlFor="health-b10-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-b10-no" />
-                          <Label htmlFor="health-b10-no">NO</Label>
+                          <Label htmlFor="health-b10-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.hivTest && <p className="text-sm text-red-600 mt-2">{errors.hivTest}</p>}
+                    {errors.hivTest && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.hivTest}</p>}
                   </div>
 
-                  <div className={`p-4 border rounded-lg ${errors.aidsComplications ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
-                    <Label className="mb-3 block">
+                  <div className={`p-2 sm:p-3 md:p-4 border rounded-lg ${errors.aidsComplications ? "border-red-500 bg-red-50 dark:bg-red-950/10" : "bg-muted/20"}`}>
+                    <Label className="mb-2 sm:mb-3 block text-xs sm:text-sm md:text-base break-words">
                       k) Had AIDS or any of its' complications, (progressive multifocal Leukoencephalopathy or Lymphoma);
                       had a sexual partner who has had AIDS (HIV) or any of its' complications or have been at risk for
                       AIDS? <span className="text-red-600">*</span>
@@ -1872,27 +1871,27 @@ export default function ClientAgreementForm() {
                         if (errors.aidsComplications) setErrors({ ...errors, aidsComplications: "" });
                       }}
                     >
-                      <div className="flex gap-6">
+                      <div className="flex gap-4 sm:gap-6">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="yes" id="health-b11-yes" />
-                          <Label htmlFor="health-b11-yes">YES</Label>
+                          <Label htmlFor="health-b11-yes" className="text-sm sm:text-base">YES</Label>
                         </div>
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="no" id="health-b11-no" />
-                          <Label htmlFor="health-b11-no">NO</Label>
+                          <Label htmlFor="health-b11-no" className="text-sm sm:text-base">NO</Label>
                         </div>
                       </div>
                     </RadioGroup>
-                    {errors.aidsComplications && <p className="text-sm text-red-600 mt-2">{errors.aidsComplications}</p>}
+                    {errors.aidsComplications && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.aidsComplications}</p>}
                   </div>
                 </div>
 
                 {/* Explanations Section */}
-                <div className="mt-8">
-                  <Label htmlFor="explanations" className="text-lg font-semibold mb-3 block">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <Label htmlFor="explanations" className="text-sm sm:text-base md:text-lg font-semibold mb-2 sm:mb-3 block break-words">
                     PLEASE EXPLAIN ANY 'YES' ANSWERS TO THE QUESTIONS
                   </Label>
-                  <p className="text-sm text-muted-foreground mb-3">
+                  <p className="text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3 break-words">
                     (Document the question number with corresponding explanation. Attach additional pages if necessary.)
                   </p>
                   <Textarea
@@ -1903,27 +1902,27 @@ export default function ClientAgreementForm() {
                       if (errors.explanations) setErrors({ ...errors, explanations: "" });
                     }}
                     maxLength={500}
-                    className={`w-full min-h-[150px] p-4 border rounded-lg ${errors.explanations ? "border-red-500" : "border-border"}`}
+                    className={`w-full min-h-[120px] sm:min-h-[150px] p-3 sm:p-4 border rounded-lg text-sm sm:text-base ${errors.explanations ? "border-red-500" : "border-border"}`}
                     placeholder="Enter explanations here..."
                   />
-                  {errors.explanations && <p className="text-sm text-red-600 mt-2">{errors.explanations}</p>}
-                  <p className="text-xs text-muted-foreground mt-2">{explanations.length}/500 characters</p>
+                  {errors.explanations && <p className="text-xs sm:text-sm text-red-600 mt-2">{errors.explanations}</p>}
+                  <p className="text-[10px] sm:text-xs text-muted-foreground mt-1 sm:mt-2">{explanations.length}/500 characters</p>
                 </div>
 
                 {/* Certification Statement */}
-                <div className="mt-6 p-4 bg-muted/20 rounded-lg">
-                  <p className="font-semibold">
+                <div className="mt-4 sm:mt-6 p-3 sm:p-4 bg-muted/20 rounded-lg">
+                  <p className="text-sm sm:text-base font-semibold break-words">
                     I (we) certify that I (we) have answered the questions truthfully and to the best of my (our)
                     knowledge.
                   </p>
                 </div>
 
                 {/* Signature Section */}
-                <div className="mt-8 space-y-8">
-                  <div className="border-t pt-6">
-                    <h4 className="text-lg font-semibold mb-4">Mother/Client</h4>
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="mt-4 sm:mt-6 md:mt-8 space-y-6 sm:space-y-8">
+                  <div className="border-t pt-4 sm:pt-6">
+                    <h4 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Mother/Client</h4>
+                    <div className="space-y-3 sm:space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                         <div>
                           <Label htmlFor="motherName">Name of Mother/Client <span className="text-red-600">*</span></Label>
                           <Input
@@ -1982,10 +1981,10 @@ export default function ClientAgreementForm() {
                     </div>
                   </div>
 
-                  <div className="border-t pt-6">
-                    <h4 className="text-lg font-semibold mb-4">Father</h4>
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="border-t pt-4 sm:pt-6">
+                    <h4 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Father</h4>
+                    <div className="space-y-3 sm:space-y-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                         <div>
                           <Label htmlFor="fatherName">Name of Father <span className="text-red-600">*</span></Label>
                           <Input
@@ -2049,13 +2048,13 @@ export default function ClientAgreementForm() {
 
 
             {/* Complete Scellcare Memorandum */}
-            <div className="pt-8 mt-8">
-              <h3 className="text-2xl md:text-3xl font-bold mb-6 text-primary text-center">Scellcare - Memorandum</h3>
+            <div className="pt-4 sm:pt-6 md:pt-8 mt-4 sm:mt-6 md:mt-8">
+              <h3 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-4 sm:mb-6 text-primary text-center break-words">Scellcare - Memorandum</h3>
 
-              <div className="prose prose-sm max-w-none space-y-6">
-                <div className="bg-muted/30 p-6 rounded-lg">
-                  <div className="mb-6">
-                    <Label htmlFor="agreementDate" className="text-base font-semibold mb-2 block">
+              <div className="prose prose-sm max-w-none space-y-4 sm:space-y-6">
+                <div className="bg-muted/30 p-3 sm:p-4 md:p-6 rounded-lg">
+                  <div className="mb-4 sm:mb-6">
+                    <Label htmlFor="agreementDate" className="text-sm sm:text-base font-semibold mb-2 block break-words">
                       This Agreement is entered into on: <span className="text-red-600">*</span>
                     </Label>
                     <Input
@@ -2063,14 +2062,14 @@ export default function ClientAgreementForm() {
                       type="date"
                       value={agreementDate}
                       disabled
-                      className={`max-w-xs ${errors.agreementDate ? "border-red-500" : ""}`}
+                      className={`w-full sm:max-w-xs text-sm sm:text-base ${errors.agreementDate ? "border-red-500" : ""}`}
                     />
-                    {errors.agreementDate && <p className="text-sm text-red-600 mt-1">{errors.agreementDate}</p>}
+                    {errors.agreementDate && <p className="text-xs sm:text-sm text-red-600 mt-1">{errors.agreementDate}</p>}
                   </div>
 
-                  <p className="mb-4 font-semibold">By and Between:</p>
+                  <p className="mb-3 sm:mb-4 font-semibold text-sm sm:text-base break-words">By and Between:</p>
 
-                  <p className="mb-4">
+                  <p className="mb-3 sm:mb-4 text-xs sm:text-sm md:text-base break-words">
                     <strong>I)</strong> Transcell Biosciences Private Limited, a company incorporated under the companies
                     Act, 1956, having its registered office at Corporate Office: Plot No. 70-A/B, Door No.8-293/82/2,
                     Sri Venkateshwara Road, Road No.12, Banjara Hills, MLA Colony, Hyderabad - 500 034, Telangana,
@@ -2078,13 +2077,13 @@ export default function ClientAgreementForm() {
                     include its successors in interest and permitted assigns) of the First Part;
                   </p>
 
-                  <p className="mb-2">
+                  <p className="mb-2 text-xs sm:text-sm md:text-base">
                     <strong>And</strong>
                   </p>
 
-                  <div className="space-y-4 mb-4">
-                    <p className="font-semibold">II) Client Information:</p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-3 sm:space-y-4 mb-3 sm:mb-4">
+                    <p className="font-semibold text-sm sm:text-base break-words">II) Client Information:</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                       <div>
                         <Label htmlFor="clientTitle">Title <span className="text-red-600">*</span></Label>
                         <Input
@@ -2184,22 +2183,22 @@ export default function ClientAgreementForm() {
                         {errors.clientState && <p className="text-sm text-red-600 mt-1">{errors.clientState}</p>}
                       </div>
                     </div>
-                    <p className="text-sm italic">
+                    <p className="text-xs sm:text-sm italic break-words">
                       (here in after referred to as the "client", unless repugnant to the context shall include its
                       successor in interest and permitted assigns) of the Second Part.
                     </p>
                   </div>
 
-                  <p className="font-semibold mt-6">
+                  <p className="font-semibold mt-4 sm:mt-6 text-sm sm:text-base break-words">
                     THIS AGREEMENT IS FOR THE FOLLOWING SERVICE TO BE PROVIDED BY TRANSCELL TO THE CLIENT:
                   </p>
-                  <p>Processing and Storage of Umbilical Cord for the intended applications</p>
+                  <p className="text-xs sm:text-sm md:text-base break-words">Processing and Storage of Umbilical Cord for the intended applications</p>
                 </div>
 
                 {/* Section A - Definitions */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">A) Definitions</h4>
-                  <div className="space-y-3 pl-4">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">A) Definitions</h4>
+                  <div className="space-y-2 sm:space-y-3 pl-2 sm:pl-4">
                     <p> In this Agreement the following expressions are used in the context mentioned below:</p>
                     <p>
                       <strong>• Baby:</strong> The newborn baby (neonate) in respect of whom the Product of Umbilical
@@ -2250,18 +2249,18 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section B - Purpose */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">B) Purpose</h4>
-                  <p>
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">B) Purpose</h4>
+                  <p className="text-xs sm:text-sm md:text-base break-words">
                     Transcell Biosciences Pvt Ltd's intends to make the Clients Cord derived stem cells available primarily
                     for future elective needs.
                   </p>
                 </div>
 
                 {/* Section C - Processing and storage */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">C) Processing and Storage of Specimen/s</h4>
-                  <p>
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">C) Processing and Storage of Specimen/s</h4>
+                  <p className="text-xs sm:text-sm md:text-base break-words">
                     The cord and related specimen is processed under strict laboratory conditions, abiding to standards
                     within 48 hours of delivery of the baby to ensure highest possible yield. The processed sample would
                     be stored in liquid vapour Nitrogen. Transcell reserves the right to discard the specimen/s in case
@@ -2270,13 +2269,13 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section D - Service to be provided */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">D) Service to be Provided by Transcell</h4>
-                  <p className="mb-4">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">D) Service to be Provided by Transcell</h4>
+                  <p className="mb-3 sm:mb-4 text-xs sm:text-sm md:text-base break-words">
                     Subject to the terms and conditions of this Agreement, Transcell shall immediately on receipt of the
                     samples would conduct or cause to be conducted the following:
                   </p>
-                  <ol className="list-decimal pl-6 space-y-2">
+                  <ol className="list-decimal pl-4 sm:pl-6 space-y-2 text-xs sm:text-sm md:text-base">
                     <li>
                       <strong>Processing, cryo-preservation:</strong> The initial processing of the sample to separate,
                       concentrate the stem cells, preparation of the stem cells for freezing and freezing in liquid
@@ -2296,10 +2295,10 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section E - Responsibilities of the Client */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">E) Responsibilities of the Client</h4>
-                  <p className="mb-4">The Client undertakes that he/she shall:</p>
-                  <ol className="list-decimal pl-6 space-y-3">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">E) Responsibilities of the Client</h4>
+                  <p className="mb-3 sm:mb-4 text-xs sm:text-sm md:text-base break-words">The Client undertakes that he/she shall:</p>
+                  <ol className="list-decimal pl-4 sm:pl-6 space-y-2 sm:space-y-3 text-xs sm:text-sm md:text-base">
                     <li>
                       Execute the enrollment, consent form along with the agreement form and all the required documents.
                       The same shall be submitted to Transcell representative/s or Transcell Biosciences Pvt. Ltd., during
@@ -2350,14 +2349,14 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section F - Infectious Disease Testing */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">F) Infectious Disease Testing</h4>
-                  <p className="mb-3">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">F) Infectious Disease Testing</h4>
+                  <p className="mb-2 sm:mb-3 text-xs sm:text-sm md:text-base break-words">
                     i) The Client hereby acknowledges that by executing this Agreement, the Enrollment and Consent form,
                     the Client hereby grants its consent to Transcell to perform the testing, or to have another entity
                     engaged by Transcell to perform the testing, on the Maternal Blood, and sample for stem cells.
                   </p>
-                  <p>
+                  <p className="text-xs sm:text-sm md:text-base break-words">
                     ii)Notification of positive IDM testing results for HIV, Hepatitis B & C, HTLV, and Syphilis shall
                     be sent to the Client and the physicians, as per Transcell's policies, processes and procedures. If
                     the positive test results of the IDM screening mentioned above are confirmed, the Client here by
@@ -2368,37 +2367,37 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section G - Fees */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">G) Fees</h4>
-                  <p className="mb-4">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">G) Fees</h4>
+                  <p className="mb-3 sm:mb-4 text-xs sm:text-sm md:text-base break-words">
                     In consideration for services being rendered by Transcell in terms hereof, the Client shall pay to
                     Transcell the following fees:
                   </p>
-                  <div className="bg-muted/30 p-4 rounded">
-                    <p>(a) Registration Fees: Rs.10,000/-</p>
-                    <p>(b) Processing Fees: As per package selected</p>
-                    <p>(c) Storage Fees: As per package selected</p>
+                  <div className="bg-muted/30 p-3 sm:p-4 rounded">
+                    <p className="text-xs sm:text-sm md:text-base">(a) Registration Fees: Rs.10,000/-</p>
+                    <p className="text-xs sm:text-sm md:text-base">(b) Processing Fees: As per package selected</p>
+                    <p className="text-xs sm:text-sm md:text-base">(c) Storage Fees: As per package selected</p>
                   </div>
-                  <p className="mt-4 text-sm">
+                  <p className="mt-3 sm:mt-4 text-xs sm:text-sm break-words">
                     i) The charges are specific for the collection, transport and preservation of Stem Cells for the
                     tenure of minimum 21 years / lifetime along with all the commitments and offerings made specified in
                     agreement as per the Annexure I.
                   </p>
-                  <p className="mt-4 text-sm">
+                  <p className="mt-3 sm:mt-4 text-xs sm:text-sm break-words">
                     ii) In case of EMI where in the client provides post dated Cheques to the company, the client has to
                     ensure that sufficient funds are available on the cheque clearance date. If the cheques are bounced,
                     Refer Clause 'E(viii)' for applicable charges.
                   </p>
-                  <p className="mt-4 text-sm">
+                  <p className="mt-3 sm:mt-4 text-xs sm:text-sm break-words">
                     iii) All payments made to Transcell would be backed upon by valid receipt which would be sent along
                     with final agreement copy.
                   </p>
                 </div>
 
                 {/* Section H - Storage Terms */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">H) Storage Terms</h4>
-                  <p className="mb-3">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">H) Storage Terms</h4>
+                  <p className="mb-2 sm:mb-3 text-xs sm:text-sm md:text-base break-words">
                     i) The Products, subject to the terms of Clause and Clause 'D' above, will be stored at the storage
                     facility located at Hyderabad. Transcell retains the right to relocate the products or a portion
                     thereof to another storage facility, Transcell will intimate the Client within 14 days of such
@@ -2408,7 +2407,7 @@ export default function ClientAgreementForm() {
                     reasons for the shift and Transcell would entirely own the responsibility for the quality of the
                     sample during such shifting.
                   </p>
-                  <p>
+                  <p className="text-xs sm:text-sm md:text-base break-words">
                     ii) The products will be stored in the storage facility subject to the client complying with the
                     terms and conditions of this agreement and as long as all fees payable by the client have been paid
                     in a timely manner, failing which Transcell shall have the right to deal with the products in
@@ -2417,10 +2416,10 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section I - Representation and Warranties */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">I) Representation and Warranties</h4>
-                  <p className="mb-4">The Client hereby represents and warrants to Transcell that:</p>
-                  <ol className="list-[lower-roman] pl-6 space-y-2">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">I) Representation and Warranties</h4>
+                  <p className="mb-3 sm:mb-4 text-xs sm:text-sm md:text-base break-words">The Client hereby represents and warrants to Transcell that:</p>
+                  <ol className="list-[lower-roman] pl-4 sm:pl-6 space-y-1 sm:space-y-2 text-xs sm:text-sm md:text-base">
                     <li>
                       Has full power and authority to enter into this Agreement and carry out the actions contemplated
                       hereunder;
@@ -2438,18 +2437,18 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section J - Assumption of Risk */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">J) Assumption of Risk</h4>
-                  <p>
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">J) Assumption of Risk</h4>
+                  <p className="text-xs sm:text-sm md:text-base break-words">
                     The Client acknowledges that: It has been fully informed of, accepts and agrees to the conditions,
                     risks, limitations and costs of processing, storage and usage of the Products.
                   </p>
                 </div>
 
                 {/* Section K - Transurance */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">K) Transurance</h4>
-                  <ol className="list-decimal pl-6 space-y-2">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">K) Transurance</h4>
+                  <ol className="list-decimal pl-4 sm:pl-6 space-y-1 sm:space-y-2 text-xs sm:text-sm md:text-base">
                     <li>
                       Transcell assures that if the sample stored at its facility is not retrieved for any Client
                       specific requirement, Scellcare will use its best efforts to find a suitable HLA match or pay up
@@ -2468,9 +2467,9 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section L - Rights to Products */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">L) Rights to Products</h4>
-                  <ol className="list-decimal pl-6 space-y-3">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">L) Rights to Products</h4>
+                  <ol className="list-decimal pl-4 sm:pl-6 space-y-2 sm:space-y-3 text-xs sm:text-sm md:text-base">
                     <li>
                       If the Client is the only parent/legal guardian of the Baby, she/he shall be solely liable for all
                       the obligations and entitled to all the rights hereunder. If the Client is the other parent/legal
@@ -2489,9 +2488,9 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section M - Retrieval of Product */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">M) Retrieval of Product</h4>
-                  <p>
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">M) Retrieval of Product</h4>
+                  <p className="text-xs sm:text-sm md:text-base break-words">
                     Transcell will put in its best effort to complete the retrieval and shipping during business hours
                     within Seven (7) days of receipt of written request from the client and also a written requisition
                     from the treating physicians. The Client or the Client's designated representative shall have the
@@ -2502,9 +2501,9 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section N - Disclaimer */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">N) Disclaimer</h4>
-                  <ol className="list-decimal pl-6 space-y-2">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">N) Disclaimer</h4>
+                  <ol className="list-decimal pl-4 sm:pl-6 space-y-1 sm:space-y-2 text-xs sm:text-sm md:text-base">
                     <li>
                       Neither Transcell nor any of its Directors, Representatives, Officers, Employees, Consultants and
                       Agents have made any representations, guarantees or warranties, express or implied, to Client of
@@ -2526,9 +2525,9 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section O - Limitation of Liability */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">O) Limitation of Liability</h4>
-                  <ol className="list-decimal pl-6 space-y-3">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">O) Limitation of Liability</h4>
+                  <ol className="list-decimal pl-4 sm:pl-6 space-y-2 sm:space-y-3 text-xs sm:text-sm md:text-base">
                     <li>
                       <strong>Multiple Births:</strong> In the event of multiple births to the Client, if the Client
                       desires to engage Transcell to process, cryo-preserve and store the unit for each baby, the Client
@@ -2548,9 +2547,9 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section P - Refund */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">P) Refund</h4>
-                  <ol className="list-decimal pl-6 space-y-3">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">P) Refund</h4>
+                  <ol className="list-decimal pl-4 sm:pl-6 space-y-2 sm:space-y-3 text-xs sm:text-sm md:text-base">
                     <li>
                       In the event that, this Agreement is terminated by the Client in terms hereof prior to the
                       collection of the sample, Transcell shall refund all amounts paid by the Client other than the
@@ -2581,9 +2580,9 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section Q - Force Majeure */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">Q) Force Majeure</h4>
-                  <p>
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">Q) Force Majeure</h4>
+                  <p className="text-xs sm:text-sm md:text-base break-words">
                     If either party is prevented from performing its obligation hereunder from causes which are beyond
                     its reasonable control, such as, but not limited to, acts of God or elements, bandhs, embargoes or
                     Government orders or restrictions, the other party shall be excused for nonperformance of its
@@ -2595,10 +2594,10 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section R - Termination */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">R) Termination</h4>
-                  <p className="mb-3 font-semibold">1. This Agreement may be terminated by:</p>
-                  <ol className="list-[lower-roman] pl-6 space-y-2 mb-4">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">R) Termination</h4>
+                  <p className="mb-2 sm:mb-3 font-semibold text-xs sm:text-sm md:text-base break-words">1. This Agreement may be terminated by:</p>
+                  <ol className="list-[lower-roman] pl-4 sm:pl-6 space-y-1 sm:space-y-2 mb-3 sm:mb-4 text-xs sm:text-sm md:text-base">
                     <li>The Client in writing at any time prior to collection of the sample.</li>
                     <li>Transcell if it has exercised its rights to refuse Storage of the Specimen/s.</li>
                     <li>
@@ -2613,7 +2612,7 @@ export default function ClientAgreementForm() {
                     <li>Mutual agreement of both the parties in writing; or</li>
                     <li>Either party upon serving a prior written notice of 60 days.</li>
                   </ol>
-                  <ol className="list-decimal pl-6 space-y-2" start={2}>
+                  <ol className="list-decimal pl-4 sm:pl-6 space-y-1 sm:space-y-2 text-xs sm:text-sm md:text-base" start={2}>
                     <li>
                       If this Agreement is terminated by the Client in terms of 'R.1(i)' above or by Transcell in terms
                       of Clause 'R.1(iv)' above, the Client shall not be entitled to receive any refund of any amounts
@@ -2640,9 +2639,9 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section S - Notices */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">S) Notices</h4>
-                  <ol className="list-[lower-roman] pl-6 space-y-2">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">S) Notices</h4>
+                  <ol className="list-[lower-roman] pl-4 sm:pl-6 space-y-1 sm:space-y-2 text-xs sm:text-sm md:text-base">
                     <li>
                       All notices shall be in writing signed by the person giving it and may be served by hand delivery,
                       prepaid recorded delivery or registered post addressed as follows:
@@ -2659,9 +2658,9 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Section T - General */}
-                <div className="mt-8">
-                  <h4 className="text-xl font-bold mb-4 text-primary">T) General</h4>
-                  <ol className="list-[lower-roman] pl-6 space-y-2">
+                <div className="mt-4 sm:mt-6 md:mt-8">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 text-primary break-words">T) General</h4>
+                  <ol className="list-[lower-roman] pl-4 sm:pl-6 space-y-1 sm:space-y-2 text-xs sm:text-sm md:text-base">
                     <li>
                       The invalidity or unenforceability of any term, phrase, clause, paragraph, or provisions hereof
                       shall in no way affect validity or enforcement of any other provision.
@@ -2694,25 +2693,25 @@ export default function ClientAgreementForm() {
                 </div>
 
                 {/* Signature Section for Memorandum */}
-                <div className="mt-8 bg-muted/20 p-6 rounded-lg">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="mt-4 sm:mt-6 md:mt-8 bg-muted/20 p-3 sm:p-4 md:p-6 rounded-lg">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                     <div>
-                      <p className="font-semibold mb-2">For Transcell Biosciences Private Limited</p>
-                      <div className="mt-4">
-                        <Label>Authorized Signature</Label>
-                        <div className="border-t border-foreground mt-8 pt-2">
-                          <p className="text-sm text-muted-foreground">Name:</p>
-                          <p className="text-sm text-muted-foreground">Date:</p>
+                      <p className="font-semibold mb-2 text-sm sm:text-base break-words">For Transcell Biosciences Private Limited</p>
+                      <div className="mt-3 sm:mt-4">
+                        <Label className="text-sm sm:text-base">Authorized Signature</Label>
+                        <div className="border-t border-foreground mt-4 sm:mt-6 md:mt-8 pt-2">
+                          <p className="text-xs sm:text-sm text-muted-foreground">Name:</p>
+                          <p className="text-xs sm:text-sm text-muted-foreground">Date:</p>
                         </div>
                       </div>
                     </div>
                     <div>
-                      <p className="font-semibold mb-2">Client Signature</p>
-                      <div className="mt-4">
-                        <Label>Client Signature</Label>
-                        <div className="border-t border-foreground mt-8 pt-2">
-                          <p className="text-sm text-muted-foreground">Name:</p>
-                          <p className="text-sm text-muted-foreground">Date:</p>
+                      <p className="font-semibold mb-2 text-sm sm:text-base break-words">Client Signature</p>
+                      <div className="mt-3 sm:mt-4">
+                        <Label className="text-sm sm:text-base">Client Signature</Label>
+                        <div className="border-t border-foreground mt-4 sm:mt-6 md:mt-8 pt-2">
+                          <p className="text-xs sm:text-sm text-muted-foreground">Name:</p>
+                          <p className="text-xs sm:text-sm text-muted-foreground">Date:</p>
                         </div>
                       </div>
                     </div>
@@ -2722,12 +2721,12 @@ export default function ClientAgreementForm() {
             </div>
 
             {/* Informed Consent Section */}
-            <div className="border-t pt-8 mt-8">
-              <h3 className="text-2xl md:text-3xl font-bold mb-6 text-primary text-center">INFORMED CONSENT</h3>
+            <div className="border-t pt-4 sm:pt-6 md:pt-8 mt-4 sm:mt-6 md:mt-8">
+              <h3 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-4 sm:mb-6 text-primary text-center break-words">INFORMED CONSENT</h3>
 
-              <div className="prose prose-sm max-w-none space-y-6">
-                <div className="bg-accent/10 p-6 rounded-lg">
-                  <p className="mb-4">
+              <div className="prose prose-sm max-w-none space-y-4 sm:space-y-6">
+                <div className="bg-accent/10 p-3 sm:p-4 md:p-6 rounded-lg">
+                  <p className="mb-3 sm:mb-4 text-xs sm:text-sm md:text-base break-words">
                     I, am the mother of the unborn child ("Child") representing myself, the Child, its parents, and
                     legal guardians (collectively referred to as "the Client"). I am legally entitled to sign this
                     document on behalf of my Child and all of its parents and guardians. I authorize Transcell Biosciences
@@ -2739,13 +2738,13 @@ export default function ClientAgreementForm() {
 
 
                 {/* The rest of the text sections */}
-                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">
+                <h4 className="text-base sm:text-lg md:text-xl font-bold mt-4 sm:mt-6 md:mt-8 mb-3 sm:mb-4 text-primary break-words">
                   1) THIS CONSENT AGREEMENT CONVEYS THAT I, FULLY UNDERSTAND THE FOLLOWING:
                 </h4>
 
-                <div className="space-y-4 pl-4">
-                  <div className="mb-4">
-                    <p className="font-normal">
+                <div className="space-y-3 sm:space-y-4 pl-2 sm:pl-4">
+                  <div className="mb-3 sm:mb-4">
+                    <p className="font-normal text-xs sm:text-sm md:text-base break-words">
                       <strong>A:</strong> That the Scellcare offers storage for stem cells contained in my child's Cord.
                       The Cord sample will be uniquely identified and stored at a cryogenic storage facility. Transcell
                       will retrieve these cells at my request in accordance with the Client Service Agreement.
@@ -2788,11 +2787,11 @@ export default function ClientAgreementForm() {
                   </div>
                 </div>
 
-                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">2) COLLECTION OF SAMPLE</h4>
+                <h4 className="text-base sm:text-lg md:text-xl font-bold mt-4 sm:mt-6 md:mt-8 mb-3 sm:mb-4 text-primary break-words">2) COLLECTION OF SAMPLE</h4>
 
-                <div className="space-y-4 pl-4">
-                  <div className="mb-4">
-                    <p className="font-normal">
+                <div className="space-y-3 sm:space-y-4 pl-2 sm:pl-4">
+                  <div className="mb-3 sm:mb-4">
+                    <p className="font-normal text-xs sm:text-sm md:text-base break-words">
                       <strong>A:</strong> That there is no guarantee my Child will ever need these stored units.
                     </p>
                   </div>
@@ -2823,17 +2822,17 @@ export default function ClientAgreementForm() {
                   </div>
                 </div>
 
-                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">3) USE OF STORED UNIT</h4>
-                <div className="mb-4">
-                  <p className="font-normal">
+                <h4 className="text-base sm:text-lg md:text-xl font-bold mt-4 sm:mt-6 md:mt-8 mb-3 sm:mb-4 text-primary break-words">3) USE OF STORED UNIT</h4>
+                <div className="mb-3 sm:mb-4">
+                  <p className="font-normal text-xs sm:text-sm md:text-base break-words">
                     I UNDERSTAND that the decision to use or not to use the stem cells stored under the ScellCare
                     service is strictly between me and my physician.
                   </p>
                 </div>
 
-                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">4) RIGHTS TO SAMPLE</h4>
-                <div className="mb-4">
-                  <p className="font-normal">
+                <h4 className="text-base sm:text-lg md:text-xl font-bold mt-4 sm:mt-6 md:mt-8 mb-3 sm:mb-4 text-primary break-words">4) RIGHTS TO SAMPLE</h4>
+                <div className="mb-3 sm:mb-4">
+                  <p className="font-normal text-xs sm:text-sm md:text-base break-words">
                     Subject to Transcell's rights to deal with the sample in the case of non-payment of fees, the Client
                     shall not have control of the sample. Upon the Child to whom the sample relates reaching the age of
                     majority, Transcell will recognize any legal claims made by the Child for the sample so long as this
@@ -2849,9 +2848,9 @@ export default function ClientAgreementForm() {
                   </p>
                 </div>
 
-                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">5) TRANSCELL SERVICE AGREEMENT</h4>
-                <div className="mb-4">
-                  <p className="font-normal">
+                <h4 className="text-base sm:text-lg md:text-xl font-bold mt-4 sm:mt-6 md:mt-8 mb-3 sm:mb-4 text-primary break-words">5) TRANSCELL SERVICE AGREEMENT</h4>
+                <div className="mb-3 sm:mb-4">
+                  <p className="font-normal text-xs sm:text-sm md:text-base break-words">
                     I agree to pay Transcell all fees required for the ScellCare service as outlined in the service
                     agreement between Transcell and the Client (the "Service Agreement"). In the event I default on any
                     on any payments, Transcell will mail a letter to my last address on file providing me with a 14 days
@@ -2862,9 +2861,9 @@ export default function ClientAgreementForm() {
                   </p>
                 </div>
 
-                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">6) LIMITED LIABILITY OF TRANSCELL</h4>
-                <div className="mb-4">
-                  <p className="font-normal">
+                <h4 className="text-base sm:text-lg md:text-xl font-bold mt-4 sm:mt-6 md:mt-8 mb-3 sm:mb-4 text-primary break-words">6) LIMITED LIABILITY OF TRANSCELL</h4>
+                <div className="mb-3 sm:mb-4">
+                  <p className="font-normal text-xs sm:text-sm md:text-base break-words">
                     In consideration for Transcell agreeing to process and store the sample, I hereby for myself, the
                     birth father and my Child and for our respective guardians and other legal representatives, heirs
                     and estates, irrevocably and unconditionally release and discharge Transcell and its processing
@@ -2881,9 +2880,9 @@ export default function ClientAgreementForm() {
                   </p>
                 </div>
 
-                <h4 className="text-xl font-bold mt-8 mb-4 text-primary">7) AGREEMENT TO TERMS</h4>
-                <div className="mb-4">
-                  <p className="font-normal">
+                <h4 className="text-base sm:text-lg md:text-xl font-bold mt-4 sm:mt-6 md:mt-8 mb-3 sm:mb-4 text-primary break-words">7) AGREEMENT TO TERMS</h4>
+                <div className="mb-3 sm:mb-4">
+                  <p className="font-normal text-xs sm:text-sm md:text-base break-words">
                     I UNDERSTAND that by signing this Informed Consent that I am agreeing to be legally bound by the
                     terms of this agreement. At all times, this Informed Consent shall be read in conjunction with the
                     Service Agreement. I Certify that I understand the risks and benefits of listed sample collection
@@ -2893,9 +2892,9 @@ export default function ClientAgreementForm() {
                   </p>
                 </div>
 
-                <div className="bg-primary/5 p-6 rounded-lg mt-8">
-                  <p className="font-semibold mb-4">Final Certification:</p>
-                  <p className="text-sm">
+                <div className="bg-primary/5 p-3 sm:p-4 md:p-6 rounded-lg mt-4 sm:mt-6 md:mt-8">
+                  <p className="font-semibold mb-3 sm:mb-4 text-sm sm:text-base break-words">Final Certification:</p>
+                  <p className="text-xs sm:text-sm md:text-base break-words">
                     By completing this form and providing all signatures, I certify that I have read, understood, and
                     agree to all the terms and conditions outlined in this Client Agreement, the Scellcare Memorandum,
                     and the Informed Consent.
@@ -2905,17 +2904,17 @@ export default function ClientAgreementForm() {
             </div>
 
             {/* Privacy Policy Section */}
-            <div className="border-t pt-8 mt-8">
-              <h3 className="text-2xl md:text-3xl font-bold mb-6 text-primary text-center">Privacy Policy</h3>
+            <div className="border-t pt-4 sm:pt-6 md:pt-8 mt-4 sm:mt-6 md:mt-8">
+              <h3 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-4 sm:mb-6 text-primary text-center break-words">Privacy Policy</h3>
 
-              <div className="prose prose-sm max-w-none space-y-6">
-                <div className="bg-accent/10 p-6 rounded-lg">
-                  <h4 className="text-xl font-bold mb-4">Client Related</h4>
+              <div className="prose prose-sm max-w-none space-y-4 sm:space-y-6">
+                <div className="bg-accent/10 p-3 sm:p-4 md:p-6 rounded-lg">
+                  <h4 className="text-base sm:text-lg md:text-xl font-bold mb-3 sm:mb-4 break-words">Client Related</h4>
 
-                  <div className="space-y-6">
+                  <div className="space-y-4 sm:space-y-6">
                     <div>
-                      <h5 className="text-lg font-semibold mb-2">Consent</h5>
-                      <p>
+                      <h5 className="text-sm sm:text-base md:text-lg font-semibold mb-2 break-words">Consent</h5>
+                      <p className="text-xs sm:text-sm md:text-base break-words">
                         Each person/client/donor/patient who agrees and enters into this agreement with Transcell
                         provided their explicit consent for us to collect, store and make available information about
                         them (including data from genetic and other assays of the samples that were collected) for
@@ -2925,8 +2924,8 @@ export default function ClientAgreementForm() {
                     </div>
 
                     <div>
-                      <h5 className="text-lg font-semibold mb-2">Why is the data collected</h5>
-                      <p>
+                      <h5 className="text-sm sm:text-base md:text-lg font-semibold mb-2 break-words">Why is the data collected</h5>
+                      <p className="text-xs sm:text-sm md:text-base break-words">
                         Transcell collects your personal data in connection with the bio samples you have opted/elected
                         to process for stem cell units to cryopreserve. Biobanking/Creating Repository is a long-term
                         effort that seeks to promote health by means of facilitating studies, services that prevent
@@ -2937,8 +2936,8 @@ export default function ClientAgreementForm() {
                     </div>
 
                     <div>
-                      <h5 className="text-lg font-semibold mb-2">What data is collected</h5>
-                      <ul className="list-disc pl-6 space-y-1">
+                      <h5 className="text-sm sm:text-base md:text-lg font-semibold mb-2 break-words">What data is collected</h5>
+                      <ul className="list-disc pl-4 sm:pl-6 space-y-1 text-xs sm:text-sm md:text-base">
                         <li>Name, personal identity related code.</li>
                         <li>Date of granting consent.</li>
                         <li>
@@ -2956,8 +2955,8 @@ export default function ClientAgreementForm() {
                     </div>
 
                     <div>
-                      <h5 className="text-lg font-semibold mb-2">How is data obtained</h5>
-                      <p>
+                      <h5 className="text-sm sm:text-base md:text-lg font-semibold mb-2 break-words">How is data obtained</h5>
+                      <p className="text-xs sm:text-sm md:text-base break-words">
                         Transcell stores personal data that you have provided upon registration, in other words when you
                         signed the consent form for Transcell. If you have also filled in and submitted the information
                         form, the health information provided therein have been stored or any health checkup or test
@@ -2966,8 +2965,8 @@ export default function ClientAgreementForm() {
                     </div>
 
                     <div>
-                      <h5 className="text-lg font-semibold mb-2">For what purposes is data processed</h5>
-                      <p className="mb-3">
+                      <h5 className="text-sm sm:text-base md:text-lg font-semibold mb-2 break-words">For what purposes is data processed</h5>
+                      <p className="mb-2 sm:mb-3 text-xs sm:text-sm md:text-base break-words">
                         Raw data (not the analyzed report) stored with Transcell may be used, processed, transferred or
                         disclosed for purposes of further development of applications in curing chronic diseases of
                         specific population groups. Transcell also does research, processes further (with its own
@@ -2995,8 +2994,8 @@ export default function ClientAgreementForm() {
                     </div>
 
                     <div>
-                      <h5 className="text-lg font-semibold mb-2">How do we protect the data</h5>
-                      <p>
+                      <h5 className="text-sm sm:text-base md:text-lg font-semibold mb-2 break-words">How do we protect the data</h5>
+                      <p className="text-xs sm:text-sm md:text-base break-words">
                         Employees of Transcell are under obligation to maintain confidentiality. Access to the filing
                         system is restricted by user credentials and permitted only to those individuals required to do
                         so due to their duties. Access to data in the filing system and the addition, editing and
@@ -3016,34 +3015,34 @@ export default function ClientAgreementForm() {
                     </div>
 
                     <div>
-                      <h5 className="text-lg font-semibold mb-2">How long the data is stored by us</h5>
-                      <p>
+                      <h5 className="text-sm sm:text-base md:text-lg font-semibold mb-2 break-words">How long the data is stored by us</h5>
+                      <p className="text-xs sm:text-sm md:text-base break-words">
                         Your data are stored in Transcell until further notice, and the necessity of storage is assessed
                         periodically.
                       </p>
                     </div>
 
                     <div>
-                      <h5 className="text-lg font-semibold mb-2">
+                      <h5 className="text-sm sm:text-base md:text-lg font-semibold mb-2 break-words">
                         How can you review your data and rectify any inaccurate information
                       </h5>
-                      <p>
+                      <p className="text-xs sm:text-sm md:text-base break-words">
                         The information provided by you in the consent form and the other health questionnaire is final
                         and there will not be any instance to review and rectify at any later date.
                       </p>
                     </div>
 
                     <div>
-                      <h5 className="text-lg font-semibold mb-2">Erasing of data or objection to use of data</h5>
-                      <p>
+                      <h5 className="text-sm sm:text-base md:text-lg font-semibold mb-2 break-words">Erasing of data or objection to use of data</h5>
+                      <p className="text-xs sm:text-sm md:text-base break-words">
                         If you have consented by signing the consent form provided by Transcell at the time of
                         collection of the material, you can make no request further either with your data.
                       </p>
                     </div>
 
                     <div>
-                      <h5 className="text-lg font-semibold mb-2">Data Protection Officer</h5>
-                      <p>
+                      <h5 className="text-sm sm:text-base md:text-lg font-semibold mb-2 break-words">Data Protection Officer</h5>
+                      <p className="text-xs sm:text-sm md:text-base break-words">
                         We have appointed a Data Protection Officer (DPO) who can be contacted with any questions or
                         concerns approach to data protection. Please write to the DPO at email address:{" "}
                         <a href="mailto:bank@tran-scell.com" className="text-primary underline">
@@ -3056,22 +3055,22 @@ export default function ClientAgreementForm() {
               </div>
             </div>
 
-            <div className="border-t pt-8 mt-8">
-              <h3 className="text-2xl md:text-3xl font-bold mb-6 text-primary text-center">Contact Details</h3>
+            <div className="border-t pt-4 sm:pt-6 md:pt-8 mt-4 sm:mt-6 md:mt-8">
+              <h3 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-4 sm:mb-6 text-primary text-center break-words">Contact Details</h3>
 
-              <div className="prose prose-sm max-w-none space-y-6 bg-accent/10 p-6 rounded-lg">
-                <div className="space-y-6">
+              <div className="prose prose-sm max-w-none space-y-4 sm:space-y-6 bg-accent/10 p-3 sm:p-4 md:p-6 rounded-lg">
+                <div className="space-y-4 sm:space-y-6">
               <div>
-                <h4 className="font-semibold text-lg mb-2">Registered office</h4>
-                <p className="text-muted-foreground">
+                <h4 className="font-semibold text-sm sm:text-base md:text-lg mb-2 break-words">Registered office</h4>
+                <p className="text-muted-foreground text-xs sm:text-sm md:text-base break-words">
                   8th Floor, Western Pearl, Hitech City Rd,<br />
                   Hyderabad, Telangana 500084
                 </p>
               </div>
               
               <div>
-                <h4 className="font-semibold text-lg mb-2">Lab Address</h4>
-                <p className="text-muted-foreground">
+                <h4 className="font-semibold text-sm sm:text-base md:text-lg mb-2 break-words">Lab Address</h4>
+                <p className="text-muted-foreground text-xs sm:text-sm md:text-base break-words">
                   Plot No: 64, Rd Number 5, ALEAP Industrial Estate,<br />
                   Pragathi Nagar, Hyderabad, Telangana 500090
                 </p>
@@ -3090,11 +3089,11 @@ export default function ClientAgreementForm() {
         </Card>
 
         {/* Action Buttons */}
-        <div className="flex justify-end gap-4 sticky bottom-4">
-          <Button variant="outline" onClick={() => navigate(`/scellcare/workflow/${id}`)} size="lg">
+        <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-4 sticky bottom-0 sm:bottom-4 bg-white/95 backdrop-blur-sm border-t sm:border-0 p-3 sm:p-0 -mx-2 sm:mx-0 z-20">
+          <Button variant="outline" onClick={() => navigate(`/scellcare/workflow/${id}`)} size="lg" className="w-full sm:w-auto text-sm sm:text-base">
             Cancel
           </Button>
-          <Button onClick={handleSubmit} size="lg" className="min-w-[150px]">
+          <Button onClick={handleSubmit} size="lg" className="w-full sm:w-auto sm:min-w-[150px] text-sm sm:text-base">
             Save Agreement
           </Button>
         </div>

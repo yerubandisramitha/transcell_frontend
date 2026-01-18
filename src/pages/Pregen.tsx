@@ -146,94 +146,99 @@ export default function Pregen() {
   };
 
   return (
-    <div className="min-h-screen p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbPage>Pregen / TransGENID</BreadcrumbPage>
+            <BreadcrumbPage className="text-sm sm:text-base">Pregen / TransGENID</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Pregen / TransGENID</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            Genetic Counseling & Predictive Health Workflow
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={handleRefresh}
-            disabled={isFetching}
-          >
-            {isFetching ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCcw className="h-4 w-4" />
-            )}
-          </Button>
-          {isAdmin && (
-          <Link to="/pregen/enrollment">
-            <Button className="w-full sm:w-auto">
-              <Plus className="h-4 w-4 mr-2" />
-              New Client Enrollment
+      <div className="flex flex-col gap-3 sm:gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground">Pregen / TransGENID</h1>
+            <p className="text-xs sm:text-sm md:text-base text-muted-foreground mt-1">
+              Genetic Counseling & Predictive Health Workflow
+            </p>
+          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handleRefresh}
+              disabled={isFetching}
+              className="shrink-0"
+            >
+              {isFetching ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCcw className="h-4 w-4" />
+              )}
             </Button>
-          </Link>
-          )}
+            {isAdmin && (
+            <Link to="/pregen/enrollment" className="flex-1 sm:flex-none">
+              <Button className="w-full sm:w-auto text-xs sm:text-sm">
+                <Plus className="h-4 w-4 mr-1 sm:mr-2" />
+                <span className="hidden xs:inline">New Client</span>
+                <span className="xs:hidden">New</span>
+                <span className="hidden sm:inline ml-1">Enrollment</span>
+              </Button>
+            </Link>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Stats Cards (hide for PREGEN users) */}
       {!isPregenUser && !isPregenTechnician && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           <Card className="border-primary/20 hover:shadow-md transition-shadow">
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Total Clients</p>
-                  <p className="text-2xl font-bold text-foreground mt-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground">Total Clients</p>
+                  <p className="text-xl sm:text-2xl font-bold text-foreground mt-1">
                     {summary?.total || 0}
                   </p>
                 </div>
-                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                  <User className="h-6 w-6 text-primary" />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                  <User className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
           <Card className="border-warning/20 hover:shadow-md transition-shadow">
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Payment Pending</p>
-                  <p className="text-2xl font-bold text-foreground mt-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground">Payment Pending</p>
+                  <p className="text-xl sm:text-2xl font-bold text-foreground mt-1">
                     {summary?.paymentPending || 0}
                   </p>
                 </div>
-                <div className="w-12 h-12 rounded-full bg-warning/10 flex items-center justify-center">
-                  <Clock className="h-6 w-6 text-warning" />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-warning/10 flex items-center justify-center shrink-0">
+                  <Clock className="h-5 w-5 sm:h-6 sm:w-6 text-warning" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-success/20 hover:shadow-md transition-shadow">
-            <CardContent className="p-6">
+          <Card className="border-success/20 hover:shadow-md transition-shadow xs:col-span-2 lg:col-span-1">
+            <CardContent className="p-4 sm:p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-muted-foreground">Report Generated</p>
-                  <p className="text-2xl font-bold text-foreground mt-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground">Report Generated</p>
+                  <p className="text-xl sm:text-2xl font-bold text-foreground mt-1">
                     {summary?.reportGenerated || 0}
                   </p>
                 </div>
-                <div className="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center">
-                  <CheckCircle2 className="h-6 w-6 text-success" />
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-success/10 flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6 text-success" />
                 </div>
               </div>
             </CardContent>
@@ -243,29 +248,29 @@ export default function Pregen() {
 
       {/* Search and Filters */}
       <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col lg:flex-row gap-4">
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search by client name or phone number..."
+                placeholder="Search by name or phone..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                className="pl-10 text-sm sm:text-base h-9 sm:h-10"
               />
               {listLoading && (
                 <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground animate-spin" />
               )}
             </div>
             
-            <div className="w-full lg:w-64">
+            <div className="w-full sm:w-48 lg:w-64">
               <Select value={selectedStage} onValueChange={setSelectedStage}>
-                <SelectTrigger>
+                <SelectTrigger className="h-9 sm:h-10 text-sm sm:text-base">
                   <SelectValue placeholder="Filter by stage" />
                 </SelectTrigger>
                 <SelectContent>
                   {stageOptions.map((stage) => (
-                    <SelectItem key={stage.value} value={stage.value}>
+                    <SelectItem key={stage.value} value={stage.value} className="text-sm">
                       {stage.label}
                     </SelectItem>
                   ))}
@@ -283,142 +288,242 @@ export default function Pregen() {
       )}
 
       {/* Client List */}
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">Client List</h2>
+      <div className="space-y-3 sm:space-y-4">
+        <h2 className="text-base sm:text-lg font-semibold text-foreground">Client List</h2>
         <div className="rounded-md border">
           <div className="rounded-md overflow-hidden relative w-full">
             {listLoading ? (
-              <div className="flex items-center justify-center py-16">
-                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              <div className="flex items-center justify-center py-12 sm:py-16">
+                <Loader2 className="h-5 w-5 sm:h-6 sm:w-6 animate-spin text-muted-foreground" />
               </div>
             ) : clients.length === 0 ? (
-              <div className="p-8 text-center text-sm text-muted-foreground">
+              <div className="p-6 sm:p-8 text-center text-xs sm:text-sm text-muted-foreground">
                 No clients found. Start by enrolling a new client.
               </div>
             ) : (
-              <table className="w-full caption-bottom text-sm">
-                <thead className="bg-primary/10 border-b">
-                  <tr className="border-b">
-                    <th className="h-12 px-6 py-4 text-left text-sm font-semibold text-foreground">
-                      Client
-                    </th>
-                    <th className="h-12 px-6 py-4 text-left text-sm font-semibold text-foreground">
-                      Contact
-                    </th>
-                    <th className="h-12 px-6 py-4 text-left text-sm font-semibold text-foreground">
-                     Payment Package Type
-                    </th>
-                    <th className="h-12 px-6 py-4 text-left text-sm font-semibold text-foreground">
-                      Amount
-                    </th>
-                    <th className="h-12 px-6 py-4 text-left text-sm font-semibold text-foreground">
-                      Enrollment Date
-                    </th>
-                    <th className="h-12 px-6 py-4 text-left text-sm font-semibold text-foreground">
-                      Status
-                    </th>
-                    <th className="h-12 px-6 py-4 text-right text-sm font-semibold text-foreground">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="[&_tr:last-child]:border-0">
+              <>
+                {/* Mobile Card View */}
+                <div className="md:hidden p-3 space-y-3">
                   {clients.map((client) => {
                     const stage = client.enrollment_step || "enrollment";
                     return (
-                      <tr
-                        key={client.id}
-                        className="border-b transition-colors hover:bg-muted/50"
-                      >
-                        <td className="p-4 align-middle">
-                          <div className="flex items-center gap-3">
-                            <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                              <User className="h-5 w-5 text-primary" />
-                            </div>
-                            <div>
-                              <div className="font-medium">
-                                {formatName(client)}
+                      <Card key={client.id} className="overflow-hidden border shadow-sm hover:shadow-md transition-shadow">
+                        {/* Status Bar */}
+                        <div className={`h-1 ${
+                          stage === 'report-generated' ? 'bg-green-500' :
+                          stage === 'payment' ? 'bg-amber-500' :
+                          stage === 'enrollment' ? 'bg-blue-500' :
+                          'bg-primary'
+                        }`} />
+                        
+                        <CardContent className="p-4 space-y-4">
+                          {/* Client Header */}
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <div className="h-11 w-11 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center flex-shrink-0 ring-2 ring-primary/10">
+                                <User className="h-5 w-5 text-primary" />
                               </div>
-                              <p className="text-xs text-muted-foreground">
-                                #{client.id}
-                              </p>
+                              <div className="min-w-0 flex-1">
+                                <h3 className="font-semibold text-sm truncate text-foreground">
+                                  {formatName(client)}
+                                </h3>
+                                <p className="text-xs text-muted-foreground">
+                                  ID: {client.id}
+                                </p>
+                              </div>
+                            </div>
+                            <Badge className={`${getStageBadgeClass(stage)} text-[10px] px-2 py-0.5 font-medium`}>
+                              {getStageStatusLabel(stage)}
+                            </Badge>
+                          </div>
+
+                          {/* Client Details - Clean Layout */}
+                          <div className="bg-muted/30 rounded-lg p-3 space-y-2.5">
+                            <div className="grid grid-cols-[90px_1fr] gap-2 text-sm items-center">
+                              <span className="text-muted-foreground">Contact</span>
+                              <span className="font-medium">{client.mobile_number || "—"}</span>
+                            </div>
+                            <div className="grid grid-cols-[90px_1fr] gap-2 text-sm items-start">
+                              <span className="text-muted-foreground">Package</span>
+                              <span className="font-medium">{client.payment_package_type || "—"}</span>
+                            </div>
+                            <div className="grid grid-cols-[90px_1fr] gap-2 text-sm items-center">
+                              <span className="text-muted-foreground">Amount</span>
+                              <span className="font-semibold text-primary">
+                                {typeof client.payment_amount === "number"
+                                  ? `₹${client.payment_amount.toLocaleString()}`
+                                  : "—"}
+                              </span>
+                            </div>
+                            <div className="grid grid-cols-[90px_1fr] gap-2 text-sm items-center">
+                              <span className="text-muted-foreground">Enrolled</span>
+                              <span className="font-medium flex items-center gap-1.5">
+                                <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+                                {formatDate(client.createdAt)}
+                              </span>
                             </div>
                           </div>
-                        </td>
-                        <td className="p-4 align-middle">
-                          <div className="text-sm text-muted-foreground flex flex-col gap-1">
-                            <span>{client.mobile_number || "—"}</span>
-                            <span>{client.email}</span>
+
+                          {/* Current Step Indicator */}
+                          <div className="flex items-center gap-2 text-xs">
+                            <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+                            <span className="text-muted-foreground">Current step:</span>
+                            <span className="font-medium text-foreground">{getStageLabel(stage)}</span>
                           </div>
-                        </td>
-                        <td className="p-4 align-middle">
-                          <div className="text-sm">
-                            {client.payment_package_type || "—"}
-                          </div>
-                        </td>
-                        <td className="p-4 align-middle">
-                          <div className="text-sm">
-                            {typeof client.payment_amount === "number"
-                              ? `₹${client.payment_amount.toLocaleString()}`
-                              : "—"}
-                          </div>
-                        </td>
-                        <td className="p-4 align-middle">
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Calendar className="h-4 w-4" />
-                            {formatDate(client.createdAt)}
-                          </div>
-                        </td>
-                        <td className="p-4 align-middle">
-                          <Badge className={getStageBadgeClass(stage)}>
-                            {getStageStatusLabel(stage)}
-                          </Badge>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            Current step: {getStageLabel(stage)}
-                          </p>
-                        </td>
-                        <td className="p-4 text-right align-middle">
-                          <div className="flex justify-end gap-2">
+
+                          {/* Actions */}
+                          <div className="flex gap-2 pt-1">
                             {client.status === "Report Generated" && client.final_report_url && (
                               <Button
                                 variant="outline"
                                 size="sm"
-                                className="h-8 gap-2"
+                                className="h-9 gap-2 flex-1 text-xs font-medium"
                                 onClick={() => window.open(client.final_report_url, "_blank")}
                               >
                                 <FileText className="h-4 w-4" />
-                                <span className="hidden sm:inline">Report</span>
+                                View Report
                               </Button>
                             )}
-                            <Link to={getClientViewPath(client)}>
-                              <Button variant="outline" size="sm" className="h-8 gap-2">
+                            <Link to={getClientViewPath(client)} className="flex-1">
+                              <Button size="sm" className="h-9 gap-2 w-full text-xs font-medium">
                                 <Eye className="h-4 w-4" />
-                                <span className="hidden sm:inline">View</span>
+                                View Details
                               </Button>
                             </Link>
                           </div>
-                        </td>
-                      </tr>
+                        </CardContent>
+                      </Card>
                     );
                   })}
-                </tbody>
-              </table>
+                </div>
+
+                {/* Desktop Table View */}
+                <table className="hidden md:table w-full caption-bottom text-sm">
+                  <thead className="bg-primary/10 border-b">
+                    <tr className="border-b">
+                      <th className="h-12 px-4 lg:px-6 py-4 text-left text-xs lg:text-sm font-semibold text-foreground">
+                        Client
+                      </th>
+                      <th className="h-12 px-4 lg:px-6 py-4 text-left text-xs lg:text-sm font-semibold text-foreground">
+                        Contact
+                      </th>
+                      <th className="h-12 px-4 lg:px-6 py-4 text-left text-xs lg:text-sm font-semibold text-foreground hidden lg:table-cell">
+                       Payment Package Type
+                      </th>
+                      <th className="h-12 px-4 lg:px-6 py-4 text-left text-xs lg:text-sm font-semibold text-foreground">
+                        Amount
+                      </th>
+                      <th className="h-12 px-4 lg:px-6 py-4 text-left text-xs lg:text-sm font-semibold text-foreground hidden lg:table-cell">
+                        Enrollment Date
+                      </th>
+                      <th className="h-12 px-4 lg:px-6 py-4 text-left text-xs lg:text-sm font-semibold text-foreground">
+                        Status
+                      </th>
+                      <th className="h-12 px-4 lg:px-6 py-4 text-right text-xs lg:text-sm font-semibold text-foreground">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="[&_tr:last-child]:border-0">
+                    {clients.map((client) => {
+                      const stage = client.enrollment_step || "enrollment";
+                      return (
+                        <tr
+                          key={client.id}
+                          className="border-b transition-colors hover:bg-muted/50"
+                        >
+                          <td className="p-3 lg:p-4 align-middle">
+                            <div className="flex items-center gap-2 lg:gap-3">
+                              <div className="h-8 w-8 lg:h-10 lg:w-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                                <User className="h-4 w-4 lg:h-5 lg:w-5 text-primary" />
+                              </div>
+                              <div className="min-w-0">
+                                <div className="font-medium text-xs lg:text-sm truncate max-w-[120px] lg:max-w-none">
+                                  {formatName(client)}
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                  #{client.id}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="p-3 lg:p-4 align-middle">
+                            <div className="text-xs lg:text-sm text-muted-foreground flex flex-col gap-0.5">
+                              <span>{client.mobile_number || "—"}</span>
+                              <span className="truncate max-w-[120px] lg:max-w-[180px]">{client.email}</span>
+                            </div>
+                          </td>
+                          <td className="p-3 lg:p-4 align-middle hidden lg:table-cell">
+                            <div className="text-sm">
+                              {client.payment_package_type || "—"}
+                            </div>
+                          </td>
+                          <td className="p-3 lg:p-4 align-middle">
+                            <div className="text-xs lg:text-sm">
+                              {typeof client.payment_amount === "number"
+                                ? `₹${client.payment_amount.toLocaleString()}`
+                                : "—"}
+                            </div>
+                          </td>
+                          <td className="p-3 lg:p-4 align-middle hidden lg:table-cell">
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <Calendar className="h-4 w-4" />
+                              {formatDate(client.createdAt)}
+                            </div>
+                          </td>
+                          <td className="p-3 lg:p-4 align-middle">
+                            <Badge className={`${getStageBadgeClass(stage)} text-xs`}>
+                              {getStageStatusLabel(stage)}
+                            </Badge>
+                            <p className="text-xs text-muted-foreground mt-1 hidden lg:block">
+                              Current step: {getStageLabel(stage)}
+                            </p>
+                          </td>
+                          <td className="p-3 lg:p-4 text-right align-middle">
+                            <div className="flex justify-end gap-1.5 lg:gap-2">
+                              {client.status === "Report Generated" && client.final_report_url && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-7 lg:h-8 gap-1.5 text-xs"
+                                  onClick={() => window.open(client.final_report_url, "_blank")}
+                                >
+                                  <FileText className="h-3.5 w-3.5" />
+                                  <span className="hidden lg:inline">Report</span>
+                                </Button>
+                              )}
+                              <Link to={getClientViewPath(client)}>
+                                <Button variant="outline" size="sm" className="h-7 lg:h-8 gap-1.5 text-xs">
+                                  <Eye className="h-3.5 w-3.5" />
+                                  <span className="hidden lg:inline">View</span>
+                                </Button>
+                              </Link>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </>
             )}
           </div>
           {pagination && (
-            <DataTablePagination
-              pagination={{
-                page_no: pagination.page,
-                per_page: pagination.limit,
-                total_rows: pagination.total,
-                total_pages: pagination.totalPages,
-              }}
-              onPageChange={(page) => setCurrentPage(page)}
-              onPerPageChange={(newPerPage) => {
-                setPerPage(newPerPage);
-                setCurrentPage(1);
-              }}
-            />
+            <div className="border-t">
+              <DataTablePagination
+                pagination={{
+                  page_no: pagination.page,
+                  per_page: pagination.limit,
+                  total_rows: pagination.total,
+                  total_pages: pagination.totalPages,
+                }}
+                onPageChange={(page) => setCurrentPage(page)}
+                onPerPageChange={(newPerPage) => {
+                  setPerPage(newPerPage);
+                  setCurrentPage(1);
+                }}
+              />
+            </div>
           )}
         </div>
       </div>

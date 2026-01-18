@@ -61,6 +61,9 @@ import CreateInventory from "./pages/settings/CreateInventory";
 import EditInventory from "./pages/settings/EditInventory";
 import ViewInventory from "./pages/settings/ViewInventory";
 import PaymentProviders from "./pages/settings/PaymentProviders";
+import EmailSmsServices from "./pages/settings/email_sms_services/EmailSmsServices";
+import ConfigureProvider from "./pages/settings/email_sms_services/ConfigureProvider";
+import CreateEditTemplate from "./pages/settings/email_sms_services/CreateEditTemplate";
 import ClientAgreementForm from "./pages/scellcare/ClientAgreementForm";
 import Profile from "./pages/Profile";
 import ProfilePregen from "./pages/profile/ProfilePregen";
@@ -159,6 +162,13 @@ const App = () => (
             <Route path="/settings/inventory/view/:id" element={<ViewInventory />} />
             <Route path="/settings/inventory/edit/:id" element={<EditInventory />} />
             <Route path="/settings/payment-providers" element={<PaymentProviders />} />
+            <Route path="/settings/email-sms-services" element={<EmailSmsServices />} />
+            <Route path="/settings/email-sms-services/sms-configuration" element={<EmailSmsServices />} />
+            <Route path="/settings/email-sms-services/templates" element={<EmailSmsServices />} />
+            <Route path="/settings/email-sms-services/email/configure/:code" element={<ConfigureProvider />} />
+            <Route path="/settings/email-sms-services/sms/configure/:code" element={<ConfigureProvider />} />
+            <Route path="/settings/email-sms-services/templates/create" element={<CreateEditTemplate />} />
+            <Route path="/settings/email-sms-services/templates/edit/:id" element={<CreateEditTemplate />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Route>

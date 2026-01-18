@@ -1,4 +1,4 @@
-import { Users, Stethoscope, Wallet, Users2, Package, CreditCard } from "lucide-react";
+import { Users, Stethoscope, Wallet, Users2, Package, CreditCard, Mail, MessageSquare } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSelector } from "react-redux";
@@ -179,6 +179,30 @@ export default function Settings() {
               <CardContent>
                 <p className="text-sm text-muted-foreground">
                   Configure and manage payment gateway settings, API keys, and integration options.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
+        )}
+
+        {/* Email and SMS Services - Available for admin/master */}
+        {isAdminOrMaster && (
+          <Link to="/settings/email-sms-services">
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
+                    <Mail className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <CardTitle>Email and SMS Services</CardTitle>
+                    <CardDescription>Manage email and SMS service configurations</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Configure email and SMS service providers, API keys, and manage templates.
                 </p>
               </CardContent>
             </Card>
