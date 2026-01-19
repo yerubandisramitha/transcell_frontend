@@ -44,6 +44,7 @@ const ScellCareWorkflow = () => {
   const [currentLead, setCurrentLead] = useState<ScellcareLead | null>(null);
   const [isLoadingLead, setIsLoadingLead] = useState(true);
   const [leadError, setLeadError] = useState<string | null>(null);
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const currentStageIndex = currentLead ? stageOrder.indexOf(currentLead.status || "Telecalling & Sales") : 0;
   
   // Refs for scrolling to incomplete sections
@@ -1227,6 +1228,8 @@ const ScellCareWorkflow = () => {
       // Generate PDF before proceeding to paramedic assignment
       if (!currentLead?.client_agreement_pdf_link) {
         toast.info("Generating Client Agreement PDF...");
+        setIsGeneratingPDF(true); // Start loading animation
+        
         try {
           const pdfResult = await fileUploadApi.generateClientAgreementPDF(id!);
           console.log("PDF generated successfully:", pdfResult);
@@ -1238,7 +1241,7 @@ const ScellCareWorkflow = () => {
           })) as any);
           
           console.log("PDF link saved to database");
-          toast.success("Client Agreement PDF generated successfully");
+          toast.success("Client Agreement PDF generated successfully. Scroll to top to download agreement.");
           
           // Refresh current lead data to show download button immediately
           setCurrentLead(prev => ({
@@ -1248,6 +1251,8 @@ const ScellCareWorkflow = () => {
         } catch (pdfError: any) {
           console.error("PDF generation error:", pdfError);
           toast.error("PDF generation failed, but proceeding to paramedic assignment");
+        } finally {
+          setIsGeneratingPDF(false); // Stop loading animation
         }
       }
 
@@ -1943,20 +1948,22 @@ const ScellCareWorkflow = () => {
   return (
     <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
       <Dialog open={showRemainingPaymentDialog} onOpenChange={setShowRemainingPaymentDialog}>
-        <DialogContent>
+        <DialogContent className="w-[95vw] max-w-md mx-auto">
           <DialogHeader>
-            <DialogTitle>Payment Pending</DialogTitle>
+            <DialogTitle className="text-base sm:text-lg">Payment Pending</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs sm:text-sm text-muted-foreground">
               Complete the remaining payment amount to view the report.
             </p>
-            <p className="text-sm font-semibold">
+            <p className="text-xs sm:text-sm font-semibold">
               Remaining Amount: ₹{Math.max(0, Math.round(remainingAmountValue)).toLocaleString("en-IN")}
             </p>
-            <div className="flex gap-2 justify-end pt-2">
+            <div className="flex flex-col xs:flex-row gap-2 justify-end pt-2">
               <Button
                 variant="outline"
+                size="sm"
+                className="text-xs sm:text-sm"
                 onClick={() => {
                   setShowRemainingPaymentDialog(false);
                   paymentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1964,51 +1971,59 @@ const ScellCareWorkflow = () => {
               >
                 Go to Payment
               </Button>
-              <Button onClick={() => setShowRemainingPaymentDialog(false)}>OK</Button>
+              <Button size="sm" className="text-xs sm:text-sm" onClick={() => setShowRemainingPaymentDialog(false)}>OK</Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
       {/* Sticky Header */}
-      <div className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b pb-3 mb-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-2">
-              <h1 className="text-2xl sm:text-3xl font-bold">ScellCare Lead Workflow</h1>
-              {currentLead?.client_agreement_pdf_link &&
-                (!isScellcareLead || !(currentLead as any)?.is_client_downloaded_agreement_pdf) && (
+      <div className="sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b pb-3 mb-4 -mx-3 sm:-mx-4 md:-mx-6 px-3 sm:px-4 md:px-6">
+        <div className="flex flex-col gap-3 sm:gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-4">
+            <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <h1 className="text-xl sm:text-2xl md:text-3xl font-bold truncate">ScellCare Lead Workflow</h1>
+                {currentLead?.client_agreement_pdf_link &&
+                  (!isScellcareLead || !(currentLead as any)?.is_client_downloaded_agreement_pdf) && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleDownloadAgreementClick}
+                    className="gap-1 bg-green-600 text-white hover:bg-green-700 text-xs sm:text-sm shrink-0"
+                  >
+                    <Download className="h-3 w-3 sm:h-4 sm:w-4" />
+                    <span className="hidden xs:inline">Download</span> Agreement
+                  </Button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 xs:grid-cols-2 md:flex md:flex-wrap gap-x-4 gap-y-1 text-xs sm:text-sm">
+                <span className="text-muted-foreground truncate"><strong>Mother:</strong> {currentLead?.mother_name}</span>
+                <span className="text-muted-foreground truncate"><strong>Email:</strong> {currentLead?.email || "N/A"}</span>
+                <span className="text-muted-foreground"><strong>Mobile:</strong> {currentLead?.mobile_number || "N/A"}</span>
+                <span className="text-muted-foreground truncate"><strong>Client ID:</strong> {currentLead?.client_unique_id}</span>
+              </div>
+            </div>
+            <div className="flex flex-row sm:flex-col md:flex-row gap-2 w-full sm:w-auto">
+              {reportLink &&
+                (!isScellcareLead || !(currentLead as any)?.is_client_downloaded_technical_report) && (
                 <Button
-                  variant="outline"
+                  variant="secondary"
+                  onClick={handleViewReportClick}
+                  className="flex-1 sm:flex-none sm:w-full md:w-auto text-xs sm:text-sm"
                   size="sm"
-                  onClick={handleDownloadAgreementClick}
-                  className="gap-1"
                 >
-                  <Download className="h-4 w-4" />
-                  Download Agreement
+                  View Report
                 </Button>
               )}
-            </div>
-            <div className="flex flex-wrap gap-2 sm:gap-4 mt-2 text-sm">
-              <span className="text-muted-foreground"><strong>Mother Name:</strong> {currentLead?.mother_name}</span>
-              <span className="text-muted-foreground"><strong>Email:</strong> {currentLead?.email || "N/A"}</span>
-              <span className="text-muted-foreground"><strong>Mobile:</strong> {currentLead?.mobile_number || "N/A"}</span>
-              <span className="text-muted-foreground"><strong>Client ID:</strong> {currentLead?.client_unique_id}</span>
-            </div>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2">
-            {reportLink &&
-              (!isScellcareLead || !(currentLead as any)?.is_client_downloaded_technical_report) && (
-              <Button
-                variant="secondary"
-                onClick={handleViewReportClick}
-                className="w-full sm:w-auto"
+              <Button 
+                variant="outline" 
+                onClick={() => navigate("/scellcare")} 
+                className="flex-1 sm:flex-none sm:w-full md:w-auto text-xs sm:text-sm"
+                size="sm"
               >
-                View Report
+                Back to List
               </Button>
-            )}
-            <Button variant="outline" onClick={() => navigate("/scellcare")} className="w-full sm:w-auto">
-              Back to List
-            </Button>
+            </div>
           </div>
         </div>
       </div>
@@ -2276,9 +2291,9 @@ const ScellCareWorkflow = () => {
           {/* Section 3: Scheduling and Allocation (show when interested OR when telecalling is not required) */}
           {(callOutcome === "interested" || !telecallingRequired) && (
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold border-b pb-2 text-primary">Scheduling the appointment of client and redirection/Allocation to the respective Sales Executive</h3>
+            <h3 className="text-sm sm:text-base md:text-lg font-semibold border-b pb-2 text-primary">Scheduling the appointment of client and redirection/Allocation to the respective Sales Executive</h3>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label className="font-semibold">Allocate to Sales Executive <span className="text-red-500">*</span></Label>
                 <Select 
@@ -2539,9 +2554,9 @@ const ScellCareWorkflow = () => {
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label className="font-semibold">Final Price <span className="text-red-500">*</span></Label>
+                <Label className="font-semibold text-sm sm:text-base">Final Price <span className="text-red-500">*</span></Label>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
                   <Input
@@ -2562,11 +2577,11 @@ const ScellCareWorkflow = () => {
                       (String(amountApprovalStatus).toUpperCase() === "APPROVED" && !isEditingPackage)
                     }
                     placeholder="Enter final price"
-                    className={`pl-8 h-9 ${errors.finalPrice ? "border-red-500" : ""}`}
+                    className={`pl-8 h-9 text-sm sm:text-base ${errors.finalPrice ? "border-red-500" : ""}`}
                   />
                 </div>
                 {errors.finalPrice && (
-                  <p className="text-sm text-red-500 mt-1">{errors.finalPrice}</p>
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">{errors.finalPrice}</p>
                 )}
               </div>
 
@@ -2578,23 +2593,37 @@ const ScellCareWorkflow = () => {
                   const isApproved = upperAmtStatus === "APPROVED";
                   // When editing approved package, allow same flow as starting
                   const allowEditFlow = isApproved && isEditingPackage;
+                  const finalPriceNum = Number(finalPrice || 0);
+                  const packageAmountNum = Number(selectedPackageAmount || 0);
+                  
+                  // Send for approval: price is edited, below package amount, AND below 10,000
                   const canSendForApproval =
                     !packageCompleted &&
                     approvalStatus === "pending" &&
                     selectedPackageAmount !== undefined &&
                     finalPrice !== "" &&
                     priceEdited &&
-                    Number(finalPrice) < Number(selectedPackageAmount) &&
-                    Number(finalPrice) < 10000 &&
+                    finalPriceNum < packageAmountNum &&
+                    finalPriceNum < 10000 &&
                     (!hasAmtStatus || isRejected || allowEditFlow);
+                  
+                  // Proceed directly: no approval needed when:
+                  // 1. Price not edited (default package price)
+                  // 2. Price edited but >= 10,000 (no approval required for amounts >= 10,000)
+                  // 3. Price equals package amount
                   const canProceedDirect =
                     !packageCompleted &&
                     selectedPackageAmount !== undefined &&
                     finalPrice !== "" &&
                     (
+                      // Default price (not edited)
                       (!hasAmtStatus && !priceEdited) ||
+                      // Price edited but >= 10,000 OR equals package amount (no approval needed)
+                      (!hasAmtStatus && priceEdited && (finalPriceNum >= 10000 || finalPriceNum === packageAmountNum)) ||
+                      // Edit flow scenarios
                       (allowEditFlow && !priceEdited) ||
-                      (allowEditFlow && Number(finalPrice) === Number(selectedPackageAmount))
+                      (allowEditFlow && finalPriceNum === packageAmountNum) ||
+                      (allowEditFlow && finalPriceNum >= 10000)
                     );
                   if (canSendForApproval) {
                     return (
@@ -3031,10 +3060,10 @@ const ScellCareWorkflow = () => {
               
               return (
                 <>
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-3 sm:space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                       <div className="space-y-3">
-                        <Label className="font-semibold text-sm">Payment Type <span className="text-red-500">*</span></Label>
+                        <Label className="font-semibold text-xs sm:text-sm">Payment Type <span className="text-red-500">*</span></Label>
                         <RadioGroup 
                           value={paymentType} 
                           onValueChange={(value) => {
@@ -3063,7 +3092,7 @@ const ScellCareWorkflow = () => {
                           <Button
                             onClick={handleRazorpayPayment}
                             size="sm"
-                            className="w-full md:w-auto"
+                            className="w-full sm:w-auto text-xs sm:text-sm"
                             disabled={!paymentType}
                           >
                             Pay Now
@@ -3216,13 +3245,13 @@ const ScellCareWorkflow = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold border-b pb-2 text-primary">Required Documents</h3>
+            <div className="space-y-3 sm:space-y-4">
+              <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Required Documents</h3>
               
               {/* Document Upload List */}
               <div className="space-y-4">
                 {/* Aadhaar Cards - Side by Side */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   {[
                     { key: 'aadhaarFather', label: 'Aadhaar Card (Father)' },
                     { key: 'aadhaarMother', label: 'Aadhaar Card (Mother)' },
@@ -3453,8 +3482,16 @@ const ScellCareWorkflow = () => {
                     onClick={handleProceedToParamedic}
                     size="sm"
                     className="w-auto"
+                    disabled={isGeneratingPDF}
                   >
-                    Proceed to Paramedic Assignment
+                    {isGeneratingPDF ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent border-r-transparent border-b-transparent animate-spin rounded-full mr-2"></div>
+                        Generating PDF...
+                      </>
+                    ) : (
+                      "Proceed to Paramedic Assignment"
+                    )}
                   </Button>
                 </div>
               )}
@@ -3480,12 +3517,12 @@ const ScellCareWorkflow = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold border-b pb-2 text-primary">Paramedic Assignment Details</h3>
+            <div className="space-y-3 sm:space-y-4">
+              <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Paramedic Assignment Details</h3>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="space-y-2">
-                  <Label className="font-semibold">Delivery Due Date <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Delivery Due Date <span className="text-red-500">*</span></Label>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button 
@@ -3518,7 +3555,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Paramedic Name <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Paramedic Name <span className="text-red-500">*</span></Label>
                   <Input
                     value={paramedicName}
                     onChange={(e) => {
@@ -3535,7 +3572,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Paramedic Contact Number <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Paramedic Contact Number <span className="text-red-500">*</span></Label>
                   <div className="flex items-center">
                     <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-9">
                       +91
@@ -3560,7 +3597,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Doctor Name <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Doctor Name <span className="text-red-500">*</span></Label>
                   <Input
                     value={doctorName}
                     onChange={(e) => {
@@ -3577,7 +3614,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Hospital Name <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Hospital Name <span className="text-red-500">*</span></Label>
                   <Input
                     value={hospitalName}
                     onChange={(e) => {
@@ -3594,7 +3631,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Location of Hospital <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Location of Hospital <span className="text-red-500">*</span></Label>
                   <Input
                     value={hospitalLocation}
                     onChange={(e) => {
@@ -3611,7 +3648,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Kitbox Number <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Kitbox Number <span className="text-red-500">*</span></Label>
                   <Input
                     value={kitboxNumber}
                     onChange={(e) => {
@@ -3629,7 +3666,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Pick a Date <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Pick a Date <span className="text-red-500">*</span></Label>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button 
@@ -3663,7 +3700,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Time of Delivery <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Time of Delivery <span className="text-red-500">*</span></Label>
                   <Input
                     type="time"
                     value={timeOfDelivery}
@@ -3672,15 +3709,15 @@ const ScellCareWorkflow = () => {
                       clearError("timeOfDelivery");
                     }}
                     disabled={paramedicCompleted && sampleCollectionCompleted}
-                    className={`h-9 ${errors.timeOfDelivery ? "border-red-500" : ""}`}
+                    className={`h-9 text-sm sm:text-base ${errors.timeOfDelivery ? "border-red-500" : ""}`}
                   />
                   {errors.timeOfDelivery && (
-                    <p className="text-sm text-red-500 mt-1">{errors.timeOfDelivery}</p>
+                    <p className="text-xs sm:text-sm text-red-500 mt-1">{errors.timeOfDelivery}</p>
                   )}
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Obstetrician Name <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Obstetrician Name <span className="text-red-500">*</span></Label>
                   <Input
                     value={obstetricianName}
                     onChange={(e) => {
@@ -3697,7 +3734,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Sample Dispatch Method <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Sample Dispatch Method <span className="text-red-500">*</span></Label>
                   <Select value={sampleDispatchMethod} onValueChange={(value) => {
                     setSampleDispatchMethod(value);
                     clearError("sampleDispatchMethod");
@@ -3715,8 +3752,8 @@ const ScellCareWorkflow = () => {
                   )}
                 </div>
 
-                <div className="space-y-2 md:col-span-2">
-                  <Label className="font-semibold">Sample Dispatch Details</Label>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label className="font-semibold text-sm sm:text-base">Sample Dispatch Details</Label>
                   <Textarea
                     value={sampleDispatchDetails}
                     onChange={(e) => {
@@ -3734,7 +3771,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Contact Number 2</Label>
+                  <Label className="font-semibold text-sm sm:text-base">Contact Number 2</Label>
                   <div className="flex items-center">
                     <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-9">
                       +91
@@ -3806,12 +3843,12 @@ const ScellCareWorkflow = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold border-b pb-2 text-primary">Sample Collection Details</h3>
+            <div className="space-y-3 sm:space-y-4">
+              <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Sample Collection Details</h3>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div className="space-y-2">
-                  <Label className="font-semibold">Date Of Delivery <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Date Of Delivery <span className="text-red-500">*</span></Label>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button 
@@ -3844,7 +3881,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Time of Delivery <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Time of Delivery <span className="text-red-500">*</span></Label>
                   <Input
                     type="time"
                     value={timeOfDelivery}
@@ -3853,15 +3890,15 @@ const ScellCareWorkflow = () => {
                       clearError("timeOfDelivery");
                     }}
                     disabled={sampleCollectionCompleted && technicalDataSaved}
-                    className={`h-9 ${errors.timeOfDelivery ? "border-red-500" : ""}`}
+                    className={`h-9 text-sm sm:text-base ${errors.timeOfDelivery ? "border-red-500" : ""}`}
                   />
                   {errors.timeOfDelivery && (
-                    <p className="text-sm text-red-500 mt-1">{errors.timeOfDelivery}</p>
+                    <p className="text-xs sm:text-sm text-red-500 mt-1">{errors.timeOfDelivery}</p>
                   )}
                 </div>
 
-                <div className="space-y-2 md:col-span-2">
-                  <Label className="font-semibold">Time Interval between delivery and cord Blood collection in Minutes <span className="text-red-500">*</span></Label>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label className="font-semibold text-sm sm:text-base">Time Interval between delivery and cord Blood collection in Minutes <span className="text-red-500">*</span></Label>
                   <Input
                     type="number"
                     value={timeInterval}
@@ -3879,7 +3916,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Nature of Delivery <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Nature of Delivery <span className="text-red-500">*</span></Label>
                   <RadioGroup 
                     value={natureOfDelivery} 
                     onValueChange={(value) => {
@@ -3904,8 +3941,8 @@ const ScellCareWorkflow = () => {
                 </div>
 
 
-                <div className="space-y-2 md:col-span-2">
-                  <Label className="font-semibold">Nature of Collection of cord blood and cod tissue <span className="text-red-500">*</span></Label>
+                <div className="space-y-2 sm:col-span-2">
+                  <Label className="font-semibold text-sm sm:text-base">Nature of Collection of cord blood and cod tissue <span className="text-red-500">*</span></Label>
                   <RadioGroup 
                     value={natureOfCollection} 
                     onValueChange={(value) => {
@@ -3930,7 +3967,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Sex of Baby <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Sex of Baby <span className="text-red-500">*</span></Label>
                   <RadioGroup 
                     value={sexOfBaby} 
                     onValueChange={(value) => {
@@ -3955,7 +3992,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Weight of the baby in Kgs <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Weight of the baby in Kgs <span className="text-red-500">*</span></Label>
                    <Input
                     type="text" // Use text to allow manual decimal control
                     inputMode="decimal" // Hint for mobile keyboards
@@ -3971,7 +4008,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Hospital Name<span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Hospital Name<span className="text-red-500">*</span></Label>
                   <Input
                     value={deliveryHospitalName}
                     onChange={(e) => {
@@ -3988,7 +4025,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold">Hospital City <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Hospital City <span className="text-red-500">*</span></Label>
                   <Input
                     value={hospitalCity}
                     onChange={(e) => {
@@ -4039,14 +4076,14 @@ const ScellCareWorkflow = () => {
       {/* Technical Team Processing - Show only for SCELLCARE_TECHNICAL when sample collection is completed */}
       {((isScellcareTechnical && sampleCollectionCompleted) || adminStageVisibility.technical) && (
         <Card ref={technicalProcessingRef}>
-          <CardHeader>
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <CardTitle className="flex items-center gap-2">
-                Technical Team Processing - Certificate Data
-                {reportGenerated && <Check className="w-5 h-5 text-green-500" />}
+          <CardHeader className="p-4 sm:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <CardTitle className="flex flex-wrap items-center gap-2 text-base sm:text-lg md:text-xl">
+                <span className="break-words">Technical Team Processing - Certificate Data</span>
+                {reportGenerated && <Check className="w-4 h-4 sm:w-5 sm:h-5 text-green-500 shrink-0" />}
               </CardTitle>
               {reportGenerated && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {isScellcareTechnical && (
                   <Button 
                     onClick={() => {
@@ -4071,7 +4108,7 @@ const ScellCareWorkflow = () => {
                     }}
                     variant="outline"
                     size="sm"
-                    className="w-auto"
+                    className="w-auto text-xs sm:text-sm"
                   >
                     Edit
                   </Button>
@@ -4090,16 +4127,20 @@ const ScellCareWorkflow = () => {
                   <Button 
                     onClick={handleGeneratePDF}
                     size="sm"
-                    className="w-auto"
+                    className="w-auto text-xs sm:text-sm"
                     disabled={reportGenerationLoading}
                   >
                     {reportGenerationLoading ? (
                       <span className="flex items-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Regenerating...
+                        <Loader2 className="h-3 w-3 sm:h-4 sm:w-4 animate-spin" />
+                        <span className="hidden xs:inline">Regenerating...</span>
+                        <span className="xs:hidden">...</span>
                       </span>
                     ) : (
-                      "Regenerate Report"
+                      <span>
+                        <span className="hidden xs:inline">Regenerate Report</span>
+                        <span className="xs:hidden">Regenerate</span>
+                      </span>
                     )}
                   </Button>
                   )}
@@ -4110,11 +4151,11 @@ const ScellCareWorkflow = () => {
           <CardContent className="space-y-6">
             <div className="space-y-6">
               {/* Basic Certificate Information */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold border-b pb-2 text-primary">Certificate Information</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-3 sm:space-y-4">
+                <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Certificate Information</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div className="space-y-2">
-                    <Label className="font-semibold">Mother Name <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Mother Name <span className="text-red-500">*</span></Label>
                     <Input
                       value={motherName}
                       onChange={(e) => {
@@ -4131,7 +4172,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Father Name <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Father Name <span className="text-red-500">*</span></Label>
                     <Input
                       value={fatherName}
                       onChange={(e) => {
@@ -4148,7 +4189,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Sample Received Date <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Sample Received Date <span className="text-red-500">*</span></Label>
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button 
@@ -4181,7 +4222,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Sample Processed Date <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Sample Processed Date <span className="text-red-500">*</span></Label>
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button 
@@ -4214,7 +4255,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">CD34+ Cell Count/uL <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">CD34+ Cell Count/uL <span className="text-red-500">*</span></Label>
                     <Input
                       type="number"
                       value={cd34CellCount}
@@ -4232,7 +4273,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Viability of CD34+ Cells (%) <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Viability of CD34+ Cells (%) <span className="text-red-500">*</span></Label>
                     <Input
                       type="number"
                       step="0.01"
@@ -4251,7 +4292,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Cryopreservation Date <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Cryopreservation Date <span className="text-red-500">*</span></Label>
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button 
@@ -4284,7 +4325,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Cryopreservation Expiry <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Cryopreservation Expiry <span className="text-red-500">*</span></Label>
                     <Input
                       value={cryopreservationExpiry}
                       onChange={(e) => {
@@ -4303,11 +4344,11 @@ const ScellCareWorkflow = () => {
               </div>
 
               {/* Sample Reception at Lab */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold border-b pb-2 text-primary">Sample received at lab</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-3 sm:space-y-4">
+                <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Sample received at lab</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div className="space-y-2">
-                    <Label className="font-semibold">Date & Time <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Date & Time <span className="text-red-500">*</span></Label>
                     <Input
                       type="datetime-local"
                       value={sampleReceivedDateTime}
@@ -4324,7 +4365,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Received by <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Received by <span className="text-red-500">*</span></Label>
                     <Input
                       value={receivedBy}
                       onChange={(e) => {
@@ -4341,7 +4382,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Source received by <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Source received by <span className="text-red-500">*</span></Label>
                     <Input
                       value={sourceReceivedBy}
                       onChange={(e) => {
@@ -4358,7 +4399,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Kitbox temperature <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Kitbox temperature <span className="text-red-500">*</span></Label>
                     <Input
                       value={kitboxTemperature}
                       onChange={(e) => {
@@ -4375,9 +4416,9 @@ const ScellCareWorkflow = () => {
                   </div>
                 </div>
 
-                <div className="space-y-4">
-                  <h4 className="text-md font-semibold">Contents:</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-3 sm:space-y-4">
+                  <h4 className="text-sm sm:text-md font-semibold">Contents:</h4>
+                  <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
                     <div className="flex items-center space-x-2">
                       <input
                         type="checkbox"
@@ -4450,7 +4491,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Sample - Accepted or Rejected <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Sample - Accepted or Rejected <span className="text-red-500">*</span></Label>
                     <RadioGroup 
                       value={sampleStatus} 
                       onValueChange={(value: 'accepted' | 'rejected') => {
@@ -4477,11 +4518,11 @@ const ScellCareWorkflow = () => {
               </div>
 
               {/* Maternal & Cord Blood Screening */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold border-b pb-2 text-primary">Maternal & Cord Blood Screening</h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-3 sm:space-y-4">
+                <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Maternal & Cord Blood Screening</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
                   <div className="space-y-2">
-                    <Label className="font-semibold">HIV I & II <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">HIV I & II <span className="text-red-500">*</span></Label>
                     <Select 
                       value={hivTest} 
                       onValueChange={(value) => {
@@ -4504,7 +4545,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">HBsAg <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">HBsAg <span className="text-red-500">*</span></Label>
                     <Select 
                       value={hbsagTest} 
                       onValueChange={(value) => {
@@ -4527,7 +4568,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">HCV <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">HCV <span className="text-red-500">*</span></Label>
                     <Select 
                       value={hcvTest} 
                       onValueChange={(value) => {
@@ -4550,7 +4591,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">VDRL <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">VDRL <span className="text-red-500">*</span></Label>
                     <Select 
                       value={vdrlTest} 
                       onValueChange={(value) => {
@@ -4573,7 +4614,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">CMV IgM <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">CMV IgM <span className="text-red-500">*</span></Label>
                     <Select 
                       value={cmvIgMTest} 
                       onValueChange={(value) => {
@@ -4596,7 +4637,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Lepto IgM <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Lepto IgM <span className="text-red-500">*</span></Label>
                     <Select 
                       value={leptoIgMTest} 
                       onValueChange={(value) => {
@@ -4619,7 +4660,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">HTLV 1 & 2 <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">HTLV 1 & 2 <span className="text-red-500">*</span></Label>
                     <Select 
                       value={htlvTest} 
                       onValueChange={(value) => {
@@ -4642,7 +4683,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Malaria Antigen <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Malaria Antigen <span className="text-red-500">*</span></Label>
                     <Select 
                       value={malariaTest} 
                       onValueChange={(value) => {
@@ -4665,7 +4706,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Pre Sterility Test <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Pre Sterility Test <span className="text-red-500">*</span></Label>
                     <Select 
                       value={preSterilityTest} 
                       onValueChange={(value) => {
@@ -4688,7 +4729,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Post Sterility Test <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Post Sterility Test <span className="text-red-500">*</span></Label>
                     <Select 
                       value={postSterilityTest} 
                       onValueChange={(value) => {
@@ -4711,7 +4752,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Total Cell Count /uL <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Total Cell Count /uL <span className="text-red-500">*</span></Label>
                     <Input
                       type="number"
                       value={totalCellCount}
@@ -4731,11 +4772,11 @@ const ScellCareWorkflow = () => {
               </div>
 
               {/* Sample Accountability & Storage Details */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold border-b pb-2 text-primary">Sample Accountability & Storage Details</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-3 sm:space-y-4">
+                <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Sample Accountability & Storage Details</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div className="space-y-2">
-                    <Label className="font-semibold">Collected Cord Blood Volume <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Collected Cord Blood Volume <span className="text-red-500">*</span></Label>
                     <Input
                       value={collectedVolume}
                       onChange={(e) => {
@@ -4752,7 +4793,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Final Storage Product Volume <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Final Storage Product Volume <span className="text-red-500">*</span></Label>
                     <Input
                       value={finalStorageVolume}
                       onChange={(e) => {
@@ -4769,7 +4810,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Product Storage Plan <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Product Storage Plan <span className="text-red-500">*</span></Label>
                     <Input
                       value={storagePlan}
                       disabled={true}
@@ -4782,7 +4823,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Cryopreservation Tank No. <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Cryopreservation Tank No. <span className="text-red-500">*</span></Label>
                     <Input
                       value={storageTankNo}
                       onChange={(e) => {
@@ -4799,7 +4840,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Cryopreservation Quadrant No. <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Cryopreservation Quadrant No. <span className="text-red-500">*</span></Label>
                     <Input
                       value={storageQuadrantNo}
                       onChange={(e) => {
@@ -4816,7 +4857,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Cryopreservation Frame No. <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Cryopreservation Frame No. <span className="text-red-500">*</span></Label>
                     <Input
                       value={storageFrameNo}
                       onChange={(e) => {
@@ -4833,7 +4874,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold">Cryopreservation Slot No. <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Cryopreservation Slot No. <span className="text-red-500">*</span></Label>
                     <Input
                       value={storageSlotNo}
                       onChange={(e) => {
@@ -4915,17 +4956,17 @@ const ScellCareWorkflow = () => {
 
       {/* Schedule Appointment Modal */}
       <Dialog open={showScheduleModal} onOpenChange={setShowScheduleModal}>
-        <DialogContent>
+        <DialogContent className="w-[95vw] max-w-md mx-auto">
           <DialogHeader>
-            <DialogTitle>Schedule Appointment</DialogTitle>
+            <DialogTitle className="text-base sm:text-lg">Schedule Appointment</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 pt-4">
+          <div className="space-y-3 sm:space-y-4 pt-3 sm:pt-4">
             <div className="space-y-2">
-              <Label className="text-sm">Appointment Date <span className="text-red-500">*</span></Label>
+              <Label className="text-xs sm:text-sm">Appointment Date <span className="text-red-500">*</span></Label>
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" size="sm" className="w-full justify-start h-9">
-                    <CalendarIcon className="mr-2 h-4 w-4" />
+                  <Button variant="outline" size="sm" className="w-full justify-start h-9 text-xs sm:text-sm">
+                    <CalendarIcon className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
                     {appointmentDate ? format(appointmentDate, "PPP") : "Pick a date"}
                   </Button>
                 </PopoverTrigger>
@@ -4943,9 +4984,9 @@ const ScellCareWorkflow = () => {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-sm">Appointment Type <span className="text-red-500">*</span></Label>
+              <Label className="text-xs sm:text-sm">Appointment Type <span className="text-red-500">*</span></Label>
               <Select value={appointmentType} onValueChange={setAppointmentType}>
-                <SelectTrigger className="h-9">
+                <SelectTrigger className="h-9 text-xs sm:text-sm">
                   <SelectValue placeholder="Select appointment type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -4955,33 +4996,33 @@ const ScellCareWorkflow = () => {
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 xs:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label className="text-sm">Time <span className="text-red-500">*</span></Label>
+                <Label className="text-xs sm:text-sm">Time <span className="text-red-500">*</span></Label>
                 <Input
                   type="time"
                   value={appointmentTime}
                   onChange={(e) => setAppointmentTime(e.target.value)}
-                  className="h-9"
+                  className="h-9 text-xs sm:text-sm"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label className="text-sm">Place <span className="text-red-500">*</span></Label>
+                <Label className="text-xs sm:text-sm">Place <span className="text-red-500">*</span></Label>
                 <Input
                   value={appointmentPlace}
                   onChange={(e) => setAppointmentPlace(e.target.value)}
                   placeholder="Enter meeting place"
-                  className="h-9"
+                  className="h-9 text-xs sm:text-sm"
                 />
               </div>
             </div>
 
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setShowScheduleModal(false)} className="flex-1">
+            <div className="flex flex-col xs:flex-row gap-2">
+              <Button variant="outline" size="sm" onClick={() => setShowScheduleModal(false)} className="flex-1 text-xs sm:text-sm">
                 Cancel
               </Button>
-              <Button onClick={handleScheduleAppointment} size="sm" className="flex-1">
+              <Button onClick={handleScheduleAppointment} size="sm" className="flex-1 text-xs sm:text-sm">
                 Schedule
               </Button>
             </div>
@@ -4991,27 +5032,28 @@ const ScellCareWorkflow = () => {
 
       {/* Image Preview Modal */}
       <Dialog open={showImagePreview} onOpenChange={setShowImagePreview}>
-        <DialogContent className="w-full max-w-2xl p-0 bg-white rounded-lg flex flex-col items-center justify-center" style={{ maxHeight: '95vh', height: 'auto', overflow: 'visible' }}>
-          <div className="w-full flex justify-between items-center px-4 pt-4">
-            <DialogTitle className="text-lg">Document Preview</DialogTitle>
-            <div className="flex gap-2 items-start">
+        <DialogContent className="w-[95vw] sm:w-full max-w-2xl p-0 bg-white rounded-lg flex flex-col items-center justify-center" style={{ maxHeight: '95vh', height: 'auto', overflow: 'visible' }}>
+          <div className="w-full flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 px-3 sm:px-4 pt-3 sm:pt-4">
+            <DialogTitle className="text-base sm:text-lg">Document Preview</DialogTitle>
+            <div className="flex gap-2 items-start w-full sm:w-auto">
               <Button 
                 onClick={() => window.open(imagePreviewUrl || '', '_blank')}
                 disabled={!imagePreviewUrl}
                 variant="secondary"
-                className="ml-2"
+                size="sm"
+                className="flex-1 sm:flex-none text-xs sm:text-sm sm:ml-2"
                 style={{ marginRight: 30 }}
               >
                 Open in New Tab
               </Button>
             </div>
           </div>
-          <div className="flex justify-center items-center w-full p-4" style={{ minHeight: '300px', maxHeight: '70vh' }}>
+          <div className="flex justify-center items-center w-full p-3 sm:p-4" style={{ minHeight: '200px', maxHeight: '70vh' }}>
             {imagePreviewUrl && (
               <img 
                 src={imagePreviewUrl} 
                 alt="Document preview" 
-                className="max-h-[65vh] max-w-full h-auto w-auto rounded-lg shadow-lg object-contain"
+                className="max-h-[50vh] sm:max-h-[65vh] max-w-full h-auto w-auto rounded-lg shadow-lg object-contain"
                 style={{ display: 'block', margin: '0 auto', background: '#f8f8f8' }}
                 onError={(e) => {
                   e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23f0f0f0' width='400' height='300'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23999' font-family='sans-serif' font-size='18'%3EImage not available%3C/text%3E%3C/svg%3E";
