@@ -610,8 +610,12 @@ const ScellCareWorkflow = () => {
 
   // Prepopulate finalPrice based on package type
   useEffect(() => {
-    // Only set default price if it's not already completed/loaded
-    if (!packageCompleted && finalPrice === "") {
+    // Only set default price if:
+    // 1. Package is not completed
+    // 2. finalPrice is empty
+    // 3. User has NOT manually edited the price (priceEdited is false)
+    // This prevents auto-populating when user intentionally clears the field
+    if (!packageCompleted && finalPrice === "" && !priceEdited) {
       const pkg = selectedExecutivePackages;
       if (packageType === "emerald" && pkg?.emerald !== undefined) {
         setFinalPrice(String(pkg.emerald));
@@ -621,7 +625,7 @@ const ScellCareWorkflow = () => {
         setFinalPrice(String(pkg.diamond));
       }
     }
-  }, [packageType, packageCompleted, selectedExecutivePackages, finalPrice]);
+  }, [packageType, packageCompleted, selectedExecutivePackages, finalPrice, priceEdited]);
 
   // Validate entered amount against selected package amount
   useEffect(() => {
@@ -2563,14 +2567,23 @@ const ScellCareWorkflow = () => {
                     type="number"
                     value={finalPrice}
                     onChange={(e) => {
-                      const digitsOnly = e.target.value.replace(/\\D/g, "");
+                      const value = e.target.value;
+                      // Mark as edited first so the useEffect doesn't auto-repopulate
+                      setPriceEdited(true);
+                      // Allow empty string for clearing the field
+                      if (value === "") {
+                        setFinalPrice("");
+                        clearError("finalPrice");
+                        return;
+                      }
+                      // Only allow digits, limit to 10 characters
+                      const digitsOnly = value.replace(/\D/g, "");
                       const trimmed = digitsOnly.slice(0, 10);
                       setFinalPrice(trimmed);
-                      setPriceEdited(true);
                       clearError("finalPrice");
                     }}
                     inputMode="numeric"
-                    pattern="\\d*"
+                    pattern="\d*"
                     disabled={
                       packageCompleted || 
                       String(amountApprovalStatus).toUpperCase() === "PENDING" ||
@@ -2593,23 +2606,37 @@ const ScellCareWorkflow = () => {
                   const isApproved = upperAmtStatus === "APPROVED";
                   // When editing approved package, allow same flow as starting
                   const allowEditFlow = isApproved && isEditingPackage;
+                  const finalPriceNum = Number(finalPrice || 0);
+                  const packageAmountNum = Number(selectedPackageAmount || 0);
+                  
+                  // Send for approval: price is edited, below package amount, AND below 10,000
                   const canSendForApproval =
                     !packageCompleted &&
                     approvalStatus === "pending" &&
                     selectedPackageAmount !== undefined &&
                     finalPrice !== "" &&
                     priceEdited &&
-                    Number(finalPrice) < Number(selectedPackageAmount) &&
-                    Number(finalPrice) < 10000 &&
+                    finalPriceNum < packageAmountNum &&
+                    finalPriceNum < 10000 &&
                     (!hasAmtStatus || isRejected || allowEditFlow);
+                  
+                  // Proceed directly: no approval needed when:
+                  // 1. Price not edited (default package price)
+                  // 2. Price edited but >= 10,000 (no approval required for amounts >= 10,000)
+                  // 3. Price equals package amount
                   const canProceedDirect =
                     !packageCompleted &&
                     selectedPackageAmount !== undefined &&
                     finalPrice !== "" &&
                     (
+                      // Default price (not edited)
                       (!hasAmtStatus && !priceEdited) ||
+                      // Price edited but >= 10,000 OR equals package amount (no approval needed)
+                      (!hasAmtStatus && priceEdited && (finalPriceNum >= 10000 || finalPriceNum === packageAmountNum)) ||
+                      // Edit flow scenarios
                       (allowEditFlow && !priceEdited) ||
-                      (allowEditFlow && Number(finalPrice) === Number(selectedPackageAmount))
+                      (allowEditFlow && finalPriceNum === packageAmountNum) ||
+                      (allowEditFlow && finalPriceNum >= 10000)
                     );
                   if (canSendForApproval) {
                     return (
