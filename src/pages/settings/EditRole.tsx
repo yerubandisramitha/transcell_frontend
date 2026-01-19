@@ -111,8 +111,8 @@ export default function EditRole() {
 
   if (loading) {
     return (
-      <div className="p-4 lg:p-8 flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="p-3 sm:p-4 lg:p-8 flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-6 w-6 sm:h-8 sm:w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -122,51 +122,52 @@ export default function EditRole() {
   }
 
   return (
-    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
-      <div className="text-sm text-muted-foreground">
+      <div className="text-xs sm:text-sm text-muted-foreground">
         <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt;{" "}
         <Link to="/settings/role-management" className="hover:text-foreground">Role Management</Link> &gt;{" "}
         <span className="text-foreground font-medium">Edit Access Module</span>
       </div>
 
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/settings/role-management")}>
-          <ArrowLeft className="h-5 w-5" />
+      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+        <Button variant="ghost" size="icon" onClick={() => navigate("/settings/role-management")} className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+          <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
         </Button>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Edit Access Module</h1>
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">Edit Access Module</h1>
         </div>
       </div>
 
       <form onSubmit={handleSubmit}>
         {/* Role Information Card */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="text-xl">{role.name}</CardTitle>
-            <p className="text-sm text-muted-foreground mt-1">{role.description}</p>
+        <Card className="mb-4 sm:mb-6">
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-base sm:text-lg lg:text-xl">{role.name}</CardTitle>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">{role.description}</p>
           </CardHeader>
         </Card>
 
         {/* Permissions Table */}
         <Card>
-          <CardHeader>
-            <CardTitle>Module Permissions</CardTitle>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Module Permissions</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="border-b">
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">MODULE NAME</th>
-                    <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">ROLE PERMISSIONS</th>
+                    <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">MODULE NAME</th>
+                    <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">ROLE PERMISSIONS</th>
                   </tr>
                 </thead>
                 <tbody>
                   {role.role_assign_module.length === 0 ? (
                     <tr>
-                      <td colSpan={2} className="px-6 py-8 text-center text-muted-foreground">
+                      <td colSpan={2} className="px-4 lg:px-6 py-6 sm:py-8 text-center text-xs sm:text-sm text-muted-foreground">
                         No modules assigned to this role
                       </td>
                     </tr>
@@ -179,52 +180,55 @@ export default function EditRole() {
                       };
                       return (
                         <tr key={module._id} className="border-b hover:bg-muted/30 transition-colors">
-                          <td className="px-6 py-4">
-                            <p className="font-medium text-foreground">{module.module_name}</p>
+                          <td className="px-4 lg:px-6 py-3 lg:py-4">
+                            <p className="font-medium text-xs sm:text-sm text-foreground">{module.module_name}</p>
                           </td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-6">
-                              <div className="flex items-center gap-2">
+                          <td className="px-4 lg:px-6 py-3 lg:py-4">
+                            <div className="flex items-center gap-4 lg:gap-6">
+                              <div className="flex items-center gap-1.5 sm:gap-2">
                                 <Checkbox
                                   id={`${module.module_id}-view`}
                                   checked={modulePerms.is_view}
                                   onCheckedChange={(checked) =>
                                     handlePermissionChange(module.module_id, "is_view", checked === true)
                                   }
+                                  className="h-4 w-4"
                                 />
                                 <label
                                   htmlFor={`${module.module_id}-view`}
-                                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                                  className="text-xs sm:text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
                                 >
                                   View
                                 </label>
                               </div>
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-1.5 sm:gap-2">
                                 <Checkbox
                                   id={`${module.module_id}-edit`}
                                   checked={modulePerms.is_edit}
                                   onCheckedChange={(checked) =>
                                     handlePermissionChange(module.module_id, "is_edit", checked === true)
                                   }
+                                  className="h-4 w-4"
                                 />
                                 <label
                                   htmlFor={`${module.module_id}-edit`}
-                                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                                  className="text-xs sm:text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
                                 >
                                   Edit
                                 </label>
                               </div>
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-1.5 sm:gap-2">
                                 <Checkbox
                                   id={`${module.module_id}-delete`}
                                   checked={modulePerms.is_delete}
                                   onCheckedChange={(checked) =>
                                     handlePermissionChange(module.module_id, "is_delete", checked === true)
                                   }
+                                  className="h-4 w-4"
                                 />
                                 <label
                                   htmlFor={`${module.module_id}-delete`}
-                                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                                  className="text-xs sm:text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
                                 >
                                   Delete
                                 </label>
@@ -238,23 +242,95 @@ export default function EditRole() {
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile Card View */}
+            <div className="md:hidden space-y-3">
+              {role.role_assign_module.length === 0 ? (
+                <div className="py-6 text-center text-xs sm:text-sm text-muted-foreground">
+                  No modules assigned to this role
+                </div>
+              ) : (
+                role.role_assign_module.map((module) => {
+                  const modulePerms = permissions[module.module_id] || {
+                    is_view: false,
+                    is_edit: false,
+                    is_delete: false,
+                  };
+                  return (
+                    <div key={module._id} className="p-3 border rounded-lg space-y-3">
+                      <p className="font-medium text-sm text-foreground">{module.module_name}</p>
+                      <div className="flex flex-wrap items-center gap-4">
+                        <div className="flex items-center gap-1.5">
+                          <Checkbox
+                            id={`mobile-${module.module_id}-view`}
+                            checked={modulePerms.is_view}
+                            onCheckedChange={(checked) =>
+                              handlePermissionChange(module.module_id, "is_view", checked === true)
+                            }
+                            className="h-4 w-4"
+                          />
+                          <label
+                            htmlFor={`mobile-${module.module_id}-view`}
+                            className="text-xs font-medium leading-none cursor-pointer"
+                          >
+                            View
+                          </label>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Checkbox
+                            id={`mobile-${module.module_id}-edit`}
+                            checked={modulePerms.is_edit}
+                            onCheckedChange={(checked) =>
+                              handlePermissionChange(module.module_id, "is_edit", checked === true)
+                            }
+                            className="h-4 w-4"
+                          />
+                          <label
+                            htmlFor={`mobile-${module.module_id}-edit`}
+                            className="text-xs font-medium leading-none cursor-pointer"
+                          >
+                            Edit
+                          </label>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Checkbox
+                            id={`mobile-${module.module_id}-delete`}
+                            checked={modulePerms.is_delete}
+                            onCheckedChange={(checked) =>
+                              handlePermissionChange(module.module_id, "is_delete", checked === true)
+                            }
+                            className="h-4 w-4"
+                          />
+                          <label
+                            htmlFor={`mobile-${module.module_id}-delete`}
+                            className="text-xs font-medium leading-none cursor-pointer"
+                          >
+                            Delete
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </CardContent>
         </Card>
 
         {/* Save Button */}
-        <div className="flex justify-end gap-4 mt-6">
-          <Button type="button" variant="outline" onClick={() => navigate("/settings/role-management")}>
+        <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-4 mt-4 sm:mt-6">
+          <Button type="button" variant="outline" onClick={() => navigate("/settings/role-management")} className="h-9 sm:h-10 text-sm">
             Cancel
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting} className="h-9 sm:h-10 text-sm">
             {isSubmitting ? (
-              <span className="flex items-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
+              <span className="flex items-center gap-1.5 sm:gap-2">
+                <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
                 Saving...
               </span>
             ) : (
-              <span className="flex items-center gap-2">
-                <Save className="h-4 w-4" />
+              <span className="flex items-center gap-1.5 sm:gap-2">
+                <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 Save Changes
               </span>
             )}

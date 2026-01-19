@@ -272,8 +272,8 @@ export default function ScellCare() {
       {!isLoading && !error && filteredLeads.length > 0 && (
       <Card className="hidden lg:block">
         <CardContent className="p-0">
-          <div className="rounded-md overflow-x-hidden">
-            <table className="w-full">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1200px]">
               <thead className="bg-primary/10 border-b">
                 <tr>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Client ID</th>

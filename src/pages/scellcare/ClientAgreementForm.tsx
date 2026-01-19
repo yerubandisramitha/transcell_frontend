@@ -2071,8 +2071,7 @@ export default function ClientAgreementForm() {
 
                   <p className="mb-3 sm:mb-4 text-xs sm:text-sm md:text-base break-words">
                     <strong>I)</strong> Transcell Biosciences Private Limited, a company incorporated under the companies
-                    Act, 1956, having its registered office at Corporate Office: Plot No. 70-A/B, Door No.8-293/82/2,
-                    Sri Venkateshwara Road, Road No.12, Banjara Hills, MLA Colony, Hyderabad - 500 034, Telangana,
+                    Act, 1956, having its registered office at Corporate Office: 8th Floor, Western Pearl, Hitech City Rd, Hyderabad - 500 034, Telangana,
                     India., (hereinafter referred to as 'Transcell", which terms unless repugnant to the context shall
                     include its successors in interest and permitted assigns) of the First Part;
                   </p>
@@ -2235,7 +2234,7 @@ export default function ClientAgreementForm() {
                     </p>
                     <p>
                       <strong>• Storage Facility:</strong> Means the cryo preservation facility of Transcell, located at
-                      ALEAP Industrial Estate, Plot No: 64, Road No. 5, Gajularamaram Hyderabad - 500 090, Telangana,
+                      ALEAP Industrial Estate, Plot No: 64, Road No. 5, ALEAP Industrial Estate, Pragathi Nagar, Hyderabad - 500 090, Telangana,
                       INDIA.
                     </p>
                     <p>
@@ -2651,7 +2650,7 @@ export default function ClientAgreementForm() {
                       any change of address thereafter notified to Transcell.
                     </li>
                     <li>
-                      If to Transcell, located at ALEAP Industrial Estate, Plot No: 64, Road No. 5, Gajularamaram
+                      If to Transcell, located at ALEAP Industrial Estate, Plot No: 64, Road No. 5, ALEAP Industrial Estate, Pragathi Nagar,
                       Hyderabad - 500 090, Telangana, INDIA or such other address thereafter notified to the Client.
                     </li>
                   </ol>

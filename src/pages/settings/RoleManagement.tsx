@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Search, Edit, Loader2, Users2, User } from "lucide-react";
+import { Search, Edit, Loader2, Users2, User, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import type { Role, UserListItem } from "@/redux/Reducer/initialReducerState";
 
 export default function RoleManagement() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedRoleSearch, setDebouncedRoleSearch] = useState("");
   const [userSearchQuery, setUserSearchQuery] = useState("");
   const [debouncedUserSearch, setDebouncedUserSearch] = useState("");
   const [activeTab, setActiveTab] = useState("roles");
@@ -23,7 +24,8 @@ export default function RoleManagement() {
   const [rolesPerPage, setRolesPerPage] = useState(10);
   const [usersPage, setUsersPage] = useState(1);
   const [usersPerPage, setUsersPerPage] = useState(10);
-  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const roleSearchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const userSearchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const roles = useSelector((state: RootState) => state.role.list) as Role[];
@@ -36,23 +38,43 @@ export default function RoleManagement() {
   const usersPagination = useSelector((state: RootState) => state.user.pagination);
   const { toast } = useToast();
 
+  // Debounce role search query
   useEffect(() => {
-    dispatch(listRoles({ page_no: rolesPage, per_page: rolesPerPage })).catch(() => {
+    if (roleSearchTimeoutRef.current) {
+      clearTimeout(roleSearchTimeoutRef.current);
+    }
+    roleSearchTimeoutRef.current = setTimeout(() => {
+      setDebouncedRoleSearch(searchQuery);
+    }, 500);
+    return () => {
+      if (roleSearchTimeoutRef.current) {
+        clearTimeout(roleSearchTimeoutRef.current);
+      }
+    };
+  }, [searchQuery]);
+
+  // Fetch roles with search param
+  useEffect(() => {
+    dispatch(listRoles({ 
+      page_no: rolesPage, 
+      per_page: rolesPerPage,
+      search: debouncedRoleSearch || undefined,
+    })).catch(() => {
       // Error handled via toast
     });
-  }, [dispatch, rolesPage, rolesPerPage]);
+  }, [dispatch, rolesPage, rolesPerPage, debouncedRoleSearch]);
 
   // Debounce user search query
   useEffect(() => {
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current);
+    if (userSearchTimeoutRef.current) {
+      clearTimeout(userSearchTimeoutRef.current);
     }
-    searchTimeoutRef.current = setTimeout(() => {
+    userSearchTimeoutRef.current = setTimeout(() => {
       setDebouncedUserSearch(userSearchQuery);
     }, 500);
     return () => {
-      if (searchTimeoutRef.current) {
-        clearTimeout(searchTimeoutRef.current);
+      if (userSearchTimeoutRef.current) {
+        clearTimeout(userSearchTimeoutRef.current);
       }
     };
   }, [userSearchQuery]);
@@ -74,7 +96,7 @@ export default function RoleManagement() {
   // Reset to page 1 when search changes
   useEffect(() => {
     setRolesPage(1);
-  }, [searchQuery]);
+  }, [debouncedRoleSearch]);
 
   useEffect(() => {
     setUsersPage(1);
@@ -92,15 +114,8 @@ export default function RoleManagement() {
     }
   }, [usersError, toast]);
 
-  const filteredRoles = roles.filter((role) => {
-    if (!searchQuery) return true;
-    const query = searchQuery.toLowerCase();
-    return (
-      role.name.toLowerCase().includes(query) ||
-      role.code.toLowerCase().includes(query) ||
-      role.description.toLowerCase().includes(query)
-    );
-  });
+  // Server-side search is handled by API, so we use roles directly
+  const filteredRoles = roles;
 
   const formatPermissions = (role: Role): string[] => {
     const permissions: string[] = [];
@@ -147,23 +162,23 @@ export default function RoleManagement() {
   }, [usersPagination]);
 
   return (
-    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
-      <div className="text-sm text-muted-foreground">
+      <div className="text-xs sm:text-sm text-muted-foreground">
         <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt;{" "}
         <span className="text-foreground font-medium">Role Management</span>
       </div>
 
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-              <Users2 className="h-6 w-6 text-primary" />
+          <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+              <Users2 className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Role Management</h1>
-              <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage and view all role assignments and users</p>
+              <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">Role Management</h1>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Manage and view all role assignments and users</p>
             </div>
           </div>
         </div>
@@ -171,19 +186,19 @@ export default function RoleManagement() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="roles" className="flex items-center gap-2">
-            <Users2 className="h-4 w-4" />
+        <TabsList className="grid w-full grid-cols-2 h-auto">
+          <TabsTrigger value="roles" className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm py-2 sm:py-2.5">
+            <Users2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             Roles
           </TabsTrigger>
-          <TabsTrigger value="users" className="flex items-center gap-2">
-            <User className="h-4 w-4" />
+          <TabsTrigger value="users" className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm py-2 sm:py-2.5">
+            <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             Users
           </TabsTrigger>
         </TabsList>
 
         {/* Roles Tab */}
-        <TabsContent value="roles" className="space-y-4 mt-6">
+        <TabsContent value="roles" className="space-y-3 sm:space-y-4 mt-4 sm:mt-6">
           {/* Search */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -191,22 +206,31 @@ export default function RoleManagement() {
               placeholder="Search by role name, code, or description..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
+              className="pl-10 pr-10 h-9 sm:h-10 text-sm"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-red-500 hover:text-red-600 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
 
           {/* Loading State */}
           {rolesLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div className="flex items-center justify-center py-8 sm:py-12">
+              <Loader2 className="h-6 w-6 sm:h-8 sm:w-8 animate-spin text-primary" />
             </div>
           ) : filteredRoles.length === 0 ? (
             <Card>
-              <CardContent className="p-12 text-center">
-                <Users2 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No roles found</h3>
-                <p className="text-muted-foreground">
-                  {searchQuery ? "Try adjusting your search criteria" : "No roles available"}
+              <CardContent className="p-6 sm:p-12 text-center">
+                <Users2 className="h-10 w-10 sm:h-12 sm:w-12 mx-auto text-muted-foreground mb-3 sm:mb-4" />
+                <h3 className="text-base sm:text-lg font-semibold mb-2">No roles found</h3>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  {debouncedRoleSearch ? "Try adjusting your search criteria" : "No roles available"}
                 </p>
               </CardContent>
             </Card>
@@ -220,11 +244,11 @@ export default function RoleManagement() {
                       <table className="w-full">
                         <thead>
                           <tr className="border-b bg-muted/50">
-                            <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">ROLE NAME</th>
-                            <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">ROLE PERMISSIONS</th>
-                            <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">MODULES ALLOWED</th>
-                            <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">USERS USING</th>
-                            <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">ACTIONS</th>
+                            <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">ROLE NAME</th>
+                            <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">ROLE PERMISSIONS</th>
+                            <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">MODULES ALLOWED</th>
+                            <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">USERS USING</th>
+                            <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">ACTIONS</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -233,44 +257,44 @@ export default function RoleManagement() {
                             const moduleCount = getModuleCount(role);
                             return (
                               <tr key={role.id} className="border-b hover:bg-muted/30 transition-colors">
-                                <td className="px-6 py-4">
+                                <td className="px-4 lg:px-6 py-3 lg:py-4">
                                   <div>
-                                    <p className="font-medium text-foreground">{role.name}</p>
-                                    <p className="text-sm text-muted-foreground mt-1">{role.description}</p>
+                                    <p className="font-medium text-xs sm:text-sm text-foreground">{role.name}</p>
+                                    <p className="text-[10px] sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">{role.description}</p>
                                   </div>
                                 </td>
-                                <td className="px-6 py-4">
-                                  <div className="flex flex-col gap-1 max-w-md">
+                                <td className="px-4 lg:px-6 py-3 lg:py-4">
+                                  <div className="flex flex-col gap-0.5 sm:gap-1 max-w-md">
                                     {permissions.length > 0 ? (
                                       permissions.map((perm, idx) => (
-                                        <span key={idx} className="text-sm text-muted-foreground">
+                                        <span key={idx} className="text-[10px] sm:text-sm text-muted-foreground">
                                           {perm}
                                         </span>
                                       ))
                                     ) : (
-                                      <span className="text-sm text-muted-foreground">No permissions assigned</span>
+                                      <span className="text-[10px] sm:text-sm text-muted-foreground">No permissions assigned</span>
                                     )}
                                   </div>
                                 </td>
-                                <td className="px-6 py-4 text-center">
-                                  <Badge variant="outline" className="font-medium">
+                                <td className="px-4 lg:px-6 py-3 lg:py-4 text-center">
+                                  <Badge variant="outline" className="font-medium text-xs">
                                     {moduleCount}
                                   </Badge>
                                 </td>
-                                <td className="px-6 py-4 text-center">
-                                  <Badge variant="outline" className="font-medium">
+                                <td className="px-4 lg:px-6 py-3 lg:py-4 text-center">
+                                  <Badge variant="outline" className="font-medium text-xs">
                                     {role.user_count}
                                   </Badge>
                                 </td>
-                                <td className="px-6 py-4">
+                                <td className="px-4 lg:px-6 py-3 lg:py-4">
                                   <div className="flex items-center justify-center">
                                     <Button
                                       variant="ghost"
                                       size="sm"
-                                      className="h-8 w-8 p-0"
+                                      className="h-7 w-7 sm:h-8 sm:w-8 p-0"
                                       onClick={() => navigate(`/settings/role-management/edit/${role.id}`)}
                                     >
-                                      <Edit className="h-4 w-4" />
+                                      <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                     </Button>
                                   </div>
                                 </td>
@@ -293,54 +317,54 @@ export default function RoleManagement() {
               </div>
 
               {/* Mobile Cards */}
-              <div className="md:hidden space-y-4">
+              <div className="md:hidden space-y-3">
                 {filteredRoles.map((role) => {
                   const permissions = formatPermissions(role);
                   const moduleCount = getModuleCount(role);
                   return (
                     <Card key={role.id}>
-                      <CardContent className="p-4 space-y-4">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <h3 className="font-semibold text-foreground">{role.name}</h3>
-                            <p className="text-sm text-muted-foreground mt-1">{role.description}</p>
+                      <CardContent className="p-3 sm:p-4 space-y-3 sm:space-y-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            <h3 className="font-semibold text-sm sm:text-base text-foreground">{role.name}</h3>
+                            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">{role.description}</p>
                           </div>
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-8 w-8 p-0"
+                            className="h-7 w-7 sm:h-8 sm:w-8 p-0 shrink-0"
                             onClick={() => navigate(`/settings/role-management/edit/${role.id}`)}
                           >
-                            <Edit className="h-4 w-4" />
+                            <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                           </Button>
                         </div>
 
                         <div className="space-y-2">
                           <div>
-                            <p className="text-xs font-medium text-muted-foreground mb-1">ROLE PERMISSIONS</p>
-                            <div className="space-y-1">
+                            <p className="text-[10px] sm:text-xs font-medium text-muted-foreground mb-1">ROLE PERMISSIONS</p>
+                            <div className="space-y-0.5 sm:space-y-1">
                               {permissions.length > 0 ? (
                                 permissions.map((perm, idx) => (
-                                  <p key={idx} className="text-sm text-muted-foreground">
+                                  <p key={idx} className="text-xs sm:text-sm text-muted-foreground">
                                     {perm}
                                   </p>
                                 ))
                               ) : (
-                                <p className="text-sm text-muted-foreground">No permissions assigned</p>
+                                <p className="text-xs sm:text-sm text-muted-foreground">No permissions assigned</p>
                               )}
                             </div>
                           </div>
 
                           <div className="flex items-center justify-between pt-2 border-t">
                             <div>
-                              <p className="text-xs font-medium text-muted-foreground mb-1">MODULES ALLOWED</p>
-                              <Badge variant="outline" className="font-medium">
+                              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground mb-1">MODULES ALLOWED</p>
+                              <Badge variant="outline" className="font-medium text-xs">
                                 {moduleCount}
                               </Badge>
                             </div>
                             <div>
-                              <p className="text-xs font-medium text-muted-foreground mb-1">USERS USING</p>
-                              <Badge variant="outline" className="font-medium">
+                              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground mb-1">USERS USING</p>
+                              <Badge variant="outline" className="font-medium text-xs">
                                 {role.user_count}
                               </Badge>
                             </div>
@@ -351,12 +375,27 @@ export default function RoleManagement() {
                   );
                 })}
               </div>
+              {/* Mobile Pagination for Roles */}
+              {rolesPaginationInfo && (
+                <Card className="md:hidden">
+                  <CardContent className="p-0">
+                    <DataTablePagination
+                      pagination={rolesPaginationInfo}
+                      onPageChange={setRolesPage}
+                      onPerPageChange={(perPage) => {
+                        setRolesPerPage(perPage);
+                        setRolesPage(1);
+                      }}
+                    />
+                  </CardContent>
+                </Card>
+              )}
             </>
           )}
         </TabsContent>
 
         {/* Users Tab */}
-        <TabsContent value="users" className="space-y-4 mt-6">
+        <TabsContent value="users" className="space-y-3 sm:space-y-4 mt-4 sm:mt-6">
           {/* Search */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -364,21 +403,30 @@ export default function RoleManagement() {
               placeholder="Search by name, email, username, or role..."
               value={userSearchQuery}
               onChange={(e) => setUserSearchQuery(e.target.value)}
-              className="pl-10"
+              className="pl-10 pr-10 h-9 sm:h-10 text-sm"
             />
+            {userSearchQuery && (
+              <button
+                type="button"
+                onClick={() => setUserSearchQuery("")}
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-red-500 hover:text-red-600 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
 
           {/* Loading State */}
           {usersLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div className="flex items-center justify-center py-8 sm:py-12">
+              <Loader2 className="h-6 w-6 sm:h-8 sm:w-8 animate-spin text-primary" />
             </div>
           ) : filteredUsers.length === 0 ? (
             <Card>
-              <CardContent className="p-12 text-center">
-                <User className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No users found</h3>
-                <p className="text-muted-foreground">
+              <CardContent className="p-6 sm:p-12 text-center">
+                <User className="h-10 w-10 sm:h-12 sm:w-12 mx-auto text-muted-foreground mb-3 sm:mb-4" />
+                <h3 className="text-base sm:text-lg font-semibold mb-2">No users found</h3>
+                <p className="text-xs sm:text-sm text-muted-foreground">
                   {debouncedUserSearch ? "Try adjusting your search criteria" : "No users available"}
                 </p>
               </CardContent>
@@ -393,32 +441,32 @@ export default function RoleManagement() {
                       <table className="w-full">
                         <thead>
                           <tr className="border-b bg-muted/50">
-                            <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">NAME</th>
-                            <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">EMAIL</th>
-                            <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">MOBILE</th>
-                            {/* <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">USERNAME</th> */}
-                            <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">ROLE</th>
+                            <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">NAME</th>
+                            <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">EMAIL</th>
+                            <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">MOBILE</th>
+                            {/* <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">USERNAME</th> */}
+                            <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">ROLE</th>
                           </tr>
                         </thead>
                         <tbody>
                           {filteredUsers.map((user) => (
                             <tr key={user.id} className="border-b hover:bg-muted/30 transition-colors">
-                              <td className="px-6 py-4">
-                                <p className="font-medium text-foreground">
+                              <td className="px-4 lg:px-6 py-3 lg:py-4">
+                                <p className="font-medium text-xs sm:text-sm text-foreground">
                                   {user.first_name} {user.last_name}
                                 </p>
                               </td>
-                              <td className="px-6 py-4">
-                                <p className="text-sm text-muted-foreground">{user.email}</p>
+                              <td className="px-4 lg:px-6 py-3 lg:py-4">
+                                <p className="text-xs sm:text-sm text-muted-foreground">{user.email}</p>
                               </td>
-                              <td className="px-6 py-4">
-                                <p className="text-sm text-muted-foreground">{user.mobile_number}</p>
+                              <td className="px-4 lg:px-6 py-3 lg:py-4">
+                                <p className="text-xs sm:text-sm text-muted-foreground">{user.mobile_number}</p>
                               </td>
-                              {/* <td className="px-6 py-4">
-                                <p className="text-sm text-muted-foreground">{user.user_name}</p>
+                              {/* <td className="px-4 lg:px-6 py-3 lg:py-4">
+                                <p className="text-xs sm:text-sm text-muted-foreground">{user.user_name}</p>
                               </td> */}
-                              <td className="px-6 py-4 text-center">
-                                <Badge variant="outline" className="font-medium">
+                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-center">
+                                <Badge variant="outline" className="font-medium text-xs">
                                   { user.role?.code || "N/A"}
                                 </Badge>
                               </td>
@@ -440,29 +488,29 @@ export default function RoleManagement() {
               </div>
 
               {/* Mobile Cards */}
-              <div className="md:hidden space-y-4">
+              <div className="md:hidden space-y-3">
                 {filteredUsers.map((user) => (
                   <Card key={user.id}>
-                    <CardContent className="p-4 space-y-3">
+                    <CardContent className="p-3 sm:p-4 space-y-2 sm:space-y-3">
                       <div>
-                        <h3 className="font-semibold text-foreground">
+                        <h3 className="font-semibold text-sm sm:text-base text-foreground">
                           {user.first_name} {user.last_name}
                         </h3>
-                        <p className="text-sm text-muted-foreground mt-1">{user.email}</p>
+                        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1 break-all">{user.email}</p>
                       </div>
 
-                      <div className="space-y-2 pt-2 border-t">
+                      <div className="space-y-1.5 sm:space-y-2 pt-2 border-t">
                         <div className="flex items-center justify-between">
-                          <p className="text-xs font-medium text-muted-foreground">MOBILE</p>
-                          <p className="text-sm text-foreground">{user.mobile_number}</p>
+                          <p className="text-[10px] sm:text-xs font-medium text-muted-foreground">MOBILE</p>
+                          <p className="text-xs sm:text-sm text-foreground">{user.mobile_number}</p>
                         </div>
                         <div className="flex items-center justify-between">
-                          <p className="text-xs font-medium text-muted-foreground">USERNAME</p>
-                          <p className="text-sm text-foreground">{user.user_name}</p>
+                          <p className="text-[10px] sm:text-xs font-medium text-muted-foreground">USERNAME</p>
+                          <p className="text-xs sm:text-sm text-foreground">{user.user_name}</p>
                         </div>
                         <div className="flex items-center justify-between">
-                          <p className="text-xs font-medium text-muted-foreground">ROLE</p>
-                          <Badge variant="outline" className="font-medium">
+                          <p className="text-[10px] sm:text-xs font-medium text-muted-foreground">ROLE</p>
+                          <Badge variant="outline" className="font-medium text-xs">
                             {user.role?.name || user.role?.code || "N/A"}
                           </Badge>
                         </div>
@@ -471,6 +519,21 @@ export default function RoleManagement() {
                   </Card>
                 ))}
               </div>
+              {/* Mobile Pagination for Users */}
+              {usersPaginationInfo && (
+                <Card className="md:hidden">
+                  <CardContent className="p-0">
+                    <DataTablePagination
+                      pagination={usersPaginationInfo}
+                      onPageChange={setUsersPage}
+                      onPerPageChange={(perPage) => {
+                        setUsersPerPage(perPage);
+                        setUsersPage(1);
+                      }}
+                    />
+                  </CardContent>
+                </Card>
+              )}
             </>
           )}
         </TabsContent>

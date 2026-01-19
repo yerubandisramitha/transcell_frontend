@@ -130,36 +130,36 @@ export default function EditHospital() {
   }
 
   return (
-    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
-      <div className="text-sm text-muted-foreground">
+      <div className="text-xs sm:text-sm text-muted-foreground">
         <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; 
         <Link to="/settings/hospitals" className="hover:text-foreground"> Hospitals</Link> &gt; 
         <span className="text-foreground font-medium"> Edit</span>
       </div>
 
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate(`/settings/hospitals/view/${id}`)}>
-          <ArrowLeft className="h-5 w-5" />
+      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+        <Button variant="ghost" size="icon" onClick={() => navigate(`/settings/hospitals/view/${id}`)} className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+          <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
         </Button>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Edit Hospital</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">Update hospital information (ID: {id})</p>
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">Edit Hospital</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Update hospital information (ID: {id})</p>
         </div>
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
         {/* Hospital Information */}
         <Card>
-          <CardHeader>
-            <CardTitle>Hospital Information</CardTitle>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Hospital Information</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="hospital_name">Hospital Name <span className="text-red-500">*</span></Label>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                <Label htmlFor="hospital_name" className="text-xs sm:text-sm">Hospital Name <span className="text-red-500">*</span></Label>
                 <Input
                   id="hospital_name"
                   name="hospital_name"
@@ -167,11 +167,12 @@ export default function EditHospital() {
                   onChange={handleChange}
                   required
                   placeholder="Enter hospital name"
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="streetNo">Street No.</Label>
+              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                <Label htmlFor="streetNo" className="text-xs sm:text-sm">Street No.</Label>
                 <Input
                   id="streetNo"
                   name="streetNo"
@@ -179,11 +180,12 @@ export default function EditHospital() {
                   onChange={handleChange}
                   placeholder="Enter street number"
                   maxLength={100}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="block">Block</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="block" className="text-xs sm:text-sm">Block</Label>
                 <Input
                   id="block"
                   name="block"
@@ -191,11 +193,12 @@ export default function EditHospital() {
                   onChange={handleChange}
                   placeholder="Enter block/sector"
                   maxLength={50}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="area">Area</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="area" className="text-xs sm:text-sm">Area</Label>
                 <Input
                   id="area"
                   name="area"
@@ -203,11 +206,12 @@ export default function EditHospital() {
                   onChange={handleChange}
                   placeholder="Enter area/locality"
                   maxLength={100}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="city">City</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="city" className="text-xs sm:text-sm">City</Label>
                 <Input
                   id="city"
                   name="city"
@@ -215,11 +219,12 @@ export default function EditHospital() {
                   onChange={handleChange}
                   placeholder="Enter city"
                   maxLength={50}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="state">State</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="state" className="text-xs sm:text-sm">State</Label>
                 <Input
                   id="state"
                   name="state"
@@ -227,11 +232,12 @@ export default function EditHospital() {
                   onChange={handleChange}
                   placeholder="Enter state"
                   maxLength={50}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="pincode">Pincode</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="pincode" className="text-xs sm:text-sm">Pincode</Label>
                 <Input
                   id="pincode"
                   name="pincode"
@@ -241,22 +247,24 @@ export default function EditHospital() {
                   maxLength={6}
                   inputMode="numeric"
                   pattern="[0-9]*"
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="departments">Departments</Label>
+              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                <Label htmlFor="departments" className="text-xs sm:text-sm">Departments</Label>
                 <Input
                   id="departments"
                   name="departments"
                   value={formData.departments}
                   onChange={handleChange}
                   placeholder="e.g., Cardiology, Neurology, Orthopedics"
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="hospital_email">Hospital Email <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="hospital_email" className="text-xs sm:text-sm">Hospital Email <span className="text-red-500">*</span></Label>
                 <Input
                   id="hospital_email"
                   name="hospital_email"
@@ -265,6 +273,7 @@ export default function EditHospital() {
                   onChange={handleChange}
                   required
                   placeholder="hospital@example.com"
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
             </div>
@@ -273,13 +282,13 @@ export default function EditHospital() {
 
         {/* Hospital Contact Numbers */}
         <Card>
-          <CardHeader>
-            <CardTitle>Hospital Contact Numbers</CardTitle>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Hospital Contact Numbers</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="hospital_primary_phone">Primary Phone</Label>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="hospital_primary_phone" className="text-xs sm:text-sm">Primary Phone</Label>
                 <Input
                   id="hospital_primary_phone"
                   name="hospital_primary_phone"
@@ -291,11 +300,12 @@ export default function EditHospital() {
                   }}
                   placeholder="9876543210"
                   maxLength={10}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="hospital_alternate_phone">Alternate Phone</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="hospital_alternate_phone" className="text-xs sm:text-sm">Alternate Phone</Label>
                 <Input
                   id="hospital_alternate_phone"
                   name="hospital_alternate_phone"
@@ -307,6 +317,7 @@ export default function EditHospital() {
                   }}
                   placeholder="9876543210"
                   maxLength={10}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
             </div>
@@ -315,24 +326,25 @@ export default function EditHospital() {
 
         {/* Doctor Information */}
         <Card>
-          <CardHeader>
-            <CardTitle>Doctor Information</CardTitle>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Doctor Information</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="doctor_name">Doctor Name</Label>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="doctor_name" className="text-xs sm:text-sm">Doctor Name</Label>
                 <Input
                   id="doctor_name"
                   name="doctor_name"
                   value={formData.doctor_name}
                   onChange={handleChange}
                   placeholder="Dr. Full Name"
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="doctor_email">Doctor Email</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="doctor_email" className="text-xs sm:text-sm">Doctor Email</Label>
                 <Input
                   id="doctor_email"
                   name="doctor_email"
@@ -340,11 +352,12 @@ export default function EditHospital() {
                   value={formData.doctor_email}
                   onChange={handleChange}
                   placeholder="doctor@example.com"
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="doctor_primary_phone">Doctor Primary Phone</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="doctor_primary_phone" className="text-xs sm:text-sm">Doctor Primary Phone</Label>
                 <Input
                   id="doctor_primary_phone"
                   name="doctor_primary_phone"
@@ -356,11 +369,12 @@ export default function EditHospital() {
                   }}
                   placeholder="9876543210"
                   maxLength={10}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="doctor_alternate_phone">Doctor Alternate Phone</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="doctor_alternate_phone" className="text-xs sm:text-sm">Doctor Alternate Phone</Label>
                 <Input
                   id="doctor_alternate_phone"
                   name="doctor_alternate_phone"
@@ -372,6 +386,7 @@ export default function EditHospital() {
                   }}
                   placeholder="9876543210"
                   maxLength={10}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
             </div>
@@ -379,11 +394,11 @@ export default function EditHospital() {
         </Card>
 
         {/* Action Buttons */}
-        <div className="flex gap-4">
-          <Button type="submit" disabled={isSubmitting}>
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
+          <Button type="submit" disabled={isSubmitting} className="h-9 sm:h-10 text-sm">
             {isSubmitting ? "Updating..." : "Update Hospital"}
           </Button>
-          <Button type="button" variant="outline" onClick={() => navigate(`/settings/hospitals/view/${id}`)}>
+          <Button type="button" variant="outline" onClick={() => navigate(`/settings/hospitals/view/${id}`)} className="h-9 sm:h-10 text-sm">
             Cancel
           </Button>
         </div>

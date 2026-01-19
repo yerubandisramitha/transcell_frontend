@@ -1229,6 +1229,7 @@ export interface RoleListParams {
   role?: string;
   page_no?: number;
   per_page?: number;
+  search?: string;
 }
 
 export const getDashboardData = (params?: { from_date?: string; to_date?: string }) => async (dispatch: Dispatch) => {
@@ -1325,6 +1326,7 @@ export const listRoles = (params?: RoleListParams) => async (dispatch: Dispatch)
     if (params?.role) queryParams.append("role", params.role);
     if (params?.page_no) queryParams.append("page_no", String(params.page_no));
     if (params?.per_page) queryParams.append("per_page", String(params.per_page));
+    if (params?.search) queryParams.append("search", params.search);
     const url = `/access_module/role${queryParams.toString() ? `?${queryParams.toString()}` : ""}`;
     const response = await apiCall(url);
     dispatch({ type: ROLE_LIST_SUCCESS, payload: response });

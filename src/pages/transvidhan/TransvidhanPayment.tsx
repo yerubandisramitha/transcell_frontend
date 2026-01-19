@@ -304,6 +304,11 @@ export default function ThreeStepPayment() {
       return;
     }
 
+    if (resolvedFinalAmount > selectedPrice) {
+      toast.error(`Final amount cannot exceed package amount (₹${selectedPrice.toLocaleString()})`);
+      return;
+    }
+
     const txAmountResolved = resolvedFinalAmount;
 
     if (paymentMode === "ONLINE") {
@@ -363,72 +368,73 @@ export default function ThreeStepPayment() {
   };
 
   return (
-    <div className="min-h-screen p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbLink href="/transvidhan">TransVidhan</BreadcrumbLink>
+            <BreadcrumbLink href="/transvidhan" className="text-xs sm:text-sm">TransVidhan</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbLink href={`/transvidhan/patient-view/${caseId}`}>Patient</BreadcrumbLink>
+            <BreadcrumbLink href={`/transvidhan/patient-view/${caseId}`} className="text-xs sm:text-sm">Patient</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>Workflow - Payment</BreadcrumbPage>
+            <BreadcrumbPage className="text-xs sm:text-sm">Workflow - Payment</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-2 sm:gap-3">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
         <Button
             variant="ghost"
             size="icon"
             onClick={() => navigate(`/transvidhan/patient-view/${caseId}`)}
+            className="h-8 w-8 sm:h-10 sm:w-10 shrink-0"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Payment</h1>
-            <p className="text-sm text-muted-foreground mt-1">Step 1 of 3</p>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">Payment</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Step 1 of 3</p>
           </div>
         </div>
         <ThreeStepHeader current={1} caseId={caseId} caseData={caseData as any} />
       </div>
 
       <Card className="mx-auto overflow-hidden border-primary/10 shadow-sm">
-        <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent">
-          <CardTitle className="text-lg">Payment Selection</CardTitle>
+        <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent p-3 sm:p-4 lg:p-6">
+          <CardTitle className="text-base sm:text-lg">Payment Selection</CardTitle>
         </CardHeader>
-        <CardContent className="pt-6">
-          <form onSubmit={handleSubmit} className="space-y-6">
+        <CardContent className="p-3 sm:p-4 lg:p-6 pt-4 sm:pt-6">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
             {isPaymentStepDone ? (
               <Card className="overflow-hidden border-primary/20 shadow-sm">
-                <CardHeader className="bg-primary/5 border-b">
-                  <CardTitle className="text-base">Payment Completed</CardTitle>
+                <CardHeader className="bg-primary/5 border-b p-3 sm:p-4">
+                  <CardTitle className="text-sm sm:text-base">Payment Completed</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
-                    <div className="rounded-md border bg-background p-3">
-                      <p className="text-xs text-muted-foreground">Service</p>
-                      <p className="font-medium">{(caseData as any)?.payment_package_type || "—"}</p>
+                <CardContent className="p-3 sm:p-4 space-y-3 sm:space-y-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-sm">
+                    <div className="rounded-md border bg-background p-2 sm:p-3">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">Service</p>
+                      <p className="font-medium text-xs sm:text-sm">{(caseData as any)?.payment_package_type || "—"}</p>
                     </div>
-                    <div className="rounded-md border bg-background p-3">
-                      <p className="text-xs text-muted-foreground">Duration</p>
-                      <p className="font-medium">{(caseData as any)?.payment_package_duration || "—"}</p>
+                    <div className="rounded-md border bg-background p-2 sm:p-3">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">Duration</p>
+                      <p className="font-medium text-xs sm:text-sm">{(caseData as any)?.payment_package_duration || "—"}</p>
                     </div>
-                    <div className="rounded-md border bg-background p-3">
-                      <p className="text-xs text-muted-foreground">Amount</p>
-                      <p className="font-semibold">
+                    <div className="rounded-md border bg-background p-2 sm:p-3">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">Amount</p>
+                      <p className="font-semibold text-xs sm:text-sm">
                         {(caseData as any)?.payment_package_amount != null
                           ? `₹${Number((caseData as any).payment_package_amount).toLocaleString()}`
                           : "—"}
                       </p>
                     </div>
-                    <div className="rounded-md border bg-background p-3">
-                      <p className="text-xs text-muted-foreground">Final Amount</p>
-                      <p className="font-semibold">
+                    <div className="rounded-md border bg-background p-2 sm:p-3">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">Final Amount</p>
+                      <p className="font-semibold text-xs sm:text-sm">
                         {(caseData as any)?.payment_final_amount != null
                           ? `₹${Number((caseData as any).payment_final_amount).toLocaleString()}`
                           : "—"}
@@ -436,42 +442,42 @@ export default function ThreeStepPayment() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                    <div className="rounded-md border bg-background p-3">
-                      <p className="text-xs text-muted-foreground">Payment Mode</p>
-                      <p className="font-medium">{(caseData as any)?.payment_mode || "—"}</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 text-sm">
+                    <div className="rounded-md border bg-background p-2 sm:p-3">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">Payment Mode</p>
+                      <p className="font-medium text-xs sm:text-sm">{(caseData as any)?.payment_mode || "—"}</p>
                     </div>
                     {(caseData as any)?.payment_mode === "ONLINE" ? (
-                      <div className="rounded-md border bg-background p-3">
-                        <p className="text-xs text-muted-foreground">Transaction ID</p>
-                        <p className="font-medium">{(caseData as any)?.payment_transaction_id || "—"}</p>
+                      <div className="rounded-md border bg-background p-2 sm:p-3">
+                        <p className="text-[10px] sm:text-xs text-muted-foreground">Transaction ID</p>
+                        <p className="font-medium text-xs sm:text-sm break-all">{(caseData as any)?.payment_transaction_id || "—"}</p>
                       </div>
                     ) : null}
                   </div>
 
                   {(caseData as any)?.payment_mode === "ONLINE" ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                      <div className="rounded-md border bg-background p-3">
-                        <p className="text-xs text-muted-foreground">Date & Time</p>
-                        <p className="font-medium">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 text-sm">
+                      <div className="rounded-md border bg-background p-2 sm:p-3">
+                        <p className="text-[10px] sm:text-xs text-muted-foreground">Date & Time</p>
+                        <p className="font-medium text-xs sm:text-sm">
                           {(caseData as any)?.payment_transaction_datetime
                             ? new Date((caseData as any).payment_transaction_datetime).toLocaleString()
                             : "—"}
                         </p>
                       </div>
-                      <div className="rounded-md border bg-background p-3">
-                        <p className="text-xs text-muted-foreground">Receipt</p>
+                      <div className="rounded-md border bg-background p-2 sm:p-3">
+                        <p className="text-[10px] sm:text-xs text-muted-foreground">Receipt</p>
                         {(caseData as any)?.payment_receipt_link ? (
                           <a
                             href={(caseData as any).payment_receipt_link}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-primary underline"
+                            className="text-primary underline text-xs sm:text-sm"
                           >
                             View receipt
                           </a>
                         ) : (
-                          <p className="font-medium">—</p>
+                          <p className="font-medium text-xs sm:text-sm">—</p>
                         )}
                       </div>
                     </div>
@@ -480,29 +486,29 @@ export default function ThreeStepPayment() {
               </Card>
             ) : selectedPackageId ? (
               <Card className="overflow-hidden border-primary/20 shadow-sm">
-                <CardHeader className="bg-primary/5 border-b">
-                  <CardTitle className="text-base">Selected Package</CardTitle>
+                <CardHeader className="bg-primary/5 border-b p-3 sm:p-4">
+                  <CardTitle className="text-sm sm:text-base">Selected Package</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4">
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
-                    <div className="rounded-md border bg-background p-3 transition-shadow hover:shadow-sm">
-                      <p className="text-xs text-muted-foreground">Service</p>
-                      <p className="font-medium">{selectedService || "—"}</p>
+                <CardContent className="p-3 sm:p-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-sm">
+                    <div className="rounded-md border bg-background p-2 sm:p-3 transition-shadow hover:shadow-sm">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">Service</p>
+                      <p className="font-medium text-xs sm:text-sm">{selectedService || "—"}</p>
                     </div>
-                    <div className="rounded-md border bg-background p-3 transition-shadow hover:shadow-sm">
-                      <p className="text-xs text-muted-foreground">Duration</p>
-                      <p className="font-medium">
+                    <div className="rounded-md border bg-background p-2 sm:p-3 transition-shadow hover:shadow-sm">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">Duration</p>
+                      <p className="font-medium text-xs sm:text-sm">
                         {selectedDuration ? selectedDuration : "—"}
                       </p>
                     </div>
-                    <div className="rounded-md border bg-background p-3 transition-shadow hover:shadow-sm">
-                      <p className="text-xs text-muted-foreground">Amount</p>
-                      <p className="font-semibold">
+                    <div className="rounded-md border bg-background p-2 sm:p-3 transition-shadow hover:shadow-sm">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">Amount</p>
+                      <p className="font-semibold text-xs sm:text-sm">
                         {selectedPrice ? `₹${selectedPrice.toLocaleString()}` : "—"}
                       </p>
                     </div>
-                    <div className="rounded-md border bg-background p-3">
-                      <p className="text-xs text-muted-foreground">Final Amount</p>
+                    <div className="rounded-md border bg-background p-2 sm:p-3">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">Final Amount</p>
                       <Input
                         type="number"
                         value={
@@ -510,22 +516,35 @@ export default function ThreeStepPayment() {
                             ? String(finalAmount ?? selectedPrice ?? "")
                             : String(selectedPrice || "")
                         }
-                        onChange={(e) => setFinalAmount(Number(e.target.value))}
+                        onChange={(e) => {
+                          const newValue = Number(e.target.value);
+                          // Final amount cannot exceed package amount
+                          if (newValue > selectedPrice) {
+                            toast.error(`Final amount cannot exceed package amount (₹${selectedPrice.toLocaleString()})`);
+                            return;
+                          }
+                          setFinalAmount(newValue);
+                        }}
+                        max={selectedPrice}
                         disabled={!canOverrideAmount}
-                        className={!canOverrideAmount ? "bg-muted" : ""}
+                        className={`h-8 sm:h-9 text-xs sm:text-sm ${!canOverrideAmount ? "bg-muted" : ""}`}
                         placeholder="Enter final amount"
                       />
-                      {!canOverrideAmount ? (
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Only ADMIN/MASTER can override final amount.
+                      {canOverrideAmount ? (
+                        <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground">
+                          Max: ₹{selectedPrice.toLocaleString()}
                         </p>
-                      ) : null}
+                      ) : (
+                        <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground">
+                          Only ADMIN/MASTER can override.
+                        </p>
+                      )}
                     </div>
                     
                   </div>
                   
                   {selectedDescription ? (
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-xs sm:text-sm text-muted-foreground mt-2">
                         <span className="font-medium text-foreground">Qty:</span>{" "}
                         {selectedDescription}
                       </p>
@@ -533,16 +552,16 @@ export default function ThreeStepPayment() {
 
 
                   {/* Package list stays inside the card once a package is selected */}
-                  <div className="mt-6 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm font-semibold text-foreground">Payment Packages <span className="text-destructive">*</span></p>
-                      <div className="flex items-center gap-2">
+                  <div className="mt-4 sm:mt-6 space-y-2 sm:space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <p className="text-xs sm:text-sm font-semibold text-foreground">Payment Packages <span className="text-destructive">*</span></p>
+                      <div className="flex items-center gap-2 flex-wrap">
                         {selectedPackageId ? (
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="h-8"
+                            className="h-7 sm:h-8 text-xs sm:text-sm"
                             onClick={() => setShowPackages((v) => !v)}
                           >
                             {showPackages ? "Hide packages" : "Change package"}
@@ -550,13 +569,13 @@ export default function ThreeStepPayment() {
                         ) : null}
 
                         {!paymentTypesLoading && groupedByService.length > 0 && showPackages ? (
-                          <Button type="button" variant="outline" size="sm" className="h-8" onClick={toggleAll}>
+                          <Button type="button" variant="outline" size="sm" className="h-7 sm:h-8 text-xs sm:text-sm" onClick={toggleAll}>
                             {allOpen ? "Collapse all" : "Open all"}
                           </Button>
                         ) : null}
                         {paymentTypesLoading ? (
-                          <span className="text-xs text-muted-foreground">
-                            <Loader2 className="inline-block h-3.5 w-3.5 mr-2 animate-spin" />
+                          <span className="text-[10px] sm:text-xs text-muted-foreground">
+                            <Loader2 className="inline-block h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1 sm:mr-2 animate-spin" />
                             Loading...
                           </span>
                         ) : null}
@@ -565,7 +584,7 @@ export default function ThreeStepPayment() {
 
                     {showPackages ? (
                       !paymentTypesLoading && filteredPaymentTypes.length === 0 ? (
-                        <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">
+                        <div className="rounded-md border p-4 sm:p-6 text-center text-xs sm:text-sm text-muted-foreground">
                           No payment packages found.
                         </div>
                       ) : (
@@ -593,44 +612,44 @@ export default function ThreeStepPayment() {
                           >
                           {groupedByService.map(({ service, rows }) => (
                             <AccordionItem key={service} value={service} className="rounded-lg border bg-background shadow-sm">
-                              <AccordionTrigger className="px-4 py-3 hover:no-underline">
-                                <div className="flex w-full items-center justify-between gap-3">
-                                  <span className="font-medium">{service}</span>
-                                  <div className="text-right">
-                                    <span className="block text-xs text-muted-foreground">
+                              <AccordionTrigger className="px-3 sm:px-4 py-2 sm:py-3 hover:no-underline">
+                                <div className="flex w-full items-center justify-between gap-2 sm:gap-3">
+                                  <span className="font-medium text-xs sm:text-sm text-left">{service}</span>
+                                  <div className="text-right shrink-0">
+                                    <span className="block text-[10px] sm:text-xs text-muted-foreground">
                                       Duration: {getDurationSummary(rows)}
                                     </span>
                                   </div>
                                 </div>
                               </AccordionTrigger>
-                              <AccordionContent className="px-4 pb-4">
-                                <div className="space-y-3">
+                              <AccordionContent className="px-3 sm:px-4 pb-3 sm:pb-4">
+                                <div className="space-y-2 sm:space-y-3">
                                   {rows.map((row) => {
                                     const isSelected = selectedPackageId === row.id;
                                     return (
                                       <div
                                         key={row.id}
-                                        className={`rounded-md border p-4 transition-colors ${
+                                        className={`rounded-md border p-3 sm:p-4 transition-colors ${
                                           isSelected
                                             ? "border-primary bg-primary/5"
                                             : "bg-background hover:bg-muted/20 hover:border-primary/30"
                                         }`}
                                       >
-                                        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                                          <label className="flex items-start gap-3 cursor-pointer">
-                                            <RadioGroupItem value={String(row.id)} id={`pkg-${row.id}`} />
-                                            <div className="space-y-1">
-                                              <p className="text-sm font-medium text-foreground">
+                                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
+                                          <label className="flex items-start gap-2 sm:gap-3 cursor-pointer">
+                                            <RadioGroupItem value={String(row.id)} id={`pkg-${row.id}`} className="mt-0.5" />
+                                            <div className="space-y-0.5 sm:space-y-1">
+                                              <p className="text-xs sm:text-sm font-medium text-foreground">
                                                 {row.description || "—"}
                                               </p>
                                             </div>
                                           </label>
-                                          <div className="flex items-center justify-between md:justify-end gap-3">
-                                            <p className="text-sm font-semibold">
+                                          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pl-5 sm:pl-0">
+                                            <p className="text-xs sm:text-sm font-semibold">
                                               ₹{Number(row.amount || 0).toLocaleString()}
                                             </p>
                                             {isSelected ? (
-                                              <span className="text-xs font-medium text-primary">Selected</span>
+                                              <span className="text-[10px] sm:text-xs font-medium text-primary">Selected</span>
                                             ) : null}
                                           </div>
                                         </div>
@@ -646,7 +665,7 @@ export default function ThreeStepPayment() {
                       )
                     ) : (
                       selectedPackageId ? (
-                        <div className="rounded-md border bg-muted/20 p-4 text-sm text-muted-foreground">
+                        <div className="rounded-md border bg-muted/20 p-3 sm:p-4 text-xs sm:text-sm text-muted-foreground">
                           Packages are hidden. Click <span className="font-medium text-foreground">Change package</span> to reselect.
                         </div>
                       ) : null
@@ -655,34 +674,34 @@ export default function ThreeStepPayment() {
                   
                   </div>
 
-                  <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="rounded-md border bg-background p-3">
-                      <p className="text-xs text-muted-foreground">
+                  <div className="mt-3 sm:mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
+                    <div className="rounded-md border bg-background p-2 sm:p-3">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">
                         Payment Mode <span className="text-destructive">*</span>
                       </p>
                       <RadioGroup
                         value={paymentMode}
                         onValueChange={(v) => setPaymentMode(v as any)}
-                        className="mt-2 space-y-2"
+                        className="mt-1.5 sm:mt-2 space-y-1.5 sm:space-y-2"
                       >
                         <label className="flex items-center gap-2 cursor-pointer">
                           <RadioGroupItem value="CASH" />
-                          <span className="text-sm">Cash</span>
+                          <span className="text-xs sm:text-sm">Cash</span>
                         </label>
                         <label className="flex items-center gap-2 cursor-pointer">
                           <RadioGroupItem value="ONLINE" />
-                          <span className="text-sm">Online transaction</span>
+                          <span className="text-xs sm:text-sm">Online transaction</span>
                         </label>
                       </RadioGroup>
                     </div>
                   </div>
 
                   {paymentMode === "ONLINE" ? (
-                    <div className="mt-3 rounded-md border bg-background p-3 space-y-3">
+                    <div className="mt-2 sm:mt-3 rounded-md border bg-background p-2 sm:p-3 space-y-2 sm:space-y-3">
                       {/* <div className="space-y-1">
-                        <Label className="text-sm">Online Mode</Label>
+                        <Label className="text-xs sm:text-sm">Online Mode</Label>
                         <Select value={onlineMode} onValueChange={(v) => setOnlineMode(v as any)}>
-                          <SelectTrigger>
+                          <SelectTrigger className="h-8 sm:h-9 text-xs sm:text-sm">
                             <SelectValue placeholder="Select mode" />
                           </SelectTrigger>
                           <SelectContent>
@@ -695,33 +714,34 @@ export default function ThreeStepPayment() {
                       </div> */}
 
                       <div className="space-y-1">
-                        <Label className="text-sm">
+                        <Label className="text-xs sm:text-sm">
                           Transaction ID <span className="text-destructive">*</span>
                         </Label>
                         <Input
                           value={transactionId}
                           onChange={(e) => setTransactionId(e.target.value)}
                           placeholder="Transaction ID / UTR / Ref No."
+                          className="h-8 sm:h-9 text-xs sm:text-sm"
                         />
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
                         <div className="space-y-1">
-                          <Label className="text-sm">Amount</Label>
+                          <Label className="text-xs sm:text-sm">Amount</Label>
                           <Input
                             type="number"
                             value={String(finalAmount ?? selectedPrice ?? 0)}
                             disabled
-                            className="bg-muted"
+                            className="bg-muted h-8 sm:h-9 text-xs sm:text-sm"
                           />
-                          <p className="text-xs text-muted-foreground mt-1">
+                          <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">
                             Auto-filled from Final Amount.
                           </p>
                         </div>
                         {/* <div className="space-y-1">
-                          <Label className="text-sm">Status</Label>
+                          <Label className="text-xs sm:text-sm">Status</Label>
                           <Select value={transactionStatus} onValueChange={(v) => setTransactionStatus(v as any)}>
-                            <SelectTrigger>
+                            <SelectTrigger className="h-8 sm:h-9 text-xs sm:text-sm">
                               <SelectValue placeholder="Select status" />
                             </SelectTrigger>
                             <SelectContent>
@@ -733,31 +753,33 @@ export default function ThreeStepPayment() {
                         </div> */}
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
                         <div className="space-y-1">
-                          <Label className="text-sm">
+                          <Label className="text-xs sm:text-sm">
                             Date <span className="text-destructive">*</span>
                           </Label>
                           <Input
                             type="date"
                             value={transactionDate}
                             onChange={(e) => setTransactionDate(e.target.value)}
+                            className="h-8 sm:h-9 text-xs sm:text-sm"
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label className="text-sm">
+                          <Label className="text-xs sm:text-sm">
                             Time <span className="text-destructive">*</span>
                           </Label>
                           <Input
                             type="time"
                             value={transactionTime}
                             onChange={(e) => setTransactionTime(e.target.value)}
+                            className="h-8 sm:h-9 text-xs sm:text-sm"
                           />
                         </div>
                       </div>
 
                       <div className="space-y-1">
-                        <Label className="text-sm">Transaction Receipt</Label>
+                        <Label className="text-xs sm:text-sm">Transaction Receipt</Label>
                         <input
                           type="file"
                           id="paymentReceipt"
@@ -769,27 +791,30 @@ export default function ThreeStepPayment() {
                             setReceiptName(f?.name || "");
                           }}
                         />
-                        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 items-start sm:items-center">
                           <Button
                             type="button"
                             variant="outline"
+                            size="sm"
                             onClick={() => document.getElementById("paymentReceipt")?.click()}
+                            className="h-7 sm:h-8 text-xs sm:text-sm"
                           >
-                            <Upload className="h-4 w-4 mr-2" />
+                            <Upload className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
                             Choose File
                           </Button>
-                          <span className="text-sm text-muted-foreground">
+                          <span className="text-[10px] sm:text-sm text-muted-foreground truncate max-w-full">
                             {receiptName || (receiptLink ? "Receipt already uploaded" : "No file selected")}
                           </span>
                         </div>
                       </div>
 
                       {/* <div className="space-y-1">
-                        <Label className="text-sm">Notes (optional)</Label>
+                        <Label className="text-xs sm:text-sm">Notes (optional)</Label>
                         <Input
                           value={transactionNotes}
                           onChange={(e) => setTransactionNotes(e.target.value)}
                           placeholder="Bank / remarks"
+                          className="h-8 sm:h-9 text-xs sm:text-sm"
                         />
                       </div> */}
                     </div>
@@ -799,18 +824,18 @@ export default function ThreeStepPayment() {
             ) : null}
 
             {!isPaymentStepDone && !selectedPackageId ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold text-foreground">Payment Packages <span className="text-destructive">*</span></p>
-                  <div className="flex items-center gap-2">
+              <div className="space-y-2 sm:space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <p className="text-xs sm:text-sm font-semibold text-foreground">Payment Packages <span className="text-destructive">*</span></p>
+                  <div className="flex items-center gap-2 flex-wrap">
                     {!paymentTypesLoading && groupedByService.length > 0 && showPackages ? (
-                      <Button type="button" variant="outline" size="sm" className="h-8" onClick={toggleAll}>
+                      <Button type="button" variant="outline" size="sm" className="h-7 sm:h-8 text-xs sm:text-sm" onClick={toggleAll}>
                         {allOpen ? "Collapse all" : "Open all"}
                       </Button>
                     ) : null}
                     {paymentTypesLoading ? (
-                      <span className="text-xs text-muted-foreground">
-                        <Loader2 className="inline-block h-3.5 w-3.5 mr-2 animate-spin" />
+                      <span className="text-[10px] sm:text-xs text-muted-foreground">
+                        <Loader2 className="inline-block h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1 sm:mr-2 animate-spin" />
                         Loading...
                       </span>
                     ) : null}
@@ -819,7 +844,7 @@ export default function ThreeStepPayment() {
 
                 {showPackages ? (
                   !paymentTypesLoading && filteredPaymentTypes.length === 0 ? (
-                    <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">
+                    <div className="rounded-md border p-4 sm:p-6 text-center text-xs sm:text-sm text-muted-foreground">
                       No payment packages found.
                     </div>
                   ) : (
@@ -847,44 +872,44 @@ export default function ThreeStepPayment() {
                       >
                       {groupedByService.map(({ service, rows }) => (
                         <AccordionItem key={service} value={service} className="rounded-lg border bg-background shadow-sm">
-                          <AccordionTrigger className="px-4 py-3 hover:no-underline">
-                            <div className="flex w-full items-center justify-between gap-3">
-                              <span className="font-medium">{service}</span>
-                              <div className="text-right">
-                                <span className="block text-xs text-muted-foreground">
+                          <AccordionTrigger className="px-3 sm:px-4 py-2 sm:py-3 hover:no-underline">
+                            <div className="flex w-full items-center justify-between gap-2 sm:gap-3">
+                              <span className="font-medium text-xs sm:text-sm text-left">{service}</span>
+                              <div className="text-right shrink-0">
+                                <span className="block text-[10px] sm:text-xs text-muted-foreground">
                                   Duration: {getDurationSummary(rows)}
                                 </span>
                               </div>
                             </div>
                           </AccordionTrigger>
-                          <AccordionContent className="px-4 pb-4">
-                            <div className="space-y-3">
+                          <AccordionContent className="px-3 sm:px-4 pb-3 sm:pb-4">
+                            <div className="space-y-2 sm:space-y-3">
                               {rows.map((row) => {
                                 const isSelected = selectedPackageId === row.id;
                                 return (
                                   <div
                                     key={row.id}
-                                    className={`rounded-md border p-4 transition-colors ${
+                                    className={`rounded-md border p-3 sm:p-4 transition-colors ${
                                       isSelected
                                         ? "border-primary bg-primary/5"
                                         : "bg-background hover:bg-muted/20 hover:border-primary/30"
                                     }`}
                                   >
-                                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                                      <label className="flex items-start gap-3 cursor-pointer">
-                                        <RadioGroupItem value={String(row.id)} id={`pkg-${row.id}`} />
-                                        <div className="space-y-1">
-                                          <p className="text-sm font-medium text-foreground">
+                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
+                                      <label className="flex items-start gap-2 sm:gap-3 cursor-pointer">
+                                        <RadioGroupItem value={String(row.id)} id={`pkg-${row.id}`} className="mt-0.5" />
+                                        <div className="space-y-0.5 sm:space-y-1">
+                                          <p className="text-xs sm:text-sm font-medium text-foreground">
                                             {row.description || "—"}
                                           </p>
                                         </div>
                                       </label>
-                                      <div className="flex items-center justify-between md:justify-end gap-3">
-                                        <p className="text-sm font-semibold">
+                                      <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pl-5 sm:pl-0">
+                                        <p className="text-xs sm:text-sm font-semibold">
                                           ₹{Number(row.amount || 0).toLocaleString()}
                                         </p>
                                         {isSelected ? (
-                                          <span className="text-xs font-medium text-primary">Selected</span>
+                                          <span className="text-[10px] sm:text-xs font-medium text-primary">Selected</span>
                                         ) : null}
                                       </div>
                                     </div>
@@ -903,13 +928,13 @@ export default function ThreeStepPayment() {
             ) : null}
 
             {!isPaymentStepDone ? (
-              <div className="flex flex-col sm:flex-row gap-3">
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                 <Button
                   type="submit"
-                  className="flex-1 sm:flex-none"
+                  className="flex-1 sm:flex-none h-9 sm:h-10 text-sm"
                   disabled={paymentTypesLoading || (!isPaymentStepDone && !isFormComplete)}
                 >
-                  <Save className="h-4 w-4 mr-2" />
+                  <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
                   Save
                 </Button>
               </div>
@@ -920,5 +945,3 @@ export default function ThreeStepPayment() {
     </div>
   );
 }
-
-

@@ -36,16 +36,18 @@ export function ThreeStepHeader({ current, caseId, caseData, className }: Props)
   const steps = useMemo(
     () =>
       [
-        { id: 1, label: "Payment", canGo: true, path: caseId ? `/transvidhan/workflow/payment/${caseId}` : "" },
+        { id: 1, label: "Payment", shortLabel: "Payment", canGo: true, path: caseId ? `/transvidhan/workflow/payment/${caseId}` : "" },
         {
           id: 2,
           label: "Sample Received Details",
+          shortLabel: "Sample",
           canGo: Boolean(caseId) && isPaymentDone,
           path: caseId ? `/transvidhan/workflow/sample-received/${caseId}` : "",
         },
         {
           id: 3,
           label: "Product Retrieval Details",
+          shortLabel: "Retrieval",
           canGo: Boolean(caseId) && isSampleReceivedDone,
           path: caseId ? `/transvidhan/workflow/product-retrieval/${caseId}` : "",
         },
@@ -61,7 +63,7 @@ export function ThreeStepHeader({ current, caseId, caseData, className }: Props)
         : "";
 
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${className || ""}`.trim()}>
+    <div className={`flex flex-wrap items-center gap-1.5 sm:gap-2 ${className || ""}`.trim()}>
       {steps.map((s) => {
         const isActive = s.id === current;
         const isDisabled = !s.canGo;
@@ -75,7 +77,7 @@ export function ThreeStepHeader({ current, caseId, caseData, className }: Props)
             }}
             aria-disabled={isDisabled}
             className={[
-              "rounded-full px-3 py-1 border text-sm transition-colors",
+              "rounded-full px-2 sm:px-3 py-0.5 sm:py-1 border text-xs sm:text-sm transition-colors",
               isActive
                 ? "bg-primary text-primary-foreground border-primary"
                 : isDisabled
@@ -90,7 +92,8 @@ export function ThreeStepHeader({ current, caseId, caseData, className }: Props)
                   : undefined
             }
           >
-            {s.id}. {s.label}
+            <span className="hidden sm:inline">{s.id}. {s.label}</span>
+            <span className="sm:hidden">{s.id}. {s.shortLabel}</span>
           </button>
         );
       })}
@@ -100,14 +103,13 @@ export function ThreeStepHeader({ current, caseId, caseData, className }: Props)
           type="button"
           variant="ghost"
           size="sm"
-          className="ml-auto gap-2"
+          className="ml-auto gap-1 sm:gap-2 h-7 sm:h-8 px-2 sm:px-3 text-xs sm:text-sm"
           onClick={() => navigate(nextPath)}
         >
-          Next <ArrowRight className="h-4 w-4" />
+          <span className="hidden xs:inline">Next</span>
+          <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
         </Button>
       ) : null}
     </div>
   );
 }
-
-

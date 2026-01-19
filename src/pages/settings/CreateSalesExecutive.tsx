@@ -171,36 +171,36 @@ export default function CreateSalesExecutive() {
   };
 
   return (
-    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
-      <div className="text-sm text-muted-foreground">
+      <div className="text-xs sm:text-sm text-muted-foreground">
         <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; 
         <Link to="/settings/sales-executives" className="hover:text-foreground"> Sales Executives</Link> &gt; 
         <span className="text-foreground font-medium"> Create</span>
       </div>
 
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-          <ArrowLeft className="h-5 w-5" />
+      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+        <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+          <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
         </Button>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Create Sales Executive</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">Add a new sales executive</p>
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">Create Sales Executive</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Add a new sales executive</p>
         </div>
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
         {/* Personal Information */}
         <Card>
-          <CardHeader>
-            <CardTitle>Personal Information</CardTitle>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Personal Information</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="full_name">Full Name <span className="text-red-500">*</span></Label>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="full_name" className="text-xs sm:text-sm">Full Name <span className="text-red-500">*</span></Label>
                 <Input
                   id="full_name"
                   name="full_name"
@@ -209,11 +209,12 @@ export default function CreateSalesExecutive() {
                   required
                   placeholder="Enter full name"
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="chp_code">CHP Code <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="chp_code" className="text-xs sm:text-sm">CHP Code <span className="text-red-500">*</span></Label>
                 <Input
                   id="chp_code"
                   name="chp_code"
@@ -222,11 +223,12 @@ export default function CreateSalesExecutive() {
                   required
                   placeholder="e.g., CHP001"
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="territory">Territory <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="territory" className="text-xs sm:text-sm">Territory <span className="text-red-500">*</span></Label>
                 <Input
                   id="territory"
                   name="territory"
@@ -235,11 +237,12 @@ export default function CreateSalesExecutive() {
                   required
                   placeholder="e.g., Mumbai Central"
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="join_date">Join Date <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="join_date" className="text-xs sm:text-sm">Join Date <span className="text-red-500">*</span></Label>
                 <Input
                   id="join_date"
                   name="join_date"
@@ -249,6 +252,7 @@ export default function CreateSalesExecutive() {
                   required
                   disabled={isSubmitting}
                   max={todayDate}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
             </div>
@@ -257,13 +261,13 @@ export default function CreateSalesExecutive() {
 
         {/* Contact Information */}
         <Card>
-          <CardHeader>
-            <CardTitle>Contact Information</CardTitle>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Contact Information</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="primary_phone">Primary Phone <span className="text-red-500">*</span></Label>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="primary_phone" className="text-xs sm:text-sm">Primary Phone <span className="text-red-500">*</span></Label>
                 <Input
                   id="primary_phone"
                   name="primary_phone"
@@ -275,11 +279,12 @@ export default function CreateSalesExecutive() {
                   inputMode="numeric"
                   pattern="[0-9]*"
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="alternative_phone">Alternative Phone</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="alternative_phone" className="text-xs sm:text-sm">Alternative Phone</Label>
                 <Input
                   id="alternative_phone"
                   name="alternative_phone"
@@ -290,11 +295,12 @@ export default function CreateSalesExecutive() {
                   inputMode="numeric"
                   pattern="[0-9]*"
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="email_address">Email Address <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                <Label htmlFor="email_address" className="text-xs sm:text-sm">Email Address <span className="text-red-500">*</span></Label>
                 <Input
                   id="email_address"
                   name="email_address"
@@ -304,6 +310,7 @@ export default function CreateSalesExecutive() {
                   required
                   placeholder="email@example.com"
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
             </div>
@@ -312,13 +319,13 @@ export default function CreateSalesExecutive() {
 
         {/* Address Information */}
         <Card>
-          <CardHeader>
-            <CardTitle>Address Information</CardTitle>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Address Information</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="streetNo">Street No.</Label>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="streetNo" className="text-xs sm:text-sm">Street No.</Label>
                 <Input
                   id="streetNo"
                   name="streetNo"
@@ -327,11 +334,12 @@ export default function CreateSalesExecutive() {
                   placeholder="Enter street number"
                   maxLength={100}
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="block">Block</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="block" className="text-xs sm:text-sm">Block</Label>
                 <Input
                   id="block"
                   name="block"
@@ -340,11 +348,12 @@ export default function CreateSalesExecutive() {
                   placeholder="Enter block/sector"
                   maxLength={50}
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="area">Area</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="area" className="text-xs sm:text-sm">Area</Label>
                 <Input
                   id="area"
                   name="area"
@@ -353,11 +362,12 @@ export default function CreateSalesExecutive() {
                   placeholder="Enter area/locality"
                   maxLength={100}
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="city">City <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="city" className="text-xs sm:text-sm">City <span className="text-red-500">*</span></Label>
                 <Input
                   id="city"
                   name="city"
@@ -367,11 +377,12 @@ export default function CreateSalesExecutive() {
                   placeholder="Enter city"
                   maxLength={50}
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="state">State <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="state" className="text-xs sm:text-sm">State <span className="text-red-500">*</span></Label>
                 <Input
                   id="state"
                   name="state"
@@ -381,11 +392,12 @@ export default function CreateSalesExecutive() {
                   placeholder="Enter state"
                   maxLength={50}
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="pincode">Pincode <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="pincode" className="text-xs sm:text-sm">Pincode <span className="text-red-500">*</span></Label>
                 <Input
                   id="pincode"
                   name="pincode"
@@ -397,6 +409,7 @@ export default function CreateSalesExecutive() {
                   inputMode="numeric"
                   pattern="[0-9]*"
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
             </div>
@@ -405,56 +418,59 @@ export default function CreateSalesExecutive() {
 
         {/* Payment Packages */}
         <Card>
-          <CardHeader>
-            <CardTitle>Payment Packages</CardTitle>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Payment Packages</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="emerald_amount">Emerald (₹)</Label>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="emerald_amount" className="text-xs sm:text-sm">Emerald (₹)</Label>
                 <Input
                   id="emerald_amount"
                   name="emerald_amount"
                   type="number"
-                min={10000}
-                step="1"
-                required
+                  min={10000}
+                  step="1"
+                  required
                   value={formData.emerald_amount}
                   onChange={handleChange}
                   placeholder="10000"
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="sapphire_amount">Sapphire (Life Time) (₹)</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="sapphire_amount" className="text-xs sm:text-sm">Sapphire (Life Time) (₹)</Label>
                 <Input
                   id="sapphire_amount"
                   name="sapphire_amount"
                   type="number"
-                min={10000}
-                step="1"
-                required
+                  min={10000}
+                  step="1"
+                  required
                   value={formData.sapphire_amount}
                   onChange={handleChange}
                   placeholder="10000"
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="diamond_amount">Diamond (Life Time and Genomics) (₹)</Label>
+              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2 lg:col-span-1">
+                <Label htmlFor="diamond_amount" className="text-xs sm:text-sm">Diamond (Life Time and Genomics) (₹)</Label>
                 <Input
                   id="diamond_amount"
                   name="diamond_amount"
                   type="number"
-                min={10000}
-                step="1"
-                required
+                  min={10000}
+                  step="1"
+                  required
                   value={formData.diamond_amount}
                   onChange={handleChange}
                   placeholder="10000"
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
             </div>
@@ -463,13 +479,13 @@ export default function CreateSalesExecutive() {
 
         {/* Documents (Mandatory) */}
         <Card>
-          <CardHeader>
-            <CardTitle>Documents (Mandatory)</CardTitle>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Documents (Mandatory)</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="aadhaar">Aadhaar Number <span className="text-red-500">*</span></Label>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="aadhaar" className="text-xs sm:text-sm">Aadhaar Number <span className="text-red-500">*</span></Label>
                 <Input
                   id="aadhaar"
                   name="aadhaar"
@@ -479,11 +495,12 @@ export default function CreateSalesExecutive() {
                   placeholder="12-digit Aadhaar number"
                   maxLength={12}
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="pan">PAN Number <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="pan" className="text-xs sm:text-sm">PAN Number <span className="text-red-500">*</span></Label>
                 <Input
                   id="pan"
                   name="pan"
@@ -494,11 +511,12 @@ export default function CreateSalesExecutive() {
                   maxLength={10}
                   style={{ textTransform: 'uppercase' }}
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="passport_photo_upload">Passport Size Photograph <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                <Label htmlFor="passport_photo_upload" className="text-xs sm:text-sm">Passport Size Photograph <span className="text-red-500">*</span></Label>
                 <Input
                   id="passport_photo_upload"
                   name="passport_photo_upload"
@@ -512,22 +530,23 @@ export default function CreateSalesExecutive() {
                   }}
                   required
                   disabled={isSubmitting}
+                  className="h-9 sm:h-10 text-sm"
                 />
                 {photoFile && (
-                  <p className="text-sm text-muted-foreground">Selected: {photoFile.name}</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground">Selected: {photoFile.name}</p>
                 )}
-                <p className="text-sm text-muted-foreground">Upload a passport-size photograph</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">Upload a passport-size photograph</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
         {/* Action Buttons */}
-        <div className="flex gap-4">
-          <Button type="submit" disabled={isSubmitting}>
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
+          <Button type="submit" disabled={isSubmitting} className="h-9 sm:h-10 text-sm">
             {isSubmitting ? "Creating..." : "Create Executive"}
           </Button>
-          <Button type="button" variant="outline" onClick={() => navigate(-1)} disabled={isSubmitting}>
+          <Button type="button" variant="outline" onClick={() => navigate(-1)} disabled={isSubmitting} className="h-9 sm:h-10 text-sm">
             Cancel
           </Button>
         </div>

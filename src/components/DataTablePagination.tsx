@@ -49,7 +49,7 @@ export function DataTablePagination({
   };
 
   return (
-    <div className="flex items-center justify-end px-2 py-4 gap-4 border-t">
+    <div className="flex items-center justify-start px-2 py-4 gap-4 border-t">
       <div className="flex items-center gap-2">
         <p className="text-sm text-muted-foreground">Rows per page:</p>
         <Select

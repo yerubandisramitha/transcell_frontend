@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, Plus, User } from "lucide-react";
+import { Search, Plus, User, Phone, Mail, UserCheck, Eye, Edit, CreditCard, FlaskConical, Package } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "@/redux/store";
 import { listTransvidanCases } from "@/redux/Action/action";
@@ -8,6 +8,7 @@ import type { TransvidanListParams } from "@/services/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { DataTablePagination } from "@/components/DataTablePagination";
 import {
   Breadcrumb,
@@ -15,6 +16,33 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
 } from "@/components/ui/breadcrumb";
+
+// Status configuration for TransVidhan cases
+const STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: string; icon: React.ElementType }> = {
+  "payment-completed": {
+    label: "Payment Completed",
+    color: "text-blue-700",
+    bgColor: "bg-blue-100 border-blue-200",
+    icon: CreditCard,
+  },
+  "sample-processing": {
+    label: "Sample Processing",
+    color: "text-amber-700",
+    bgColor: "bg-amber-100 border-amber-200",
+    icon: FlaskConical,
+  },
+  "product-shipment": {
+    label: "Product Shipment",
+    color: "text-emerald-700",
+    bgColor: "bg-emerald-100 border-emerald-200",
+    icon: Package,
+  },
+};
+
+const getStatusDisplay = (status?: string) => {
+  if (!status) return { label: "Pending", color: "text-gray-600", bgColor: "bg-gray-100 border-gray-200", icon: null };
+  return STATUS_CONFIG[status] || { label: status.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()), color: "text-gray-600", bgColor: "bg-gray-100 border-gray-200", icon: null };
+};
 
 export default function TransVidhan() {
   const dispatch = useDispatch<AppDispatch>();
@@ -40,45 +68,47 @@ export default function TransVidhan() {
   };
 
   return (
-    <div className="min-h-screen p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbPage>TransVidhan - HSCT Personalization</BreadcrumbPage>
+            <BreadcrumbPage className="text-sm sm:text-base">TransVidhan - HSCT Personalization</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">TransVidhan</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
-            B2B HSCT Personalization & Cell Therapy Management
-          </p>
+      <div className="flex flex-col gap-3 sm:gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground">TransVidhan</h1>
+            <p className="text-xs sm:text-sm lg:text-base text-muted-foreground mt-1">
+              B2B HSCT Personalization & Cell Therapy Management
+            </p>
+          </div>
+          <Link to="/transvidhan/patient-enrollment" className="w-full sm:w-auto">
+            <Button className="w-full sm:w-auto text-sm">
+              <Plus className="h-4 w-4 mr-2" />
+              Create New Case
+            </Button>
+          </Link>
         </div>
-        <Link to="/transvidhan/patient-enrollment">
-          <Button className="w-full sm:w-auto">
-            <Plus className="h-4 w-4 mr-2" />
-            Create New Case
-          </Button>
-        </Link>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         <Card className="border-primary/20 hover:shadow-md transition-shadow">
-          <CardContent className="p-6">
+          <CardContent className="p-4 sm:p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Total Patients</p>
-                <p className="text-2xl font-bold text-foreground mt-1">
+                <p className="text-xs sm:text-sm text-muted-foreground">Total Patients</p>
+                <p className="text-xl sm:text-2xl font-bold text-foreground mt-1">
                   {pagination?.total || list.length}
                 </p>
               </div>
-              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                <User className="h-6 w-6 text-primary" />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                <User className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
               </div>
             </div>
           </CardContent>
@@ -87,14 +117,14 @@ export default function TransVidhan() {
 
       {/* Search */}
       <Card>
-        <CardContent className="p-4">
+        <CardContent className="p-3 sm:p-4">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search by patient name, ID, email, or phone..."
+              placeholder="Search by name, ID, email, or phone..."
               value={searchQuery}
               onChange={(e) => handleSearch(e.target.value)}
-              className="pl-10"
+              className="pl-10 text-sm sm:text-base h-9 sm:h-10"
             />
           </div>
         </CardContent>
@@ -102,74 +132,170 @@ export default function TransVidhan() {
 
       {/* Error Display */}
       {error && (
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+        <div className="bg-red-100 border border-red-400 text-red-700 px-3 sm:px-4 py-2 sm:py-3 rounded text-sm">
           {error}
         </div>
       )}
 
-      {/* Cases Table */}
-      <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-foreground">Cases</h2>
+      {/* Cases List */}
+      <div className="space-y-3 sm:space-y-4">
+        <h2 className="text-base sm:text-lg font-semibold text-foreground">Cases</h2>
         <Card>
           <CardContent className="p-0">
             {listLoading && list.length === 0 ? (
-              <div className="p-8 text-center text-muted-foreground">
+              <div className="p-6 sm:p-8 text-center text-sm text-muted-foreground">
                 Loading cases...
               </div>
             ) : list.length === 0 ? (
-              <div className="p-8 text-center text-muted-foreground">
+              <div className="p-6 sm:p-8 text-center text-sm text-muted-foreground">
                 No cases found
               </div>
             ) : (
-              <div className="rounded-md overflow-x-hidden">
-                <table className="w-full">
-                  <thead className="bg-primary/10">
-                    <tr className="border-b">
-                      <th className="text-left p-4 font-semibold text-sm">Name</th>
-                      <th className="text-left p-4 font-semibold text-sm">Gender</th>
-                      <th className="text-left p-4 font-semibold text-sm">Contact</th>
-                      <th className="text-left p-4 font-semibold text-sm">Email</th>
-                      <th className="text-left p-4 font-semibold text-sm">Attendant Name</th>
-                      {/* <th className="text-left p-4 font-semibold text-sm">Age</th> */}
-                      <th className="text-left p-4 font-semibold text-sm">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {list.map((case_) => (
-                      <tr key={case_.id} className="border-b hover:bg-muted/30 transition-colors">
-                        <td className="p-4">
-                          <div className="font-medium">
-                            {case_.first_name} {case_.last_name}
+              <>
+                {/* Mobile Card View */}
+                <div className="md:hidden p-3 space-y-3">
+                  {list.map((case_) => {
+                    const statusInfo = getStatusDisplay((case_ as any).status);
+                    const StatusIcon = statusInfo.icon;
+                    return (
+                      <Card key={case_.id} className="overflow-hidden border shadow-sm hover:shadow-md transition-shadow">
+                        {/* Status Bar */}
+                        <div className="h-1 bg-primary" />
+                        
+                        <CardContent className="p-4 space-y-4">
+                          {/* Patient Header */}
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <div className="h-11 w-11 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center flex-shrink-0 ring-2 ring-primary/10">
+                                <User className="h-5 w-5 text-primary" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <h3 className="font-semibold text-sm truncate text-foreground">
+                                  {case_.first_name} {case_.last_name}
+                                </h3>
+                                <p className="text-xs text-muted-foreground">
+                                  ID: {case_.id}
+                                </p>
+                              </div>
+                            </div>
+                            {case_.gender && (
+                              <Badge variant="outline" className="text-[10px] px-2 py-0.5 shrink-0">
+                                {case_.gender}
+                              </Badge>
+                            )}
                           </div>
-                          <div className="text-xs text-muted-foreground">ID: {case_.id}</div>
-                        </td>
-                        <td className="p-4 text-sm">{case_.gender || "-"}</td>
-                        <td className="p-4 text-sm">{case_.mobile_number}</td>
-                        <td className="p-4 text-sm">{case_.email}</td>
-                        <td className="p-4 text-sm">{case_.attendant_details?.name || "-"}</td>
-                        {/* <td className="p-4 text-sm">{case_.age !== undefined && case_.age !== null ? case_.age : "-"}</td> */}
-                        {/* <td className="p-4 text-sm">
-                          {case_.hospital_details?.name || "-"}
-                        </td> */}
-                        <td className="p-4">
-                          <div className="flex gap-2">
-                            <Link to={`/transvidhan/patient-view/${case_.id}`}>
-                              <Button variant="outline" size="sm">
+
+                          {/* Status Badge */}
+                          <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border ${statusInfo.bgColor}`}>
+                            {StatusIcon && <StatusIcon className={`h-4 w-4 ${statusInfo.color}`} />}
+                            <span className={`text-xs font-medium ${statusInfo.color}`}>
+                              {statusInfo.label}
+                            </span>
+                          </div>
+
+                          {/* Patient Details */}
+                          <div className="bg-muted/30 rounded-lg p-3 space-y-2.5">
+                            <div className="grid grid-cols-[24px_1fr] gap-2 text-sm items-center">
+                              <Phone className="h-4 w-4 text-muted-foreground" />
+                              <span className="font-medium truncate">{case_.mobile_number || "—"}</span>
+                            </div>
+                            <div className="grid grid-cols-[24px_1fr] gap-2 text-sm items-center">
+                              <Mail className="h-4 w-4 text-muted-foreground" />
+                              <span className="font-medium truncate">{case_.email || "—"}</span>
+                            </div>
+                            <div className="grid grid-cols-[24px_1fr] gap-2 text-sm items-center">
+                              <UserCheck className="h-4 w-4 text-muted-foreground" />
+                              <span className="font-medium truncate">
+                                {case_.attendant_details?.name || "No attendant"}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Actions */}
+                          <div className="flex gap-2 pt-1">
+                            <Link to={`/transvidhan/patient-view/${case_.id}`} className="flex-1">
+                              <Button variant="outline" size="sm" className="h-9 gap-2 w-full text-xs font-medium">
+                                <Eye className="h-4 w-4" />
                                 View
                               </Button>
                             </Link>
-                            <Link to={`/transvidhan/patient-edit/${case_.id}`}>
-                              <Button variant="outline" size="sm">
+                            <Link to={`/transvidhan/patient-edit/${case_.id}`} className="flex-1">
+                              <Button variant="outline" size="sm" className="h-9 gap-2 w-full text-xs font-medium">
+                                <Edit className="h-4 w-4" />
                                 Edit
                               </Button>
                             </Link>
                           </div>
-                        </td>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden md:block rounded-md overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-primary/10">
+                      <tr className="border-b">
+                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Name</th>
+                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Gender</th>
+                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Contact</th>
+                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm hidden lg:table-cell">Email</th>
+                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm hidden lg:table-cell">Attendant Name</th>
+                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Status</th>
+                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {list.map((case_) => {
+                        const statusInfo = getStatusDisplay((case_ as any).status);
+                        const StatusIcon = statusInfo.icon;
+                        return (
+                          <tr key={case_.id} className="border-b hover:bg-muted/30 transition-colors">
+                            <td className="p-3 lg:p-4">
+                              <div className="font-medium text-sm">
+                                {case_.first_name} {case_.last_name}
+                              </div>
+                              <div className="text-xs text-muted-foreground">ID: {case_.id}</div>
+                            </td>
+                            <td className="p-3 lg:p-4 text-xs lg:text-sm">{case_.gender || "-"}</td>
+                            <td className="p-3 lg:p-4 text-xs lg:text-sm">{case_.mobile_number}</td>
+                            <td className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
+                              <span className="truncate block max-w-[200px]">{case_.email}</span>
+                            </td>
+                            <td className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
+                              {case_.attendant_details?.name || "-"}
+                            </td>
+                            <td className="p-3 lg:p-4">
+                              <div className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-medium ${statusInfo.bgColor} ${statusInfo.color}`}>
+                                {StatusIcon && <StatusIcon className="h-3 w-3" />}
+                                <span className="hidden lg:inline">{statusInfo.label}</span>
+                                <span className="lg:hidden">{statusInfo.label.split(" ")[0]}</span>
+                              </div>
+                            </td>
+                            <td className="p-3 lg:p-4">
+                              <div className="flex gap-1.5 lg:gap-2">
+                                <Link to={`/transvidhan/patient-view/${case_.id}`}>
+                                  <Button variant="outline" size="sm" className="h-7 lg:h-8 text-xs gap-1.5">
+                                    <Eye className="h-3.5 w-3.5" />
+                                    <span className="hidden lg:inline">View</span>
+                                  </Button>
+                                </Link>
+                                <Link to={`/transvidhan/patient-edit/${case_.id}`}>
+                                  <Button variant="outline" size="sm" className="h-7 lg:h-8 text-xs gap-1.5">
+                                    <Edit className="h-3.5 w-3.5" />
+                                    <span className="hidden lg:inline">Edit</span>
+                                  </Button>
+                                </Link>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </CardContent>
         </Card>
@@ -177,19 +303,21 @@ export default function TransVidhan() {
 
       {/* Pagination */}
       {pagination && (
-        <DataTablePagination
-          pagination={{
-            page_no: pagination.page,
-            per_page: pagination.limit,
-            total_rows: pagination.total,
-            total_pages: pagination.totalPages,
-          }}
-          onPageChange={(page) => setCurrentPage(page)}
-          onPerPageChange={(newPerPage) => {
-            setPerPage(newPerPage);
-            setCurrentPage(1);
-          }}
-        />
+        <div className="border-t pt-3 sm:pt-4">
+          <DataTablePagination
+            pagination={{
+              page_no: pagination.page,
+              per_page: pagination.limit,
+              total_rows: pagination.total,
+              total_pages: pagination.totalPages,
+            }}
+            onPageChange={(page) => setCurrentPage(page)}
+            onPerPageChange={(newPerPage) => {
+              setPerPage(newPerPage);
+              setCurrentPage(1);
+            }}
+          />
+        </div>
       )}
     </div>
   );

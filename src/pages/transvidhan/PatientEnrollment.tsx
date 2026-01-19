@@ -707,51 +707,51 @@ export default function PatientEnrollment({
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link to="/transvidhan">TransVidhan</Link>
+              <Link to="/transvidhan" className="text-xs sm:text-sm">TransVidhan</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>Patient Enrollment</BreadcrumbPage>
+            <BreadcrumbPage className="text-xs sm:text-sm">Patient Enrollment</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
         <Link to="/transvidhan">
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-5 w-5" />
+          <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
         </Link>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
             Patient Enrollment
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             Register new patient for HSCT personalization
           </p>
         </div>
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="mx-auto space-y-6">
+      <form onSubmit={handleSubmit} className="mx-auto space-y-4 sm:space-y-6">
         {/* Patient Details */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <User className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <User className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Patient Details
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="patientFirstName">
                   First Name <span className="text-red-500">*</span>
@@ -809,9 +809,9 @@ export default function PatientEnrollment({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="patientDOB">
+                <Label htmlFor="patientDOB" className="text-sm">
                   Date of Birth
                 </Label>
                 <Input
@@ -819,15 +819,16 @@ export default function PatientEnrollment({
                   type="date"
                   value={formData.patientDOB}
                   onChange={(e) => handleDOBChange(e.target.value)}
+                  className="h-9 sm:h-10 text-sm"
                 />
                 {errors.patientDOB && (
-                  <p className="text-sm text-red-500 mt-1">
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">
                     {errors.patientDOB}
                   </p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="patientAge">
+                <Label htmlFor="patientAge" className="text-sm">
                   Age in Years
                 </Label>
                 <Input
@@ -835,18 +836,18 @@ export default function PatientEnrollment({
                   placeholder="Auto-calculated from DOB"
                   value={formData.patientAge}
                   readOnly
-                  className="bg-muted"
+                  className="bg-muted h-9 sm:h-10 text-sm"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="patientContact">
+                <Label htmlFor="patientContact" className="text-sm">
                   Contact Number <span className="text-red-500">*</span>
                 </Label>
                 <div className="flex items-center">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
+                  <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm h-9 sm:h-10">
                     +91
                   </span>
                   <Input
@@ -936,13 +937,13 @@ export default function PatientEnrollment({
 
         {/* Hospital & Doctor Details */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Hospital & Doctor Details
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2">
               <Label htmlFor="doctorName">
               Doctor's Name
@@ -1045,13 +1046,13 @@ export default function PatientEnrollment({
 
         {/* Patient Attendant Details */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Users className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Patient Attendant Details
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2">
               <Label htmlFor="attendantName">
                 Attendant Name <span className="text-red-500">*</span>
@@ -1070,13 +1071,13 @@ export default function PatientEnrollment({
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="attendantContact">
+                <Label htmlFor="attendantContact" className="text-sm">
                   Contact Number <span className="text-red-500">*</span>
                 </Label>
                 <div className="flex items-center">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
+                  <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm h-9 sm:h-10">
                     +91
                   </span>
                   <Input
@@ -1088,17 +1089,17 @@ export default function PatientEnrollment({
                       handleChange("attendantContact", e.target.value)
                     }
                     maxLength={10}
-                    className="rounded-l-none"
+                    className="rounded-l-none h-9 sm:h-10 text-sm"
                   />
                 </div>
                 {errors.attendantContact && (
-                  <p className="text-sm text-red-500 mt-1">
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">
                     {errors.attendantContact}
                   </p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="attendantRelationship">
+                <Label htmlFor="attendantRelationship" className="text-sm">
                   Relationship with Patient{" "}
                   <span className="text-red-500">*</span>
                 </Label>
@@ -1123,13 +1124,13 @@ export default function PatientEnrollment({
 
         {/* Medical Information */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Medical Information
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2">
               <Label htmlFor="patientCondition">
                 Condition of the Patient <span className="text-red-500">*</span>
@@ -1152,7 +1153,7 @@ export default function PatientEnrollment({
             </div>
 
             <div className="space-y-2">
-              <Label>
+              <Label className="text-sm">
                 Upload Medical Records <span className="text-red-500">*</span>
               </Label>
               <input
@@ -1165,15 +1166,15 @@ export default function PatientEnrollment({
                 disabled={detailsLoading || externalLoading}
               />
               <div 
-                className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-primary/50 transition-colors cursor-pointer"
+                className="border-2 border-dashed border-border rounded-lg p-4 sm:p-6 text-center hover:border-primary/50 transition-colors cursor-pointer"
                 onClick={() => document.getElementById('medicalRecordsUpload')?.click()}
               >
-                <Upload className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-                <p className="text-sm text-muted-foreground mb-3">
+                <Upload className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground mx-auto mb-2" />
+                <p className="text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">
                   Upload patient's medical records, test reports, and prescriptions
                 </p>
-                <Button type="button" variant="outline" size="sm" disabled={detailsLoading || externalLoading}>
-                  <Upload className="h-4 w-4 mr-2" />
+                <Button type="button" variant="outline" size="sm" disabled={detailsLoading || externalLoading} className="h-8 text-xs sm:text-sm">
+                  <Upload className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
                   Browse Files
                 </Button>
               </div>
@@ -1252,13 +1253,13 @@ export default function PatientEnrollment({
 
         {/* Donor Details */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Users className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Donor Details
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2">
               <Label htmlFor="donorName">
                 Donor Name <span className="text-red-500">*</span>
@@ -1277,9 +1278,9 @@ export default function PatientEnrollment({
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="donorDOB">
+                <Label htmlFor="donorDOB" className="text-sm">
                   Date of Birth <span className="text-red-500">*</span>
                 </Label>
                 <Input
@@ -1287,15 +1288,16 @@ export default function PatientEnrollment({
                   type="date"
                   value={formData.donorDOB}
                   onChange={(e) => handleChange("donorDOB", e.target.value)}
+                  className="h-9 sm:h-10 text-sm"
                 />
                 {errors.donorDOB && (
-                  <p className="text-sm text-red-500 mt-1">
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">
                     {errors.donorDOB}
                   </p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="donorRelationship">
+                <Label htmlFor="donorRelationship" className="text-sm">
                   Relationship with Patient{" "}
                   <span className="text-red-500">*</span>
                 </Label>
@@ -1342,9 +1344,9 @@ export default function PatientEnrollment({
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="donorEmail">
+                <Label htmlFor="donorEmail" className="text-sm">
                   Email ID <span className="text-red-500">*</span>
                 </Label>
                 <Input
@@ -1354,19 +1356,20 @@ export default function PatientEnrollment({
                   value={formData.donorEmail}
                   onChange={(e) => handleChange("donorEmail", e.target.value)}
                   maxLength={100}
+                  className="h-9 sm:h-10 text-sm"
                 />
                 {errors.donorEmail && (
-                  <p className="text-sm text-red-500 mt-1">
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">
                     {errors.donorEmail}
                   </p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="donorContact">
+                <Label htmlFor="donorContact" className="text-sm">
                   Contact Number <span className="text-red-500">*</span>
                 </Label>
                 <div className="flex items-center">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
+                  <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm h-9 sm:h-10">
                     +91
                   </span>
                   <Input
@@ -1410,13 +1413,13 @@ export default function PatientEnrollment({
 
         {/* Part B - Additional Details */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-primary" />
-              Part B - Additional Doctor & Hospital Details
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+              <span className="truncate">Part B - Additional Doctor & Hospital Details</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2">
               <Label htmlFor="partBDoctorName">
                 Doctor Name <span className="text-red-500">*</span>
@@ -1437,13 +1440,13 @@ export default function PatientEnrollment({
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="partBDoctorMobile">
+                <Label htmlFor="partBDoctorMobile" className="text-sm">
                   Doctor Mobile Number <span className="text-red-500">*</span>
                 </Label>
                 <div className="flex items-center">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
+                  <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm h-9 sm:h-10">
                     +91
                   </span>
                   <Input
@@ -1455,17 +1458,17 @@ export default function PatientEnrollment({
                       handleChange("partBDoctorMobile", e.target.value)
                     }
                     maxLength={10}
-                    className="rounded-l-none"
+                    className="rounded-l-none h-9 sm:h-10 text-sm"
                   />
                 </div>
                 {errors.partBDoctorMobile && (
-                  <p className="text-sm text-red-500 mt-1">
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">
                     {errors.partBDoctorMobile}
                   </p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="partBLandline">Landline Number</Label>
+                <Label htmlFor="partBLandline" className="text-sm">Landline Number</Label>
                 <Input
                   id="partBLandline"
                   placeholder="011 1234 5678"
@@ -1533,11 +1536,11 @@ export default function PatientEnrollment({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="partBHospitalContact">
+              <Label htmlFor="partBHospitalContact" className="text-sm">
                 Hospital Contact Details <span className="text-red-500">*</span>
               </Label>
               <div className="flex items-center">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
+                  <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm h-9 sm:h-10">
                     +91
                   </span>
                 <Input
@@ -1549,11 +1552,11 @@ export default function PatientEnrollment({
                     handleChange("partBHospitalContact", e.target.value)
                   }
                   maxLength={10}
-                  className="rounded-l-none"
+                  className="rounded-l-none h-9 sm:h-10 text-sm"
                 />
               </div>
               {errors.partBHospitalContact && (
-                <p className="text-sm text-red-500 mt-1">
+                <p className="text-xs sm:text-sm text-red-500 mt-1">
                   {errors.partBHospitalContact}
                 </p>
               )}
@@ -1608,8 +1611,8 @@ export default function PatientEnrollment({
 
         {/* Terms and Conditions */}
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-start space-x-3 p-4 border rounded-lg bg-muted/50">
+          <CardContent className="p-4 sm:p-6">
+            <div className="flex items-start space-x-2 sm:space-x-3 p-3 sm:p-4 border rounded-lg bg-muted/50">
               <Checkbox
                 id="terms"
                 checked={termsAccepted}
@@ -1634,14 +1637,14 @@ export default function PatientEnrollment({
               </div>
             </div>
             {errors.terms && (
-              <p className="text-sm text-red-500 mt-1">
+              <p className="text-xs sm:text-sm text-red-500 mt-1">
                 {errors.terms}
               </p>
             )}
 
             {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t mt-6">
-              <Button type="submit" className="w-full sm:flex-1">
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-3 sm:pt-4 border-t mt-4 sm:mt-6">
+              <Button type="submit" className="w-full sm:flex-1 h-9 sm:h-10 text-sm">
                 Enroll Patient & Continue
               </Button>
             </div>

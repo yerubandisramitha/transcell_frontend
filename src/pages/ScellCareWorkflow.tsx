@@ -154,19 +154,27 @@ const ScellCareWorkflow = () => {
   // Check if user is ADMIN
   const isAdmin = userRole === "ADMIN";
 
+  // Check if lead status is Rejected
+  const isLeadRejected = useMemo(() => {
+    return currentLead?.status?.toLowerCase() === "rejected";
+  }, [currentLead?.status]);
+
   // Check if telecalling section should be shown
   const shouldShowTelecalling = useMemo(() => {
     const telecallingRequiredValue = (currentLead as any)?.tele_calling_required;
     const isAllowedRole = userRole === "ADMIN" || userRole === "TELE_CALLER";
     
-    // For SCELLCARE_LEAD, never show the telecalling section (they only see waiting message)
+    // For SCELLCARE_LEAD, never show the telecalling section (they only see waiting message or rejected popup)
     if (isScellcareLead) {
       return false;
     }
     
-    // For ADMIN/TELE_CALLER, show section if tele_calling_required is "yes" OR "no"
+    // For ADMIN/TELE_CALLER, show section if:
+    // 1. tele_calling_required is "yes" OR "no"
+    // 2. OR lead status is "Rejected" (to show view-only data)
     if (isAllowedRole) {
-      return telecallingRequiredValue === "yes" || telecallingRequiredValue === "no";
+      const isRejected = currentLead?.status?.toLowerCase() === "rejected";
+      return telecallingRequiredValue === "yes" || telecallingRequiredValue === "no" || isRejected;
     }
     
     return false;
@@ -340,7 +348,7 @@ const ScellCareWorkflow = () => {
 
       // Paramedic data
       if (currentLead.paramedic_details) {
-        setDeliveryDate(currentLead.paramedic_details.delivery_date ? new Date(currentLead.paramedic_details.delivery_date) : undefined);
+        setDeliveryDate(currentLead.paramedic_details.delivery_date ? new Date(currentLead.paramedic_details.delivery_date) : undefined );
         setHospitalName(currentLead.paramedic_details.hospital_name || (currentLead.hospital_info as any)?.name || "");
         setParamedicName(currentLead.paramedic_details.paramedic_name || "");
         setContactNumber1(currentLead.paramedic_details.contact_number_1 || "");
@@ -355,7 +363,7 @@ const ScellCareWorkflow = () => {
         setSampleDispatchDetails(currentLead.paramedic_details.sample_dispatch_details || "");
       }
 
-      // Sample collection data
+      // Sample collection data - with fallback to paramedic_details
       if (currentLead.sample_collection) {
         setDateOfDelivery(currentLead.sample_collection.date_of_delivery ? new Date(currentLead.sample_collection.date_of_delivery) : undefined);
         setTimeOfDelivery(currentLead.sample_collection.time_of_delivery || "");
@@ -364,8 +372,14 @@ const ScellCareWorkflow = () => {
         setNatureOfCollection(currentLead.sample_collection.nature_of_collection || "");
         setSexOfBaby(currentLead.sample_collection.sex_of_baby || "");
         setBabyWeight(currentLead.sample_collection.baby_weight || "");
-        setDeliveryHospitalName(currentLead.sample_collection.hospital_name || "");
-        setHospitalCity(currentLead.sample_collection.hospital_city || currentLead.address?.city || "");
+        setDeliveryHospitalName(currentLead.sample_collection.hospital_name || currentLead.paramedic_details?.hospital_name || "");
+        setHospitalCity(currentLead.sample_collection.hospital_city || currentLead.paramedic_details?.hospital_location || currentLead.address?.city || "");
+      } else if (currentLead.paramedic_details) {
+        // Fallback to paramedic_details if sample_collection doesn't exist
+        setDateOfDelivery(currentLead.paramedic_details.delivery_date ? new Date(currentLead.paramedic_details.delivery_date) : undefined);
+        setTimeOfDelivery(currentLead.paramedic_details.time_of_delivery || "");
+        setDeliveryHospitalName(currentLead.paramedic_details.hospital_name || "");
+        setHospitalCity(currentLead.paramedic_details.hospital_location || currentLead.address?.city || "");
       }
 
       // Technical processing data
@@ -767,9 +781,6 @@ const ScellCareWorkflow = () => {
   const [obstetricianName, setObstetricianName] = useState(currentLead?.paramedic_details?.obstetrician_name || "");
   
   // New paramedic fields
-  const [deliveryDueDate, setDeliveryDueDate] = useState<Date | undefined>(
-    currentLead?.delivery_due_date ? new Date(currentLead.delivery_due_date) : undefined
-  );
   const [doctorName, setDoctorName] = useState(currentLead?.paramedic_details?.doctor_name || "");
   const [hospitalLocation, setHospitalLocation] = useState(currentLead?.paramedic_details?.hospital_location || "");
   const [kitboxNumber, setKitboxNumber] = useState(currentLead?.paramedic_details?.kitbox_number || "");
@@ -777,18 +788,28 @@ const ScellCareWorkflow = () => {
   const [sampleDispatchMethod, setSampleDispatchMethod] = useState(currentLead?.paramedic_details?.sample_dispatch_method || "");
   const [sampleDispatchDetails, setSampleDispatchDetails] = useState(currentLead?.paramedic_details?.sample_dispatch_details || "");
 
-  // Sample Collection states - Initialize from lead data
+  // Sample Collection states - Initialize from lead data (fallback to paramedic_details if sample_collection not available)
   const [dateOfDelivery, setDateOfDelivery] = useState<Date | undefined>(
-    currentLead?.sample_collection?.date_of_delivery ? new Date(currentLead.sample_collection.date_of_delivery) : undefined
+    currentLead?.sample_collection?.date_of_delivery 
+      ? new Date(currentLead.sample_collection.date_of_delivery) 
+      : currentLead?.paramedic_details?.delivery_date 
+        ? new Date(currentLead.paramedic_details.delivery_date) 
+        : undefined
   );
-  const [sampleCollectionTimeOfDelivery, setSampleCollectionTimeOfDelivery] = useState(currentLead?.sample_collection?.time_of_delivery || "");
+  const [sampleCollectionTimeOfDelivery, setSampleCollectionTimeOfDelivery] = useState(
+    currentLead?.sample_collection?.time_of_delivery || currentLead?.paramedic_details?.time_of_delivery || ""
+  );
   const [timeInterval, setTimeInterval] = useState(currentLead?.sample_collection?.time_interval || "");
   const [natureOfDelivery, setNatureOfDelivery] = useState(currentLead?.sample_collection?.nature_of_delivery || "");
   const [natureOfCollection, setNatureOfCollection] = useState(currentLead?.sample_collection?.nature_of_collection || "");
   const [sexOfBaby, setSexOfBaby] = useState(currentLead?.sample_collection?.sex_of_baby || "");
   const [babyWeight, setBabyWeight] = useState(currentLead?.sample_collection?.baby_weight || "");
-  const [deliveryHospitalName, setDeliveryHospitalName] = useState(currentLead?.sample_collection?.hospital_name || "");
-  const [hospitalCity, setHospitalCity] = useState(currentLead?.sample_collection?.hospital_city || currentLead?.address?.city || "");
+  const [deliveryHospitalName, setDeliveryHospitalName] = useState(
+    currentLead?.sample_collection?.hospital_name || currentLead?.paramedic_details?.hospital_name || ""
+  );
+  const [hospitalCity, setHospitalCity] = useState(
+    currentLead?.sample_collection?.hospital_city || currentLead?.paramedic_details?.hospital_location || currentLead?.address?.city || ""
+  );
 
   // Technical Team Processing states - Initialize from lead data
   const [motherName, setMotherName] = useState(currentLead?.mother_name || "");
@@ -1040,8 +1061,8 @@ const ScellCareWorkflow = () => {
     if (callOutcome === 'interested' && !salesExecutive) {
       newErrors.salesExecutive = "Sales executive allocation is required";
     }
-    if (callOutcome === 'not-interested' && !telecallingRemarks.trim()) {
-      newErrors.telecallingRemarks = "Remarks are mandatory when Not Interested is selected";
+    if (callOutcome === 'rejected' && !telecallingRemarks.trim()) {
+      newErrors.telecallingRemarks = "Remarks are mandatory when Rejected is selected";
     }
     if (telecallingRemarks.length > 500) {
       newErrors.telecallingRemarks = "Remarks must be 500 characters or less";
@@ -1281,8 +1302,8 @@ const ScellCareWorkflow = () => {
     const newErrors: Record<string, string> = {};
 
     // Validation for paramedic assignment
-    if (!deliveryDueDate) {
-      newErrors.deliveryDueDate = "Delivery due date is required";
+    if (!deliveryDate) {
+      newErrors.deliveryDate = "Delivery due date is required";
     }
     if (!paramedicName.trim()) {
       newErrors.paramedicName = "Paramedic name is required";
@@ -1301,9 +1322,6 @@ const ScellCareWorkflow = () => {
     }
     if (!kitboxNumber.trim()) {
       newErrors.kitboxNumber = "Kitbox number is required";
-    }
-    if (!deliveryDate) {
-      newErrors.deliveryDate = "Delivery date is required";
     }
     if (!timeOfDelivery.trim()) {
       newErrors.timeOfDelivery = "Time of delivery is required";
@@ -1330,7 +1348,6 @@ const ScellCareWorkflow = () => {
     try {
       await (dispatch(updateScellcareLead(id!, {
         status: "Sample Collection",
-        delivery_due_date: deliveryDueDate?.toISOString().split('T')[0],
         paramedic_details: {
           delivery_date: deliveryDate?.toISOString().split('T')[0],
           hospital_name: hospitalName,
@@ -2161,13 +2178,66 @@ const ScellCareWorkflow = () => {
         </div>
       )}
 
+      {/* Rejected Status Card for SCELLCARE_LEAD */}
+      {isScellcareLead && isLeadRejected && (
+        <div className="mb-6">
+          <Card className="border-2 border-red-200 max-w-2xl mx-auto">
+            <CardContent className="p-6 text-center space-y-4">
+              <div className="flex justify-center">
+                <div className="w-16 h-16 rounded-full flex items-center justify-center bg-red-100 dark:bg-red-900/30">
+                  <X className="h-8 w-8 text-red-600 dark:text-red-400" />
+                </div>
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-red-600 dark:text-red-400 mb-2">
+                  Lead Rejected
+                </h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  This lead has been rejected.
+                </p>
+                {(currentLead as any)?.call_remarks && (
+                  <div className="space-y-2 text-left max-w-md mx-auto">
+                    <div className="flex items-start gap-2">
+                      <span className="text-sm font-semibold text-foreground">Remarks:</span>
+                    </div>
+                    <div className="bg-muted/50 rounded-lg p-3">
+                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                        {(currentLead as any)?.call_remarks}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+              {/* <Button 
+                variant="outline" 
+                onClick={() => navigate("/scellcare")}
+                className="w-full mt-4"
+              >
+                Back to List
+              </Button> */}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Telecalling Section - Show only if tele_calling_required is "yes" and user role is ADMIN or TELE_CALLER */}
       {shouldShowTelecalling && (
-      <Card ref={telecallingRef} className={telecallingCompleted ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" : ""}>
+      <Card ref={telecallingRef} className={
+        isLeadRejected 
+          ? "border-red-200 bg-red-50/30 dark:bg-red-950/10" 
+          : telecallingCompleted 
+            ? "border-green-200 bg-green-50/30 dark:bg-green-950/10" 
+            : ""
+      }>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             {telecallingRequired ? "Telecalling & Sales Engagement" : "Sales Engagement"}
-            {telecallingCompleted && (
+            {isLeadRejected ? (
+              <>
+                <X className="w-5 h-5 text-red-500" />
+                <span className="text-xs font-normal text-red-600 dark:text-red-400 ml-auto">(Rejected - View Only)</span>
+              </>
+            ) : telecallingCompleted && (
               <>
                 <Check className="w-5 h-5 text-green-500" />
                 <span className="text-xs font-normal text-green-600 dark:text-green-400 ml-auto">(Completed - View Only)</span>
@@ -2204,7 +2274,7 @@ const ScellCareWorkflow = () => {
                 </div>
                 <Button 
                   onClick={handleCallLead}
-                  disabled={telecallingCompleted}
+                  disabled={telecallingCompleted || isLeadRejected}
                   size="sm"
                   className="gap-2 w-full sm:w-auto h-9"
                 >
@@ -2224,16 +2294,12 @@ const ScellCareWorkflow = () => {
                   setCallOutcome(value);
                   clearError("callOutcome");
                 }} 
-                disabled={telecallingCompleted}
+                disabled={telecallingCompleted || isLeadRejected}
                 className={errors.callOutcome ? "rounded-lg border border-red-500 p-2" : ""}
               >
                 <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border hover:bg-accent/50 transition-colors">
                   <RadioGroupItem value="interested" id="interested" />
                   <Label htmlFor="interested" className="cursor-pointer flex-1 text-sm sm:text-base">Interested</Label>
-                </div>
-                <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border hover:bg-accent/50 transition-colors">
-                  <RadioGroupItem value="not-interested" id="not-interested" />
-                  <Label htmlFor="not-interested" className="cursor-pointer flex-1 text-sm sm:text-base">Not Interested</Label>
                 </div>
                 <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border hover:bg-accent/50 transition-colors">
                   <RadioGroupItem value="rejected" id="rejected" />
@@ -2278,7 +2344,7 @@ const ScellCareWorkflow = () => {
                           clearError("followUpDate");
                         }} 
                         disabled={(date) =>
-                          date < new Date(new Date().setHours(0, 0, 0, 0)) || telecallingCompleted
+                          date < new Date(new Date().setHours(0, 0, 0, 0)) || telecallingCompleted || isLeadRejected
                         }
                         initialFocus 
                         className="pointer-events-auto" 
@@ -2309,7 +2375,7 @@ const ScellCareWorkflow = () => {
                     setSelectedExecutiveName(se?.full_name || "");
                     clearError("salesExecutive");
                   }} 
-                  disabled={telecallingCompleted}
+                  disabled={telecallingCompleted || isLeadRejected}
                 >
                   <SelectTrigger className={`h-9 ${errors.salesExecutive ? "border-red-500" : ""}`}>
                     <SelectValue placeholder="Select executive" />
@@ -2342,7 +2408,7 @@ const ScellCareWorkflow = () => {
               </div>
 
               <div className="flex items-end">
-                <Button onClick={() => setShowScheduleModal(true)} disabled={telecallingCompleted} size="sm" className="w-full h-9">
+                <Button onClick={() => setShowScheduleModal(true)} disabled={telecallingCompleted || isLeadRejected} size="sm" className="w-full h-9">
                   Schedule Appointment
                 </Button>
               </div>
@@ -2378,14 +2444,14 @@ const ScellCareWorkflow = () => {
           )}
 
           <div className="space-y-2">
-            <Label className="font-semibold">Remarks{callOutcome === 'not-interested' && <span className="text-red-500"> *</span>}</Label>
+            <Label className="font-semibold">Remarks{callOutcome === 'rejected' && <span className="text-red-500"> *</span>}</Label>
             <Textarea
               value={telecallingRemarks}
               onChange={(e) => {
                 setTelecallingRemarks(e.target.value);
                 clearError("telecallingRemarks");
               }}
-              disabled={telecallingCompleted}
+              disabled={telecallingCompleted || isLeadRejected}
               rows={4}
               maxLength={500}
               placeholder="Enter any additional remarks..."
@@ -2398,14 +2464,17 @@ const ScellCareWorkflow = () => {
             )}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Button variant="outline" onClick={handleSaveDraft} disabled={telecallingCompleted} size="sm" className="w-full sm:w-auto">
-              Save Draft
-            </Button>
-            <Button onClick={handleMarkTelecallingDone} disabled={telecallingCompleted} size="sm" className="flex-1">
-              Save
-            </Button>
-          </div>
+          {/* Hide action buttons when lead is rejected */}
+          {!isLeadRejected && (
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Button variant="outline" onClick={handleSaveDraft} disabled={telecallingCompleted} size="sm" className="w-full sm:w-auto">
+                Save Draft
+              </Button>
+              <Button onClick={handleMarkTelecallingDone} disabled={telecallingCompleted} size="sm" className="flex-1">
+                Save
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
       )}
@@ -3541,20 +3610,20 @@ const ScellCareWorkflow = () => {
                       <Button 
                         variant="outline" 
                         size="sm" 
-                        className={`w-full justify-start h-9 ${errors.deliveryDueDate ? "border-red-500" : ""}`} 
+                        className={`w-full justify-start h-9 ${errors.deliveryDate ? "border-red-500" : ""}`} 
                         disabled={paramedicCompleted && sampleCollectionCompleted}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
-                        {deliveryDueDate ? format(deliveryDueDate, "PPP") : "Pick a date"}
+                        {deliveryDate ? format(deliveryDate, "PPP") : "Pick a date"}
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0">
                       <Calendar 
                         mode="single" 
-                        selected={deliveryDueDate} 
+                        selected={deliveryDate} 
                         onSelect={(date) => {
-                          setDeliveryDueDate(date);
-                          clearError("deliveryDueDate");
+                          setDeliveryDate(date);
+                          clearError("deliveryDate");
                         }} 
                         disabled={(date) => date < startOfDay(new Date())}
                         initialFocus 
@@ -3562,8 +3631,25 @@ const ScellCareWorkflow = () => {
                       />
                     </PopoverContent>
                   </Popover>
-                  {errors.deliveryDueDate && (
-                    <p className="text-sm text-red-500 mt-1">{errors.deliveryDueDate}</p>
+                  {errors.deliveryDate && (
+                    <p className="text-sm text-red-500 mt-1">{errors.deliveryDate}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="font-semibold text-sm sm:text-base">Time of Delivery <span className="text-red-500">*</span></Label>
+                  <Input
+                    type="time"
+                    value={timeOfDelivery}
+                    onChange={(e) => {
+                      setTimeOfDelivery(e.target.value);
+                      clearError("timeOfDelivery");
+                    }}
+                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    className={`h-9 text-sm sm:text-base ${errors.timeOfDelivery ? "border-red-500" : ""}`}
+                  />
+                  {errors.timeOfDelivery && (
+                    <p className="text-xs sm:text-sm text-red-500 mt-1">{errors.timeOfDelivery}</p>
                   )}
                 </div>
 
@@ -3679,57 +3765,6 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold text-sm sm:text-base">Pick a Date <span className="text-red-500">*</span></Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button 
-                        variant="outline" 
-                        size="sm" 
-                        className={`w-full justify-start h-9 ${errors.deliveryDate ? "border-red-500" : ""}`} 
-                        disabled={paramedicCompleted && sampleCollectionCompleted}
-                      >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {deliveryDate ? format(deliveryDate, "PPP") : "Pick a date"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
-                      <Calendar 
-                        mode="single" 
-                        selected={deliveryDate} 
-                        onSelect={(date) => {
-                          setDeliveryDate(date);
-                          clearError("deliveryDate");
-                        }} 
-                        // Disable only past dates; keep today enabled.
-                        disabled={(date) => date < startOfDay(new Date())}
-                        initialFocus 
-                        className="pointer-events-auto" 
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  {errors.deliveryDate && (
-                    <p className="text-sm text-red-500 mt-1">{errors.deliveryDate}</p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="font-semibold text-sm sm:text-base">Time of Delivery <span className="text-red-500">*</span></Label>
-                  <Input
-                    type="time"
-                    value={timeOfDelivery}
-                    onChange={(e) => {
-                      setTimeOfDelivery(e.target.value);
-                      clearError("timeOfDelivery");
-                    }}
-                    disabled={paramedicCompleted && sampleCollectionCompleted}
-                    className={`h-9 text-sm sm:text-base ${errors.timeOfDelivery ? "border-red-500" : ""}`}
-                  />
-                  {errors.timeOfDelivery && (
-                    <p className="text-xs sm:text-sm text-red-500 mt-1">{errors.timeOfDelivery}</p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
                   <Label className="font-semibold text-sm sm:text-base">Obstetrician Name <span className="text-red-500">*</span></Label>
                   <Input
                     value={obstetricianName}
@@ -3817,11 +3852,11 @@ const ScellCareWorkflow = () => {
                       <div>
                         <p className="font-semibold text-green-800 dark:text-green-400">SMS Sent Successfully</p>
                         <p className="text-sm text-green-700 dark:text-green-500">SMS sent to the Paramedic and Client</p>
-                </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
               {!(paramedicCompleted && sampleCollectionCompleted) && (
                 <div className="flex justify-end">

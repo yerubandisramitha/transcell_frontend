@@ -51,14 +51,14 @@ const telecallingStats = [
     bgColor: "bg-success/5",
     progress: 50,
   },
-  {
-    title: "Not Interested",
-    value: "312",
-    icon: PhoneOff,
-    color: "text-destructive",
-    bgColor: "bg-destructive/5",
-    progress: 36,
-  },
+  // {
+  //   title: "Not Interested",
+  //   value: "312",
+  //   icon: PhoneOff,
+  //   color: "text-destructive",
+  //   bgColor: "bg-destructive/5",
+  //   progress: 36,
+  // },
 ];
 
 export default function Dashboard() {
@@ -408,15 +408,15 @@ export default function Dashboard() {
         borderColor: "border-success/40",
         iconBg: "bg-success/10",
       });
-      cards.push({
-        title: "Not Interested Leads",
-        value: formatNumber(counsellorMetrics.notInterestedLeads || 0),
-        icon: PhoneOff,
-        color: "text-muted-foreground",
-        bgColor: "from-muted/5 to-muted/10",
-        borderColor: "border-muted/40",
-        iconBg: "bg-muted/10",
-      });
+      // cards.push({
+      //   title: "Not Interested Leads",
+      //   value: formatNumber(counsellorMetrics.notInterestedLeads || 0),
+      //   icon: PhoneOff,
+      //   color: "text-muted-foreground",
+      //   bgColor: "from-muted/5 to-muted/10",
+      //   borderColor: "border-muted/40",
+      //   iconBg: "bg-muted/10",
+      // });
       cards.push({
         title: "Interested Leads",
         value: formatNumber(counsellorMetrics.interestedLeads || 0),
@@ -450,15 +450,15 @@ export default function Dashboard() {
         borderColor: "border-primary/40",
         iconBg: "bg-primary/10",
       });
-      cards.push({
-        title: "Not Interested Leads",
-        value: formatNumber(salesExecutiveMetrics.notInterestedLeads || 0),
-        icon: PhoneOff,
-        color: "text-muted-foreground",
-        bgColor: "from-muted/5 to-muted/10",
-        borderColor: "border-muted/40",
-        iconBg: "bg-muted/10",
-      });
+      // cards.push({
+      //   title: "Not Interested Leads",
+      //   value: formatNumber(salesExecutiveMetrics.notInterestedLeads || 0),
+      //   icon: PhoneOff,
+      //   color: "text-muted-foreground",
+      //   bgColor: "from-muted/5 to-muted/10",
+      //   borderColor: "border-muted/40",
+      //   iconBg: "bg-muted/10",
+      // });
       cards.push({
         title: "Rejected Leads",
         value: formatNumber(salesExecutiveMetrics.rejectedLeads || 0),

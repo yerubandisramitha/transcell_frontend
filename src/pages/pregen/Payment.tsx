@@ -236,49 +236,49 @@ export default function Payment() {
   // Check if user has PREGEN role
   if (!isPregenUser) {
     return (
-      <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
+      <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/pregen">Pregen / TransGENID</Link>
+                <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>Payment</BreadcrumbPage>
+              <BreadcrumbPage className="text-xs sm:text-sm">Payment</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
           <Link to="/pregen">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-5 w-5" />
+            <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+              <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
               Enrollment Payment
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Genetic Counseling Workflow - Step 2 of 7
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+              Genetic Counseling Workflow - Step 1 of 5
             </p>
           </div>
         </div>
 
-        <div className="mx-auto flex items-center justify-center min-h-[400px]">
-          <Card className="max-w-md">
-            <CardContent className="p-6 space-y-4 text-center">
-              <div className="mx-auto w-16 h-16 rounded-full bg-yellow-100 dark:bg-yellow-900/20 flex items-center justify-center mb-2">
-                <Clock className="h-10 w-10 text-yellow-600 dark:text-yellow-500" />
+        <div className="mx-auto flex items-center justify-center min-h-[300px] sm:min-h-[400px]">
+          <Card className="max-w-md w-full mx-3 sm:mx-0">
+            <CardContent className="p-4 sm:p-6 space-y-3 sm:space-y-4 text-center">
+              <div className="mx-auto w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-yellow-100 dark:bg-yellow-900/20 flex items-center justify-center mb-2">
+                <Clock className="h-7 w-7 sm:h-10 sm:w-10 text-yellow-600 dark:text-yellow-500" />
               </div>
-              <h2 className="text-lg font-semibold">Payment Pending</h2>
-              <p className="text-sm text-muted-foreground">
+              <h2 className="text-base sm:text-lg font-semibold">Payment Pending</h2>
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 Client payment is currently pending. Please wait for the payment to be completed.
               </p>
-              <div className="flex flex-col gap-3 mt-6">
-                <Button onClick={() => navigate("/pregen")}>
+              <div className="flex flex-col gap-2 sm:gap-3 mt-4 sm:mt-6">
+                <Button onClick={() => navigate("/pregen")} className="h-9 sm:h-10 text-sm">
                   Back to List
                 </Button>
               </div>
@@ -325,57 +325,57 @@ export default function Payment() {
       typeof client.payment_amount === "number" ? client.payment_amount : null;
 
     return (
-      <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
+      <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/pregen">Pregen / TransGENID</Link>
+                <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>Payment</BreadcrumbPage>
+              <BreadcrumbPage className="text-xs sm:text-sm">Payment</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
           <Link to="/pregen">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-5 w-5" />
+            <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+              <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
               Enrollment Payment
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Genetic Counseling Workflow - Step 2 of 7
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+              Genetic Counseling Workflow - Step 1 of 5
             </p>
           </div>
         </div>
 
-        <div className="mx-auto flex items-center justify-center min-h-[400px]">
-          <Card className="max-w-md">
-            <CardContent className="p-6 space-y-4 text-center">
-              <div className="mx-auto w-16 h-16 rounded-full bg-success/10 flex items-center justify-center mb-2">
-                <CheckCircle2 className="h-10 w-10 text-success" />
+        <div className="mx-auto flex items-center justify-center min-h-[300px] sm:min-h-[400px]">
+          <Card className="max-w-md w-full mx-3 sm:mx-0">
+            <CardContent className="p-4 sm:p-6 space-y-3 sm:space-y-4 text-center">
+              <div className="mx-auto w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-success/10 flex items-center justify-center mb-2">
+                <CheckCircle2 className="h-7 w-7 sm:h-10 sm:w-10 text-success" />
               </div>
-              <h2 className="text-lg font-semibold">Payment already completed</h2>
-              <p className="text-sm text-muted-foreground">
+              <h2 className="text-base sm:text-lg font-semibold">Payment already completed</h2>
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 Your enrollment payment has already been processed. Continue to the next step.
               </p>
 
-              <div className="mt-2 rounded-md border bg-muted/30 p-4 text-left space-y-2">
-                <p className="text-sm font-medium text-foreground">Payment Summary</p>
-                <div className="flex items-center justify-between gap-3 text-sm">
+              <div className="mt-2 rounded-md border bg-muted/30 p-3 sm:p-4 text-left space-y-2">
+                <p className="text-xs sm:text-sm font-medium text-foreground">Payment Summary</p>
+                <div className="flex items-center justify-between gap-2 sm:gap-3 text-xs sm:text-sm">
                   <span className="text-muted-foreground">Package</span>
                   <span className="font-medium text-foreground text-right">
                     {paidPackage}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-3 text-sm">
+                <div className="flex items-center justify-between gap-2 sm:gap-3 text-xs sm:text-sm">
                   <span className="text-muted-foreground">Amount</span>
                   <span className="font-semibold text-foreground">
                     {paidAmount !== null ? `₹${paidAmount.toLocaleString()}` : "—"}
@@ -383,13 +383,14 @@ export default function Payment() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3 mt-6">
-                <Button onClick={() => navigate(getStagePath("health-check", clientId))}>
+              <div className="flex flex-col gap-2 sm:gap-3 mt-4 sm:mt-6">
+                <Button onClick={() => navigate(getStagePath("health-check", clientId))} className="h-9 sm:h-10 text-sm">
                   Continue to Health Check
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => navigate("/pregen")}
+                  className="h-9 sm:h-10 text-sm"
                 >
                   Back to Enrollment
                 </Button>
@@ -418,58 +419,58 @@ export default function Payment() {
   }
 
   return (
-    <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link to="/pregen">Pregen / TransGENID</Link>
+              <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>Payment</BreadcrumbPage>
+            <BreadcrumbPage className="text-xs sm:text-sm">Payment</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
         <Link to="/pregen">
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-5 w-5" />
+          <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
             Enrollment Payment
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Genetic Counseling Workflow - Step 2 of 7
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+            Genetic Counseling Workflow - Step 1 of 5
           </p>
         </div>
       </div>
 
-      <div className="mx-auto space-y-6">
+      <div className="mx-auto space-y-4 sm:space-y-6">
         <Card className="border-primary/20">
-          <CardHeader className="bg-primary/5">
-            <CardTitle className="flex items-center justify-between">
+          <CardHeader className="bg-primary/5 p-4 sm:p-6">
+            <CardTitle className="flex items-center justify-between text-base sm:text-lg">
               <span>Package Details</span>
-              <CreditCard className="h-5 w-5 text-primary" />
+              <CreditCard className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
             </CardTitle>
           </CardHeader>
-          <CardContent className="p-6">
+          <CardContent className="p-4 sm:p-6">
             <div className="space-y-3">
-              <div className="flex justify-between items-start">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2">
                 <div>
-                  <p className="font-semibold text-foreground">
+                  <p className="font-semibold text-sm sm:text-base text-foreground">
                     {packageName}
                   </p>
                   {client && (
-                    <p className="text-sm text-muted-foreground mt-1">
+                    <p className="text-xs sm:text-sm text-muted-foreground mt-1">
                       Client: {client.first_name} {client.last_name}
                     </p>
                   )}
-                  <p className="text-sm text-muted-foreground mt-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground mt-1">
                     {selectedPaymentType?.description ||
                       "Select a payment option to continue with the enrollment payment."}
                   </p>
@@ -478,30 +479,30 @@ export default function Payment() {
 
               <div className="pt-2">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-sm font-medium text-foreground">Payment Options</p>
+                  <p className="text-xs sm:text-sm font-medium text-foreground">Payment Options</p>
                   {paymentTypesLoading && (
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs text-muted-foreground">
+                      <Loader2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 animate-spin" />
                       Loading...
                     </div>
                   )}
                 </div>
 
                 {paymentTypesError && (
-                  <div className="mt-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+                  <div className="mt-2 rounded-md border border-destructive/30 bg-destructive/5 p-2 sm:p-3 text-[10px] sm:text-xs text-destructive">
                     {paymentTypesError}
                   </div>
                 )}
 
                 {!paymentTypesLoading && !paymentTypesError && paymentTypes.length === 0 && (
-                  <div className="mt-2 rounded-md border border-muted p-3 text-xs text-muted-foreground">
+                  <div className="mt-2 rounded-md border border-muted p-2 sm:p-3 text-[10px] sm:text-xs text-muted-foreground">
                     No payment options available.
                   </div>
                 )}
 
                 {paymentTypes.length > 0 && (
                   <RadioGroup
-                    className="mt-3 space-y-3"
+                    className="mt-2 sm:mt-3 space-y-2 sm:space-y-3"
                     value={selectedPaymentTypeId}
                     onValueChange={setSelectedPaymentTypeId}
                   >
@@ -510,26 +511,21 @@ export default function Payment() {
                       .map((pt) => (
                         <div
                           key={pt.id}
-                          className="flex items-start justify-between gap-3 rounded-md border p-3"
+                          className="flex items-start justify-between gap-2 sm:gap-3 rounded-md border p-2.5 sm:p-3"
                         >
-                          <div className="flex items-start gap-3">
-                            <RadioGroupItem value={String(pt.id)} id={`payment-type-${pt.id}`} />
-                            <div className="space-y-1">
+                          <div className="flex items-start gap-2 sm:gap-3">
+                            <RadioGroupItem value={String(pt.id)} id={`payment-type-${pt.id}`} className="mt-0.5" />
+                            <div className="space-y-0.5 sm:space-y-1">
                               <Label
                                 htmlFor={`payment-type-${pt.id}`}
-                                className="font-medium"
+                                className="font-medium text-xs sm:text-sm"
                               >
                                 {pt.payment_type_name}
                               </Label>
-                              {/* {pt.description && (
-                                <p className="text-xs text-muted-foreground">
-                                  {pt.description}
-                                </p>
-                              )} */}
                             </div>
                           </div>
                           <div className="text-right">
-                            <p className="text-sm font-semibold text-foreground">
+                            <p className="text-xs sm:text-sm font-semibold text-foreground">
                               ₹{Number(pt.amount || 0).toLocaleString()}
                             </p>
                           </div>
@@ -539,29 +535,29 @@ export default function Payment() {
                 )}
               </div>
 
-              <div className="pt-4 border-t flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="pt-3 sm:pt-4 border-t flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
                 <div className="flex flex-col">
-                  <span className="text-lg font-semibold text-foreground">
+                  <span className="text-sm sm:text-lg font-semibold text-foreground">
                     Enrollment Fee
                   </span>
-                  <span className="text-2xl font-bold text-primary">
+                  <span className="text-xl sm:text-2xl font-bold text-primary">
                     ₹{Number(selectedAmount || 0).toLocaleString()}
                   </span>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-3">
+                <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                   <Button
                     onClick={handlePayment}
-                    className="w-full sm:w-auto"
+                    className="w-full sm:w-auto h-9 sm:h-10 text-sm"
                     disabled={isSaving || !selectedPaymentType || paymentTypesLoading}
                   >
                     {isSaving && (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
                     )}
                     Pay ₹{Number(selectedAmount || 0).toLocaleString()}
                   </Button>
                   <Button
                     variant="outline"
-                    className="w-full sm:w-auto"
+                    className="w-full sm:w-auto h-9 sm:h-10 text-sm"
                     onClick={() => navigate("/pregen")}
                     disabled={isSaving}
                   >

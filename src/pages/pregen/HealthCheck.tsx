@@ -289,49 +289,49 @@ export default function HealthCheck() {
   // Show pending card for ADMIN users when client status is "Payment Completed"
   if ((isAdmin || isPregenTechnician) && isHealthCheckPending) {
     return (
-      <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
+      <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/pregen">Pregen / TransGENID</Link>
+                <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>Health Check Form</BreadcrumbPage>
+              <BreadcrumbPage className="text-xs sm:text-sm">Health Check Form</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
           <Link to="/pregen">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-5 w-5" />
+            <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+              <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
             </Button>
           </Link>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
               Health Check Form
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Genetic Counseling Workflow - Step 3 of 7
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+              Genetic Counseling Workflow - Step 2 of 5
             </p>
           </div>
         </div>
 
-        <div className="mx-auto flex items-center justify-center min-h-[400px]">
-          <Card className="max-w-md">
-            <CardContent className="p-6 space-y-4 text-center">
-              <div className="mx-auto w-16 h-16 rounded-full bg-yellow-100 dark:bg-yellow-900/20 flex items-center justify-center mb-2">
-                <Clock className="h-10 w-10 text-yellow-600 dark:text-yellow-500" />
+        <div className="mx-auto flex items-center justify-center min-h-[300px] sm:min-h-[400px]">
+          <Card className="max-w-md w-full mx-3 sm:mx-0">
+            <CardContent className="p-4 sm:p-6 space-y-3 sm:space-y-4 text-center">
+              <div className="mx-auto w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-yellow-100 dark:bg-yellow-900/20 flex items-center justify-center mb-2">
+                <Clock className="h-7 w-7 sm:h-10 sm:w-10 text-yellow-600 dark:text-yellow-500" />
               </div>
-              <h2 className="text-lg font-semibold">Health Check Is Pending</h2>
-              <p className="text-sm text-muted-foreground">
+              <h2 className="text-base sm:text-lg font-semibold">Health Check Is Pending</h2>
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 Client payment has been completed. Health check form is pending completion by the client.
               </p>
-              <div className="flex flex-col gap-3 mt-6">
-                <Button onClick={() => navigate("/pregen")}>
+              <div className="flex flex-col gap-2 sm:gap-3 mt-4 sm:mt-6">
+                <Button onClick={() => navigate("/pregen")} className="h-9 sm:h-10 text-sm">
                   Back to List
                 </Button>
               </div>
@@ -618,43 +618,37 @@ export default function HealthCheck() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link to="/pregen">Pregen / TransGENID</Link>
+              <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>Health Check Form</BreadcrumbPage>
+            <BreadcrumbPage className="text-xs sm:text-sm">Health Check Form</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
       {/* Header */}
-      <div className="flex items-center gap-4">
-      <Link to="/pregen">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-          </Link>
-        <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+        <Link to="/pregen">
+          <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+          </Button>
+        </Link>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
               Health Check Form
             </h1>
-            {/* {isViewOnly && (
-              <div className="flex items-center gap-2 px-3 py-1 bg-muted rounded-md">
-                <Eye className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground font-medium">View Only</span>
-              </div>
-            )} */}
           </div>
-          <p className="text-sm text-muted-foreground mt-1">
-            Genetic Counseling Workflow - Step 3 of 7
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+            Genetic Counseling Workflow - Step 2 of 5
           </p>
         </div>
         {(() => {
@@ -665,8 +659,8 @@ export default function HealthCheck() {
           const nextStage = getNextCompletedStage("health-check", client?.enrollment_step);
           return nextStage ? (
             <Link to={getStagePath(nextStage, clientId)}>
-              <Button variant="ghost" size="icon">
-                <ArrowRight className="h-5 w-5" />
+              <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+                <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
             </Link>
           ) : null;
@@ -674,20 +668,20 @@ export default function HealthCheck() {
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="mx-auto space-y-6">
+      <form onSubmit={handleSubmit} className="mx-auto space-y-4 sm:space-y-6">
         {/* Medical Details */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Heart className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Heart className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Medical Details
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             {/* Chronic Disease Question */}
-            <div className="space-y-4">
-              <div className="space-y-3">
-                <Label>
+            <div className="space-y-3 sm:space-y-4">
+              <div className="space-y-2 sm:space-y-3">
+                <Label className="text-sm">
                   Are you suffering from any chronic Disease?{" "}
                   <span className="text-red-500">*</span>
                 </Label>
@@ -698,12 +692,13 @@ export default function HealthCheck() {
                     clearError("hasChronicDisease");
                   }}
                   disabled={isViewOnly}
+                  className="space-y-1.5 sm:space-y-2"
                 >
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="yes" id="chronic-yes" />
                     <Label
                       htmlFor="chronic-yes"
-                      className="font-normal cursor-pointer"
+                      className="font-normal cursor-pointer text-sm"
                     >
                       Yes
                     </Label>
@@ -712,22 +707,22 @@ export default function HealthCheck() {
                     <RadioGroupItem value="no" id="chronic-no" />
                     <Label
                       htmlFor="chronic-no"
-                      className="font-normal cursor-pointer"
+                      className="font-normal cursor-pointer text-sm"
                     >
                       No
                     </Label>
                   </div>
                 </RadioGroup>
                 {errors.hasChronicDisease && (
-                  <p className="text-sm text-red-500 mt-1">
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">
                     {errors.hasChronicDisease}
                   </p>
                 )}
               </div>
 
               {hasChronicDisease === "yes" && (
-                <div className="space-y-2">
-                  <Label htmlFor="chronicWhen">
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label htmlFor="chronicWhen" className="text-sm">
                     If yes, when? <span className="text-red-500">*</span>
                   </Label>
                   <Input
@@ -741,9 +736,10 @@ export default function HealthCheck() {
                     maxLength={500}
                     disabled={isViewOnly}
                     readOnly={isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                   {errors.chronicDiseaseWhen && (
-                    <p className="text-sm text-red-500 mt-1">
+                    <p className="text-xs sm:text-sm text-red-500 mt-1">
                       {errors.chronicDiseaseWhen}
                     </p>
                   )}
@@ -753,73 +749,67 @@ export default function HealthCheck() {
 
             {/* Chronic Disease List */}
             {hasChronicDisease === "yes" && (
-              <div className="space-y-3">
-                <Label>Chronic Disease (Select all that apply)</Label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-2 sm:space-y-3">
+                <Label className="text-sm">Chronic Disease (Select all that apply)</Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
                   {/* Checkboxes ... */}
                   <div className="flex items-center space-x-2">
                     <Checkbox id="diabetes-type1" disabled={isViewOnly} />
-                    <Label
-                      htmlFor="diabetes-type1"
-                      className="font-normal cursor-pointer"
-                    >
+                    <Label htmlFor="diabetes-type1" className="font-normal cursor-pointer text-sm">
                       Diabetes Type I
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Checkbox id="diabetes-type2" disabled={isViewOnly} />
-                    <Label
-                      htmlFor="diabetes-type2"
-                      className="font-normal cursor-pointer"
-                    >
+                    <Label htmlFor="diabetes-type2" className="font-normal cursor-pointer text-sm">
                       Diabetes Type II
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2">
-                          <Checkbox id="cancer" disabled={isViewOnly} />
-                          <Label htmlFor="cancer" className="font-normal cursor-pointer">
-                            Cancer
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Checkbox id="arthritis" disabled={isViewOnly} />
-                          <Label htmlFor="arthritis" className="font-normal cursor-pointer">
-                            Arthritis
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Checkbox id="rheumatoidism" disabled={isViewOnly} />
-                          <Label htmlFor="rheumatoidism" className="font-normal cursor-pointer">
-                            Rheumatoidism
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Checkbox id="asthma" disabled={isViewOnly} />
-                          <Label htmlFor="asthma" className="font-normal cursor-pointer">
-                            Asthma
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Checkbox id="heart" disabled={isViewOnly} />
-                          <Label htmlFor="heart" className="font-normal cursor-pointer">
-                            Heart
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Checkbox id="copd" disabled={isViewOnly} />
-                          <Label htmlFor="copd" className="font-normal cursor-pointer">
-                            COPD
-                          </Label>
-                        </div>
-                        <div className="flex items-center space-x-2">
-                          <Checkbox id="hiv" disabled={isViewOnly} />
-                          <Label htmlFor="hiv" className="font-normal cursor-pointer">
-                            HIV
-                          </Label>
-                        </div>
+                    <Checkbox id="cancer" disabled={isViewOnly} />
+                    <Label htmlFor="cancer" className="font-normal cursor-pointer text-sm">
+                      Cancer
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox id="arthritis" disabled={isViewOnly} />
+                    <Label htmlFor="arthritis" className="font-normal cursor-pointer text-sm">
+                      Arthritis
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox id="rheumatoidism" disabled={isViewOnly} />
+                    <Label htmlFor="rheumatoidism" className="font-normal cursor-pointer text-sm">
+                      Rheumatoidism
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox id="asthma" disabled={isViewOnly} />
+                    <Label htmlFor="asthma" className="font-normal cursor-pointer text-sm">
+                      Asthma
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox id="heart" disabled={isViewOnly} />
+                    <Label htmlFor="heart" className="font-normal cursor-pointer text-sm">
+                      Heart
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox id="copd" disabled={isViewOnly} />
+                    <Label htmlFor="copd" className="font-normal cursor-pointer text-sm">
+                      COPD
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox id="hiv" disabled={isViewOnly} />
+                    <Label htmlFor="hiv" className="font-normal cursor-pointer text-sm">
+                      HIV
+                    </Label>
+                  </div>
                   {/* ... other checkboxes */}
-                  <div className="space-y-2">
-                    <Label htmlFor="other-chronic">
+                  <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                    <Label htmlFor="other-chronic" className="text-sm">
                       Any other Chronic Diseases
                     </Label>
                     <Input
@@ -828,6 +818,7 @@ export default function HealthCheck() {
                       maxLength={100}
                       disabled={isViewOnly}
                       readOnly={isViewOnly}
+                      className="h-9 sm:h-10 text-sm"
                     />
                   </div>
                 </div>
@@ -836,14 +827,14 @@ export default function HealthCheck() {
 
             {/* Details of Chronic Disease */}
             {hasChronicDisease === "yes" && (
-              <div className="space-y-2">
-                <Label htmlFor="chronicDetails">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="chronicDetails" className="text-sm">
                   Details of the Chronic Disease
                 </Label>
                 <Textarea
                   id="chronicDetails"
                   placeholder="Provide details about your chronic disease(s)"
-                  rows={4}
+                  rows={3}
                   value={chronicDetails}
                   onChange={(e) => {
                     setChronicDetails(e.target.value);
@@ -852,9 +843,10 @@ export default function HealthCheck() {
                   maxLength={500}
                   disabled={isViewOnly}
                   readOnly={isViewOnly}
+                  className="text-sm min-h-[80px] sm:min-h-[100px]"
                 />
                 {errors.chronicDetails && (
-                  <p className="text-sm text-red-500 mt-1">
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">
                     {errors.chronicDetails}
                   </p>
                 )}
@@ -862,14 +854,14 @@ export default function HealthCheck() {
             )}
 
             {/* Additional Medical Information */}
-            <div className="space-y-2">
-              <Label htmlFor="otherMedicalInfo">
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label htmlFor="otherMedicalInfo" className="text-sm">
                 Any Other Information regarding your medical health
               </Label>
               <Textarea
                 id="otherMedicalInfo"
                 placeholder="Share any other relevant medical information"
-                rows={4}
+                rows={3}
                 value={otherMedicalInfo}
                 onChange={(e) => {
                   setOtherMedicalInfo(e.target.value);
@@ -878,9 +870,10 @@ export default function HealthCheck() {
                 maxLength={500}
                 disabled={isViewOnly}
                 readOnly={isViewOnly}
+                className="text-sm min-h-[80px] sm:min-h-[100px]"
               />
               {errors.otherMedicalInfo && (
-                <p className="text-sm text-red-500 mt-1">
+                <p className="text-xs sm:text-sm text-red-500 mt-1">
                   {errors.otherMedicalInfo}
                 </p>
               )}
@@ -890,17 +883,17 @@ export default function HealthCheck() {
 
         {/* Biological Details */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Activity className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Activity className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Biological Details
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             {/* Genetic Testing - Self */}
-            <div className="space-y-4">
-              <div className="space-y-3">
-                <Label>
+            <div className="space-y-3 sm:space-y-4">
+              <div className="space-y-2 sm:space-y-3">
+                <Label className="text-sm">
                   Have you ever had genetic Testing?{" "}
                   <span className="text-red-500">*</span>
                 </Label>
@@ -911,37 +904,32 @@ export default function HealthCheck() {
                     clearError("hasGeneticTesting");
                   }}
                   disabled={isViewOnly}
+                  className="space-y-1.5 sm:space-y-2"
                 >
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="yes" id="genetic-yes" />
-                    <Label
-                      htmlFor="genetic-yes"
-                      className="font-normal cursor-pointer"
-                    >
+                    <Label htmlFor="genetic-yes" className="font-normal cursor-pointer text-sm">
                       Yes
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="no" id="genetic-no" />
-                    <Label
-                      htmlFor="genetic-no"
-                      className="font-normal cursor-pointer"
-                    >
+                    <Label htmlFor="genetic-no" className="font-normal cursor-pointer text-sm">
                       No
                     </Label>
                   </div>
                 </RadioGroup>
                 {errors.hasGeneticTesting && (
-                  <p className="text-sm text-red-500 mt-1">
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">
                     {errors.hasGeneticTesting}
                   </p>
                 )}
               </div>
 
               {hasGeneticTesting === "yes" && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="geneticAge">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <Label htmlFor="geneticAge" className="text-sm">
                       At what age? <span className="text-red-500">*</span>
                     </Label>
                     <Input
@@ -955,21 +943,22 @@ export default function HealthCheck() {
                       maxLength={3}
                       disabled={isViewOnly}
                       readOnly={isViewOnly}
+                      className="h-9 sm:h-10 text-sm"
                     />
                     {errors.geneticTestingAge && (
-                      <p className="text-sm text-red-500 mt-1">
+                      <p className="text-xs sm:text-sm text-red-500 mt-1">
                         {errors.geneticTestingAge}
                       </p>
                     )}
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="report-upload">
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <Label htmlFor="report-upload" className="text-sm">
                       Upload Report <span className="text-red-500">*</span>
                     </Label>
                     <Input
                       id="report-upload"
                       type="file"
-                      className="cursor-pointer"
+                      className="cursor-pointer h-9 sm:h-10 text-sm"
                       onChange={(e) => {
                         setReportFile(e.target.files ? e.target.files[0] : null);
                         setExistingReportUrl(null);
@@ -978,17 +967,17 @@ export default function HealthCheck() {
                       disabled={isSaving || isViewOnly}
                     />
                     {reportFile && (
-                      <p className="text-sm text-muted-foreground mt-1">
+                      <p className="text-xs sm:text-sm text-muted-foreground mt-1">
                         Selected: {reportFile.name}
                       </p>
                     )}
                     {!reportFile && existingReportUrl && (
-                      <p className="text-sm text-muted-foreground mt-1">
+                      <p className="text-xs sm:text-sm text-muted-foreground mt-1">
                         A previous report is already uploaded.
                       </p>
                     )}
                     {errors.reportFile && (
-                      <p className="text-sm text-red-500 mt-1">
+                      <p className="text-xs sm:text-sm text-red-500 mt-1">
                         {errors.reportFile}
                       </p>
                     )}
@@ -998,9 +987,9 @@ export default function HealthCheck() {
             </div>
 
             {/* Genetic Testing - Relative */}
-            <div className="space-y-4">
-              <div className="space-y-3">
-                <Label>
+            <div className="space-y-3 sm:space-y-4">
+              <div className="space-y-2 sm:space-y-3">
+                <Label className="text-sm">
                   Has any of your relative had Genetic Testing?{" "}
                   <span className="text-red-500">*</span>
                 </Label>
@@ -1011,36 +1000,31 @@ export default function HealthCheck() {
                     clearError("relativeGeneticTesting");
                   }}
                   disabled={isViewOnly}
+                  className="space-y-1.5 sm:space-y-2"
                 >
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="yes" id="relative-yes" />
-                    <Label
-                      htmlFor="relative-yes"
-                      className="font-normal cursor-pointer"
-                    >
+                    <Label htmlFor="relative-yes" className="font-normal cursor-pointer text-sm">
                       Yes
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="no" id="relative-no" />
-                    <Label
-                      htmlFor="relative-no"
-                      className="font-normal cursor-pointer"
-                    >
+                    <Label htmlFor="relative-no" className="font-normal cursor-pointer text-sm">
                       No
                     </Label>
                   </div>
                 </RadioGroup>
                 {errors.relativeGeneticTesting && (
-                  <p className="text-sm text-red-500 mt-1">
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">
                     {errors.relativeGeneticTesting}
                   </p>
                 )}
               </div>
 
               {relativeGeneticTesting === "yes" && (
-                <div className="space-y-2">
-                  <Label htmlFor="relationship">
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label htmlFor="relationship" className="text-sm">
                     Define relationship with yourself{" "}
                     <span className="text-red-500">*</span>
                   </Label>
@@ -1055,9 +1039,10 @@ export default function HealthCheck() {
                     maxLength={100}
                     disabled={isViewOnly}
                     readOnly={isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                   {errors.relationship && (
-                    <p className="text-sm text-red-500 mt-1">
+                    <p className="text-xs sm:text-sm text-red-500 mt-1">
                       {errors.relationship}
                     </p>
                   )}
@@ -1069,41 +1054,41 @@ export default function HealthCheck() {
 
         {/* Family Health History */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Heart className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Heart className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Family Health History
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="space-y-3">
-              <Label>Family Health History</Label>
-              <p className="text-sm text-muted-foreground">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
+            <div className="space-y-2 sm:space-y-3">
+              <Label className="text-sm">Family Health History</Label>
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 * Conditionally mandatory fields
               </p>
               {errors.familyHistory && (
-                <p className="text-sm text-red-500">{errors.familyHistory}</p>
+                <p className="text-xs sm:text-sm text-red-500">{errors.familyHistory}</p>
               )}
               <div className="border rounded-lg overflow-x-auto">
                 <Table>
                   <TableHeader className="bg-primary/10 text-semibold">
                     <TableRow>
-                      <TableHead className="w-12 text-black">S.no</TableHead>
-                      <TableHead className="min-w-[150px] text-black">
+                      <TableHead className="w-10 sm:w-12 text-black text-xs sm:text-sm">S.no</TableHead>
+                      <TableHead className="min-w-[100px] sm:min-w-[150px] text-black text-xs sm:text-sm">
                         Relationship
                       </TableHead>
-                      <TableHead className="min-w-[100px] text-black">Numbers</TableHead>
-                      <TableHead className="min-w-[200px] text-black">
+                      <TableHead className="min-w-[70px] sm:min-w-[100px] text-black text-xs sm:text-sm">Numbers</TableHead>
+                      <TableHead className="min-w-[140px] sm:min-w-[200px] text-black text-xs sm:text-sm">
                         Chronic Disease <span className="text-red-500">*</span>
                       </TableHead>
-                      <TableHead className="min-w-[130px] text-black">
+                      <TableHead className="min-w-[100px] sm:min-w-[130px] text-black text-xs sm:text-sm">
                         Age at Diagnosis{" "}
                         <span className="text-red-500">*</span>
                       </TableHead>
-                      <TableHead className="min-w-[120px] text-black">
+                      <TableHead className="min-w-[90px] sm:min-w-[120px] text-black text-xs sm:text-sm">
                         Current Age <span className="text-red-500">*</span>
                       </TableHead>
-                      <TableHead className="min-w-[120px] text-black">
+                      <TableHead className="min-w-[90px] sm:min-w-[120px] text-black text-xs sm:text-sm">
                         Age at Death
                       </TableHead>
                     </TableRow>
@@ -1113,9 +1098,9 @@ export default function HealthCheck() {
                       .filter((_, index) => showAllFamilyMembers || index < 6) // Show first 6 or all based on state
                       .map((row) => (
                       <TableRow key={row.id}>
-                        <TableCell className="font-medium">{row.id}</TableCell>
-                        <TableCell>{row.relationship}</TableCell>
-                        <TableCell>
+                        <TableCell className="font-medium text-xs sm:text-sm p-2 sm:p-4">{row.id}</TableCell>
+                        <TableCell className="text-xs sm:text-sm p-2 sm:p-4">{row.relationship}</TableCell>
+                        <TableCell className="p-2 sm:p-4">
                           <Input
                             type="number"
                             value={row.numbers}
@@ -1127,13 +1112,13 @@ export default function HealthCheck() {
                               )
                             }
                             placeholder=""
-                            className="h-8"
+                            className="h-7 sm:h-8 text-xs sm:text-sm"
                             min="0"
                             disabled={isViewOnly}
                             readOnly={isViewOnly}
                           />
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="p-2 sm:p-4">
                           <Input
                             value={row.chronicDisease}
                             onChange={(e) =>
@@ -1144,19 +1129,19 @@ export default function HealthCheck() {
                               )
                             }
                             placeholder=""
-                            className={`h-8 ${
+                            className={`h-7 sm:h-8 text-xs sm:text-sm ${
                               row.errors.chronicDisease ? "border-red-500" : ""
                             }`}
                             disabled={isViewOnly}
                             readOnly={isViewOnly}
                           />
                           {row.errors.chronicDisease && (
-                            <p className="text-xs text-red-500 mt-1">
+                            <p className="text-[10px] sm:text-xs text-red-500 mt-1">
                               {row.errors.chronicDisease}
                             </p>
                           )}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="p-2 sm:p-4">
                           <Input
                             type="number"
                             value={row.ageAtDiagnosis}
@@ -1168,7 +1153,7 @@ export default function HealthCheck() {
                               )
                             }
                             placeholder=""
-                            className={`h-8 ${
+                            className={`h-7 sm:h-8 text-xs sm:text-sm ${
                               row.errors.ageAtDiagnosis ? "border-red-500" : ""
                             }`}
                             min="0"
@@ -1176,12 +1161,12 @@ export default function HealthCheck() {
                             readOnly={isViewOnly}
                           />
                           {row.errors.ageAtDiagnosis && (
-                            <p className="text-xs text-red-500 mt-1">
+                            <p className="text-[10px] sm:text-xs text-red-500 mt-1">
                               {row.errors.ageAtDiagnosis}
                             </p>
                           )}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="p-2 sm:p-4">
                           <Input
                             type="number"
                             value={row.currentAge}
@@ -1193,7 +1178,7 @@ export default function HealthCheck() {
                               )
                             }
                             placeholder=""
-                            className={`h-8 ${
+                            className={`h-7 sm:h-8 text-xs sm:text-sm ${
                               row.errors.currentAge ? "border-red-500" : ""
                             }`}
                             min="0"
@@ -1201,12 +1186,12 @@ export default function HealthCheck() {
                             readOnly={isViewOnly}
                           />
                           {row.errors.currentAge && (
-                            <p className="text-xs text-red-500 mt-1">
+                            <p className="text-[10px] sm:text-xs text-red-500 mt-1">
                               {row.errors.currentAge}
                             </p>
                           )}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="p-2 sm:p-4">
                           <Input
                             type="number"
                             value={row.ageAtDeath}
@@ -1218,7 +1203,7 @@ export default function HealthCheck() {
                               )
                             }
                             placeholder=""
-                            className="h-8"
+                            className="h-7 sm:h-8 text-xs sm:text-sm"
                             min="0"
                             disabled={isViewOnly}
                             readOnly={isViewOnly}
@@ -1228,12 +1213,12 @@ export default function HealthCheck() {
                     ))}
                     {!showAllFamilyMembers && familyHistory.length > 6 && (
                       <TableRow>
-                        <TableCell colSpan={7} className="text-center py-4">
+                        <TableCell colSpan={7} className="text-center py-3 sm:py-4">
                           <Button 
                             variant="ghost" 
                             size="sm"
                             onClick={() => setShowAllFamilyMembers(true)}
-                            className="text-primary"
+                            className="text-primary text-xs sm:text-sm h-8"
                             disabled={isViewOnly}
                           >
                             View More ({familyHistory.length - 6} more family members)
@@ -1243,12 +1228,12 @@ export default function HealthCheck() {
                     )}
                     {showAllFamilyMembers && familyHistory.length > 6 && (
                       <TableRow>
-                        <TableCell colSpan={7} className="text-center py-4">
+                        <TableCell colSpan={7} className="text-center py-3 sm:py-4">
                           <Button 
                             variant="ghost" 
                             size="sm"
                             onClick={() => setShowAllFamilyMembers(false)}
-                            className="text-primary"
+                            className="text-primary text-xs sm:text-sm h-8"
                             disabled={isViewOnly}
                           >
                             Show Less
@@ -1266,22 +1251,22 @@ export default function HealthCheck() {
         {/* Action Buttons */}
         {!isViewOnly && (
           <Card>
-            <CardContent className="pt-6">
-              <div className="flex flex-col sm:flex-row gap-3">
-                <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
+            <CardContent className="p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                <Button type="submit" className="w-full sm:flex-1 h-9 sm:h-10 text-sm" disabled={isSaving}>
                   {isSaving && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
                   )}
                   Proceed to Medical History
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full sm:w-auto"
+                  className="w-full sm:w-auto h-9 sm:h-10 text-sm"
                   onClick={handleSaveDraft}
                   disabled={isSaving}
                 >
-                  <Save className="h-4 w-4 mr-2" />
+                  <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
                   Save Draft
                 </Button>
               </div>

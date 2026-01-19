@@ -754,31 +754,31 @@ export default function PatientEditForm({
   }
 
   return (
-    <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+      <div className="flex items-center gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
             Edit Patient Details
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
             Update patient information for HSCT personalization
           </p>
         </div>
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="mx-auto space-y-6">
+      <form onSubmit={handleSubmit} className="mx-auto space-y-4 sm:space-y-6">
         {/* Patient Details */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <User className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <User className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Patient Details
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="patientFirstName">
                   First Name <span className="text-red-500">*</span>
@@ -836,9 +836,9 @@ export default function PatientEditForm({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="patientDOB">
+                <Label htmlFor="patientDOB" className="text-sm">
                   Date of Birth
                 </Label>
                 <Input
@@ -867,13 +867,13 @@ export default function PatientEditForm({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="patientContact">
+                <Label htmlFor="patientContact" className="text-sm">
                   Contact Number <span className="text-red-500">*</span>
                 </Label>
                 <div className="flex items-center">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
+                  <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm h-9 sm:h-10">
                     +91
                   </span>
                   <Input
@@ -1124,14 +1124,14 @@ export default function PatientEditForm({
 
         {/* Hospital & Doctor Details */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Hospital & Doctor Details
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="doctorName">
                   Doctor's Name
@@ -1172,13 +1172,13 @@ export default function PatientEditForm({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="hospitalContact">
+                <Label htmlFor="hospitalContact" className="text-sm">
                   Doctor Contact Number
                 </Label>
                 <div className="flex items-center">
-                  <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
+                  <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm h-9 sm:h-10">
                     +91
                   </span>
                   <Input
@@ -1190,11 +1190,11 @@ export default function PatientEditForm({
                       handleChange("hospitalContact", e.target.value)
                     }
                     maxLength={10}
-                    className="rounded-l-none"
+                    className="rounded-l-none h-9 sm:h-10 text-sm"
                   />
                 </div>
                 {errors.hospitalContact && (
-                  <p className="text-sm text-red-500 mt-1">
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">
                     {errors.hospitalContact}
                   </p>
                 )}
@@ -1223,13 +1223,13 @@ export default function PatientEditForm({
 
         {/* Medical Information */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Medical Information
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2">
               <Label htmlFor="patientCondition">
                 Condition of the Patient <span className="text-red-500">*</span>
@@ -1323,14 +1323,14 @@ export default function PatientEditForm({
 
         {/* Donor Details */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <User className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <User className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Donor Details
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="donorName">
                   Donor Name <span className="text-red-500">*</span>
@@ -1389,9 +1389,9 @@ export default function PatientEditForm({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="donorGender">
+                <Label htmlFor="donorGender" className="text-sm">
                   Gender <span className="text-red-500">*</span>
                 </Label>
                 <Select
@@ -1484,14 +1484,14 @@ export default function PatientEditForm({
 
         {/* Part B Details */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Part B Details
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="partBDoctorName">
                   Doctor Name (Part B) <span className="text-red-500">*</span>
@@ -1539,9 +1539,9 @@ export default function PatientEditForm({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="partBLandline">
+                <Label htmlFor="partBLandline" className="text-sm">
                   Landline (Part B)
                 </Label>
                 <Input
@@ -1572,9 +1572,9 @@ export default function PatientEditForm({
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
-                <Label htmlFor="partBHospitalName">
+                <Label htmlFor="partBHospitalName" className="text-sm">
                   Hospital Name (Part B) <span className="text-red-500">*</span>
                 </Label>
                 <Input
@@ -1641,13 +1641,13 @@ export default function PatientEditForm({
 
         {/* Pickup Details */}
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Upload className="h-5 w-5 text-primary" />
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Upload className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
               Pickup Details
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2">
               <Label>
                 Pickup/Drop Same Location <span className="text-red-500">*</span>
@@ -1697,10 +1697,10 @@ export default function PatientEditForm({
 
         {/* Terms and Conditions */}
         <Card>
-          <CardHeader>
-            <CardTitle>Terms and Conditions</CardTitle>
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="text-base sm:text-lg">Terms and Conditions</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3 sm:space-y-4 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="flex items-start space-x-3">
               <Checkbox
                 id="terms"
@@ -1730,17 +1730,17 @@ export default function PatientEditForm({
         </Card>
 
         {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t mt-6">
-          <Button type="submit" className="w-full sm:flex-1">
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-3 sm:pt-4 border-t mt-4 sm:mt-6">
+          <Button type="submit" className="w-full sm:flex-1 h-9 sm:h-10 text-sm">
             Update Patient
           </Button>
           <Button
             type="button"
             variant="outline"
-            className="w-full sm:w-auto"
+            className="w-full sm:w-auto h-9 sm:h-10 text-sm"
             onClick={handleSaveDraft}
           >
-            <Save className="h-4 w-4 mr-2" />
+            <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
             Save Draft
           </Button>
         </div>

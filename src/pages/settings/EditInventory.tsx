@@ -163,16 +163,16 @@ export default function EditInventory() {
 
   if (loading) {
     return (
-      <div className="p-4 lg:p-8 animate-fade-in">
-        <div className="flex items-center gap-3 mb-6">
-          <Skeleton className="h-10 w-10" />
-          <Skeleton className="h-8 w-48" />
+      <div className="p-3 sm:p-4 lg:p-8 animate-fade-in">
+        <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6">
+          <Skeleton className="h-8 w-8 sm:h-10 sm:w-10" />
+          <Skeleton className="h-6 w-32 sm:h-8 sm:w-48" />
         </div>
         <Card>
-          <CardHeader>
-            <Skeleton className="h-6 w-32" />
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <Skeleton className="h-5 w-24 sm:h-6 sm:w-32" />
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3 sm:space-y-4 p-3 sm:p-4 lg:p-6 pt-0">
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-3/4" />
@@ -183,48 +183,49 @@ export default function EditInventory() {
   }
 
   return (
-    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
-      <div className="text-sm text-muted-foreground">
+      <div className="text-xs sm:text-sm text-muted-foreground">
         <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; 
         <Link to="/settings/inventory" className="hover:text-foreground"> Inventory</Link> &gt; 
         <span className="text-foreground font-medium"> Edit Inventory</span>
       </div>
 
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
         <Link to="/settings/inventory">
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-5 w-5" />
+          <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Edit Inventory</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">Update inventory item information</p>
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">Edit Inventory</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Update inventory item information</p>
         </div>
       </div>
 
       {/* Form */}
       <Card className="mx-auto">
-        <CardHeader>
-          <CardTitle>Edit Inventory</CardTitle>
+        <CardHeader className="p-3 sm:p-4 lg:p-6">
+          <CardTitle className="text-sm sm:text-base lg:text-lg">Edit Inventory</CardTitle>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Name <span className="text-red-500">*</span></Label>
+        <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="name" className="text-xs sm:text-sm">Name <span className="text-red-500">*</span></Label>
                 <Input
                   id="name"
                   value={formData.name}
                   onChange={(e) => handleInputChange("name", e.target.value)}
                   placeholder="Enter name"
                   required
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="mobile">Mobile Number <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="mobile" className="text-xs sm:text-sm">Mobile Number <span className="text-red-500">*</span></Label>
                 <Input
                   id="mobile"
                   type="tel"
@@ -235,11 +236,12 @@ export default function EditInventory() {
                   placeholder="Enter 10-digit mobile number"
                   maxLength={10}
                   required
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="email">Email Address <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="email" className="text-xs sm:text-sm">Email Address <span className="text-red-500">*</span></Label>
                 <Input
                   id="email"
                   type="email"
@@ -247,23 +249,24 @@ export default function EditInventory() {
                   onChange={(e) => handleInputChange("email", e.target.value)}
                   placeholder="Enter email address"
                   required
+                  className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="role">Role <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="role" className="text-xs sm:text-sm">Role <span className="text-red-500">*</span></Label>
                 <Input
                   id="role"
                   value={formData.role}
                   readOnly
-                  className="bg-muted"
+                  className="bg-muted h-9 sm:h-10 text-sm"
                 />
-                <p className="text-xs text-muted-foreground">Role is automatically assigned based on your user profile</p>
+                <p className="text-[10px] sm:text-xs text-muted-foreground">Role is automatically assigned based on your user profile</p>
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="feedback">Feedback <span className="text-red-500">*</span></Label>
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label htmlFor="feedback" className="text-xs sm:text-sm">Feedback <span className="text-red-500">*</span></Label>
               <Textarea
                 id="feedback"
                 value={formData.feedback}
@@ -271,16 +274,17 @@ export default function EditInventory() {
                 placeholder="Enter feedback"
                 rows={4}
                 required
+                className="text-sm min-h-[80px] sm:min-h-[100px]"
               />
             </div>
 
-            <div className="flex gap-3 pt-4">
-              <Link to="/settings/inventory">
-                <Button variant="outline" disabled={isSubmitting}>
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-2 sm:pt-4">
+              <Link to="/settings/inventory" className="w-full sm:w-auto">
+                <Button variant="outline" disabled={isSubmitting} className="w-full sm:w-auto h-9 sm:h-10 text-sm">
                   Cancel
                 </Button>
               </Link>
-              <Button type="submit" disabled={isSubmitting}>
+              <Button type="submit" disabled={isSubmitting} className="h-9 sm:h-10 text-sm">
                 {isSubmitting ? "Updating..." : "Update Inventory"}
               </Button>
             </div>

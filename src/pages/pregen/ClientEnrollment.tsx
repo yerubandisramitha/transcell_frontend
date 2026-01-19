@@ -458,6 +458,7 @@ export default function ClientEnrollment() {
                     value={formData.dob}
                     onChange={handleChange}
                     disabled={isSaving}
+                    max={new Date().toISOString().split('T')[0]}
                   />
                 </div>
                 {errors.dob && (

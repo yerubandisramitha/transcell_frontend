@@ -123,32 +123,32 @@ export default function Payouts() {
   }, [payouts]);
 
   return (
-    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
-      <div className="text-sm text-muted-foreground">
+      <div className="text-xs sm:text-sm text-muted-foreground">
         <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt;{" "}
         <span className="text-foreground font-medium">Payouts</span>
       </div>
 
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Payouts</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">Payouts</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
             Manage payment transactions
           </p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
+      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search by transaction ID"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 pr-9"
+            className="pl-10 pr-9 h-9 sm:h-10 text-sm"
           />
           {searchQuery && (
             <button
@@ -162,7 +162,7 @@ export default function Payouts() {
           )}
         </div>
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="w-full sm:w-[180px]">
+          <SelectTrigger className="w-full sm:w-[180px] h-9 sm:h-10 text-sm">
             <SelectValue placeholder="Category" />
           </SelectTrigger>
           <SelectContent>
@@ -175,7 +175,7 @@ export default function Payouts() {
           </SelectContent>
         </Select>
         {/* <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-full sm:w-[180px]">
+          <SelectTrigger className="w-full sm:w-[180px] h-9 sm:h-10 text-sm">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -191,18 +191,18 @@ export default function Payouts() {
 
       {loading ? (
         <Card>
-          <CardContent className="py-20 flex items-center justify-center">
-            <div className="flex items-center gap-3 text-muted-foreground">
-              <Loader2 className="h-6 w-6 animate-spin" />
-              <span>Loading payouts...</span>
+          <CardContent className="py-12 sm:py-20 flex items-center justify-center">
+            <div className="flex items-center gap-2 sm:gap-3 text-muted-foreground">
+              <Loader2 className="h-5 w-5 sm:h-6 sm:w-6 animate-spin" />
+              <span className="text-sm sm:text-base">Loading payouts...</span>
             </div>
           </CardContent>
         </Card>
       ) : payouts.length === 0 ? (
         <Card>
-          <CardContent className="py-16 text-center space-y-2">
-            <h3 className="text-lg font-semibold">No payouts found</h3>
-            <p className="text-muted-foreground text-sm">
+          <CardContent className="py-10 sm:py-16 text-center space-y-2">
+            <h3 className="text-base sm:text-lg font-semibold">No payouts found</h3>
+            <p className="text-muted-foreground text-xs sm:text-sm">
               Try adjusting your search or filters.
             </p>
           </CardContent>
@@ -216,44 +216,44 @@ export default function Payouts() {
                 <table className="w-full">
                   <thead className="bg-muted/50 border-b">
                     <tr>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Transaction ID</th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Date</th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Amount</th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Category</th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Status</th>
-                      <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Created By</th>
-                      {/* <th className="px-6 py-4 text-right text-sm font-semibold text-foreground">Actions</th> */}
+                      <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Transaction ID</th>
+                      <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Date</th>
+                      <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Amount</th>
+                      <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Category</th>
+                      <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Status</th>
+                      <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Created By</th>
+                      {/* <th className="px-4 lg:px-6 py-3 lg:py-4 text-right text-xs sm:text-sm font-semibold text-foreground">Actions</th> */}
                     </tr>
                   </thead>
                   <tbody className="divide-y">
                     {payouts.map((payout) => (
                       <tr key={payout.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="px-6 py-4 text-sm font-medium text-foreground">
+                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm font-medium text-foreground">
                           {payout.payment_transaction_id || `#${payout.id}`}
                         </td>
-                        <td className="px-6 py-4 text-sm text-muted-foreground">
+                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
                           <div className="flex items-center gap-2">
-                            <Calendar className="h-4 w-4" />
+                            <Calendar className="h-3.5 w-3.5 lg:h-4 lg:w-4 shrink-0" />
                             <div className="flex flex-col">
                               <span>{formatDate(payout.createdAt)}</span>
-                              <span className="text-xs text-muted-foreground">{formatTime(payout.createdAt)}</span>
+                              <span className="text-[10px] sm:text-xs text-muted-foreground">{formatTime(payout.createdAt)}</span>
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 text-sm font-semibold text-foreground">{formatCurrency(payout.amount)}</td>
-                        <td className="px-6 py-4 text-sm">
-                          <Badge variant="outline">{payout.category || "-"}</Badge>
+                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm font-semibold text-foreground">{formatCurrency(payout.amount)}</td>
+                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm">
+                          <Badge variant="outline" className="text-xs">{payout.category || "-"}</Badge>
                         </td>
-                        <td className="px-6 py-4 text-sm">
-                          <Badge className={getStatusColor(payout.payment_status)}>
+                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm">
+                          <Badge className={`text-xs ${getStatusColor(payout.payment_status)}`}>
                             {payout.payment_status || "-"}
                           </Badge>
                         </td>
-                        <td className="px-6 py-4 text-sm text-muted-foreground">{payout.created_by_name ?? "-"}</td>
-                        {/* <td className="px-6 py-4 text-right">
+                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">{payout.created_by_name ?? "-"}</td>
+                        {/* <td className="px-4 lg:px-6 py-3 lg:py-4 text-right">
                           <Link to={`/settings/payouts/view/${payout.id}`}>
-                            <Button variant="ghost" size="sm">
-                              <Eye className="h-4 w-4 mr-1" />
+                            <Button variant="ghost" size="sm" className="h-8 text-xs">
+                              <Eye className="h-3.5 w-3.5 mr-1" />
                               View
                             </Button>
                           </Link>
@@ -282,45 +282,39 @@ export default function Payouts() {
           </Card>
 
           {/* Mobile Card View */}
-          <div className="lg:hidden space-y-4">
+          <div className="lg:hidden space-y-3">
             {payouts.map((payout) => (
               <Card key={payout.id}>
-                <CardContent className="p-4">
-                  <div className="space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="font-semibold text-foreground">
+                <CardContent className="p-3 sm:p-4">
+                  <div className="space-y-2 sm:space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-semibold text-sm sm:text-base text-foreground truncate">
                           {payout.payment_transaction_id || `#${payout.id}`}
                         </h3>
-                        <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
+                        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1 flex items-center gap-1">
+                          <Calendar className="h-3 w-3 shrink-0" />
                           {formatDate(payout.createdAt)} • {formatTime(payout.createdAt)}
                         </p>
                       </div>
-                      <Badge className={getStatusColor(payout.payment_status)}>
+                      <Badge className={`text-[10px] sm:text-xs shrink-0 ${getStatusColor(payout.payment_status)}`}>
                         {payout.payment_status || "-"}
                       </Badge>
                     </div>
-                    <div className="text-sm space-y-2">
-                      <div className="flex justify-between">
+                    <div className="text-xs sm:text-sm space-y-1.5 sm:space-y-2 pt-2 border-t">
+                      <div className="flex justify-between items-center">
                         <span className="text-muted-foreground">Amount:</span>
                         <span className="font-semibold text-foreground">{formatCurrency(payout.amount)}</span>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex justify-between items-center">
                         <span className="text-muted-foreground">Category:</span>
-                        <Badge variant="outline">{payout.category || "-"}</Badge>
+                        <Badge variant="outline" className="text-[10px] sm:text-xs">{payout.category || "-"}</Badge>
                       </div>
-                      <div className="flex justify-between">
+                      <div className="flex justify-between items-center">
                         <span className="text-muted-foreground">Created By:</span>
-                        <span className="font-medium">{payout.created_by_id ?? "-"}</span>
+                        <span className="font-medium">{payout.created_by_name ?? "-"}</span>
                       </div>
                     </div>
-                    <Link to={`/settings/payouts/view/${payout.id}`} className="block">
-                      <Button variant="outline" size="sm" className="w-full">
-                        <Eye className="h-4 w-4 mr-1" />
-                        View Details
-                      </Button>
-                    </Link>
                   </div>
                 </CardContent>
               </Card>

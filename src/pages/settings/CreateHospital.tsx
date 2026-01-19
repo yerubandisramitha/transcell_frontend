@@ -162,36 +162,36 @@ export default function CreateHospital() {
   };
 
   return (
-    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
-      <div className="text-sm text-muted-foreground">
+      <div className="text-xs sm:text-sm text-muted-foreground">
         <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; 
         <Link to="/settings/hospitals" className="hover:text-foreground"> Hospitals</Link> &gt; 
         <span className="text-foreground font-medium"> Create</span>
       </div>
 
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-          <ArrowLeft className="h-5 w-5" />
+      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+        <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+          <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
         </Button>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Create Hospital</h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1">Add a new hospital</p>
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">Create Hospital</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Add a new hospital</p>
         </div>
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
         {/* Hospital Information */}
         <Card>
-          <CardHeader>
-            <CardTitle>Hospital Information</CardTitle>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Hospital Information</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="hospital_name">Hospital Name <span className="text-red-500">*</span></Label>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                <Label htmlFor="hospital_name" className="text-xs sm:text-sm">Hospital Name <span className="text-red-500">*</span></Label>
                 <Input
                   id="hospital_name"
                   name="hospital_name"
@@ -204,15 +204,15 @@ export default function CreateHospital() {
                   }}
                   required
                   placeholder="Enter hospital name"
-                  className={errors.hospital_name ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.hospital_name ? "border-red-500" : ""}`}
                 />
                 {errors.hospital_name && (
-                  <p className="text-sm text-red-500">{errors.hospital_name}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.hospital_name}</p>
                 )}
               </div>
 
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="streetNo">Street No. <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                <Label htmlFor="streetNo" className="text-xs sm:text-sm">Street No. <span className="text-red-500">*</span></Label>
                 <Input
                   id="streetNo"
                   name="streetNo"
@@ -220,15 +220,15 @@ export default function CreateHospital() {
                   onChange={handleChange}
                   placeholder="Enter street number"
                   maxLength={100}
-                  className={errors.streetNo ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.streetNo ? "border-red-500" : ""}`}
                 />
                 {errors.streetNo && (
-                  <p className="text-sm text-red-500">{errors.streetNo}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.streetNo}</p>
                 )}
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="block">Block <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="block" className="text-xs sm:text-sm">Block <span className="text-red-500">*</span></Label>
                 <Input
                   id="block"
                   name="block"
@@ -236,15 +236,15 @@ export default function CreateHospital() {
                   onChange={handleChange}
                   placeholder="Enter block/sector"
                   maxLength={50}
-                  className={errors.block ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.block ? "border-red-500" : ""}`}
                 />
                 {errors.block && (
-                  <p className="text-sm text-red-500">{errors.block}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.block}</p>
                 )}
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="area">Area <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="area" className="text-xs sm:text-sm">Area <span className="text-red-500">*</span></Label>
                 <Input
                   id="area"
                   name="area"
@@ -252,15 +252,15 @@ export default function CreateHospital() {
                   onChange={handleChange}
                   placeholder="Enter area/locality"
                   maxLength={100}
-                  className={errors.area ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.area ? "border-red-500" : ""}`}
                 />
                 {errors.area && (
-                  <p className="text-sm text-red-500">{errors.area}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.area}</p>
                 )}
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="city">City <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="city" className="text-xs sm:text-sm">City <span className="text-red-500">*</span></Label>
                 <Input
                   id="city"
                   name="city"
@@ -268,15 +268,15 @@ export default function CreateHospital() {
                   onChange={handleChange}
                   placeholder="Enter city"
                   maxLength={50}
-                  className={errors.city ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.city ? "border-red-500" : ""}`}
                 />
                 {errors.city && (
-                  <p className="text-sm text-red-500">{errors.city}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.city}</p>
                 )}
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="state">State <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="state" className="text-xs sm:text-sm">State <span className="text-red-500">*</span></Label>
                 <Input
                   id="state"
                   name="state"
@@ -284,15 +284,15 @@ export default function CreateHospital() {
                   onChange={handleChange}
                   placeholder="Enter state"
                   maxLength={50}
-                  className={errors.state ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.state ? "border-red-500" : ""}`}
                 />
                 {errors.state && (
-                  <p className="text-sm text-red-500">{errors.state}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.state}</p>
                 )}
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="pincode">Pincode <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="pincode" className="text-xs sm:text-sm">Pincode <span className="text-red-500">*</span></Label>
                 <Input
                   id="pincode"
                   name="pincode"
@@ -302,30 +302,30 @@ export default function CreateHospital() {
                   maxLength={6}
                   inputMode="numeric"
                   pattern="[0-9]*"
-                  className={errors.pincode ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.pincode ? "border-red-500" : ""}`}
                 />
                 {errors.pincode && (
-                  <p className="text-sm text-red-500">{errors.pincode}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.pincode}</p>
                 )}
               </div>
 
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="departments">Departments</Label>
+              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                <Label htmlFor="departments" className="text-xs sm:text-sm">Departments</Label>
                 <Input
                   id="departments"
                   name="departments"
                   value={formData.departments}
                   onChange={handleChange}
                   placeholder="e.g., Cardiology, Neurology, Orthopedics"
-                  className={errors.departments ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.departments ? "border-red-500" : ""}`}
                 />
                 {errors.departments && (
-                  <p className="text-sm text-red-500">{errors.departments}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.departments}</p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="hospital_email">Hospital Email <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="hospital_email" className="text-xs sm:text-sm">Hospital Email <span className="text-red-500">*</span></Label>
                 <Input
                   id="hospital_email"
                   name="hospital_email"
@@ -339,10 +339,10 @@ export default function CreateHospital() {
                   }}
                   required
                   placeholder="hospital@example.com"
-                  className={errors.hospital_email ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.hospital_email ? "border-red-500" : ""}`}
                 />
                 {errors.hospital_email && (
-                  <p className="text-sm text-red-500">{errors.hospital_email}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.hospital_email}</p>
                 )}
               </div>
             </div>
@@ -351,13 +351,13 @@ export default function CreateHospital() {
 
         {/* Hospital Contact Numbers */}
         <Card>
-          <CardHeader>
-            <CardTitle>Hospital Contact Numbers</CardTitle>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Hospital Contact Numbers</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="hospital_primary_phone">Primary Phone</Label>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="hospital_primary_phone" className="text-xs sm:text-sm">Primary Phone</Label>
                 <Input
                   id="hospital_primary_phone"
                   name="hospital_primary_phone"
@@ -370,15 +370,15 @@ export default function CreateHospital() {
                   }}
                   placeholder="10-digit number"
                   maxLength={10}
-                  className={errors.hospital_primary_phone ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.hospital_primary_phone ? "border-red-500" : ""}`}
                 />
                 {errors.hospital_primary_phone && (
-                  <p className="text-sm text-red-500">{errors.hospital_primary_phone}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.hospital_primary_phone}</p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="hospital_alternate_phone">Alternate Phone</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="hospital_alternate_phone" className="text-xs sm:text-sm">Alternate Phone</Label>
                 <Input
                   id="hospital_alternate_phone"
                   name="hospital_alternate_phone"
@@ -391,10 +391,10 @@ export default function CreateHospital() {
                   }}
                   placeholder="10-digit number"
                   maxLength={10}
-                  className={errors.hospital_alternate_phone ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.hospital_alternate_phone ? "border-red-500" : ""}`}
                 />
                 {errors.hospital_alternate_phone && (
-                  <p className="text-sm text-red-500">{errors.hospital_alternate_phone}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.hospital_alternate_phone}</p>
                 )}
               </div>
             </div>
@@ -403,13 +403,13 @@ export default function CreateHospital() {
 
         {/* Doctor Information */}
         <Card>
-          <CardHeader>
-            <CardTitle>Doctor Information</CardTitle>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Doctor Information</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="doctor_name">Doctor Name</Label>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="doctor_name" className="text-xs sm:text-sm">Doctor Name</Label>
                 <Input
                   id="doctor_name"
                   name="doctor_name"
@@ -421,15 +421,15 @@ export default function CreateHospital() {
                     }
                   }}
                   placeholder="Dr. Full Name"
-                  className={errors.doctor_name ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.doctor_name ? "border-red-500" : ""}`}
                 />
                 {errors.doctor_name && (
-                  <p className="text-sm text-red-500">{errors.doctor_name}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.doctor_name}</p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="doctor_email">Doctor Email</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="doctor_email" className="text-xs sm:text-sm">Doctor Email</Label>
                 <Input
                   id="doctor_email"
                   name="doctor_email"
@@ -442,15 +442,15 @@ export default function CreateHospital() {
                     }
                   }}
                   placeholder="doctor@example.com"
-                  className={errors.doctor_email ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.doctor_email ? "border-red-500" : ""}`}
                 />
                 {errors.doctor_email && (
-                  <p className="text-sm text-red-500">{errors.doctor_email}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.doctor_email}</p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="doctor_primary_phone">Doctor Primary Phone</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="doctor_primary_phone" className="text-xs sm:text-sm">Doctor Primary Phone</Label>
                 <Input
                   id="doctor_primary_phone"
                   name="doctor_primary_phone"
@@ -463,15 +463,15 @@ export default function CreateHospital() {
                   }}
                   placeholder="10-digit number"
                   maxLength={10}
-                  className={errors.doctor_primary_phone ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.doctor_primary_phone ? "border-red-500" : ""}`}
                 />
                 {errors.doctor_primary_phone && (
-                  <p className="text-sm text-red-500">{errors.doctor_primary_phone}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.doctor_primary_phone}</p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="doctor_alternate_phone">Doctor Alternate Phone</Label>
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="doctor_alternate_phone" className="text-xs sm:text-sm">Doctor Alternate Phone</Label>
                 <Input
                   id="doctor_alternate_phone"
                   name="doctor_alternate_phone"
@@ -484,10 +484,10 @@ export default function CreateHospital() {
                   }}
                   placeholder="10-digit number"
                   maxLength={10}
-                  className={errors.doctor_alternate_phone ? "border-red-500" : ""}
+                  className={`h-9 sm:h-10 text-sm ${errors.doctor_alternate_phone ? "border-red-500" : ""}`}
                 />
                 {errors.doctor_alternate_phone && (
-                  <p className="text-sm text-red-500">{errors.doctor_alternate_phone}</p>
+                  <p className="text-xs sm:text-sm text-red-500">{errors.doctor_alternate_phone}</p>
                 )}
               </div>
             </div>
@@ -495,11 +495,11 @@ export default function CreateHospital() {
         </Card>
 
         {/* Action Buttons */}
-        <div className="flex gap-4">
-          <Button type="submit" disabled={isSubmitting}>
+        <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
+          <Button type="submit" disabled={isSubmitting} className="h-9 sm:h-10 text-sm">
             {isSubmitting ? "Creating..." : "Create Hospital"}
           </Button>
-          <Button type="button" variant="outline" onClick={() => navigate(-1)}>
+          <Button type="button" variant="outline" onClick={() => navigate(-1)} className="h-9 sm:h-10 text-sm">
             Cancel
           </Button>
         </div>

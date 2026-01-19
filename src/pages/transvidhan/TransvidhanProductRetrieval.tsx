@@ -35,6 +35,9 @@ const joinDateTime = (date: string, time: string) => {
   return `${date}T${time}:00.000Z`;
 };
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const formatYMD = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
 export default function ThreeStepProductRetrieval() {
   const navigate = useNavigate();
   const { id: caseId } = useParams<{ id: string }>();
@@ -59,6 +62,8 @@ export default function ThreeStepProductRetrieval() {
   const [notes, setNotes] = useState("");
   const [docFile, setDocFile] = useState<File | null>(null);
   const [docName, setDocName] = useState("");
+
+  const todayDate = useMemo(() => formatYMD(new Date()), []);
 
   useEffect(() => {
     if (caseId) dispatch(getTransvidanCase(caseId));
@@ -184,77 +189,78 @@ export default function ThreeStepProductRetrieval() {
   };
 
   return (
-    <div className="min-h-screen p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbLink href="/transvidhan">TransVidhan</BreadcrumbLink>
+            <BreadcrumbLink href="/transvidhan" className="text-xs sm:text-sm">TransVidhan</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbLink href={`/transvidhan/patient-view/${caseId}`}>Patient</BreadcrumbLink>
+            <BreadcrumbLink href={`/transvidhan/patient-view/${caseId}`} className="text-xs sm:text-sm">Patient</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>Workflow - Product Retrieval</BreadcrumbPage>
+            <BreadcrumbPage className="text-xs sm:text-sm">Workflow - Product Retrieval</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-2 sm:gap-3">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => navigate(`/transvidhan/workflow/sample-received/${caseId}`)}
+            className="h-8 w-8 sm:h-10 sm:w-10 shrink-0"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
               Product Retrieval Details
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">Step 3 of 3</p>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Step 3 of 3</p>
           </div>
         </div>
         <ThreeStepHeader current={3} caseId={caseId} caseData={caseData as any} />
       </div>
 
       <Card className="mx-auto border-primary/10 shadow-sm">
-        <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent">
-          <CardTitle className="text-lg">Product Retrieval</CardTitle>
+        <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent p-3 sm:p-4 lg:p-6">
+          <CardTitle className="text-base sm:text-lg">Product Retrieval</CardTitle>
         </CardHeader>
-        <CardContent className="pt-6">
-          <div className="mb-6">
+        <CardContent className="p-3 sm:p-4 lg:p-6 pt-4 sm:pt-6">
+          <div className="mb-4 sm:mb-6">
             <div className="overflow-hidden rounded-xl border bg-gradient-to-r from-primary/5 to-transparent shadow-sm">
-              <div className="px-4 py-3 border-b bg-background/60 backdrop-blur">
-                <p className="text-sm font-semibold text-foreground">Cassettes Summary</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
+              <div className="px-3 sm:px-4 py-2 sm:py-3 border-b bg-background/60 backdrop-blur">
+                <p className="text-xs sm:text-sm font-semibold text-foreground">Cassettes Summary</p>
+                <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
                   Quick view of total preserved, dispatched, and remaining cassettes.
                 </p>
               </div>
 
-              <div className="p-4">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="rounded-lg border bg-background p-4 shadow-sm">
-                    <p className="text-xs text-muted-foreground">Total cryo preserved</p>
-                    <p className="mt-1 text-2xl sm:text-3xl font-semibold text-foreground leading-none">
+              <div className="p-3 sm:p-4">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  <div className="rounded-lg border bg-background p-2 sm:p-4 shadow-sm">
+                    <p className="text-[10px] sm:text-xs text-muted-foreground">Total cryo preserved</p>
+                    <p className="mt-0.5 sm:mt-1 text-lg sm:text-2xl lg:text-3xl font-semibold text-foreground leading-none">
                       {typeof (caseData as any)?.total_cassettes_cryo_preserved === "number"
                         ? (caseData as any).total_cassettes_cryo_preserved
                         : "—"}
                     </p>
                   </div>
-                  <div className="rounded-lg border bg-background p-4 shadow-sm">
-                    <p className="text-xs text-muted-foreground">Dispatched</p>
-                    <p className="mt-1 text-2xl sm:text-3xl font-semibold text-foreground leading-none">
+                  <div className="rounded-lg border bg-background p-2 sm:p-4 shadow-sm">
+                    <p className="text-[10px] sm:text-xs text-muted-foreground">Dispatched</p>
+                    <p className="mt-0.5 sm:mt-1 text-lg sm:text-2xl lg:text-3xl font-semibold text-foreground leading-none">
                       {typeof (caseData as any)?.total_cassettes_dispatched === "number"
                         ? (caseData as any).total_cassettes_dispatched
                         : "—"}
                     </p>
                   </div>
-                  <div className="rounded-lg border bg-background p-4 shadow-sm">
-                    <p className="text-xs text-muted-foreground">Remaining</p>
-                    <p className="mt-1 text-2xl sm:text-3xl font-semibold text-foreground leading-none">
+                  <div className="rounded-lg border bg-background p-2 sm:p-4 shadow-sm">
+                    <p className="text-[10px] sm:text-xs text-muted-foreground">Remaining</p>
+                    <p className="mt-0.5 sm:mt-1 text-lg sm:text-2xl lg:text-3xl font-semibold text-foreground leading-none">
                       {typeof (caseData as any)?.remaining_cassettes_cryo_preserved === "number"
                         ? (caseData as any).remaining_cassettes_cryo_preserved
                         : "—"}
@@ -264,13 +270,13 @@ export default function ThreeStepProductRetrieval() {
               </div>
             </div>
           </div>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="rounded-lg border bg-muted/20 p-4">
-              <p className="text-sm font-semibold text-foreground">Dispatch Timeline</p>
-              <p className="text-xs text-muted-foreground mt-1">Date and time of product retrieval.</p>
-              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label>
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+            <div className="rounded-lg border bg-muted/20 p-3 sm:p-4">
+              <p className="text-xs sm:text-sm font-semibold text-foreground">Dispatch Timeline</p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">Date and time of product retrieval.</p>
+              <div className="mt-3 sm:mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Date <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -278,10 +284,12 @@ export default function ThreeStepProductRetrieval() {
                     value={retrievalDate}
                     onChange={(e) => setRetrievalDate(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
+                    max={todayDate}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Time <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -289,34 +297,37 @@ export default function ThreeStepProductRetrieval() {
                     value={retrievalTime}
                     onChange={(e) => setRetrievalTime(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                  <Label className="text-xs sm:text-sm">
                     Delivery Hospital details demographics <span className="text-destructive">*</span>
                   </Label>
                   <Textarea
                     value={deliveryHospitalDemographics}
                     onChange={(e) => setDeliveryHospitalDemographics(e.target.value)}
-                    rows={4}
+                    rows={3}
                     disabled={detailsLoading || isViewOnly}
                     placeholder="Enter full hospital details (name, location, address, contact, etc.)"
+                    className="text-sm min-h-[80px] sm:min-h-[100px]"
                   />
                 </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                  <Label className="text-xs sm:text-sm">
                     Doctor detail demographics <span className="text-destructive">*</span>
                   </Label>
                   <Textarea
                     value={doctorDemographics}
                     onChange={(e) => setDoctorDemographics(e.target.value)}
-                    rows={4}
+                    rows={3}
                     disabled={detailsLoading || isViewOnly}
                     placeholder="Enter full doctor details (name, mobile, address, etc.)"
+                    className="text-sm min-h-[80px] sm:min-h-[100px]"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     No of cassettes dispatched <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -325,27 +336,29 @@ export default function ThreeStepProductRetrieval() {
                     onChange={(e) => setTotalCassettesDispatched(e.target.value)}
                     placeholder="0"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
-                <div className="space-y-2 md:col-span-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                  <Label className="text-xs sm:text-sm">
                     Logistics details <span className="text-destructive">*</span>
                   </Label>
                   <Textarea
                     value={logisticsDetails}
                     onChange={(e) => setLogisticsDetails(e.target.value)}
-                    rows={3}
+                    rows={2}
                     disabled={detailsLoading || isViewOnly}
                     placeholder="Courier / tracking / ice packs / box no / remarks"
+                    className="text-sm min-h-[60px] sm:min-h-[80px]"
                   />
                 </div>
               </div>
             </div>
 
             {!isViewOnly ? (
-              <div className="flex flex-col sm:flex-row gap-3">
-                <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none">
-                  <Save className="h-4 w-4 mr-2" />
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none h-9 sm:h-10 text-sm">
+                  <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
                   Save
                 </Button>
               </div>
@@ -356,5 +369,3 @@ export default function ThreeStepProductRetrieval() {
     </div>
   );
 }
-
-

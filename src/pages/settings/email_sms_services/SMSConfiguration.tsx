@@ -44,60 +44,60 @@ export default function SMSConfiguration() {
   };
 
   return (
-    <div className="space-y-6 pb-4">
+    <div className="space-y-4 sm:space-y-6 pb-4">
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center">
-          <MessageSquare className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+      <div className="flex items-start sm:items-center gap-2 sm:gap-3">
+        <div className="w-10 h-10 sm:w-12 sm:h-12 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center shrink-0">
+          <MessageSquare className="h-5 w-5 sm:h-6 sm:w-6 text-blue-600 dark:text-blue-400" />
         </div>
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">SMS Service provider</h2>
-          <p className="text-sm text-muted-foreground mt-1">
+        <div className="min-w-0">
+          <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">SMS Service provider</h2>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1 line-clamp-2 sm:line-clamp-none">
             Integrate our developer-friendly SMS API to send and receive text messages. Our distributed carrier network and intelligent routing ensure the highest delivery and lowest latency.
           </p>
         </div>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="flex items-center justify-center py-8 sm:py-12">
+          <Loader2 className="h-6 w-6 sm:h-8 sm:w-8 animate-spin text-primary" />
         </div>
       ) : (
         <>
           {/* Active Now Section */}
           {activeProviders.length > 0 && (
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-green-600 dark:text-green-400">Active Now</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="space-y-3 sm:space-y-4">
+              <h3 className="text-sm sm:text-lg font-semibold text-green-600 dark:text-green-400">Active Now</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4">
                 {activeProviders.map((provider) => (
                   <Card 
                     key={provider.id} 
                     className="cursor-pointer hover:shadow-lg transition-all border-green-200 dark:border-green-800"
                     onClick={() => handleProviderClick(provider)}
                   >
-                    <CardHeader className="pb-3">
-                      <div className="flex flex-col items-center text-center space-y-3">
+                    <CardHeader className="pb-2 sm:pb-3 p-2 sm:p-4">
+                      <div className="flex flex-col items-center text-center space-y-2 sm:space-y-3">
                         {provider.logo ? (
-                          <div className="w-20 h-20 rounded-lg border-2 border-green-500 flex items-center justify-center bg-white dark:bg-gray-800">
+                          <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-lg border-2 border-green-500 flex items-center justify-center bg-white dark:bg-gray-800">
                             <img 
                               src={provider.logo} 
                               alt={provider.name}
-                              className="h-16 w-16 object-contain"
+                              className="h-10 w-10 sm:h-16 sm:w-16 object-contain"
                             />
                           </div>
                         ) : (
-                          <div className="w-20 h-20 rounded-lg border-2 border-green-500 flex items-center justify-center bg-white dark:bg-gray-800">
-                            <MessageSquare className="h-10 w-10 text-green-600" />
+                          <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-lg border-2 border-green-500 flex items-center justify-center bg-white dark:bg-gray-800">
+                            <MessageSquare className="h-7 w-7 sm:h-10 sm:w-10 text-green-600" />
                           </div>
                         )}
                         <div>
-                          <CardTitle className="text-base">{provider.name}</CardTitle>
+                          <CardTitle className="text-xs sm:text-sm lg:text-base truncate">{provider.name}</CardTitle>
                         </div>
                       </div>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="p-2 sm:p-4 pt-0">
                       <div className="flex justify-center">
-                        <Badge variant="default" className="bg-green-500">
+                        <Badge variant="default" className="bg-green-500 text-xs">
                           Active Now
                         </Badge>
                       </div>
@@ -110,32 +110,32 @@ export default function SMSConfiguration() {
 
           {/* All SMS Service Provider Section */}
           {inactiveProviders.length > 0 && (
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold text-foreground">All SMS Service provider</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div className="space-y-3 sm:space-y-4">
+              <h3 className="text-sm sm:text-lg font-semibold text-foreground">All SMS Service provider</h3>
+              <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4">
                 {inactiveProviders.map((provider) => (
                   <Card 
                     key={provider.id} 
                     className="cursor-pointer hover:shadow-lg transition-all"
                     onClick={() => handleProviderClick(provider)}
                   >
-                    <CardHeader className="pb-3">
-                      <div className="flex flex-col items-center text-center space-y-3">
+                    <CardHeader className="pb-2 sm:pb-3 p-2 sm:p-4">
+                      <div className="flex flex-col items-center text-center space-y-2 sm:space-y-3">
                         {provider.logo ? (
-                          <div className="w-20 h-20 rounded-lg border-2 border-gray-200 dark:border-gray-700 flex items-center justify-center bg-white dark:bg-gray-800">
+                          <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-lg border-2 border-gray-200 dark:border-gray-700 flex items-center justify-center bg-white dark:bg-gray-800">
                             <img 
                               src={provider.logo} 
                               alt={provider.name}
-                              className="h-16 w-16 object-contain"
+                              className="h-10 w-10 sm:h-16 sm:w-16 object-contain"
                             />
                           </div>
                         ) : (
-                          <div className="w-20 h-20 rounded-lg border-2 border-gray-200 dark:border-gray-700 flex items-center justify-center bg-white dark:bg-gray-800">
-                            <MessageSquare className="h-10 w-10 text-gray-600 dark:text-gray-400" />
+                          <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-lg border-2 border-gray-200 dark:border-gray-700 flex items-center justify-center bg-white dark:bg-gray-800">
+                            <MessageSquare className="h-7 w-7 sm:h-10 sm:w-10 text-gray-600 dark:text-gray-400" />
                           </div>
                         )}
                         <div>
-                          <CardTitle className="text-base">{provider.name}</CardTitle>
+                          <CardTitle className="text-xs sm:text-sm lg:text-base truncate">{provider.name}</CardTitle>
                         </div>
                       </div>
                     </CardHeader>
@@ -146,12 +146,12 @@ export default function SMSConfiguration() {
           )}
 
           {smsProviders.length === 0 && !loading && (
-            <div className="text-center py-12">
-              <div className="mx-auto w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
-                <MessageSquare className="h-8 w-8 text-muted-foreground" />
+            <div className="text-center py-8 sm:py-12">
+              <div className="mx-auto w-12 h-12 sm:w-16 sm:h-16 bg-muted rounded-full flex items-center justify-center mb-3 sm:mb-4">
+                <MessageSquare className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground" />
               </div>
-              <h3 className="text-lg font-semibold text-foreground mb-2">No SMS Providers Found</h3>
-              <p className="text-muted-foreground">
+              <h3 className="text-sm sm:text-lg font-semibold text-foreground mb-2">No SMS Providers Found</h3>
+              <p className="text-xs sm:text-sm text-muted-foreground px-4">
                 SMS service providers will appear here once they are configured.
               </p>
             </div>

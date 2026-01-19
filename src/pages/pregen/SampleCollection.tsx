@@ -309,41 +309,41 @@ export default function SampleCollection() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link to="/pregen">Pregen / TransGENID</Link>
+              <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>Sample Collection</BreadcrumbPage>
+            <BreadcrumbPage className="text-xs sm:text-sm">Sample Collection</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
         <Link to={getStagePath("detailed-medical-history", clientId)}>
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-5 w-5" />
+          <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
         </Link>
-        <div className="flex-1">
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+        <div className="flex-1 min-w-0">
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
             Sample Collection Details
           </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Genetic Counseling Workflow - Step 5 of 7
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+            Genetic Counseling Workflow - Step 4 of 5
           </p>
         </div>
         {isViewOnly && (
-          <div className="flex items-center gap-2 px-3 py-1 bg-muted rounded-md">
-            <Eye className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground font-medium">View Only</span>
+          <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-0.5 sm:py-1 bg-muted rounded-md shrink-0">
+            <Eye className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
+            <span className="text-xs sm:text-sm text-muted-foreground font-medium">View Only</span>
           </div>
         )}
         {(() => {
@@ -354,8 +354,8 @@ export default function SampleCollection() {
           const nextStage = getNextCompletedStage("sample-collection", clientResponse?.enrollment_step);
           return nextStage ? (
             <Link to={getStagePath(nextStage, clientId)}>
-              <Button variant="ghost" size="icon">
-                <ArrowRight className="h-5 w-5" />
+              <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+                <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
             </Link>
           ) : null;
@@ -364,16 +364,16 @@ export default function SampleCollection() {
 
       {/* Form */}
       <Card className="mx-auto">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Syringe className="h-5 w-5 text-primary" />
+        <CardHeader className="p-4 sm:p-6">
+          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+            <Syringe className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
             Sample Collection Details
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="sampleType">
+        <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label htmlFor="sampleType" className="text-sm">
                 Sample Type <span className="text-red-500">*</span>
               </Label>
               <Input
@@ -385,16 +385,17 @@ export default function SampleCollection() {
                 maxLength={100}
                 disabled={isViewOnly}
                 readOnly={isViewOnly}
+                className="h-9 sm:h-10 text-sm"
               />
               {errors.sampleType && (
-                <p className="text-sm text-red-500 mt-1">
+                <p className="text-xs sm:text-sm text-red-500 mt-1">
                   {errors.sampleType}
                 </p>
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="collectionDateTime">
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label htmlFor="collectionDateTime" className="text-sm">
                 Collection Date & Time <span className="text-red-500">*</span>
               </Label>
               <Input
@@ -405,150 +406,156 @@ export default function SampleCollection() {
                 onChange={handleChange}
                 disabled={isViewOnly}
                 readOnly={isViewOnly}
+                className="h-9 sm:h-10 text-sm"
+                max={new Date().toISOString().slice(0, 16)}
               />
               {errors.collectionDateTime && (
-                <p className="text-sm text-red-500 mt-1">
+                <p className="text-xs sm:text-sm text-red-500 mt-1">
                   {errors.collectionDateTime}
                 </p>
               )}
             </div>
 
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="streetNo">
-                      Street Number <span className="text-red-500">*</span>
-                    </Label>
-                    <Input
-                      id="streetNo"
-                      name="streetNo"
-                      placeholder="Street Number"
-                      value={formData.streetNo}
-                      onChange={handleChange}
-                      maxLength={50}
-                      disabled={isViewOnly}
-                      readOnly={isViewOnly}
-                    />
-                    {errors.streetNo && (
-                      <p className="text-sm text-red-500 mt-1">
-                        {errors.streetNo}
-                      </p>
-                    )}
-                  </div>
+            <div className="space-y-3 sm:space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label htmlFor="streetNo" className="text-sm">
+                    Street Number <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="streetNo"
+                    name="streetNo"
+                    placeholder="Street Number"
+                    value={formData.streetNo}
+                    onChange={handleChange}
+                    maxLength={50}
+                    disabled={isViewOnly}
+                    readOnly={isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
+                  />
+                  {errors.streetNo && (
+                    <p className="text-xs sm:text-sm text-red-500 mt-1">
+                      {errors.streetNo}
+                    </p>
+                  )}
+                </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="block">
-                      Block <span className="text-red-500">*</span>
-                    </Label>
-                    <Input
-                      id="block"
-                      name="block"
-                      placeholder="Block"
-                      value={formData.block}
-                      onChange={handleChange}
-                      maxLength={50}
-                      disabled={isViewOnly}
-                      readOnly={isViewOnly}
-                    />
-                    {errors.block && (
-                      <p className="text-sm text-red-500 mt-1">
-                        {errors.block}
-                      </p>
-                    )}
-                  </div>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label htmlFor="block" className="text-sm">
+                    Block <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="block"
+                    name="block"
+                    placeholder="Block"
+                    value={formData.block}
+                    onChange={handleChange}
+                    maxLength={50}
+                    disabled={isViewOnly}
+                    readOnly={isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
+                  />
+                  {errors.block && (
+                    <p className="text-xs sm:text-sm text-red-500 mt-1">
+                      {errors.block}
+                    </p>
+                  )}
+                </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="area">
-                      Area <span className="text-red-500">*</span>
-                    </Label>
-                    <Input
-                      id="area"
-                      name="area"
-                      placeholder="Area"
-                      value={formData.area}
-                      onChange={handleChange}
-                      maxLength={100}
-                      disabled={isViewOnly}
-                      readOnly={isViewOnly}
-                    />
-                    {errors.area && (
-                      <p className="text-sm text-red-500 mt-1">
-                        {errors.area}
-                      </p>
-                    )}
-                  </div>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label htmlFor="area" className="text-sm">
+                    Area <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="area"
+                    name="area"
+                    placeholder="Area"
+                    value={formData.area}
+                    onChange={handleChange}
+                    maxLength={100}
+                    disabled={isViewOnly}
+                    readOnly={isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
+                  />
+                  {errors.area && (
+                    <p className="text-xs sm:text-sm text-red-500 mt-1">
+                      {errors.area}
+                    </p>
+                  )}
+                </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="city">
-                      City <span className="text-red-500">*</span>
-                    </Label>
-                    <Input
-                      id="city"
-                      name="city"
-                      placeholder="City"
-                      value={formData.city}
-                      onChange={handleChange}
-                      maxLength={50}
-                      disabled={isViewOnly}
-                      readOnly={isViewOnly}
-                    />
-                    {errors.city && (
-                      <p className="text-sm text-red-500 mt-1">
-                        {errors.city}
-                      </p>
-                    )}
-                  </div>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label htmlFor="city" className="text-sm">
+                    City <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="city"
+                    name="city"
+                    placeholder="City"
+                    value={formData.city}
+                    onChange={handleChange}
+                    maxLength={50}
+                    disabled={isViewOnly}
+                    readOnly={isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
+                  />
+                  {errors.city && (
+                    <p className="text-xs sm:text-sm text-red-500 mt-1">
+                      {errors.city}
+                    </p>
+                  )}
+                </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="state">
-                      State <span className="text-red-500">*</span>
-                    </Label>
-                    <Input
-                      id="state"
-                      name="state"
-                      placeholder="State"
-                      value={formData.state}
-                      onChange={handleChange}
-                      maxLength={50}
-                      disabled={isViewOnly}
-                      readOnly={isViewOnly}
-                    />
-                    {errors.state && (
-                      <p className="text-sm text-red-500 mt-1">
-                        {errors.state}
-                      </p>
-                    )}
-                  </div>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label htmlFor="state" className="text-sm">
+                    State <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="state"
+                    name="state"
+                    placeholder="State"
+                    value={formData.state}
+                    onChange={handleChange}
+                    maxLength={50}
+                    disabled={isViewOnly}
+                    readOnly={isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
+                  />
+                  {errors.state && (
+                    <p className="text-xs sm:text-sm text-red-500 mt-1">
+                      {errors.state}
+                    </p>
+                  )}
+                </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="pincode">
-                      Pincode <span className="text-red-500">*</span>
-                    </Label>
-                    <Input
-                      id="pincode"
-                      name="pincode"
-                      placeholder="Pincode"
-                      value={formData.pincode}
-                      onChange={handleChange}
-                      maxLength={6}
-                      pattern="\d{6}"
-                      inputMode="numeric"
-                      disabled={isViewOnly}
-                      readOnly={isViewOnly}
-                    />
-                    {errors.pincode && (
-                      <p className="text-sm text-red-500 mt-1">
-                        {errors.pincode}
-                      </p>
-                    )}
-                  </div>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label htmlFor="pincode" className="text-sm">
+                    Pincode <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="pincode"
+                    name="pincode"
+                    placeholder="Pincode"
+                    value={formData.pincode}
+                    onChange={handleChange}
+                    maxLength={6}
+                    pattern="\d{6}"
+                    inputMode="numeric"
+                    disabled={isViewOnly}
+                    readOnly={isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
+                  />
+                  {errors.pincode && (
+                    <p className="text-xs sm:text-sm text-red-500 mt-1">
+                      {errors.pincode}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="storageCondition">
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label htmlFor="storageCondition" className="text-sm">
                 Storage Condition <span className="text-red-500">*</span>
               </Label>
               <Input
@@ -560,9 +567,10 @@ export default function SampleCollection() {
                 maxLength={100}
                 disabled={isViewOnly}
                 readOnly={isViewOnly}
+                className="h-9 sm:h-10 text-sm"
               />
               {errors.storageCondition && (
-                <p className="text-sm text-red-500 mt-1">
+                <p className="text-xs sm:text-sm text-red-500 mt-1">
                   {errors.storageCondition}
                 </p>
               )}
@@ -570,21 +578,21 @@ export default function SampleCollection() {
 
             {/* Action Buttons */}
             {!isViewOnly && (
-              <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
-                <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-3 sm:pt-4 border-t">
+                <Button type="submit" className="w-full sm:flex-1 h-9 sm:h-10 text-sm" disabled={isSaving}>
                   {isSaving && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Loader2 className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
                   )}
                   Proceed to Report
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full sm:w-auto"
+                  className="w-full sm:w-auto h-9 sm:h-10 text-sm"
                   onClick={handleSaveDraft}
                   disabled={isSaving}
                 >
-                  <Save className="h-4 w-4 mr-2" />
+                  <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
                   Save Draft
                 </Button>
               </div>

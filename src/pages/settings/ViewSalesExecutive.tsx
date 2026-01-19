@@ -51,74 +51,74 @@ export default function ViewSalesExecutive() {
   }
 
   return (
-    <div className="min-h-screen p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
-      <div className="text-sm text-muted-foreground">
+      <div className="text-xs sm:text-sm text-muted-foreground">
         <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt;{" "}
         <Link to="/settings/sales-executives" className="hover:text-foreground">Sales Executives</Link> &gt;{" "}
         <span className="text-foreground font-medium">View Executive</span>
       </div>
 
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="outline" size="icon" onClick={() => navigate("/settings/sales-executives")}>
-          <ArrowLeft className="h-4 w-4" />
+      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+        <Button variant="outline" size="icon" onClick={() => navigate("/settings/sales-executives")} className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+          <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
         </Button>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Sales Executive Details</h1>
-          <p className="text-sm text-muted-foreground mt-1">Executive ID: {executiveData.id}</p>
+          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">Sales Executive Details</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Executive ID: {executiveData.id}</p>
         </div>
       </div>
 
       {/* Executive Information */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <User className="h-5 w-5 text-primary" />
+        <CardHeader className="p-3 sm:p-4 lg:p-6">
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base lg:text-lg">
+            <User className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
             Executive Details
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <CardContent className="space-y-3 sm:space-y-4 p-3 sm:p-4 lg:p-6 pt-0">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div>
-              <p className="text-sm text-muted-foreground">Full Name</p>
-              <p className="font-medium text-foreground">{executiveData.full_name}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground">Full Name</p>
+              <p className="font-medium text-sm sm:text-base text-foreground">{executiveData.full_name}</p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">CHP Code</p>
-              <p className="font-medium text-foreground">{executiveData.chp_code}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground">CHP Code</p>
+              <p className="font-medium text-sm sm:text-base text-foreground">{executiveData.chp_code}</p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Territory</p>
-              <p className="font-medium text-foreground">{executiveData.territory}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground">Territory</p>
+              <p className="font-medium text-sm sm:text-base text-foreground">{executiveData.territory}</p>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Join Date</p>
-              <p className="font-medium text-foreground">{new Date(executiveData.join_date).toLocaleDateString()}</p>
+              <p className="text-xs sm:text-sm text-muted-foreground">Join Date</p>
+              <p className="font-medium text-sm sm:text-base text-foreground">{new Date(executiveData.join_date).toLocaleDateString()}</p>
             </div>
           </div>
 
           <Separator />
 
           <div>
-            <p className="text-sm text-muted-foreground flex items-center gap-2 mb-3">
-              <Phone className="h-4 w-4" />
+            <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
+              <Phone className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               Contact Information
             </p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 ml-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 ml-4 sm:ml-6">
               <div>
-                <p className="text-xs text-muted-foreground">Primary Phone</p>
-                <p className="font-medium">{executiveData.primary_phone}</p>
+                <p className="text-[10px] sm:text-xs text-muted-foreground">Primary Phone</p>
+                <p className="font-medium text-sm sm:text-base">{executiveData.primary_phone}</p>
               </div>
               {executiveData.alternative_phone && (
                 <div>
-                  <p className="text-xs text-muted-foreground">Alternative Phone</p>
-                  <p className="font-medium">{executiveData.alternative_phone}</p>
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">Alternative Phone</p>
+                  <p className="font-medium text-sm sm:text-base">{executiveData.alternative_phone}</p>
                 </div>
               )}
-              <div className="md:col-span-2">
-                <p className="text-xs text-muted-foreground">Email Address</p>
-                <p className="font-medium">{executiveData.email_address}</p>
+              <div className="sm:col-span-2">
+                <p className="text-[10px] sm:text-xs text-muted-foreground">Email Address</p>
+                <p className="font-medium text-sm sm:text-base break-all">{executiveData.email_address}</p>
               </div>
             </div>
           </div>
@@ -126,35 +126,35 @@ export default function ViewSalesExecutive() {
           <Separator />
 
           <div>
-            <p className="text-sm text-muted-foreground flex items-center gap-2 mb-3">
-              <MapPin className="h-4 w-4" />
+            <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
+              <MapPin className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               Address Information
             </p>
-            <div className="ml-6 space-y-2">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="streetNo">Street No.</Label>
-                  <p className="font-medium">{executiveData.address?.street_no || '-'}</p>
+            <div className="ml-4 sm:ml-6 space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div className="space-y-1 sm:space-y-2">
+                  <Label htmlFor="streetNo" className="text-[10px] sm:text-xs">Street No.</Label>
+                  <p className="font-medium text-sm sm:text-base">{executiveData.address?.street_no || '-'}</p>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="block">Block</Label>
-                  <p className="font-medium">{executiveData.address?.block || '-'}</p>
+                <div className="space-y-1 sm:space-y-2">
+                  <Label htmlFor="block" className="text-[10px] sm:text-xs">Block</Label>
+                  <p className="font-medium text-sm sm:text-base">{executiveData.address?.block || '-'}</p>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="area">Area</Label>
-                  <p className="font-medium">{executiveData.address?.area || '-'}</p>
+                <div className="space-y-1 sm:space-y-2">
+                  <Label htmlFor="area" className="text-[10px] sm:text-xs">Area</Label>
+                  <p className="font-medium text-sm sm:text-base">{executiveData.address?.area || '-'}</p>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="city">City</Label>
-                  <p className="font-medium">{executiveData.address?.city || '-'}</p>
+                <div className="space-y-1 sm:space-y-2">
+                  <Label htmlFor="city" className="text-[10px] sm:text-xs">City</Label>
+                  <p className="font-medium text-sm sm:text-base">{executiveData.address?.city || '-'}</p>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="state">State</Label>
-                  <p className="font-medium">{executiveData.address?.state || '-'}</p>
+                <div className="space-y-1 sm:space-y-2">
+                  <Label htmlFor="state" className="text-[10px] sm:text-xs">State</Label>
+                  <p className="font-medium text-sm sm:text-base">{executiveData.address?.state || '-'}</p>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="pincode">Pincode</Label>
-                  <p className="font-medium">{executiveData.address?.postal_code || '-'}</p>
+                <div className="space-y-1 sm:space-y-2">
+                  <Label htmlFor="pincode" className="text-[10px] sm:text-xs">Pincode</Label>
+                  <p className="font-medium text-sm sm:text-base">{executiveData.address?.postal_code || '-'}</p>
                 </div>
               </div>
             </div>
@@ -163,34 +163,34 @@ export default function ViewSalesExecutive() {
           <Separator />
 
           <div>
-            <p className="text-sm text-muted-foreground flex items-center gap-2 mb-3">
-              <FileText className="h-4 w-4" />
+            <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-3">
+              <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               Document Information
             </p>
-            <div className="ml-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="ml-4 sm:ml-6 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <CreditCard className="h-3 w-3" />
+                <p className="text-[10px] sm:text-xs text-muted-foreground flex items-center gap-1">
+                  <CreditCard className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                   Aadhaar Number
                 </p>
-                <p className="font-medium">{executiveData.aadhaar}</p>
+                <p className="font-medium text-sm sm:text-base">{executiveData.aadhaar}</p>
               </div>
               <div>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <CreditCard className="h-3 w-3" />
+                <p className="text-[10px] sm:text-xs text-muted-foreground flex items-center gap-1">
+                  <CreditCard className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                   PAN Number
                 </p>
-                <p className="font-medium">{executiveData.pan}</p>
+                <p className="font-medium text-sm sm:text-base">{executiveData.pan}</p>
               </div>
-              <div className="md:col-span-2">
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
-                  <ImageIcon className="h-3 w-3" />
+              <div className="sm:col-span-2">
+                <p className="text-[10px] sm:text-xs text-muted-foreground flex items-center gap-1">
+                  <ImageIcon className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                   Passport Photo
                 </p>
                 {executiveData.passport_photo ? (
                   <Button
                     variant="link"
-                    className="p-0 h-auto font-medium text-primary hover:underline flex items-center gap-2"
+                    className="p-0 h-auto font-medium text-sm sm:text-base text-primary hover:underline flex items-center gap-1.5 sm:gap-2"
                     onClick={() => {
                       setImagePreviewUrl(executiveData.passport_photo || null);
                       setShowImagePreview(true);
@@ -200,7 +200,7 @@ export default function ViewSalesExecutive() {
                     View Photo
                   </Button>
                 ) : (
-                  <p className="font-medium text-muted-foreground">Not uploaded</p>
+                  <p className="font-medium text-sm sm:text-base text-muted-foreground">Not uploaded</p>
                 )}
               </div>
             </div>
@@ -210,31 +210,31 @@ export default function ViewSalesExecutive() {
 
       {/* Payment Packages */}
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <IndianRupee className="h-5 w-5 text-primary" />
+        <CardHeader className="p-3 sm:p-4 lg:p-6">
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base lg:text-lg">
+            <IndianRupee className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
             Payment Packages
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
           {(() => {
             const pkg = (executiveData as any)?.payment__packages || (executiveData as any)?.payment_packages || {};
             const emerald = pkg?.emerald ?? 0;
             const sapphire = pkg?.sapphire ?? 0;
             const diamond = pkg?.diamond ?? 0;
             return (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                 <div>
-                  <p className="text-sm text-muted-foreground">Emerald (₹)</p>
-                  <p className="font-medium">{Number(emerald).toLocaleString("en-IN")}</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground">Emerald (₹)</p>
+                  <p className="font-medium text-sm sm:text-base">{Number(emerald).toLocaleString("en-IN")}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Sapphire (Life Time) (₹)</p>
-                  <p className="font-medium">{Number(sapphire).toLocaleString("en-IN")}</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground">Sapphire (Life Time) (₹)</p>
+                  <p className="font-medium text-sm sm:text-base">{Number(sapphire).toLocaleString("en-IN")}</p>
                 </div>
-                <div>
-                  <p className="text-sm text-muted-foreground">Diamond (Life Time and Genomics) (₹)</p>
-                  <p className="font-medium">{Number(diamond).toLocaleString("en-IN")}</p>
+                <div className="sm:col-span-2 lg:col-span-1">
+                  <p className="text-xs sm:text-sm text-muted-foreground">Diamond (Life Time and Genomics) (₹)</p>
+                  <p className="font-medium text-sm sm:text-base">{Number(diamond).toLocaleString("en-IN")}</p>
                 </div>
               </div>
             );
@@ -243,11 +243,11 @@ export default function ViewSalesExecutive() {
       </Card>
 
       {/* Action Buttons */}
-      <div className="flex gap-3">
+      <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
         <Link to={`/settings/sales-executives/edit/${id}`}>
-          <Button>Edit Executive</Button>
+          <Button className="w-full sm:w-auto h-9 sm:h-10 text-sm">Edit Executive</Button>
         </Link>
-        <Button variant="outline" onClick={() => navigate("/settings/sales-executives")}>
+        <Button variant="outline" onClick={() => navigate("/settings/sales-executives")} className="h-9 sm:h-10 text-sm">
           Back to List
         </Button>
       </div>

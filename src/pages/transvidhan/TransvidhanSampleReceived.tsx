@@ -332,57 +332,58 @@ export default function ThreeStepSampleReceived() {
   };
 
   return (
-    <div className="min-h-screen p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbLink href="/transvidhan">TransVidhan</BreadcrumbLink>
+            <BreadcrumbLink href="/transvidhan" className="text-xs sm:text-sm">TransVidhan</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbLink href={`/transvidhan/patient-view/${caseId}`}>Patient</BreadcrumbLink>
+            <BreadcrumbLink href={`/transvidhan/patient-view/${caseId}`} className="text-xs sm:text-sm">Patient</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>Workflow - Sample Received</BreadcrumbPage>
+            <BreadcrumbPage className="text-xs sm:text-sm">Workflow - Sample Received</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col gap-2 sm:gap-3">
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
           <Button
             variant="ghost"
             size="icon"
             onClick={() => navigate(`/transvidhan/workflow/payment/${caseId}`)}
+            className="h-8 w-8 sm:h-10 sm:w-10 shrink-0"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
               Sample Received Details
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">Step 2 of 3</p>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Step 2 of 3</p>
           </div>
         </div>
         <ThreeStepHeader current={2} caseId={caseId} caseData={caseData as any} />
       </div>
 
       <Card className="mx-auto border-primary/10 shadow-sm">
-        <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent">
-          <CardTitle className="text-lg">Sample Received</CardTitle>
+        <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent p-3 sm:p-4 lg:p-6">
+          <CardTitle className="text-base sm:text-lg">Sample Received</CardTitle>
         </CardHeader>
-        <CardContent className="pt-6">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="rounded-lg border bg-muted/20 p-4">
-              <p className="text-sm font-semibold text-foreground">Timeline</p>
-              <p className="text-xs text-muted-foreground mt-1">
+        <CardContent className="p-3 sm:p-4 lg:p-6 pt-4 sm:pt-6">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+            <div className="rounded-lg border bg-muted/20 p-3 sm:p-4">
+              <p className="text-xs sm:text-sm font-semibold text-foreground">Timeline</p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">
                 Sample collection, received, and processed timestamps.
               </p>
 
-              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label>
+              <div className="mt-3 sm:mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Sample Collection Date <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -391,10 +392,11 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setCollectionDate(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
                     max={todayDate}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Sample Collection Time <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -402,11 +404,12 @@ export default function ThreeStepSampleReceived() {
                     value={collectionTime}
                     onChange={(e) => setCollectionTime(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Sample Received Date <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -415,10 +418,11 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setReceivedDate(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
                     max={todayDate}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Sample Received Time <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -426,13 +430,14 @@ export default function ThreeStepSampleReceived() {
                     value={receivedTime}
                     onChange={(e) => setReceivedTime(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
 
                 
 
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Sample Processed Date <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -441,10 +446,11 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setProcessedDate(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
                     max={todayDate}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Sample Processed Time <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -452,10 +458,11 @@ export default function ThreeStepSampleReceived() {
                     value={processedTime}
                     onChange={(e) => setProcessedTime(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Sample Received By <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -463,19 +470,20 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setReceivedBy(e.target.value)}
                     placeholder="Name"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="rounded-lg border bg-background p-4 shadow-sm">
-              <p className="text-sm font-semibold text-foreground">Product Accountability Record</p>
-              <p className="text-xs text-muted-foreground mt-1">
+            <div className="rounded-lg border bg-background p-3 sm:p-4 shadow-sm">
+              <p className="text-xs sm:text-sm font-semibold text-foreground">Product Accountability Record</p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">
                 All fields below are mandatory (as per the accountability sheet).
               </p>
-              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label>
+              <div className="mt-3 sm:mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Total no of cassettes cryo preserved <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -484,10 +492,11 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setTotalCassettesCryo(e.target.value)}
                     placeholder="0"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
-                {/* <div className="space-y-2">
-                  <Label>
+                {/* <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Remaining cassettes cryo preserved <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -496,24 +505,25 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setRemainingCassettesCryo(e.target.value)}
                     placeholder="0"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div> */}
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Cryopreservation Expiry Date <span className="text-destructive">*</span>
                   </Label>
                   <Input
                     type="date"
                     value={cryoExpiryDate}
                     disabled
-                    className="bg-muted"
+                    className="bg-muted h-9 sm:h-10 text-sm"
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-[10px] sm:text-xs text-muted-foreground">
                     Auto-calculated from package duration ({(caseData as any)?.payment_package_duration || "—"}).
                   </p>
                 </div>
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Product Code <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -521,10 +531,11 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setProductCode(e.target.value)}
                     placeholder="e.g., HS0"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Sample Source <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -532,11 +543,12 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setSampleSource(e.target.value)}
                     placeholder="e.g., Peripheral Blood Stem Cells Apheresis Product"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Apheresis done Date <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -545,10 +557,11 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setApheresisDoneDate(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
                     max={todayDate}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Initial Sample Volume (mL) <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -557,11 +570,12 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setInitialSampleVolumeMl(e.target.value)}
                     placeholder="mL"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Viable CD45 Count (Cells/μL) <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -570,10 +584,11 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setViableCd45(e.target.value)}
                     placeholder="Cells/μL"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     CD34% of CD45 (%) <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -582,11 +597,12 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setCd34PercentOfCd45(e.target.value)}
                     placeholder="%"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Total CD34 Count (Cells/μL) <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -595,10 +611,11 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setTotalCd34(e.target.value)}
                     placeholder="Cells/μL"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Viability of CD34% (%) <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -607,11 +624,12 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setViabilityCd34Percent(e.target.value)}
                     placeholder="%"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Final Product Volume (mL) <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -620,11 +638,12 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setFinalProductVolumeMl(e.target.value)}
                     placeholder="mL"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
 
-                <div className="space-y-2">
-                  <Label>
+                <div className="space-y-1.5 sm:space-y-2">
+                  <Label className="text-xs sm:text-sm">
                     Volume / Bag (mL) <span className="text-destructive">*</span>
                   </Label>
                   <Input
@@ -633,25 +652,27 @@ export default function ThreeStepSampleReceived() {
                     onChange={(e) => setVolumePerBagMl(e.target.value)}
                     placeholder="mL"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div>
 
-                {/* <div className="space-y-2 md:col-span-2">
-                  <Label>Condition (optional)</Label>
+                {/* <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                  <Label className="text-xs sm:text-sm">Condition (optional)</Label>
                   <Input
                     value={condition}
                     onChange={(e) => setCondition(e.target.value)}
                     placeholder="e.g., Cold chain intact"
                     disabled={detailsLoading || isViewOnly}
+                    className="h-9 sm:h-10 text-sm"
                   />
                 </div> */}
               </div>
             </div>
 
             {!isViewOnly ? (
-              <div className="flex flex-col sm:flex-row gap-3">
-                <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none">
-                  <Save className="h-4 w-4 mr-2" />
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none h-9 sm:h-10 text-sm">
+                  <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
                   Save
                 </Button>
               </div>
@@ -662,5 +683,3 @@ export default function ThreeStepSampleReceived() {
     </div>
   );
 }
-
-

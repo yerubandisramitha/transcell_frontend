@@ -37,37 +37,37 @@ export default function Settings() {
   const isAdminOrMaster = userRole === "ADMIN" || userRole === "MASTER";
 
   return (
-    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
-      <div className="text-sm text-muted-foreground">
+      <div className="text-xs sm:text-sm text-muted-foreground">
         <span className="text-foreground font-medium">Settings</span>
       </div>
 
       {/* Header */}
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Settings</h1>
-        <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage your application settings</p>
+        <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">Settings</h1>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Manage your application settings</p>
       </div>
 
       {/* Settings Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
         {isAdminOrMaster && (
           <>
             <Link to="/settings/sales-executives">
-              <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                      <Users className="h-6 w-6 text-primary" />
+              <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
+                <CardHeader className="p-3 sm:p-4 lg:p-6">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                      <Users className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                     </div>
-                    <div>
-                      <CardTitle>Sales Executives</CardTitle>
-                      <CardDescription>Manage sales executive profiles</CardDescription>
+                    <div className="min-w-0">
+                      <CardTitle className="text-sm sm:text-base lg:text-lg">Sales Executives</CardTitle>
+                      <CardDescription className="text-xs sm:text-sm">Manage sales executive profiles</CardDescription>
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
+                <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+                  <p className="text-xs sm:text-sm text-muted-foreground">
                     Add, edit, and manage sales executive information and details.
                   </p>
                 </CardContent>
@@ -75,20 +75,20 @@ export default function Settings() {
             </Link>
 
             <Link to="/settings/hospitals">
-              <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                      <Stethoscope className="h-6 w-6 text-primary" />
+              <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
+                <CardHeader className="p-3 sm:p-4 lg:p-6">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                      <Stethoscope className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                     </div>
-                    <div>
-                      <CardTitle>Hospitals</CardTitle>
-                      <CardDescription>Manage hospital profiles</CardDescription>
+                    <div className="min-w-0">
+                      <CardTitle className="text-sm sm:text-base lg:text-lg">Hospitals</CardTitle>
+                      <CardDescription className="text-xs sm:text-sm">Manage hospital profiles</CardDescription>
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
+                <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+                  <p className="text-xs sm:text-sm text-muted-foreground">
                     Add, edit, and manage hospital information and comprehensive details.
                   </p>
                 </CardContent>
@@ -96,20 +96,20 @@ export default function Settings() {
             </Link>
 
             <Link to="/settings/payouts">
-              <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                      <Wallet className="h-6 w-6 text-primary" />
+              <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
+                <CardHeader className="p-3 sm:p-4 lg:p-6">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                      <Wallet className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                     </div>
-                    <div>
-                      <CardTitle>Payment History</CardTitle>
-                      <CardDescription>Manage payment transactions</CardDescription>
+                    <div className="min-w-0">
+                      <CardTitle className="text-sm sm:text-base lg:text-lg">Payment History</CardTitle>
+                      <CardDescription className="text-xs sm:text-sm">Manage payment transactions</CardDescription>
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
+                <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+                  <p className="text-xs sm:text-sm text-muted-foreground">
                     View and manage all payment transactions and payout details.
                   </p>
                 </CardContent>
@@ -117,20 +117,20 @@ export default function Settings() {
             </Link>
 
             <Link to="/settings/role-management">
-              <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                      <Users2 className="h-6 w-6 text-primary" />
+              <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
+                <CardHeader className="p-3 sm:p-4 lg:p-6">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                      <Users2 className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                     </div>
-                    <div>
-                      <CardTitle>Role Management</CardTitle>
-                      <CardDescription>Manage and view all role assignments</CardDescription>
+                    <div className="min-w-0">
+                      <CardTitle className="text-sm sm:text-base lg:text-lg">Role Management</CardTitle>
+                      <CardDescription className="text-xs sm:text-sm">Manage and view all role assignments</CardDescription>
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
+                <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+                  <p className="text-xs sm:text-sm text-muted-foreground">
                     View and manage user roles, permissions, and module access.
                   </p>
                 </CardContent>
@@ -141,20 +141,20 @@ export default function Settings() {
 
         {/* Inventory Management - Available for all roles */}
         <Link to="/settings/inventory">
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                  <Package className="h-6 w-6 text-primary" />
+          <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
+            <CardHeader className="p-3 sm:p-4 lg:p-6">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                  <Package className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                 </div>
-                <div>
-                  <CardTitle>Inventory Management</CardTitle>
-                  <CardDescription>Manage inventory items and feedback</CardDescription>
+                <div className="min-w-0">
+                  <CardTitle className="text-sm sm:text-base lg:text-lg">Inventory Management</CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">Manage inventory items and feedback</CardDescription>
                 </div>
               </div>
             </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
+            <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 Add, edit, and manage inventory items, feedback, and role assignments.
               </p>
             </CardContent>
@@ -162,52 +162,52 @@ export default function Settings() {
         </Link>
 
         {/* Payment Providers - Available for admin/master */}
-        {isAdminOrMaster && (
+        {/* {isAdminOrMaster && (
           <Link to="/settings/payment-providers">
-            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                    <CreditCard className="h-6 w-6 text-primary" />
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
+              <CardHeader className="p-3 sm:p-4 lg:p-6">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                    <CreditCard className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                   </div>
-                  <div>
-                    <CardTitle>Payment Providers</CardTitle>
-                    <CardDescription>Manage payment gateway configurations</CardDescription>
+                  <div className="min-w-0">
+                    <CardTitle className="text-sm sm:text-base lg:text-lg">Payment Providers</CardTitle>
+                    <CardDescription className="text-xs sm:text-sm">Manage payment gateway configurations</CardDescription>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
+              <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+                <p className="text-xs sm:text-sm text-muted-foreground">
                   Configure and manage payment gateway settings, API keys, and integration options.
                 </p>
               </CardContent>
             </Card>
           </Link>
-        )}
+        )} */}
 
         {/* Email and SMS Services - Available for admin/master */}
-        {isAdminOrMaster && (
+        {/* {isAdminOrMaster && (
           <Link to="/settings/email-sms-services">
-            <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                    <Mail className="h-6 w-6 text-primary" />
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
+              <CardHeader className="p-3 sm:p-4 lg:p-6">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                    <Mail className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                   </div>
-                  <div>
-                    <CardTitle>Email and SMS Services</CardTitle>
-                    <CardDescription>Manage email and SMS service configurations</CardDescription>
+                  <div className="min-w-0">
+                    <CardTitle className="text-sm sm:text-base lg:text-lg">Email and SMS Services</CardTitle>
+                    <CardDescription className="text-xs sm:text-sm">Manage email and SMS service configurations</CardDescription>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent>
-                <p className="text-sm text-muted-foreground">
+              <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+                <p className="text-xs sm:text-sm text-muted-foreground">
                   Configure email and SMS service providers, API keys, and manage templates.
                 </p>
               </CardContent>
             </Card>
           </Link>
-        )}
+        )} */}
       </div>
     </div>
   );

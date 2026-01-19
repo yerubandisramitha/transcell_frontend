@@ -341,43 +341,43 @@ export default function DetailedMedicalHistory() {
   const signatureSrc = signaturePreview || storedSignatureUrl || "";
 
   return (
-    <div className="min-h-screen bg-background p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Breadcrumb */}
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link to="/pregen">Pregen / TransGENID</Link>
+              <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>Detailed Medical History</BreadcrumbPage>
+            <BreadcrumbPage className="text-xs sm:text-sm">Detailed Medical History</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
 
       {/* Header */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-start sm:items-center gap-3 sm:gap-4">
         <Link to={getStagePath("health-check", clientId)}>
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="h-5 w-5" />
+          <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+            <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
           </Button>
         </Link>
-        <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
               Detailed Medical History
             </h1>
             {isViewOnly && (
-              <div className="flex items-center gap-2 px-3 py-1 bg-muted rounded-md">
-                <Eye className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground font-medium">View Only</span>
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-0.5 sm:py-1 bg-muted rounded-md w-fit">
+                <Eye className="h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground" />
+                <span className="text-xs sm:text-sm text-muted-foreground font-medium">View Only</span>
               </div>
             )}
           </div>
-          <p className="text-sm text-muted-foreground mt-1">
-            Genetic Counseling Workflow - Step 4 of 7
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+            Genetic Counseling Workflow - Step 3 of 5
           </p>
         </div>
         {(() => {
@@ -387,8 +387,8 @@ export default function DetailedMedicalHistory() {
           const nextStage = getNextCompletedStage("detailed-medical-history", client?.enrollment_step);
           return nextStage ? (
             <Link to={getStagePath(nextStage, clientId)}>
-              <Button variant="ghost" size="icon">
-                <ArrowRight className="h-5 w-5" />
+              <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+                <ArrowRight className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
             </Link>
           ) : null;
@@ -397,16 +397,16 @@ export default function DetailedMedicalHistory() {
 
       {/* Form */}
       <Card className="mx-auto">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-primary" />
+        <CardHeader className="p-4 sm:p-6">
+          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+            <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
             Complete Medical History
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="presentComplaints">
+        <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0">
+          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label htmlFor="presentComplaints" className="text-sm">
                 Present Complaints <span className="text-red-500">*</span>
               </Label>
               <Textarea
@@ -421,16 +421,17 @@ export default function DetailedMedicalHistory() {
                 maxLength={500}
                 disabled={isViewOnly}
                 readOnly={isViewOnly}
+                className="text-sm min-h-[80px] sm:min-h-[100px]"
               />
               {errors.presentComplaints && (
-                <p className="text-sm text-red-500 mt-1">
+                <p className="text-xs sm:text-sm text-red-500 mt-1">
                   {errors.presentComplaints}
                 </p>
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="pastMedicalHistory">
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label htmlFor="pastMedicalHistory" className="text-sm">
                 Past Medical History <span className="text-red-500">*</span>
               </Label>
               <Textarea
@@ -445,16 +446,17 @@ export default function DetailedMedicalHistory() {
                 maxLength={500}
                 disabled={isViewOnly}
                 readOnly={isViewOnly}
+                className="text-sm min-h-[80px] sm:min-h-[100px]"
               />
               {errors.pastMedicalHistory && (
-                <p className="text-sm text-red-500 mt-1">
+                <p className="text-xs sm:text-sm text-red-500 mt-1">
                   {errors.pastMedicalHistory}
                 </p>
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="medications">
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label htmlFor="medications" className="text-sm">
                 Medications <span className="text-red-500">*</span>
               </Label>
               <Textarea
@@ -469,16 +471,17 @@ export default function DetailedMedicalHistory() {
                 maxLength={500}
                 disabled={isViewOnly}
                 readOnly={isViewOnly}
+                className="text-sm min-h-[80px] sm:min-h-[100px]"
               />
               {errors.medications && (
-                <p className="text-sm text-red-500 mt-1">
+                <p className="text-xs sm:text-sm text-red-500 mt-1">
                   {errors.medications}
                 </p>
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="pastSurgeryHistory">
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label htmlFor="pastSurgeryHistory" className="text-sm">
                 Past Surgery History <span className="text-red-500">*</span>
               </Label>
               <Textarea
@@ -493,16 +496,17 @@ export default function DetailedMedicalHistory() {
                 maxLength={500}
                 disabled={isViewOnly}
                 readOnly={isViewOnly}
+                className="text-sm min-h-[80px] sm:min-h-[100px]"
               />
               {errors.pastSurgeryHistory && (
-                <p className="text-sm text-red-500 mt-1">
+                <p className="text-xs sm:text-sm text-red-500 mt-1">
                   {errors.pastSurgeryHistory}
                 </p>
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="familyHealthHistory">
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label htmlFor="familyHealthHistory" className="text-sm">
                 Family Health History <span className="text-red-500">*</span>
               </Label>
               <Textarea
@@ -517,16 +521,17 @@ export default function DetailedMedicalHistory() {
                 maxLength={500}
                 disabled={isViewOnly}
                 readOnly={isViewOnly}
+                className="text-sm min-h-[80px] sm:min-h-[100px]"
               />
               {errors.familyHealthHistory && (
-                <p className="text-sm text-red-500 mt-1">
+                <p className="text-xs sm:text-sm text-red-500 mt-1">
                   {errors.familyHealthHistory}
                 </p>
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="allergies">
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label htmlFor="allergies" className="text-sm">
                 Allergies if Any <span className="text-red-500">*</span>
               </Label>
               <Textarea
@@ -541,16 +546,17 @@ export default function DetailedMedicalHistory() {
                 maxLength={500}
                 disabled={isViewOnly}
                 readOnly={isViewOnly}
+                className="text-sm min-h-[80px] sm:min-h-[100px]"
               />
               {errors.allergies && (
-                <p className="text-sm text-red-500 mt-1">
+                <p className="text-xs sm:text-sm text-red-500 mt-1">
                   {errors.allergies}
                 </p>
               )}
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="dietLifestyle">
+            <div className="space-y-1.5 sm:space-y-2">
+              <Label htmlFor="dietLifestyle" className="text-sm">
                 Diet and Lifestyle Details{" "}
                 <span className="text-red-500">*</span>
               </Label>
@@ -566,59 +572,76 @@ export default function DetailedMedicalHistory() {
                 maxLength={500}
                 disabled={isViewOnly}
                 readOnly={isViewOnly}
+                className="text-sm min-h-[100px] sm:min-h-[120px]"
               />
               {errors.dietLifestyle && (
-                <p className="text-sm text-red-500 mt-1">
+                <p className="text-xs sm:text-sm text-red-500 mt-1">
                   {errors.dietLifestyle}
                 </p>
               )}
             </div>
 
             {/* Signature Section - RESTORED */}
-            <div className="space-y-2 pt-4 border-t">
-              <Label>
-                Upload Signature <span className="text-red-500">*</span>
+            <div className="space-y-1.5 sm:space-y-2 pt-3 sm:pt-4 border-t">
+              <Label className="text-sm">
+                {isViewOnly ? "Signature" : "Upload Signature"} {!isViewOnly && <span className="text-red-500">*</span>}
               </Label>
-              <SignaturePad
-                onSignatureSave={handleSignatureSave}
-                enabledTabs={["draw", "upload"]}
-              />
-            {signatureSrc && (
-                <div className="mt-4">
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Saved Signature:
-                  </p>
-                  <img
-                    src={signatureSrc}
-                    alt="Signature"
-                    className="border rounded-lg max-w-xs bg-white"
+              {isViewOnly ? (
+                signatureSrc ? (
+                  <div className="mt-2">
+                    <img
+                      src={signatureSrc}
+                      alt="Signature"
+                      className="border rounded-lg max-w-[200px] sm:max-w-xs bg-white"
+                    />
+                  </div>
+                ) : (
+                  <p className="text-xs sm:text-sm text-muted-foreground">No signature available</p>
+                )
+              ) : (
+                <>
+                  <SignaturePad
+                    onSignatureSave={handleSignatureSave}
+                    enabledTabs={["draw", "upload"]}
                   />
-                </div>
-              )}
-              {errors.signature && (
-                <p className="text-sm text-red-500 mt-1">
-                  {errors.signature}
-                </p>
+                  {signatureSrc && (
+                    <div className="mt-3 sm:mt-4">
+                      <p className="text-xs sm:text-sm text-muted-foreground mb-2">
+                        Saved Signature:
+                      </p>
+                      <img
+                        src={signatureSrc}
+                        alt="Signature"
+                        className="border rounded-lg max-w-[200px] sm:max-w-xs bg-white"
+                      />
+                    </div>
+                  )}
+                  {errors.signature && (
+                    <p className="text-xs sm:text-sm text-red-500 mt-1">
+                      {errors.signature}
+                    </p>
+                  )}
+                </>
               )}
             </div>
 
             {/* Action Buttons */}
             {!isViewOnly && (
-            <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t">
-              <Button type="submit" className="w-full sm:flex-1" disabled={isSaving}>
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-3 sm:pt-4 border-t">
+              <Button type="submit" className="w-full sm:flex-1 h-9 sm:h-10 text-sm" disabled={isSaving}>
                 {isSaving && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
                 )}
                 Proceed to Consent Form
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                className="w-full sm:w-auto"
+                className="w-full sm:w-auto h-9 sm:h-10 text-sm"
                 onClick={handleSaveDraft}
                 disabled={isSaving}
               >
-                <Save className="h-4 w-4 mr-2" />
+                <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
                 Save Draft
               </Button>
             </div>)}
