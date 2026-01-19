@@ -820,6 +820,7 @@ export default function PatientEnrollment({
                   value={formData.patientDOB}
                   onChange={(e) => handleDOBChange(e.target.value)}
                   className="h-9 sm:h-10 text-sm"
+                  max={new Date().toISOString().split('T')[0]}
                 />
                 {errors.patientDOB && (
                   <p className="text-xs sm:text-sm text-red-500 mt-1">
@@ -1289,6 +1290,7 @@ export default function PatientEnrollment({
                   value={formData.donorDOB}
                   onChange={(e) => handleChange("donorDOB", e.target.value)}
                   className="h-9 sm:h-10 text-sm"
+                  max={new Date().toISOString().split('T')[0]}
                 />
                 {errors.donorDOB && (
                   <p className="text-xs sm:text-sm text-red-500 mt-1">

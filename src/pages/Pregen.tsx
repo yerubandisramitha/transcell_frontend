@@ -194,7 +194,7 @@ export default function Pregen() {
       </div>
 
       {/* Stats Cards (hide for PREGEN users) */}
-      {!isPregenUser && !isPregenTechnician && (
+      {/* {!isPregenUser && !isPregenTechnician && (
         <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           <Card className="border-primary/20 hover:shadow-md transition-shadow">
             <CardContent className="p-4 sm:p-6">
@@ -244,7 +244,7 @@ export default function Pregen() {
             </CardContent>
           </Card>
         </div>
-      )}
+      )} */}
 
       {/* Search and Filters */}
       <Card>

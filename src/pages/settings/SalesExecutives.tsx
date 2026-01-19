@@ -131,7 +131,7 @@ export default function SalesExecutives() {
                     <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">{exec.email_address}</td>
                     <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">{exec.primary_phone}</td>
                     <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">{exec.alternative_phone || '-'}</td>
-                    <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">{exec.city}, {exec.state}</td>
+                    <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">{exec.address.city || '-'}, {exec.address.state || '-'}</td>
                     <td className="px-4 lg:px-6 py-3 lg:py-4 text-right space-x-1 lg:space-x-2">
                       <Link to={`/settings/sales-executives/view/${exec.id}`}>
                         <Button variant="ghost" size="sm" className="h-8 text-xs">
@@ -186,7 +186,7 @@ export default function SalesExecutives() {
                   <p><span className="font-medium">Phone:</span> {exec.primary_phone}</p>
                   {exec.alternative_phone && <p><span className="font-medium">Alt:</span> {exec.alternative_phone}</p>}
                   <p><span className="font-medium">Territory:</span> {exec.territory}</p>
-                  <p><span className="font-medium">Location:</span> {exec.city}, {exec.state}</p>
+                  <p><span className="font-medium">Location:</span> {exec.address.city || '-'}, {exec.address.state || '-'}</p>
                 </div>
                 <div className="flex gap-2 pt-2 border-t">
                   <Link to={`/settings/sales-executives/view/${exec.id}`} className="flex-1">

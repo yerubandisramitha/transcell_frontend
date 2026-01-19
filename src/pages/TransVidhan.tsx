@@ -97,7 +97,7 @@ export default function TransVidhan() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+      {/* <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         <Card className="border-primary/20 hover:shadow-md transition-shadow">
           <CardContent className="p-4 sm:p-6">
             <div className="flex items-center justify-between">
@@ -113,7 +113,7 @@ export default function TransVidhan() {
             </div>
           </CardContent>
         </Card>
-      </div>
+      </div> */}
 
       {/* Search */}
       <Card>
