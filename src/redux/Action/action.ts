@@ -1040,7 +1040,7 @@ export type AuthActions =
   | { type: typeof USER_PROFILE_UPDATE_FAIL; payload: string };
 
 // Payout thunks
-export const listPayouts = (params?: PayoutListParams) => async (dispatch: Dispatch) => {
+export const listPayouts = (params?: PayoutListParams & { from_date?: string; to_date?: string }) => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: PAYOUT_LIST_REQUEST });
     const queryParams = new URLSearchParams();
@@ -1049,6 +1049,8 @@ export const listPayouts = (params?: PayoutListParams) => async (dispatch: Dispa
     if (params?.category) queryParams.append('category', params.category);
     if (params?.payment_status) queryParams.append('payment_status', params.payment_status);
     if (params?.payment_transaction_id) queryParams.append('payment_transaction_id', params.payment_transaction_id);
+    if (params?.from_date) queryParams.append('from_date', params.from_date);
+    if (params?.to_date) queryParams.append('to_date', params.to_date);
     const qs = queryParams.toString();
     const response = await apiCall(`/payout${qs ? `?${qs}` : ''}`);
     dispatch({ type: PAYOUT_LIST_SUCCESS, payload: response });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Users, DollarSign, Phone, PhoneOff, PhoneIncoming, FileText, Clock, CheckCircle2, CreditCard, AlertCircle, Calendar as CalendarIcon, Truck, X } from "lucide-react";
+import { Users, DollarSign, Phone, PhoneOff, PhoneIncoming, FileText, Clock, CheckCircle2, CreditCard, AlertCircle, Calendar as CalendarIcon, Truck, X, Microscope, FlaskConical, ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
@@ -7,13 +7,16 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Badge } from "@/components/ui/badge";
 import { useDispatch, useSelector } from "react-redux";
-import { getDashboardData, getPregenCountSummary, getTransvidanCountSummary } from "@/redux/Action/action";
+import { getDashboardData, getPregenCountSummary, getTransvidanCountSummary, listPayouts } from "@/redux/Action/action";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import type { DateRange } from "react-day-picker";
+import { Link } from "react-router-dom";
+import type { Payout } from "@/services/types";
 import LeadDashboard from "./LeadDashboard";
 import PregenDashboard from "./pregen/PregenDashboard";
 
@@ -74,6 +77,10 @@ export default function Dashboard() {
   const transvidanCountSummaryData = useSelector((state: RootState) => state.transvidanCountSummary.data);
   const isTransvidanCountLoading = useSelector((state: RootState) => state.transvidanCountSummary.loading);
   const transvidanCountError = useSelector((state: RootState) => state.transvidanCountSummary.error);
+
+  // Payouts data for accounts role
+  const allPayouts = useSelector((state: RootState) => state.payouts.list) as Payout[];
+  const payoutsLoading = useSelector((state: RootState) => state.payouts.loading);
 
   // Get user role to determine which dashboard to show
   const userRole = useMemo(() => {
@@ -157,8 +164,30 @@ export default function Dashboard() {
       dispatch(getDashboardData(params)).catch(() => {
         // Error handled via toast
       });
+      
+      // Fetch payouts with date filter
+      dispatch(listPayouts({
+        per_page: 20,
+        ...(params && {
+          from_date: params.from_date,
+          to_date: params.to_date,
+        }),
+      })).catch(() => {
+        // Error handled via toast
+      });
     }
   }, [dateRange, isAccounts, dispatch]);
+
+  // Fetch payouts for accounts role (initial load without date filter)
+  useEffect(() => {
+    if (isAccounts && !dateRange?.from && !dateRange?.to) {
+      dispatch(listPayouts({
+        per_page: 20,
+      })).catch(() => {
+        // Error handled via toast
+      });
+    }
+  }, [isAccounts, dateRange, dispatch]);
 
   useEffect(() => {
     if (error) {
@@ -177,6 +206,171 @@ export default function Dashboard() {
       toast.error(transvidanCountError);
     }
   }, [transvidanCountError]);
+
+  // Separate cards for ScellCare and Pregen (for accounts role)
+  const scellcareCards = useMemo(() => {
+    if (!isAccounts) return [];
+    const accountsMetrics = (dashboardData as any)?.accountsMetrics;
+    if (!accountsMetrics) return [];
+    
+    return [
+      {
+        title: "Total Scellcare Amount",
+        value: formatCurrency(accountsMetrics.totalScellcareAmount || 0),
+        icon: DollarSign,
+        color: "text-blue-600 dark:text-blue-400",
+        bgColor: "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
+        borderColor: "border-blue-200/50 dark:border-blue-800/50",
+        iconBg: "bg-blue-500/20",
+      },
+      {
+        title: "Scellcare Remaining Amount",
+        value: formatCurrency(accountsMetrics.scellcareRemainingAmount || 0),
+        icon: AlertCircle,
+        color: "text-amber-600 dark:text-amber-400",
+        bgColor: "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
+        borderColor: "border-amber-200/50 dark:border-amber-800/50",
+        iconBg: "bg-amber-500/20",
+      },
+      {
+        title: "Scellcare Completed",
+        value: formatNumber(accountsMetrics.scellcareCompletedCount || 0),
+        icon: CheckCircle2,
+        color: "text-green-600 dark:text-green-400",
+        bgColor: "from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20",
+        borderColor: "border-green-200/50 dark:border-green-800/50",
+        iconBg: "bg-green-500/20",
+      },
+      {
+        title: "Scellcare Pending",
+        value: formatNumber(accountsMetrics.scellcarePendingCount || 0),
+        icon: AlertCircle,
+        color: "text-amber-600 dark:text-amber-400",
+        bgColor: "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
+        borderColor: "border-amber-200/50 dark:border-amber-800/50",
+        iconBg: "bg-amber-500/20",
+      },
+    ];
+  }, [dashboardData, isAccounts]);
+
+  const pregenCards = useMemo(() => {
+    if (!isAccounts) return [];
+    const accountsMetrics = (dashboardData as any)?.accountsMetrics;
+    if (!accountsMetrics) return [];
+    
+    return [
+      {
+        title: "Total Pregen Amount",
+        value: formatCurrency(accountsMetrics.totalPregenAmount || 0),
+        icon: DollarSign,
+        color: "text-purple-600 dark:text-purple-400",
+        bgColor: "from-purple-50 to-purple-100/50 dark:from-purple-950/30 dark:to-purple-900/20",
+        borderColor: "border-purple-200/50 dark:border-purple-800/50",
+        iconBg: "bg-purple-500/20",
+      },
+      {
+        title: "Pregen Completed",
+        value: formatNumber(accountsMetrics.pregenCompletedCount || 0),
+        icon: CheckCircle2,
+        color: "text-green-600 dark:text-green-400",
+        bgColor: "from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20",
+        borderColor: "border-green-200/50 dark:border-green-800/50",
+        iconBg: "bg-green-500/20",
+      },
+      {
+        title: "Pregen Pending",
+        value: formatNumber(accountsMetrics.pregenPendingCount || 0),
+        icon: AlertCircle,
+        color: "text-amber-600 dark:text-amber-400",
+        bgColor: "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
+        borderColor: "border-amber-200/50 dark:border-amber-800/50",
+        iconBg: "bg-amber-500/20",
+      },
+    ];
+  }, [dashboardData, isAccounts]);
+
+  // Summary strip cards for accounts (only Total Amount in top strip)
+  const summaryStripCards = useMemo(() => {
+    if (!isAccounts) return [];
+    const accountsMetrics = (dashboardData as any)?.accountsMetrics;
+    if (!accountsMetrics) return [];
+    
+    return [
+      {
+        title: "Total Amount",
+        value: formatCurrency(accountsMetrics.totalAmount || 0),
+        icon: DollarSign,
+        color: "text-emerald-600 dark:text-emerald-400",
+        bgColor: "from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20",
+        borderColor: "border-emerald-200/50 dark:border-emerald-800/50",
+        iconBg: "bg-emerald-500/20",
+      },
+    ];
+  }, [dashboardData, isAccounts]);
+
+  // Filter and get 5 Scellcare and 5 Pregen records
+  const scellcarePayouts = useMemo(() => {
+    if (!isAccounts) return [];
+    return allPayouts
+      .filter((payout) => payout.category?.toLowerCase() === "scellcare")
+      .slice(0, 5);
+  }, [allPayouts, isAccounts]);
+
+  const pregenPayouts = useMemo(() => {
+    if (!isAccounts) return [];
+    return allPayouts
+      .filter((payout) => payout.category?.toLowerCase() === "pregen")
+      .slice(0, 5);
+  }, [allPayouts, isAccounts]);
+
+  // Helper function to format currency for payouts
+  const formatPayoutCurrency = (amount: number): string => {
+    if (typeof amount !== "number") return "-";
+    const value = amount > 0 && amount % 100 === 0 ? amount / 100 : amount;
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2,
+    }).format(value);
+  };
+
+  // Helper function to format date for payouts
+  const formatPayoutDate = (isoString: string): string => {
+    if (!isoString) return "-";
+    const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) return isoString;
+    return date.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  // Get status color for payout badges
+  const getPayoutStatusColor = (status: string) => {
+    switch (status?.toLowerCase()) {
+      case "paid":
+      case "completed":
+        return "bg-emerald-500 text-white border-transparent hover:bg-emerald-600";
+      case "pending":
+        return "bg-amber-500 text-white border-transparent hover:bg-amber-600";
+      case "failed":
+      case "cancelled":
+        return "bg-destructive text-white border-transparent hover:bg-destructive/90";
+      default:
+        return "bg-muted text-muted-foreground";
+    }
+  };
+
+  // Build URL for "View More" button with date filter
+  const getPayoutsUrl = () => {
+    if (dateRange?.from && dateRange?.to) {
+      const fromDate = format(dateRange.from, "yyyy-MM-dd");
+      const toDate = format(dateRange.to, "yyyy-MM-dd");
+      return `/payments?from_date=${fromDate}&to_date=${toDate}`;
+    }
+    return "/payments";
+  };
 
   // Map API data to statsCards based on role
   const statsCards = useMemo(() => {
@@ -504,6 +698,7 @@ export default function Dashboard() {
     if (isAccounts) {
       const accountsMetrics = (dashboardData as any)?.accountsMetrics;
       if (accountsMetrics) {
+        // Total Amount card (shown first)
         cards.push({
           title: "Total Amount",
           value: formatCurrency(accountsMetrics.totalAmount || 0),
@@ -513,76 +708,6 @@ export default function Dashboard() {
             "from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20",
           borderColor: "border-emerald-200/50 dark:border-emerald-800/50",
           iconBg: "bg-emerald-500/20",
-        });
-        cards.push({
-          title: "Total Scellcare Amount",
-          value: formatCurrency(accountsMetrics.totalScellcareAmount || 0),
-          icon: DollarSign,
-          color: "text-blue-600 dark:text-blue-400",
-          bgColor:
-            "from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20",
-          borderColor: "border-blue-200/50 dark:border-blue-800/50",
-          iconBg: "bg-blue-500/20",
-        });
-        cards.push({
-          title: "Scellcare Remaining Amount",
-          value: formatCurrency(accountsMetrics.scellcareRemainingAmount || 0),
-          icon: AlertCircle,
-          color: "text-amber-600 dark:text-amber-400",
-          bgColor:
-            "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
-          borderColor: "border-amber-200/50 dark:border-amber-800/50",
-          iconBg: "bg-amber-500/20",
-        });
-        cards.push({
-          title: "Total Pregen Amount",
-          value: formatCurrency(accountsMetrics.totalPregenAmount || 0),
-          icon: DollarSign,
-          color: "text-purple-600 dark:text-purple-400",
-          bgColor:
-            "from-purple-50 to-purple-100/50 dark:from-purple-950/30 dark:to-purple-900/20",
-          borderColor: "border-purple-200/50 dark:border-purple-800/50",
-          iconBg: "bg-purple-500/20",
-        });
-        cards.push({
-          title: "Scellcare Completed",
-          value: formatNumber(accountsMetrics.scellcareCompletedCount || 0),
-          icon: CheckCircle2,
-          color: "text-green-600 dark:text-green-400",
-          bgColor:
-            "from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20",
-          borderColor: "border-green-200/50 dark:border-green-800/50",
-          iconBg: "bg-green-500/20",
-        });
-        cards.push({
-          title: "Scellcare Pending",
-          value: formatNumber(accountsMetrics.scellcarePendingCount || 0),
-          icon: AlertCircle,
-          color: "text-amber-600 dark:text-amber-400",
-          bgColor:
-            "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
-          borderColor: "border-amber-200/50 dark:border-amber-800/50",
-          iconBg: "bg-amber-500/20",
-        });
-        cards.push({
-          title: "Pregen Completed",
-          value: formatNumber(accountsMetrics.pregenCompletedCount || 0),
-          icon: CheckCircle2,
-          color: "text-green-600 dark:text-green-400",
-          bgColor:
-            "from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20",
-          borderColor: "border-green-200/50 dark:border-green-800/50",
-          iconBg: "bg-green-500/20",
-        });
-        cards.push({
-          title: "Pregen Pending",
-          value: formatNumber(accountsMetrics.pregenPendingCount || 0),
-          icon: AlertCircle,
-          color: "text-amber-600 dark:text-amber-400",
-          bgColor:
-            "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
-          borderColor: "border-amber-200/50 dark:border-amber-800/50",
-          iconBg: "bg-amber-500/20",
         });
       }
 
@@ -769,6 +894,7 @@ export default function Dashboard() {
                         selected={dateRange}
                         onSelect={setDateRange}
                         numberOfMonths={1}
+                        disabled={(date) => date > new Date()}
                       />
                     </PopoverContent>
                   </Popover>
@@ -795,34 +921,331 @@ export default function Dashboard() {
         </div>
 
         {/* Main Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
-          {statsCards.map((stat, index) => {
-            const Icon = stat.icon;
-            return (
-              <Card 
-                key={stat.title} 
-                className={`group hover:shadow-xl hover:scale-[1.02] transition-all duration-300 border ${stat.borderColor || 'border-muted/50'} overflow-hidden relative bg-gradient-to-br ${stat.bgColor || 'from-background to-muted/20'}`}
-                style={{ animationDelay: `${index * 100}ms` }}
-              >
-                <CardContent className="p-4 sm:p-6 relative">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-1">
-                      <p className="text-xs sm:text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                        {stat.title}
-                      </p>
-                      <p className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">
-                        {stat.value}
-                      </p>
-                    </div>
-                    <div className={`${stat.iconBg || 'bg-primary/10'} p-3 sm:p-4 rounded-2xl shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-                      <Icon className={`h-6 w-6 sm:h-7 sm:w-7 ${stat.color}`} />
-                    </div>
+        {isAccounts ? (
+          <>
+            {/* Main Horizontal Summary Strip */}
+            <Card className="border-muted/50 overflow-hidden">
+              <CardContent className="p-4 sm:p-6">
+                <div className="flex flex-wrap gap-3 sm:gap-4 lg:gap-6">
+                  {summaryStripCards.map((stat, index) => {
+                    const Icon = stat.icon;
+                    return (
+                      <div
+                        key={stat.title}
+                        className={`flex-1 min-w-[200px] sm:min-w-[250px] group hover:shadow-lg transition-all duration-300 border ${stat.borderColor} rounded-lg overflow-hidden relative bg-gradient-to-br ${stat.bgColor} p-4`}
+                        style={{ animationDelay: `${index * 100}ms` }}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-1">
+                            <p className="text-xs sm:text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                              {stat.title}
+                            </p>
+                            <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground">
+                              {stat.value}
+                            </p>
+                          </div>
+                          <div className={`${stat.iconBg} p-2 sm:p-3 rounded-xl shadow-lg group-hover:scale-110 transition-transform duration-300`}>
+                            <Icon className={`h-5 w-5 sm:h-6 sm:w-6 ${stat.color}`} />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* ScellCare Summary */}
+            <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
+              <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-emerald-500/10 rounded-t-lg">
+                <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
+                  <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500/20 to-cyan-500/20">
+                    <Microscope className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400" />
                   </div>
+                  ScellCare Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-6">
+                {scellcareCards.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    {scellcareCards.map((stat, index) => {
+                      const Icon = stat.icon;
+                      // Map colors to text colors similar to Transvidhan Summary
+                      const getTextColor = () => {
+                        if (stat.color.includes('blue')) return 'text-blue-700 dark:text-blue-300';
+                        if (stat.color.includes('amber')) return 'text-amber-700 dark:text-amber-300';
+                        if (stat.color.includes('green')) return 'text-green-700 dark:text-green-300';
+                        return 'text-muted-foreground';
+                      };
+                      const getValueColor = () => {
+                        if (stat.color.includes('blue')) return 'text-blue-900 dark:text-blue-100';
+                        if (stat.color.includes('amber')) return 'text-amber-900 dark:text-amber-100';
+                        if (stat.color.includes('green')) return 'text-green-900 dark:text-green-100';
+                        return 'text-foreground';
+                      };
+                      return (
+                        <div
+                          key={stat.title}
+                          className={`group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br ${stat.bgColor} border ${stat.borderColor} hover:shadow-lg hover:scale-[1.02] transition-all duration-300`}
+                          style={{ animationDelay: `${index * 100}ms` }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <p className={`text-xs sm:text-sm font-semibold uppercase tracking-wide ${getTextColor()}`}>
+                              {stat.title}
+                            </p>
+                            <div className={`p-2 rounded-lg ${stat.iconBg}`}>
+                              <Icon className={`h-5 w-5 ${stat.color}`} />
+                            </div>
+                          </div>
+                          <p className={`text-3xl sm:text-4xl font-bold ${getValueColor()}`}>
+                            {stat.value}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <p className="text-sm text-muted-foreground">No data available</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Pregen Summary */}
+            <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
+              <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-pink-500/10 rounded-t-lg">
+                <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
+                  <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500/20 to-indigo-500/20">
+                    <FlaskConical className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600 dark:text-purple-400" />
+                  </div>
+                  Pregen Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-6">
+                {pregenCards.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                    {pregenCards.map((stat, index) => {
+                      const Icon = stat.icon;
+                      // Map colors to text colors similar to Transvidhan Summary
+                      const getTextColor = () => {
+                        if (stat.color.includes('purple')) return 'text-purple-700 dark:text-purple-300';
+                        if (stat.color.includes('amber')) return 'text-amber-700 dark:text-amber-300';
+                        if (stat.color.includes('green')) return 'text-green-700 dark:text-green-300';
+                        return 'text-muted-foreground';
+                      };
+                      const getValueColor = () => {
+                        if (stat.color.includes('purple')) return 'text-purple-900 dark:text-purple-100';
+                        if (stat.color.includes('amber')) return 'text-amber-900 dark:text-amber-100';
+                        if (stat.color.includes('green')) return 'text-green-900 dark:text-green-100';
+                        return 'text-foreground';
+                      };
+                      return (
+                        <div
+                          key={stat.title}
+                          className={`group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br ${stat.bgColor} border ${stat.borderColor} hover:shadow-lg hover:scale-[1.02] transition-all duration-300`}
+                          style={{ animationDelay: `${index * 100}ms` }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <p className={`text-xs sm:text-sm font-semibold uppercase tracking-wide ${getTextColor()}`}>
+                              {stat.title}
+                            </p>
+                            <div className={`p-2 rounded-lg ${stat.iconBg}`}>
+                              <Icon className={`h-5 w-5 ${stat.color}`} />
+                            </div>
+                          </div>
+                          <p className={`text-3xl sm:text-4xl font-bold ${getValueColor()}`}>
+                            {stat.value}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <p className="text-sm text-muted-foreground">No data available</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Recent Payouts Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              {/* Scellcare Payouts */}
+              <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
+                <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-transparent rounded-t-lg">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
+                      <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500/20 to-cyan-500/20">
+                        <Microscope className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      Recent Scellcare Payouts
+                    </CardTitle>
+                    <Link to={getPayoutsUrl()}>
+                      <Button variant="ghost" size="sm" className="text-xs sm:text-sm">
+                        View More
+                        <ArrowRight className="ml-1 h-3 w-3 sm:h-4 sm:w-4" />
+                      </Button>
+                    </Link>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6">
+                  {payoutsLoading ? (
+                    <div className="text-center py-8">
+                      <p className="text-sm text-muted-foreground">Loading...</p>
+                    </div>
+                  ) : scellcarePayouts.length === 0 ? (
+                    <div className="text-center py-8">
+                      <p className="text-sm text-muted-foreground">No Scellcare payouts found</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {scellcarePayouts.map((payout) => (
+                        <div
+                          key={payout.id}
+                          className="p-3 sm:p-4 rounded-lg border border-muted/50 bg-gradient-to-br from-blue-50/50 to-cyan-50/30 dark:from-blue-950/20 dark:to-cyan-950/10 hover:shadow-md transition-all duration-200"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
+                                  {payout.payment_transaction_id || `#${payout.id}`}
+                                </p>
+                                <Badge className={`text-[10px] sm:text-xs ${getPayoutStatusColor(payout.payment_status)}`}>
+                                  {payout.payment_status || "-"}
+                                </Badge>
+                              </div>
+                              {payout.client_unique_id && (
+                                <p className="text-xs text-muted-foreground mb-1">
+                                  Client ID: <span className="font-medium text-foreground">{payout.client_unique_id}</span>
+                                </p>
+                              )}
+                              {payout.created_by_name && (
+                                <p className="text-xs text-muted-foreground mb-1">
+                                  Name: <span className="font-medium text-foreground">{payout.created_by_name}</span>
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex flex-col items-end gap-1 text-right">
+                              <p className="text-base sm:text-lg font-bold text-blue-600 dark:text-blue-400">
+                                {formatPayoutCurrency(payout.amount)}
+                              </p>
+                              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                <CalendarIcon className="h-3 w-3" />
+                                {formatPayoutDate(payout.createdAt)}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
-            );
-          })}
-        </div>
+
+              {/* Pregen Payouts */}
+              <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
+                <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-pink-500/10 rounded-t-lg">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
+                      <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500/20 to-indigo-500/20">
+                        <FlaskConical className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600 dark:text-purple-400" />
+                      </div>
+                      Recent Pregen Payouts
+                    </CardTitle>
+                    <Link to={getPayoutsUrl()}>
+                      <Button variant="ghost" size="sm" className="text-xs sm:text-sm">
+                        View More
+                        <ArrowRight className="ml-1 h-3 w-3 sm:h-4 sm:w-4" />
+                      </Button>
+                    </Link>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6">
+                  {payoutsLoading ? (
+                    <div className="text-center py-8">
+                      <p className="text-sm text-muted-foreground">Loading...</p>
+                    </div>
+                  ) : pregenPayouts.length === 0 ? (
+                    <div className="text-center py-8">
+                      <p className="text-sm text-muted-foreground">No Pregen payouts found</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {pregenPayouts.map((payout) => (
+                        <div
+                          key={payout.id}
+                          className="p-3 sm:p-4 rounded-lg border border-muted/50 bg-gradient-to-br from-purple-50/50 to-indigo-50/30 dark:from-purple-950/20 dark:to-indigo-950/10 hover:shadow-md transition-all duration-200"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
+                                  {payout.payment_transaction_id || `#${payout.id}`}
+                                </p>
+                                <Badge className={`text-[10px] sm:text-xs ${getPayoutStatusColor(payout.payment_status)}`}>
+                                  {payout.payment_status || "-"}
+                                </Badge>
+                              </div>
+                              {payout.client_unique_id && (
+                                <p className="text-xs text-muted-foreground mb-1">
+                                  Client ID: <span className="font-medium text-foreground">{payout.client_unique_id}</span>
+                                </p>
+                              )}
+                              {payout.created_by_name && (
+                                <p className="text-xs text-muted-foreground mb-1">
+                                  Name: <span className="font-medium text-foreground">{payout.created_by_name}</span>
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex flex-col items-end gap-1 text-right">
+                              <p className="text-base sm:text-lg font-bold text-purple-600 dark:text-purple-400">
+                                {formatPayoutCurrency(payout.amount)}
+                              </p>
+                              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                <CalendarIcon className="h-3 w-3" />
+                                {formatPayoutDate(payout.createdAt)}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
+            {statsCards.map((stat, index) => {
+              const Icon = stat.icon;
+              return (
+                <Card 
+                  key={stat.title} 
+                  className={`group hover:shadow-xl hover:scale-[1.02] transition-all duration-300 border ${stat.borderColor || 'border-muted/50'} overflow-hidden relative bg-gradient-to-br ${stat.bgColor || 'from-background to-muted/20'}`}
+                  style={{ animationDelay: `${index * 100}ms` }}
+                >
+                  <CardContent className="p-4 sm:p-6 relative">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <p className="text-xs sm:text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                          {stat.title}
+                        </p>
+                        <p className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">
+                          {stat.value}
+                        </p>
+                      </div>
+                      <div className={`${stat.iconBg || 'bg-primary/10'} p-3 sm:p-4 rounded-2xl shadow-lg group-hover:scale-110 transition-transform duration-300`}>
+                        <Icon className={`h-6 w-6 sm:h-7 sm:w-7 ${stat.color}`} />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
 
         {/* Telecalling Summary */}
         {/* <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">

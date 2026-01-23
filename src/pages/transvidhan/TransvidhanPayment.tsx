@@ -60,10 +60,25 @@ export default function ThreeStepPayment() {
   const [receiptName, setReceiptName] = useState<string>("");
   const [receiptLink, setReceiptLink] = useState<string>("");
   const [transactionNotes, setTransactionNotes] = useState<string>("");
+  const [totalBoxes, setTotalBoxes] = useState<number>(1);
 
   const activePaymentTypes = useMemo(() => {
     return (paymentTypes || []).filter((x) => x?.is_active !== false);
   }, [paymentTypes]);
+
+  // Filter packages by bag_type
+  const bagType100mlPackages = useMemo(() => {
+    return activePaymentTypes.filter((x) => (x as any)?.bag_type === "100ml");
+  }, [activePaymentTypes]);
+
+  const additional100mlPackages = useMemo(() => {
+    return activePaymentTypes.filter((x) => (x as any)?.bag_type === "Additional 100ml");
+  }, [activePaymentTypes]);
+
+  // Filter out Additional 100ml packages from selectable packages (they're display-only)
+  const selectablePaymentTypes = useMemo(() => {
+    return activePaymentTypes.filter((x) => (x as any)?.bag_type !== "Additional 100ml");
+  }, [activePaymentTypes]);
 
   const userRole = useMemo(() => {
     const fromRedux = (reduxUser as any)?.role;
@@ -89,13 +104,13 @@ export default function ThreeStepPayment() {
 
   const filteredPaymentTypes = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    if (!q) return activePaymentTypes;
-    return activePaymentTypes.filter((x) => {
+    if (!q) return selectablePaymentTypes;
+    return selectablePaymentTypes.filter((x) => {
       const name = (x.payment_type_name || "").toLowerCase();
       const desc = (x.description || "").toLowerCase();
       return name.includes(q) || desc.includes(q);
     });
-  }, [activePaymentTypes, searchTerm]);
+  }, [selectablePaymentTypes, searchTerm]);
 
   const serviceOptions = useMemo(() => {
     const uniq = new Set<string>();
@@ -106,13 +121,42 @@ export default function ThreeStepPayment() {
   }, [filteredPaymentTypes]);
 
   const groupedByService = useMemo(() => {
-    const map = new Map<string, typeof filteredPaymentTypes>();
+    const map = new Map<string, typeof activePaymentTypes>();
+    
+    // Add selectable packages
     filteredPaymentTypes.forEach((row) => {
       const key = row.payment_type_name || "Other";
       const existing = map.get(key) || [];
       existing.push(row);
       map.set(key, existing);
     });
+    
+    // Add Additional 100ml packages to the same service category as their corresponding 100ml packages
+    additional100mlPackages.forEach((additionalPkg) => {
+      // Find the service name from corresponding 100ml packages
+      const corresponding100ml = bagType100mlPackages.find(
+        (pkg) => pkg.payment_type_name === additionalPkg.payment_type_name
+      );
+      
+      if (corresponding100ml) {
+        const key = corresponding100ml.payment_type_name || "Other";
+        const existing = map.get(key) || [];
+        // Only add if not already in the list (avoid duplicates)
+        if (!existing.find((p) => p.id === additionalPkg.id)) {
+          existing.push(additionalPkg);
+          map.set(key, existing);
+        }
+      } else {
+        // If no corresponding 100ml found, add to "Other" or create a new category
+        const key = additionalPkg.payment_type_name || "Other";
+        const existing = map.get(key) || [];
+        if (!existing.find((p) => p.id === additionalPkg.id)) {
+          existing.push(additionalPkg);
+          map.set(key, existing);
+        }
+      }
+    });
+    
     // stable order: serviceOptions first, then anything else
     const orderedKeys = [
       ...serviceOptions,
@@ -121,7 +165,7 @@ export default function ThreeStepPayment() {
     return orderedKeys
       .filter((k) => map.has(k))
       .map((k) => ({ service: k, rows: map.get(k)! }));
-  }, [filteredPaymentTypes, serviceOptions]);
+  }, [filteredPaymentTypes, serviceOptions, additional100mlPackages, bagType100mlPackages, activePaymentTypes]);
 
   const selectedRow = useMemo(() => {
     if (!selectedPackageId) return null;
@@ -137,6 +181,45 @@ export default function ThreeStepPayment() {
     (typeof (selectedRow as any)?.duration_days === "number"
       ? formatDuration((selectedRow as any).duration_days)
       : "");
+
+  // Check if selected package is a 100ml bag_type package
+  const isSelected100mlPackage = useMemo(() => {
+    return selectedRow && (selectedRow as any)?.bag_type === "100ml";
+  }, [selectedRow]);
+
+  // Calculate final amount based on box count for 100ml packages
+  const calculatedFinalAmount = useMemo(() => {
+    if (!isSelected100mlPackage || !selectedRow || additional100mlPackages.length === 0) {
+      return selectedPrice;
+    }
+
+    const baseAmount = Number(selectedRow.amount || 0);
+    
+    if (totalBoxes <= 1) {
+      return baseAmount;
+    }
+
+    // Get the Additional 100ml package amount for the corresponding service
+    const correspondingAdditional = additional100mlPackages.find(
+      (pkg) => pkg.payment_type_name === selectedService
+    );
+    
+    if (!correspondingAdditional) {
+      return baseAmount;
+    }
+    
+    const additionalAmount = Number(correspondingAdditional.amount || 0);
+    
+    // Final amount = base amount + (additional amount × (boxes - 1))
+    return baseAmount + (additionalAmount * (totalBoxes - 1));
+  }, [isSelected100mlPackage, selectedRow, selectedPrice, totalBoxes, additional100mlPackages, selectedService]);
+
+  // Update finalAmount when calculatedFinalAmount changes for 100ml packages
+  useEffect(() => {
+    if (isSelected100mlPackage && calculatedFinalAmount !== null) {
+      setFinalAmount(calculatedFinalAmount);
+    }
+  }, [isSelected100mlPackage, calculatedFinalAmount]);
 
   const handleSelectRow = (row: (typeof activePaymentTypes)[number]) => {
     setSelectedPackageId(row.id);
@@ -193,6 +276,10 @@ export default function ThreeStepPayment() {
       setTransactionNotes((caseData as any).payment_transaction_notes);
     }
 
+    if ((caseData as any).total_boxes != null && totalBoxes === 1) {
+      setTotalBoxes(Number((caseData as any).total_boxes));
+    }
+
     const dt = (caseData as any).payment_transaction_datetime;
     if (dt && (!transactionDate || !transactionTime)) {
       const d = new Date(dt);
@@ -213,6 +300,7 @@ export default function ThreeStepPayment() {
     transactionStatus,
     receiptLink,
     transactionNotes,
+    totalBoxes,
   ]);
 
   // Default behavior: if package is selected, keep the packages list hidden by default.
@@ -294,18 +382,20 @@ export default function ThreeStepPayment() {
       return;
     }
 
+    // For 100ml packages, use calculated amount; otherwise use selected price or overridden amount
     const resolvedFinalAmount =
       canOverrideAmount && typeof finalAmount === "number"
         ? finalAmount
-        : selectedPrice;
+        : (calculatedFinalAmount ?? selectedPrice);
 
     if (!Number.isFinite(resolvedFinalAmount) || resolvedFinalAmount <= 0) {
       toast.error("Final amount must be greater than 0.");
       return;
     }
 
-    if (resolvedFinalAmount > selectedPrice) {
-      toast.error(`Final amount cannot exceed package amount (₹${selectedPrice.toLocaleString()})`);
+    const maxAmount = calculatedFinalAmount ?? selectedPrice;
+    if (resolvedFinalAmount > maxAmount) {
+      toast.error(`Final amount cannot exceed ${calculatedFinalAmount ? 'calculated' : 'package'} amount (₹${maxAmount.toLocaleString()})`);
       return;
     }
 
@@ -336,6 +426,21 @@ export default function ThreeStepPayment() {
           ? `${transactionDate}T${transactionTime}:00.000Z`
           : undefined;
 
+      // Calculate additional package amount for 100ml packages when box count > 1
+      let paymentAdditionalPackageAmount: number | undefined = undefined;
+      let additionalPackageAmount: number | undefined = undefined;
+      if (isSelected100mlPackage && totalBoxes > 1 && additional100mlPackages.length > 0) {
+        const correspondingAdditional = additional100mlPackages.find(
+          (pkg) => pkg.payment_type_name === selectedService
+        );
+        if (correspondingAdditional) {
+          const additionalAmount = Number(correspondingAdditional.amount || 0);
+          const additionalTotal = additionalAmount * (totalBoxes - 1);
+          paymentAdditionalPackageAmount = additionalTotal;
+          additionalPackageAmount = additionalAmount;
+        }
+      }
+
       // Move to the next step in the existing backend stage model.
       await dispatch(
         updateTransvidanCase(caseId, {
@@ -349,6 +454,7 @@ export default function ThreeStepPayment() {
           payment_package_duration: selectedDuration || undefined,
           payment_package_amount: selectedPrice,
           payment_final_amount: resolvedFinalAmount,
+          additional_package_amount: additionalPackageAmount,
           payment_mode: paymentMode,
           payment_online_mode: paymentMode === "ONLINE" && onlineMode ? (onlineMode as any) : undefined,
           payment_transaction_id: paymentMode === "ONLINE" ? transactionId.trim() : undefined,
@@ -358,6 +464,9 @@ export default function ThreeStepPayment() {
           payment_receipt_link:
             paymentMode === "ONLINE" && uploadedReceiptLink ? uploadedReceiptLink : undefined,
           payment_transaction_notes: paymentMode === "ONLINE" ? transactionNotes.trim() || undefined : undefined,
+          // Save total boxes for 100ml bag_type packages
+          total_bags: isSelected100mlPackage ? totalBoxes : undefined,
+          payment_additional_package_amount: paymentAdditionalPackageAmount,
         } as any) as any
       );
       toast.success("Payment selection saved");
@@ -409,6 +518,30 @@ export default function ThreeStepPayment() {
         </CardHeader>
         <CardContent className="p-3 sm:p-4 lg:p-6 pt-4 sm:pt-6">
           <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+            {/* Total Boxes field - shown before package selection */}
+            <div className="space-y-1">
+              <Label className="text-xs sm:text-sm">
+                Total Boxes <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                type="number"
+                min="1"
+                value={isPaymentStepDone ? ((caseData as any)?.total_bags ?? totalBoxes) : totalBoxes}
+                onChange={(e) => {
+                  const value = Math.max(1, Number(e.target.value) || 1);
+                  setTotalBoxes(value);
+                }}
+                disabled={isPaymentStepDone}
+                className={`h-8 sm:h-9 text-xs sm:text-sm max-w-[200px] ${isPaymentStepDone ? "bg-muted" : ""}`}
+                placeholder="Enter number of boxes"
+              />
+              <p className="text-[10px] sm:text-xs text-muted-foreground">
+                {isPaymentStepDone 
+                  ? "Payment completed - boxes cannot be edited"
+                  : "Enter the total number of boxes before selecting a package"}
+              </p>
+            </div>
+
             {isPaymentStepDone ? (
               <Card className="overflow-hidden border-primary/20 shadow-sm">
                 <CardHeader className="bg-primary/5 border-b p-3 sm:p-4">
@@ -454,6 +587,28 @@ export default function ThreeStepPayment() {
                       </div>
                     ) : null}
                   </div>
+
+                  {/* Show additional carry bag pricing when total_bags > 1 */}
+                  {(caseData as any)?.total_bags != null && Number((caseData as any).total_bags) > 1 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 text-sm">
+                      {(caseData as any)?.additional_package_amount != null ? (
+                        <div className="rounded-md border bg-background p-2 sm:p-3">
+                          <p className="text-[10px] sm:text-xs text-muted-foreground">Additional Carry Bag Price</p>
+                          <p className="font-semibold text-xs sm:text-sm">
+                            ₹{Number((caseData as any).additional_package_amount).toLocaleString()}
+                          </p>
+                        </div>
+                      ) : null}
+                      {(caseData as any)?.payment_additional_package_amount != null ? (
+                        <div className="rounded-md border bg-background p-2 sm:p-3">
+                          <p className="text-[10px] sm:text-xs text-muted-foreground">Total Additional Price</p>
+                          <p className="font-semibold text-xs sm:text-sm">
+                            ₹{Number((caseData as any).payment_additional_package_amount).toLocaleString()}
+                          </p>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
 
                   {(caseData as any)?.payment_mode === "ONLINE" ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 text-sm">
@@ -513,30 +668,35 @@ export default function ThreeStepPayment() {
                         type="number"
                         value={
                           canOverrideAmount
-                            ? String(finalAmount ?? selectedPrice ?? "")
-                            : String(selectedPrice || "")
+                            ? String(finalAmount ?? calculatedFinalAmount ?? selectedPrice ?? "")
+                            : String(calculatedFinalAmount ?? selectedPrice ?? "")
                         }
                         onChange={(e) => {
                           const newValue = Number(e.target.value);
-                          // Final amount cannot exceed package amount
-                          if (newValue > selectedPrice) {
-                            toast.error(`Final amount cannot exceed package amount (₹${selectedPrice.toLocaleString()})`);
+                          const maxAmount = calculatedFinalAmount ?? selectedPrice;
+                          // Final amount cannot exceed calculated/package amount
+                          if (newValue > maxAmount) {
+                            toast.error(`Final amount cannot exceed ${calculatedFinalAmount ? 'calculated' : 'package'} amount (₹${maxAmount.toLocaleString()})`);
                             return;
                           }
                           setFinalAmount(newValue);
                         }}
-                        max={selectedPrice}
+                        max={calculatedFinalAmount ?? selectedPrice}
                         disabled={!canOverrideAmount}
                         className={`h-8 sm:h-9 text-xs sm:text-sm ${!canOverrideAmount ? "bg-muted" : ""}`}
                         placeholder="Enter final amount"
                       />
                       {canOverrideAmount ? (
                         <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground">
-                          Max: ₹{selectedPrice.toLocaleString()}
+                          {isSelected100mlPackage && calculatedFinalAmount !== null 
+                            ? `Auto-calculated: ₹${calculatedFinalAmount.toLocaleString()}. You can override.`
+                            : `Max: ₹${(calculatedFinalAmount ?? selectedPrice).toLocaleString()}`}
                         </p>
                       ) : (
                         <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground">
-                          Only ADMIN/MASTER can override.
+                          {isSelected100mlPackage && calculatedFinalAmount !== null
+                            ? `Auto-calculated: ₹${calculatedFinalAmount.toLocaleString()}`
+                            : "Only ADMIN/MASTER can override."}
                         </p>
                       )}
                     </div>
@@ -550,6 +710,44 @@ export default function ThreeStepPayment() {
                       </p>
                     ) : null}
 
+                  {/* Show Additional 100ml cost details when box count > 1 */}
+                  {isSelected100mlPackage && totalBoxes > 1 && additional100mlPackages.length > 0 ? (
+                    <div className="mt-3 sm:mt-4 space-y-2 sm:space-y-3">
+                      {/* Find corresponding Additional 100ml package */}
+                      {(() => {
+                        const correspondingAdditional = additional100mlPackages.find(
+                          (pkg) => pkg.payment_type_name === selectedService
+                        );
+                        if (!correspondingAdditional) return null;
+                        
+                        const additionalAmount = Number(correspondingAdditional.amount || 0);
+                        const additionalTotal = additionalAmount * (totalBoxes - 1);
+                        
+                        return (
+                          <div className="rounded-md border border-muted/50 bg-muted/20 p-2 sm:p-3">
+                            <div className="flex items-start gap-2 sm:gap-3">
+                              {/* <div className="mt-0.5 w-4 h-4 flex items-center justify-center">
+                                <span className="text-[10px] text-muted-foreground">—</span>
+                              </div> */}
+                              <div className="flex-1">
+                                <p className="text-xs sm:text-sm font-medium text-foreground mb-1">
+                                  {correspondingAdditional.description || "Every additional 100ml (Additional CRYO Bag)"}
+                                </p>
+                                <div className="space-y-1">
+                                  <p className="text-[10px] sm:text-xs text-muted-foreground">
+                                    Additional Cost: ₹{additionalAmount.toLocaleString()} × {totalBoxes - 1} boxes = ₹{additionalTotal.toLocaleString()}
+                                  </p>
+                                  <p className="text-[10px] sm:text-xs text-muted-foreground">
+                                    Total Calculation: Base ₹{selectedPrice.toLocaleString()} + Additional ₹{additionalTotal.toLocaleString()} = ₹{calculatedFinalAmount?.toLocaleString() || "0"}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  ) : null}
 
                   {/* Package list stays inside the card once a package is selected */}
                   <div className="mt-4 sm:mt-6 space-y-2 sm:space-y-3">
@@ -592,7 +790,7 @@ export default function ThreeStepPayment() {
                           value={selectedPackageId ? String(selectedPackageId) : ""}
                           onValueChange={(val) => {
                             const id = Number(val);
-                            const row = activePaymentTypes.find((r) => r.id === id);
+                            const row = selectablePaymentTypes.find((r) => r.id === id);
                             if (!row) return;
                             setSelectedPackageId(id);
                             setFinalAmount(Number(row.amount || 0));
@@ -626,6 +824,19 @@ export default function ThreeStepPayment() {
                                 <div className="space-y-2 sm:space-y-3">
                                   {rows.map((row) => {
                                     const isSelected = selectedPackageId === row.id;
+                                    const isAdditional100ml = (row as any)?.bag_type === "Additional 100ml";
+                                    const is100ml = (row as any)?.bag_type === "100ml";
+                                    
+                                    // Skip rendering Additional 100ml as separate cards - they'll be shown inline with 100ml packages
+                                    if (isAdditional100ml) return null;
+                                    
+                                    // Find corresponding Additional 100ml package for this 100ml package
+                                    const correspondingAdditional = is100ml 
+                                      ? additional100mlPackages.find(
+                                          (pkg) => pkg.payment_type_name === row.payment_type_name
+                                        )
+                                      : null;
+                                    
                                     return (
                                       <div
                                         key={row.id}
@@ -653,6 +864,24 @@ export default function ThreeStepPayment() {
                                             ) : null}
                                           </div>
                                         </div>
+                                        {/* Show Additional 100ml info inline within the 100ml package card */}
+                                        {is100ml && correspondingAdditional && (
+                                          <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-muted/50">
+                                            <div className="flex items-start gap-2 sm:gap-3">
+                                              <div className="mt-0.5 w-4 h-4 flex items-center justify-center">
+                                                <span className="text-[10px] text-muted-foreground">—</span>
+                                              </div>
+                                              <div className="flex-1 flex items-center justify-between">
+                                                <p className="text-xs sm:text-sm font-medium text-foreground">
+                                                  {correspondingAdditional.description || "Every additional 100ml (Additional CRYO Bag)"}
+                                                </p>
+                                                <p className="text-xs sm:text-sm font-semibold ml-2 sm:ml-4">
+                                                  ₹{Number(correspondingAdditional.amount || 0).toLocaleString()}
+                                                </p>
+                                              </div>
+                                            </div>
+                                          </div>
+                                        )}
                                       </div>
                                     );
                                   })}
@@ -730,7 +959,7 @@ export default function ThreeStepPayment() {
                           <Label className="text-xs sm:text-sm">Amount</Label>
                           <Input
                             type="number"
-                            value={String(finalAmount ?? selectedPrice ?? 0)}
+                            value={String(finalAmount ?? calculatedFinalAmount ?? selectedPrice ?? 0)}
                             disabled
                             className="bg-muted h-8 sm:h-9 text-xs sm:text-sm"
                           />
@@ -762,6 +991,7 @@ export default function ThreeStepPayment() {
                             type="date"
                             value={transactionDate}
                             onChange={(e) => setTransactionDate(e.target.value)}
+                            max={new Date().toISOString().split('T')[0]}
                             className="h-8 sm:h-9 text-xs sm:text-sm"
                           />
                         </div>
@@ -852,7 +1082,7 @@ export default function ThreeStepPayment() {
                       value={selectedPackageId ? String(selectedPackageId) : ""}
                       onValueChange={(val) => {
                         const id = Number(val);
-                        const row = activePaymentTypes.find((r) => r.id === id);
+                        const row = selectablePaymentTypes.find((r) => r.id === id);
                         if (!row) return;
                         setSelectedPackageId(id);
                         setFinalAmount(Number(row.amount || 0));
@@ -886,6 +1116,19 @@ export default function ThreeStepPayment() {
                             <div className="space-y-2 sm:space-y-3">
                               {rows.map((row) => {
                                 const isSelected = selectedPackageId === row.id;
+                                const isAdditional100ml = (row as any)?.bag_type === "Additional 100ml";
+                                const is100ml = (row as any)?.bag_type === "100ml";
+                                
+                                // Skip rendering Additional 100ml as separate cards - they'll be shown inline with 100ml packages
+                                if (isAdditional100ml) return null;
+                                
+                                // Find corresponding Additional 100ml package for this 100ml package
+                                const correspondingAdditional = is100ml 
+                                  ? additional100mlPackages.find(
+                                      (pkg) => pkg.payment_type_name === row.payment_type_name
+                                    )
+                                  : null;
+                                
                                 return (
                                   <div
                                     key={row.id}
@@ -913,6 +1156,21 @@ export default function ThreeStepPayment() {
                                         ) : null}
                                       </div>
                                     </div>
+                                    {/* Show Additional 100ml info inline within the 100ml package card */}
+                                    {is100ml && correspondingAdditional && (
+                                      <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-muted/50">
+                                        <div className="flex items-start gap-2 sm:gap-3">
+                                          <div className="flex-1 flex items-center justify-between">
+                                            <p className="text-xs sm:text-sm font-medium text-foreground">
+                                              {correspondingAdditional.description || "Every additional 100ml (Additional CRYO Bag)"}
+                                            </p>
+                                            <p className="text-xs sm:text-sm font-semibold ml-2 sm:ml-4">
+                                              ₹{Number(correspondingAdditional.amount || 0).toLocaleString()}
+                                            </p>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    )}
                                   </div>
                                 );
                               })}

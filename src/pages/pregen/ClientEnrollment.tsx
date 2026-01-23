@@ -221,10 +221,6 @@ export default function ClientEnrollment() {
       newErrors.dob = "Date of birth is required.";
     }
 
-    if (!formData.gender) {
-      newErrors.gender = "Gender is required.";
-    }
-
     if (!formData.mobileNumber) {
       newErrors.mobileNumber = "Mobile number is required.";
     } else if (!phoneRegex.test(formData.mobileNumber)) {
@@ -238,31 +234,12 @@ export default function ClientEnrollment() {
       newErrors.alternateNumber = "Alternate number must be 10 digits.";
     }
 
-    if (!formData.email) {
-      newErrors.email = "Email is required.";
-    } else if (!emailRegex.test(formData.email)) {
+    if (formData.email && !emailRegex.test(formData.email)) {
       newErrors.email = "Please enter a valid email address.";
     }
 
-    // Validate address fields
-    if (!formData.address.street_no) {
-      newErrors['address_street_no'] = "Street number is required.";
-    }
-    if (!formData.address.block) {
-      newErrors['address_block'] = "Block is required.";
-    }
-    if (!formData.address.area) {
-      newErrors['address_area'] = "Area is required.";
-    }
-    if (!formData.address.city) {
-      newErrors['address_city'] = "City is required.";
-    }
-    if (!formData.address.state) {
-      newErrors['address_state'] = "State is required.";
-    }
-    if (!formData.address.pincode) {
-      newErrors['address_pincode'] = "Pincode is required.";
-    } else if (!pincodeRegex.test(formData.address.pincode)) {
+    // Validate address fields - only format validation, not required
+    if (formData.address.pincode && !pincodeRegex.test(formData.address.pincode)) {
       newErrors['address_pincode'] = "Pincode must be exactly 6 digits.";
     }
 
@@ -468,7 +445,7 @@ export default function ClientEnrollment() {
 
               <div className="space-y-2 lg:col-span-2">
                 <Label htmlFor="gender">
-                  Gender <span className="text-red-500">*</span>
+                  Gender
                 </Label>
                 <Select
                   value={formData.gender}
@@ -545,7 +522,7 @@ export default function ClientEnrollment() {
 
               <div className="space-y-2">
                 <Label htmlFor="email">
-                  Email <span className="text-red-500">*</span>
+                  Email
                 </Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -568,7 +545,7 @@ export default function ClientEnrollment() {
 
             <div className="space-y-2">
               <Label>
-                Address <span className="text-red-500">*</span>
+                Address
               </Label>
               <AddressInput
                 address={formData.address}
@@ -576,6 +553,7 @@ export default function ClientEnrollment() {
                 errors={errors}
                 prefix="address"
                 disabled={isSaving}
+                required={false}
               />
             </div>
 

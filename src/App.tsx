@@ -155,6 +155,7 @@ const App = () => (
             <Route path="/settings/hospitals/edit/:id" element={<EditHospital />} />
             <Route path="/settings/payouts" element={<Payouts />} />
             <Route path="/settings/payouts/view/:id" element={<ViewPayout />} />
+            <Route path="/payments" element={<Payouts />} />
             <Route path="/settings/role-management" element={<RoleManagement />} />
             <Route path="/settings/role-management/edit/:id" element={<EditRole />} />
             <Route path="/settings/inventory" element={<Inventory />} />

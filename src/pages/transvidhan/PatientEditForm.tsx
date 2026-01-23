@@ -468,46 +468,65 @@ export default function PatientEditForm({
       }
     }
 
-    // Attendant
-    checkRequired("attendantName", "Attendant Name");
-    checkLength("attendantName", "Attendant Name", 100);
-    checkPhone("attendantContact", "Attendant Contact");
-    checkRequired("attendantRelationship", "Attendant Relationship");
-    checkLength("attendantRelationship", "Attendant Relationship", 100);
-
-    // Medical Info
-    checkRequired("patientCondition", "Condition of the Patient");
-    checkLength("patientCondition", "Condition of the Patient", 500);
-
-    // Donor Details
-    checkRequired("donorName", "Donor Name");
-    checkLength("donorName", "Donor Name", 100);
-    checkRequired("donorDOB", "Date of Birth");
-    checkRequired("donorRelationship", "Relationship");
-    checkLength("donorRelationship", "Relationship", 100);
-    checkRequired("donorGender", "Gender");
-    checkEmail("donorEmail", "Email ID");
-    checkPhone("donorContact", "Contact Number");
-    checkRequired("donorAddress", "Address");
-    checkLength("donorAddress", "Address", 500);
-
-    // Part B
-    checkRequired("partBDoctorName", "Doctor Name (Part B)");
-    checkLength("partBDoctorName", "Doctor Name (Part B)", 100);
-    checkPhone("partBDoctorMobile", "Doctor Mobile (Part B)");
-    checkRequired("partBDoctorAddress", "Doctor Address (Part B)");
-    checkLength("partBDoctorAddress", "Doctor Address (Part B)", 500);
-    checkRequired("partBHospitalName", "Hospital Name (Part B)");
-    checkLength("partBHospitalName", "Hospital Name (Part B)", 100);
-    checkRequired("partBHospitalAddress", "Hospital Address (Part B)");
-    checkLength("partBHospitalAddress", "Hospital Address (Part B)", 500);
-    checkPhone("partBHospitalContact", "Hospital Contact (Part B)");
-    checkRequired("isPickupDropSame", "Pickup/Drop option");
-
-    if (formData.isPickupDropSame === "no") {
-      checkRequired("pickupAddress", "Pickup Address");
-      checkLength("pickupAddress", "Pickup Address", 500);
+    // Attendant (all optional)
+    if (formData.attendantName) {
+      checkLength("attendantName", "Attendant Name", 100);
     }
+    if (formData.attendantContact) {
+      const value = formData.attendantContact;
+      if (typeof value !== "object" && !phoneRegex.test(value as string)) {
+        newErrors.attendantContact = "Attendant Contact must be exactly 10 digits.";
+      }
+    }
+    if (formData.attendantRelationship) {
+      checkLength("attendantRelationship", "Attendant Relationship", 100);
+    }
+
+    // Medical Info (all optional)
+    if (formData.patientCondition) {
+      checkLength("patientCondition", "Condition of the Patient", 500);
+    }
+
+    // Donor Details (all optional)
+    if (formData.donorName) {
+      checkLength("donorName", "Donor Name", 100);
+    }
+    if (formData.donorRelationship) {
+      checkLength("donorRelationship", "Relationship", 100);
+    }
+    if (formData.donorDOB) {
+      // keep as simple presence check already handled by value, but no error if empty
+    }
+    if (formData.donorEmail) {
+      checkEmail("donorEmail", "Email ID");
+    }
+    if (formData.donorContact) {
+      checkPhone("donorContact", "Contact Number");
+    }
+    if (formData.donorAddress && !isAddressEmpty(formData.donorAddress)) {
+      checkLength("donorAddress", "Address", 500);
+    }
+
+    // Part B - Additional Doctor & Hospital Details (all optional)
+    if (formData.partBDoctorName) {
+      checkLength("partBDoctorName", "Doctor Name (Part B)", 100);
+    }
+    if (formData.partBDoctorMobile) {
+      checkPhone("partBDoctorMobile", "Doctor Mobile (Part B)");
+    }
+    if (formData.partBDoctorAddress && !isAddressEmpty(formData.partBDoctorAddress)) {
+      checkLength("partBDoctorAddress", "Doctor Address (Part B)", 500);
+    }
+    if (formData.partBHospitalName) {
+      checkLength("partBHospitalName", "Hospital Name (Part B)", 100);
+    }
+    if (formData.partBHospitalAddress && !isAddressEmpty(formData.partBHospitalAddress)) {
+      checkLength("partBHospitalAddress", "Hospital Address (Part B)", 500);
+    }
+    if (formData.partBHospitalContact) {
+      checkPhone("partBHospitalContact", "Hospital Contact (Part B)");
+    }
+    // Pickup choice and address now fully optional – no required checks
     
     if (!termsAccepted) {
         newErrors.terms = "You must accept the terms and conditions.";
@@ -1231,9 +1250,9 @@ export default function PatientEditForm({
           </CardHeader>
           <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2">
-              <Label htmlFor="patientCondition">
-                Condition of the Patient <span className="text-red-500">*</span>
-              </Label>
+            <Label htmlFor="patientCondition">
+              Condition of the Patient
+            </Label>
               <Textarea
                 id="patientCondition"
                 placeholder="Describe the patient's current medical condition..."
@@ -1331,10 +1350,10 @@ export default function PatientEditForm({
           </CardHeader>
           <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="donorName">
-                  Donor Name <span className="text-red-500">*</span>
-                </Label>
+            <div className="space-y-2">
+              <Label htmlFor="donorName">
+                Donor Name
+              </Label>
                 <Input
                   id="donorName"
                   placeholder="Enter donor full name"
@@ -1352,7 +1371,7 @@ export default function PatientEditForm({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="donorDOB">
-                  Date of Birth <span className="text-red-500">*</span>
+                  Date of Birth
                 </Label>
                 <Input
                   id="donorDOB"
@@ -1370,7 +1389,7 @@ export default function PatientEditForm({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="donorRelationship">
-                  Relationship <span className="text-red-500">*</span>
+                  Relationship
                 </Label>
                 <Input
                   id="donorRelationship"
@@ -1392,7 +1411,7 @@ export default function PatientEditForm({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="donorGender" className="text-sm">
-                  Gender <span className="text-red-500">*</span>
+                  Gender
                 </Label>
                 <Select
                   value={formData.donorGender}
@@ -1417,7 +1436,7 @@ export default function PatientEditForm({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="donorEmail">
-                  Email ID <span className="text-red-500">*</span>
+                  Email ID
                 </Label>
                 <Input
                   id="donorEmail"
@@ -1437,7 +1456,7 @@ export default function PatientEditForm({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="donorContact">
-                  Contact Number <span className="text-red-500">*</span>
+                  Contact Number
                 </Label>
                 <div className="flex items-center">
                   <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
@@ -1465,13 +1484,14 @@ export default function PatientEditForm({
 
             <div className="space-y-2">
               <Label>
-                Address <span className="text-red-500">*</span>
+                Address
               </Label>
               <AddressInput
                 address={formData.donorAddress}
                 onChange={(addr) => handleAddressChange("donorAddress", addr)}
                 errors={errors}
                 prefix="donorAddress"
+                required={false}
               />
               {errors.donorAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1494,7 +1514,7 @@ export default function PatientEditForm({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="partBDoctorName">
-                  Doctor Name (Part B) <span className="text-red-500">*</span>
+                  Doctor Name (Part B)
                 </Label>
                 <Input
                   id="partBDoctorName"
@@ -1513,7 +1533,7 @@ export default function PatientEditForm({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="partBDoctorMobile">
-                  Doctor Mobile (Part B) <span className="text-red-500">*</span>
+                  Doctor Mobile (Part B)
                 </Label>
                 <div className="flex items-center">
                   <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
@@ -1557,13 +1577,14 @@ export default function PatientEditForm({
 
             <div className="space-y-2">
               <Label>
-                Doctor Address (Part B) <span className="text-red-500">*</span>
+                Doctor Address (Part B)
               </Label>
               <AddressInput
                 address={formData.partBDoctorAddress}
                 onChange={(addr) => handleAddressChange("partBDoctorAddress", addr)}
                 errors={errors}
                 prefix="partBDoctorAddress"
+                required={false}
               />
               {errors.partBDoctorAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1575,7 +1596,7 @@ export default function PatientEditForm({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="partBHospitalName" className="text-sm">
-                  Hospital Name (Part B) <span className="text-red-500">*</span>
+                  Hospital Name (Part B)
                 </Label>
                 <Input
                   id="partBHospitalName"
@@ -1594,7 +1615,7 @@ export default function PatientEditForm({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="partBHospitalContact">
-                  Hospital Contact (Part B) <span className="text-red-500">*</span>
+                  Hospital Contact (Part B)
                 </Label>
                 <div className="flex items-center">
                   <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-10">
@@ -1622,13 +1643,14 @@ export default function PatientEditForm({
 
             <div className="space-y-2">
               <Label>
-                Hospital Address (Part B) <span className="text-red-500">*</span>
+                Hospital Address (Part B)
               </Label>
               <AddressInput
                 address={formData.partBHospitalAddress}
                 onChange={(addr) => handleAddressChange("partBHospitalAddress", addr)}
                 errors={errors}
                 prefix="partBHospitalAddress"
+                required={false}
               />
               {errors.partBHospitalAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1650,7 +1672,7 @@ export default function PatientEditForm({
           <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2">
               <Label>
-                Pickup/Drop Same Location <span className="text-red-500">*</span>
+                Pickup/Drop Same Location
               </Label>
               <RadioGroup
                 value={formData.isPickupDropSame}
@@ -1677,13 +1699,14 @@ export default function PatientEditForm({
             {formData.isPickupDropSame === "no" && (
               <div className="space-y-2">
                 <Label>
-                  Pickup Address <span className="text-red-500">*</span>
+                  Pickup Address
                 </Label>
                 <AddressInput
                   address={formData.pickupAddress}
                   onChange={(addr) => handleAddressChange("pickupAddress", addr)}
                   errors={errors}
                   prefix="pickupAddress"
+                  required={false}
                 />
                 {errors.pickupAddress && (
                   <p className="text-sm text-red-500 mt-1">

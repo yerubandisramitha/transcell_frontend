@@ -457,12 +457,9 @@ export default function HealthCheck() {
   const validateForm = (): boolean => {
     const newErrors: HealthCheckErrors = {};
 
-    if (!hasChronicDisease) {
-      newErrors.hasChronicDisease = "This field is required.";
-    } else if (hasChronicDisease === "yes") {
-      if (!chronicDiseaseWhen) {
-        newErrors.chronicDiseaseWhen = "This field is required.";
-      } else if (chronicDiseaseWhen.length > 500) {
+    // Only validate format/length, not required fields
+    if (hasChronicDisease === "yes") {
+      if (chronicDiseaseWhen && chronicDiseaseWhen.length > 500) {
         newErrors.chronicDiseaseWhen = "Cannot exceed 500 characters.";
       }
       if (chronicDetails && chronicDetails.length > 500) {
@@ -474,60 +471,22 @@ export default function HealthCheck() {
       newErrors.otherMedicalInfo = "Cannot exceed 500 characters.";
     }
 
-    if (!hasGeneticTesting) {
-      newErrors.hasGeneticTesting = "This field is required.";
-    } else if (hasGeneticTesting === "yes") {
-      if (!geneticTestingAge) {
-        newErrors.geneticTestingAge = "Age is required.";
-      }
-      if (!reportFile && !existingReportUrl) {
-        newErrors.reportFile = "Report upload is required.";
-      }
-    }
-
-    if (!relativeGeneticTesting) {
-      newErrors.relativeGeneticTesting = "This field is required.";
-    } else if (relativeGeneticTesting === "yes") {
-      if (!relationship) {
-        newErrors.relationship = "Relationship is required.";
-      } else if (relationship.length > 100) {
-        newErrors.relationship = "Cannot exceed 100 characters.";
-      }
+    if (relativeGeneticTesting === "yes" && relationship && relationship.length > 100) {
+      newErrors.relationship = "Cannot exceed 100 characters.";
     }
 
     // --- Family History Table Validation ---
-    let isFamilyHistoryValid = true;
-    const newFamilyHistoryState = familyHistory.map((row) => {
-      const rowErrors: FamilyHistoryRowErrors = {};
-      const numbers = parseInt(row.numbers, 10) || 0;
+    // No mandatory validation, just update state without errors
+    const newFamilyHistoryState = familyHistory.map((row) => ({
+      ...row,
+      errors: {},
+    }));
 
-      if (numbers > 0) {
-        if (!row.chronicDisease) {
-          rowErrors.chronicDisease = "Required";
-          isFamilyHistoryValid = false;
-        }
-        if (!row.ageAtDiagnosis) {
-          rowErrors.ageAtDiagnosis = "Required";
-          isFamilyHistoryValid = false;
-        }
-        if (!row.currentAge) {
-          rowErrors.currentAge = "Required";
-          isFamilyHistoryValid = false;
-        }
-      }
-      return { ...row, errors: rowErrors };
-    });
-
-    setFamilyHistory(newFamilyHistoryState); // Update state with new errors
-
-    if (!isFamilyHistoryValid) {
-      newErrors.familyHistory =
-        "Please fill all required fields in the family history table.";
-    }
+    setFamilyHistory(newFamilyHistoryState); // Update state without errors
     // --- End of Family History Validation ---
 
     setErrors(newErrors);
-    return Object.keys(newErrors).length === 0 && isFamilyHistoryValid;
+    return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -682,8 +641,7 @@ export default function HealthCheck() {
             <div className="space-y-3 sm:space-y-4">
               <div className="space-y-2 sm:space-y-3">
                 <Label className="text-sm">
-                  Are you suffering from any chronic Disease?{" "}
-                  <span className="text-red-500">*</span>
+                  Are you suffering from any chronic Disease?
                 </Label>
                 <RadioGroup
                   value={hasChronicDisease}
@@ -723,7 +681,7 @@ export default function HealthCheck() {
               {hasChronicDisease === "yes" && (
                 <div className="space-y-1.5 sm:space-y-2">
                   <Label htmlFor="chronicWhen" className="text-sm">
-                    If yes, when? <span className="text-red-500">*</span>
+                    If yes, when?
                   </Label>
                   <Input
                     id="chronicWhen"
@@ -930,7 +888,7 @@ export default function HealthCheck() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div className="space-y-1.5 sm:space-y-2">
                     <Label htmlFor="geneticAge" className="text-sm">
-                      At what age? <span className="text-red-500">*</span>
+                      At what age?
                     </Label>
                     <Input
                       id="geneticAge"
@@ -990,8 +948,7 @@ export default function HealthCheck() {
             <div className="space-y-3 sm:space-y-4">
               <div className="space-y-2 sm:space-y-3">
                 <Label className="text-sm">
-                  Has any of your relative had Genetic Testing?{" "}
-                  <span className="text-red-500">*</span>
+                  Has any of your relative had Genetic Testing?
                 </Label>
                 <RadioGroup
                   value={relativeGeneticTesting}
@@ -1025,8 +982,7 @@ export default function HealthCheck() {
               {relativeGeneticTesting === "yes" && (
                 <div className="space-y-1.5 sm:space-y-2">
                   <Label htmlFor="relationship" className="text-sm">
-                    Define relationship with yourself{" "}
-                    <span className="text-red-500">*</span>
+                    Define relationship with yourself
                   </Label>
                   <Input
                     id="relationship"
@@ -1063,9 +1019,6 @@ export default function HealthCheck() {
           <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2 sm:space-y-3">
               <Label className="text-sm">Family Health History</Label>
-              <p className="text-xs sm:text-sm text-muted-foreground">
-                * Conditionally mandatory fields
-              </p>
               {errors.familyHistory && (
                 <p className="text-xs sm:text-sm text-red-500">{errors.familyHistory}</p>
               )}

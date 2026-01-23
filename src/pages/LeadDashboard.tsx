@@ -12,6 +12,7 @@ import { toast } from "sonner";
 const stageLabels: Record<string, string> = {
   "new": "New",
   "Telecalling & Sales": "Telecalling & Sales Engagement",
+  "Sales Engagement": "SalesExecutive Engagement",
   "Package Approval": "Payment Package Selection & Approval",
   "Payment": "Payment Process",
   "Documents": "Document Collection",
@@ -74,6 +75,10 @@ export default function LeadDashboard() {
         label = telecallingRequired
           ? "Telecalling & Sales Engagement"
           : "Sales Engagement";
+      }
+
+      if(key ==="Sales Engagement") {
+        label = "SalesExecutive Engagement";
       }
 
       return {

@@ -3,6 +3,7 @@ import type { PaginationResponse } from './api';
 export interface Payout {
   id: number;
   payment_transaction_id: string;
+  client_unique_id: string;
   amount: number;
   category: string;
   payment_status: string;

@@ -190,9 +190,8 @@ export default function DetailedMedicalHistory() {
       value: string,
       fieldName: string
     ) => {
-      if (!value) {
-        newErrors[field] = `${fieldName} is required.`;
-      } else if (value.length > 500) {
+      // Only validate length, not required
+      if (value && value.length > 500) {
         newErrors[field] = `${fieldName} cannot exceed 500 characters.`;
       }
     };
@@ -217,9 +216,7 @@ export default function DetailedMedicalHistory() {
     checkField("allergies", allergies, "Allergies");
     checkField("dietLifestyle", dietLifestyle, "Diet and Lifestyle");
 
-    if (!signaturePreview && !storedSignatureUrl) {
-      newErrors.signature = "A signature is required.";
-    }
+    // Signature is no longer required
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -407,7 +404,7 @@ export default function DetailedMedicalHistory() {
           <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
             <div className="space-y-1.5 sm:space-y-2">
               <Label htmlFor="presentComplaints" className="text-sm">
-                Present Complaints <span className="text-red-500">*</span>
+                Present Complaints
               </Label>
               <Textarea
                 id="presentComplaints"
@@ -432,7 +429,7 @@ export default function DetailedMedicalHistory() {
 
             <div className="space-y-1.5 sm:space-y-2">
               <Label htmlFor="pastMedicalHistory" className="text-sm">
-                Past Medical History <span className="text-red-500">*</span>
+                Past Medical History
               </Label>
               <Textarea
                 id="pastMedicalHistory"
@@ -457,7 +454,7 @@ export default function DetailedMedicalHistory() {
 
             <div className="space-y-1.5 sm:space-y-2">
               <Label htmlFor="medications" className="text-sm">
-                Medications <span className="text-red-500">*</span>
+                Medications
               </Label>
               <Textarea
                 id="medications"
@@ -482,7 +479,7 @@ export default function DetailedMedicalHistory() {
 
             <div className="space-y-1.5 sm:space-y-2">
               <Label htmlFor="pastSurgeryHistory" className="text-sm">
-                Past Surgery History <span className="text-red-500">*</span>
+                Past Surgery History
               </Label>
               <Textarea
                 id="pastSurgeryHistory"
@@ -507,7 +504,7 @@ export default function DetailedMedicalHistory() {
 
             <div className="space-y-1.5 sm:space-y-2">
               <Label htmlFor="familyHealthHistory" className="text-sm">
-                Family Health History <span className="text-red-500">*</span>
+                Family Health History
               </Label>
               <Textarea
                 id="familyHealthHistory"
@@ -532,7 +529,7 @@ export default function DetailedMedicalHistory() {
 
             <div className="space-y-1.5 sm:space-y-2">
               <Label htmlFor="allergies" className="text-sm">
-                Allergies if Any <span className="text-red-500">*</span>
+                Allergies if Any
               </Label>
               <Textarea
                 id="allergies"
@@ -584,7 +581,7 @@ export default function DetailedMedicalHistory() {
             {/* Signature Section - RESTORED */}
             <div className="space-y-1.5 sm:space-y-2 pt-3 sm:pt-4 border-t">
               <Label className="text-sm">
-                {isViewOnly ? "Signature" : "Upload Signature"} {!isViewOnly && <span className="text-red-500">*</span>}
+                {isViewOnly ? "Signature" : "Upload Signature"}
               </Label>
               {isViewOnly ? (
                 signatureSrc ? (

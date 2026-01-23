@@ -389,40 +389,28 @@ export default function CreateLead() {
       newErrors.email = "Invalid email address";
     }
 
-    // Address validation - all address fields are now required
-    if (!formData.streetNo.trim()) {
-      newErrors.streetNo = "Street number is required";
-    } else if (formData.streetNo.length > 100) {
+    // Address validation - all address fields are now optional
+    if (formData.streetNo && formData.streetNo.length > 100) {
       newErrors.streetNo = "Street number must be 100 characters or less";
     }
 
-    if (!formData.block.trim()) {
-      newErrors.block = "Block is required";
-    } else if (formData.block.length > 50) {
+    if (formData.block && formData.block.length > 50) {
       newErrors.block = "Block must be 50 characters or less";
     }
 
-    if (!formData.area.trim()) {
-      newErrors.area = "Area is required";
-    } else if (formData.area.length > 100) {
+    if (formData.area && formData.area.length > 100) {
       newErrors.area = "Area must be 100 characters or less";
     }
 
-    if (!formData.city.trim()) {
-      newErrors.city = "City is required";
-    } else if (formData.city.length > 50) {
+    if (formData.city && formData.city.length > 50) {
       newErrors.city = "City must be 50 characters or less";
     }
 
-    if (!formData.state.trim()) {
-      newErrors.state = "State is required";
-    } else if (formData.state.length > 50) {
+    if (formData.state && formData.state.length > 50) {
       newErrors.state = "State must be 50 characters or less";
     }
 
-    if (!formData.pincode.trim()) {
-      newErrors.pincode = "Pincode is required";
-    } else if (!/^\d{6}$/.test(formData.pincode)) {
+    if (formData.pincode && !/^\d{6}$/.test(formData.pincode)) {
       newErrors.pincode = "Pincode must be 6 digits";
     }
 
@@ -430,10 +418,8 @@ export default function CreateLead() {
       newErrors.deliveryDueDate = "Delivery due date is required";
     }
 
-    // Hospital Information validation
-    if (!selectedHospital && !showNewHospitalForm) {
-      newErrors.hospitalName = "Please select a hospital or create a new one";
-    }
+    // Hospital Information validation - Hospital is now optional
+    // No validation required for hospital selection
     
     // For new hospital form, validate required fields
     if (showNewHospitalForm) {
@@ -502,16 +488,16 @@ export default function CreateLead() {
         mobile_number: formData.contactNumber,
         alternate_number: formData.alternateContact || undefined,
         email: formData.email,
-        address: {
-          street_no: formData.streetNo,
-          block: formData.block,
-          area: formData.area,
-          city: formData.city,
-          state: formData.state,
-          postal_code: formData.pincode,
-        },
+        address: formData.streetNo || formData.block || formData.area || formData.city || formData.state || formData.pincode ? {
+          street_no: formData.streetNo || undefined,
+          block: formData.block || undefined,
+          area: formData.area || undefined,
+          city: formData.city || undefined,
+          state: formData.state || undefined,
+          postal_code: formData.pincode || undefined,
+        } : undefined,
         delivery_due_date: formData.deliveryDueDate,
-        hospital_info: formData.hospitalInfo,
+        hospital_info: selectedHospital || showNewHospitalForm ? formData.hospitalInfo : undefined,
         lead_type: formData.leadType as 'in-person' | 'social-media' | 'referral' | 'other',
         tele_calling_required: formData.teleCallingRequired as 'yes' | 'no',
         enrollment_date: formData.enrollmentDate || undefined,
@@ -908,7 +894,7 @@ export default function CreateLead() {
                 </Label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="streetNo">Street No. <span className="text-red-500">*</span></Label>
+                    <Label htmlFor="streetNo">Street No.</Label>
                     <Input
                       id="streetNo"
                       name="streetNo"
@@ -923,7 +909,7 @@ export default function CreateLead() {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="block">Block <span className="text-red-500">*</span></Label>
+                    <Label htmlFor="block">Block</Label>
                     <Input
                       id="block"
                       name="block"
@@ -938,7 +924,7 @@ export default function CreateLead() {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="area">Area <span className="text-red-500">*</span></Label>
+                    <Label htmlFor="area">Area</Label>
                     <Input
                       id="area"
                       name="area"
@@ -953,7 +939,7 @@ export default function CreateLead() {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="city">City <span className="text-red-500">*</span></Label>
+                    <Label htmlFor="city">City</Label>
                     <Input
                       id="city"
                       name="city"
@@ -968,7 +954,7 @@ export default function CreateLead() {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="state">State <span className="text-red-500">*</span></Label>
+                    <Label htmlFor="state">State</Label>
                     <Input
                       id="state"
                       name="state"
@@ -983,7 +969,7 @@ export default function CreateLead() {
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="pincode">Pincode <span className="text-red-500">*</span></Label>
+                    <Label htmlFor="pincode">Pincode</Label>
                     <Input
                       id="pincode"
                       name="pincode"
@@ -1014,7 +1000,7 @@ export default function CreateLead() {
               {/* Hospital Selection Dropdown */}
               <div className="space-y-2">
                 <Label htmlFor="hospitalSelect">
-                  Select Hospital <span className="text-red-500">*</span>
+                  Select Hospital
                 </Label>
                 <Select 
                   value={selectedHospital} 

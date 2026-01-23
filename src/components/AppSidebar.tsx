@@ -1,6 +1,6 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
-import { LayoutDashboard, Microscope, FlaskConical, Stethoscope, LogOut, User, Settings, UserCircle } from "lucide-react";
+import { LayoutDashboard, Microscope, FlaskConical, Stethoscope, LogOut, User, Settings, UserCircle, CreditCard } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -96,7 +96,7 @@ export function AppSidebar() {
 
   // Filter nav items based on permissions - only show items where is_view is true
   const navItems = useMemo(() => {
-    return allNavItems.filter((item) => {
+    const filtered = allNavItems.filter((item) => {
       if (!item.moduleName) {
         // If no moduleName is specified, show by default (for backward compatibility)
         return true;
@@ -104,7 +104,19 @@ export function AppSidebar() {
       // Check if the module has view permission
       return cachedModulePermissions[item.moduleName] === true;
     });
-  }, [cachedModulePermissions]);
+
+    // Add Payments for ACCOUNTS role
+    if (userRole === "ACCOUNTS" || userRole === "Accounts") {
+      filtered.push({
+        path: "/payments",
+        icon: CreditCard,
+        label: "Payments",
+        moduleName: undefined, // No module check needed
+      });
+    }
+
+    return filtered;
+  }, [cachedModulePermissions, userRole]);
 
   const handleLogout = () => {
     logout();

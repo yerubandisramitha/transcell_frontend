@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, Eye, Calendar, Loader2, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Search, Eye, Calendar as CalendarIcon, Loader2, X } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,6 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
@@ -19,6 +21,8 @@ import type { Payout } from "@/services/types";
 import { listPayouts } from "@/redux/Action/action";
 import { useToast } from "@/hooks/use-toast";
 import { DataTablePagination } from "@/components/DataTablePagination";
+import { format } from "date-fns";
+import type { DateRange } from "react-day-picker";
 
 const getStatusColor = (status: string) => {
   switch (status.toLowerCase()) {
@@ -75,11 +79,47 @@ export default function Payouts() {
   const error = useSelector((state: RootState) => state.payouts.error);
   const pagination = useSelector((state: RootState) => state.payouts.pagination);
 
+  const [searchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+
+  // Initialize date range from URL params
+  useEffect(() => {
+    const fromDate = searchParams.get("from_date");
+    const toDate = searchParams.get("to_date");
+    if (fromDate && toDate) {
+      try {
+        setDateRange({
+          from: new Date(fromDate),
+          to: new Date(toDate),
+        });
+      } catch (error) {
+        console.error("Invalid date format in URL params:", error);
+      }
+    }
+  }, [searchParams]);
+
+  // Get user role to hide breadcrumb for accounts
+  const userRole = useMemo(() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        return parsedUser?.role;
+      }
+      return null;
+    } catch (error) {
+      console.error("Failed to parse user from storage:", error);
+      return null;
+    }
+  }, []);
+  
+  const isAccounts = userRole === "ACCOUNTS" || userRole === "Accounts";
 
   useEffect(() => {
     dispatch(
@@ -89,11 +129,25 @@ export default function Payouts() {
         ...(categoryFilter !== "all" && { category: categoryFilter }),
         ...(statusFilter !== "all" && { payment_status: statusFilter }),
         ...(searchQuery && { payment_transaction_id: searchQuery }),
+        ...(dateRange?.from && dateRange?.to && {
+          from_date: format(dateRange.from, "yyyy-MM-dd"),
+          to_date: format(dateRange.to, "yyyy-MM-dd"),
+        }),
       })
     ).catch(() => {
       /* handled via error toast */
     });
-  }, [dispatch, currentPage, perPage, categoryFilter, statusFilter, searchQuery]);
+  }, [dispatch, currentPage, perPage, categoryFilter, statusFilter, searchQuery, dateRange]);
+
+  // Auto-fetch when date range is complete
+  useEffect(() => {
+    if (dateRange?.from && dateRange?.to) {
+      // Close the popover when both dates are selected
+      setIsDatePickerOpen(false);
+      // Reset to page 1 when date range changes
+      setCurrentPage(1);
+    }
+  }, [dateRange]);
 
   useEffect(() => {
     if (error) {
@@ -101,7 +155,7 @@ export default function Payouts() {
     }
   }, [error, toast]);
 
-  // Reset to page 1 when filters change
+  // Reset to page 1 when filters change (excluding dateRange as it's handled separately)
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, categoryFilter, statusFilter]);
@@ -124,11 +178,13 @@ export default function Payouts() {
 
   return (
     <div className="p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-      {/* Breadcrumb */}
-      <div className="text-xs sm:text-sm text-muted-foreground">
-        <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt;{" "}
-        <span className="text-foreground font-medium">Payouts</span>
-      </div>
+      {/* Breadcrumb - Hide for accounts role */}
+      {!isAccounts && (
+        <div className="text-xs sm:text-sm text-muted-foreground">
+          <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt;{" "}
+          <span className="text-foreground font-medium">Payouts</span>
+        </div>
+      )}
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -138,6 +194,61 @@ export default function Payouts() {
             Manage payment transactions
           </p>
         </div>
+
+        {/* Date Range Selection */}
+        <Card className="p-4">
+          <div className="flex flex-col sm:flex-row gap-3 items-end">
+            <div className="relative w-full sm:w-[250px]">
+              <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal pr-8"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {dateRange?.from ? (
+                      dateRange.to ? (
+                        <>
+                          {format(dateRange.from, "LLL dd, y")} -{" "}
+                          {format(dateRange.to, "LLL dd, y")}
+                        </>
+                      ) : (
+                        format(dateRange.from, "LLL dd, y")
+                      )
+                    ) : (
+                      <span>Pick a date range</span>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    initialFocus
+                    mode="range"
+                    defaultMonth={dateRange?.from}
+                    selected={dateRange}
+                    onSelect={setDateRange}
+                    numberOfMonths={1}
+                    disabled={(date) => date > new Date()}
+                  />
+                </PopoverContent>
+              </Popover>
+              {dateRange?.from && dateRange?.to && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDateRange(undefined);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          </div>
+        </Card>
       </div>
 
       {/* Filters */}
@@ -217,6 +328,7 @@ export default function Payouts() {
                   <thead className="bg-muted/50 border-b">
                     <tr>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Transaction ID</th>
+                      <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Client ID</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Date</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Amount</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Category</th>
@@ -232,8 +344,11 @@ export default function Payouts() {
                           {payout.payment_transaction_id || `#${payout.id}`}
                         </td>
                         <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
+                          {payout.client_unique_id || "-"}
+                        </td>
+                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
                           <div className="flex items-center gap-2">
-                            <Calendar className="h-3.5 w-3.5 lg:h-4 lg:w-4 shrink-0" />
+                            <CalendarIcon className="h-3.5 w-3.5 lg:h-4 lg:w-4 shrink-0" />
                             <div className="flex flex-col">
                               <span>{formatDate(payout.createdAt)}</span>
                               <span className="text-[10px] sm:text-xs text-muted-foreground">{formatTime(payout.createdAt)}</span>
@@ -293,7 +408,7 @@ export default function Payouts() {
                           {payout.payment_transaction_id || `#${payout.id}`}
                         </h3>
                         <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1 flex items-center gap-1">
-                          <Calendar className="h-3 w-3 shrink-0" />
+                          <CalendarIcon className="h-3 w-3 shrink-0" />
                           {formatDate(payout.createdAt)} • {formatTime(payout.createdAt)}
                         </p>
                       </div>

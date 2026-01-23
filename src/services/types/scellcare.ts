@@ -125,6 +125,7 @@ export interface TechnicalProcessing {
   cd34_cell_count?: string;
   cd34_viability?: string;
   cryopreservation_date?: string;
+  cryopreservation_remarks?: string;
   cryopreservation_expiry?: string;
   hiv_test?: string;
   hbsag_test?: string;
@@ -157,6 +158,7 @@ export interface TechnicalProcessing {
   maternal_blood?: boolean;
   checklist_duly_filled?: boolean;
   sample_status?: 'accepted' | 'rejected';
+  interpretation_remarks?:string;
 }
 
 export interface ScellcareLead {
@@ -182,6 +184,7 @@ export interface ScellcareLead {
   tele_calling_required?: 'yes' | 'no';
   enrollment_date?: string;
   follow_up_date?: string;
+  follow_up_details?: any;
   remarks?: string;
   source_data?: string;
   documents?: DocumentsDetails;
@@ -195,12 +198,15 @@ export interface ScellcareLead {
   paramedic_details?: ParamedicDetails;
   sample_collection?: SampleCollection;
   sample_collection_date?: string;
+  sample_collected_date_time?: string;
   sample_processed_date?: string;
   sample_received_date?: string;
   technical_processing?: TechnicalProcessing;
   technical_report_link?: string;
   client_agreement_pdf_link?: string;
   status?: string;
+  client_status?: string;
+  client_status_remarks?: string;
   
   // Payment & Package Details
   payment_package?: string;

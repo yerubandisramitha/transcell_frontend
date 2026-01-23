@@ -3076,7 +3076,6 @@ export default function ClientAgreementForm() {
               </div>
               
               <div className="space-y-2">
-                <p className="text-sm"><span className="font-medium">Phone:</span> +91 40 64445559</p>
                 <p className="text-sm"><span className="font-medium">Email:</span> <a href="mailto:bank@tran-scell.com" className="text-primary underline">bank@tran-scell.com</a></p>
                 <p className="text-sm"><span className="font-medium">Web:</span> <a href="https://www.transcell.in" target="_blank" rel="noopener noreferrer" className="text-primary underline">www.transcell.in</a></p>
                 <p className="text-sm"><span className="font-medium">Customer Care:</span> +91 8985 000 888</p>

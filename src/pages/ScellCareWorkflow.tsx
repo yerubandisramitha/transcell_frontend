@@ -25,6 +25,7 @@ import { uploadFile, fileUploadApi } from "@/services/api/fileUpload";
 // Stage progression mapping
 const stageOrder = [
   "Telecalling & Sales",
+  "Sales Engagement",
   "Package Approval",
   "Payment",
   "Documents",
@@ -61,6 +62,7 @@ const ScellCareWorkflow = () => {
   
   // Step completion states - Initialize to false, will be set when lead loads
   const [telecallingCompleted, setTelecallingCompleted] = useState(false);
+  const [salesEngagementCompleted, setSalesEngagementCompleted] = useState(false);
   const [packageCompleted, setPackageCompleted] = useState(false);
   const [paymentCompleted, setPaymentCompleted] = useState(false);
   const [documentsCompleted, setDocumentsCompleted] = useState(false);
@@ -213,14 +215,21 @@ const ScellCareWorkflow = () => {
         // The section should be editable when tele_calling_required is "no"
         setTelecallingCompleted(effectiveStage >= 1);
       }
-      setPackageCompleted(effectiveStage >= 2);
-      setPaymentCompleted(effectiveStage >= 3);
-      setDocumentsCompleted(effectiveStage >= 4);
-      setParamedicCompleted(effectiveStage >= 5);
+      // Sales Engagement is at index 1, so completed when moved past it (stage >= 2, i.e., Package Approval or later)
+      setSalesEngagementCompleted(effectiveStage >= 2);
+      // Package Approval is at index 2, so completed when moved past it (stage >= 3, i.e., Payment or later)
+      setPackageCompleted(effectiveStage >= 3);
+      // Payment is at index 3, so completed when moved past it (stage >= 4, i.e., Documents or later)
+      setPaymentCompleted(effectiveStage >= 4);
+      // Documents is at index 4, so completed when moved past it (stage >= 5, i.e., Paramedic Assignment or later)
+      setDocumentsCompleted(effectiveStage >= 5);
+      // Paramedic Assignment is at index 5, so completed when moved past it (stage >= 6, i.e., Sample Collection or later)
+      setParamedicCompleted(effectiveStage >= 6);
 
       const sampleData = (currentLead as any)?.sample_collection;
       const hasSampleData = !!sampleData && Object.values(sampleData).some((val) => val !== undefined && val !== null && val !== "");
-      setSampleCollectionCompleted(effectiveStage >= 6 || hasSampleData);
+      // Sample Collection is at index 6, so completed when moved past it (stage >= 7, i.e., Technical Processing or later) OR if data exists
+      setSampleCollectionCompleted(effectiveStage >= 7 || hasSampleData);
 
       const technicalProcessing = (currentLead as any)?.technical_processing || {};
       const hasTechnicalData = Object.entries(technicalProcessing).some(([key, val]) => {
@@ -229,7 +238,8 @@ const ScellCareWorkflow = () => {
       const technicalReportLink = (currentLead as any)?.technical_report_link;
       const reportGeneratedFlag = currentStatus === "generated pdf" && Boolean(technicalReportLink);
       if (!technicalEditOverrideRef.current) {
-        setTechnicalDataSaved(effectiveStage >= 7 || hasTechnicalData || reportGeneratedFlag);
+        // Technical Processing is at index 7, so completed when moved past it (stage >= 8, i.e., Generated PDF or later) OR if data/report exists
+        setTechnicalDataSaved(effectiveStage >= 8 || hasTechnicalData || reportGeneratedFlag);
       }
       setReportGenerated(reportGeneratedFlag);
 
@@ -324,6 +334,10 @@ const ScellCareWorkflow = () => {
         setAmountApprovalStatus(amtStatus);
       }
 
+      // Client status remarks
+      const clientStatusRemarksValue = (currentLead as any)?.client_status_remarks || "";
+      setClientStatusRemarks(clientStatusRemarksValue);
+
       // Payment data - pre-fill partialAmount and remainingAmount based on payment_status
       const paymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
       const remainingAmt = (currentLead as any)?.remaining_amount;
@@ -392,13 +406,14 @@ const ScellCareWorkflow = () => {
         setCd34Viability(currentLead.technical_processing.cd34_viability || "");
         setCryopreservationDate(currentLead.technical_processing.cryopreservation_date ? new Date(currentLead.technical_processing.cryopreservation_date) : undefined);
         setCryopreservationExpiry(currentLead.technical_processing.cryopreservation_expiry || "");
+        setCryopreservationRemarks(currentLead.technical_processing.cryopreservation_remarks || "");
         setHivTest(currentLead.technical_processing.hiv_test || "");
         setHbsagTest(currentLead.technical_processing.hbsag_test || "");
         setHcvTest(currentLead.technical_processing.hcv_test || "");
         setVdrlTest(currentLead.technical_processing.vdrl_test || "");
         setCmvIgMTest(currentLead.technical_processing.cmv_igm_test || "");
-        setLeptoIgMTest(currentLead.technical_processing.lepto_igm_test || "");
         setHtlvTest(currentLead.technical_processing.htlv_test || "");
+        setInterpretationRemarks(currentLead.technical_processing.interpretation_remarks || "");
         setMalariaTest(currentLead.technical_processing.malaria_test || "");
         setPreSterilityTest(currentLead.technical_processing.pre_sterility_test || "");
         setPostSterilityTest(currentLead.technical_processing.post_sterility_test || "");
@@ -589,6 +604,10 @@ const ScellCareWorkflow = () => {
   const [amountApprovalStatus, setAmountApprovalStatus] = useState<string>("");
   const [priceEdited, setPriceEdited] = useState(false);
   const [isEditingPackage, setIsEditingPackage] = useState(false);
+
+  // Client Status states
+  const [clientStatusRemarks, setClientStatusRemarks] = useState((currentLead as any)?.client_status_remarks || "");
+  const [showRejectRemarks, setShowRejectRemarks] = useState(false);
 
   // Product Storage Plan is derived from payment package and is not editable.
   // sapphire/diamond => Life Time, else => today + 21 years (YYYY-MM-DD)
@@ -827,6 +846,7 @@ const ScellCareWorkflow = () => {
     currentLead?.technical_processing?.cryopreservation_date ? new Date(currentLead.technical_processing.cryopreservation_date) : undefined
   );
   const [cryopreservationExpiry, setCryopreservationExpiry] = useState(currentLead?.technical_processing?.cryopreservation_expiry || "");
+  const [cryopreservationRemarks, setCryopreservationRemarks] = useState(currentLead?.technical_processing?.cryopreservation_remarks || "");
   
   // Screening Tests - Initialize from lead data
   const [hivTest, setHivTest] = useState(currentLead?.technical_processing?.hiv_test || "");
@@ -834,8 +854,8 @@ const ScellCareWorkflow = () => {
   const [hcvTest, setHcvTest] = useState(currentLead?.technical_processing?.hcv_test || "");
   const [vdrlTest, setVdrlTest] = useState(currentLead?.technical_processing?.vdrl_test || "");
   const [cmvIgMTest, setCmvIgMTest] = useState(currentLead?.technical_processing?.cmv_igm_test || "");
-  const [leptoIgMTest, setLeptoIgMTest] = useState(currentLead?.technical_processing?.lepto_igm_test || "");
   const [htlvTest, setHtlvTest] = useState(currentLead?.technical_processing?.htlv_test || "");
+  const [interpretationRemarks, setInterpretationRemarks] = useState(currentLead?.technical_processing?.interpretation_remarks || "");
   const [malariaTest, setMalariaTest] = useState(currentLead?.technical_processing?.malaria_test || "");
   const [preSterilityTest, setPreSterilityTest] = useState(currentLead?.technical_processing?.pre_sterility_test || "");
   const [postSterilityTest, setPostSterilityTest] = useState(currentLead?.technical_processing?.post_sterility_test || "");
@@ -1071,6 +1091,7 @@ const ScellCareWorkflow = () => {
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
+      console.log(newErrors);
       toast.error("Please fill in all required fields correctly");
       return;
     }
@@ -1086,6 +1107,20 @@ const ScellCareWorkflow = () => {
         // When telecalling is required, use callOutcome logic
         if (callOutcome === 'follow-up' && followUpDate) {
           payload.follow_up_date = format(followUpDate, "yyyy-MM-dd");
+          
+          // Handle follow_up_details array - always push new entry when follow-up date is updated
+          const existingFollowUpDetails = Array.isArray((currentLead as any)?.follow_up_details) 
+            ? [...(currentLead as any).follow_up_details] 
+            : [];
+          
+          const newFollowUpEntry = {
+            follow_up_date: format(followUpDate, "yyyy-MM-dd"),
+            follow_up_updated_date: new Date().toISOString(),
+            follow_up_remarks: telecallingRemarks || ""
+          };
+          
+          // Always push new entry to the array (tracking history of follow-up updates)
+          payload.follow_up_details = [...existingFollowUpDetails, newFollowUpEntry];
         }
 
         if (callOutcome === 'interested') {
@@ -1106,7 +1141,7 @@ const ScellCareWorkflow = () => {
               postal_code: (currentLead?.address as any)?.postal_code || "",
             };
           }
-          payload.status = "Package Approval";
+          payload.status = "Sales Engagement";
         }
       } else {
         // When telecalling is not required, save scheduling info directly
@@ -1134,7 +1169,7 @@ const ScellCareWorkflow = () => {
         }
         // Update status if appointment is scheduled
         if (appointmentDate || salesExecutive) {
-          payload.status = "Package Approval";
+          payload.status = "Sales Engagement";
         }
       }
 
@@ -1419,7 +1454,7 @@ const ScellCareWorkflow = () => {
     }
     
     try {
-      await (dispatch(updateScellcareLead(id!, {
+      const payload: any = {
         status: "Technical Processing",
         sample_collection: {
           date_of_delivery: dateOfDelivery?.toISOString().split('T')[0],
@@ -1432,7 +1467,14 @@ const ScellCareWorkflow = () => {
           hospital_name: deliveryHospitalName,
           hospital_city: hospitalCity,
         },
-      })) as any);
+      };
+
+      // Only include sample_collected_date_time when current status is "Paramedic Assignment"
+      if (currentLead?.status === "Sample Collection") {
+        payload.sample_collected_date_time = new Date().toISOString();
+      }
+
+      await (dispatch(updateScellcareLead(id!, payload)) as any);
       
       setSampleCollectionCompleted(true);
       toast.success("Sample collection data saved. Mail sent to Technical & Sales Head. Proceeding to Technical Team Processing.");
@@ -1483,6 +1525,31 @@ const ScellCareWorkflow = () => {
     if (!cryopreservationDate) {
       newErrors.cryopreservationDate = "Cryopreservation date is required";
     }
+    
+    // Validate cryopreservation remarks if more than 72 hours from sample_collected_date_time
+    // Only check if status is "Technical Processing" and sample_collected_date_time exists
+    if (currentLead?.status === "Technical Processing" && (currentLead as any)?.sample_collected_date_time && cryopreservationDate) {
+      const seventyTwoHours = 72 * 60 * 60 * 1000;
+      const sampleCollectedDateTime = new Date((currentLead as any).sample_collected_date_time);
+      const currentTime = new Date();
+      
+      // Check if current time is more than 72 hours from sample_collected_date_time
+      const timeDiffFromCollection = currentTime.getTime() - sampleCollectedDateTime.getTime();
+      const isCurrentTimeMoreThan72Hrs = timeDiffFromCollection > seventyTwoHours;
+      
+      // Check if selected cryopreservation date is more than 72 hours from sample_collected_date_time
+      const selectedDateStart = new Date(cryopreservationDate);
+      selectedDateStart.setHours(0, 0, 0, 0);
+      const collectionDateStart = new Date(sampleCollectedDateTime);
+      collectionDateStart.setHours(0, 0, 0, 0);
+      const dateDiff = selectedDateStart.getTime() - collectionDateStart.getTime();
+      const isSelectedDateMoreThan72Hrs = dateDiff > seventyTwoHours;
+      
+      if ((isCurrentTimeMoreThan72Hrs || isSelectedDateMoreThan72Hrs) && !cryopreservationRemarks.trim()) {
+        newErrors.cryopreservationRemarks = "Remarks are required when cryopreservation is more than 72 hours from sample collection date";
+      }
+    }
+    
     if (!cryopreservationExpiry.trim()) {
       newErrors.cryopreservationExpiry = "Cryopreservation expiry is required";
     }
@@ -1500,9 +1567,6 @@ const ScellCareWorkflow = () => {
     }
     if (!cmvIgMTest) {
       newErrors.cmvIgMTest = "CMV IgM test result is required";
-    }
-    if (!leptoIgMTest) {
-      newErrors.leptoIgMTest = "Lepto IgM test result is required";
     }
     if (!htlvTest) {
       newErrors.htlvTest = "HTLV test result is required";
@@ -1579,14 +1643,15 @@ const ScellCareWorkflow = () => {
           cd34_cell_count: cd34CellCount,
           cd34_viability: cd34Viability,
           cryopreservation_date: cryopreservationDate?.toISOString().split('T')[0],
+          cryopreservation_remarks: cryopreservationRemarks || undefined,
           cryopreservation_expiry: cryopreservationExpiry,
           hiv_test: hivTest,
           hbsag_test: hbsagTest,
           hcv_test: hcvTest,
           vdrl_test: vdrlTest,
           cmv_igm_test: cmvIgMTest,
-          lepto_igm_test: leptoIgMTest,
           htlv_test: htlvTest,
+          interpretation_remarks: interpretationRemarks || undefined,
           malaria_test: malariaTest,
           pre_sterility_test: preSterilityTest,
           post_sterility_test: postSterilityTest,
@@ -2049,18 +2114,68 @@ const ScellCareWorkflow = () => {
         </div>
       </div>
 
-      {/* Status Cards for SALES_EXECUTIVE - Show only first incomplete step and subsequent steps */}
-      {isSalesExecutive && currentLead && (!telecallingCompleted || !packageCompleted || !paymentCompleted || !documentsCompleted) && (
+      {/* Show client status message when client_status is accepted or rejected */}
+      {isSalesExecutive && 
+       telecallingCompleted && 
+       (currentLead as any)?.assigned_sales_executive &&
+       ((currentLead as any)?.client_status === "accepted" || (currentLead as any)?.client_status === "rejected") && (
+        <Card className={`mb-6 ${
+          (currentLead as any)?.client_status === "accepted"
+            ? "border-green-300 bg-green-50 dark:bg-green-950/20"
+            : "border-red-300 bg-red-50 dark:bg-red-950/20"
+        }`}>
+          <CardContent className="p-4 md:p-6">
+            <div className={`flex items-center gap-3 ${
+              (currentLead as any)?.client_status === "accepted"
+                ? "text-green-800 dark:text-green-300"
+                : "text-red-800 dark:text-red-300"
+            }`}>
+              {(currentLead as any)?.client_status === "accepted" ? (
+                <>
+                  <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/50 flex items-center justify-center">
+                    <Check className="h-6 w-6 text-green-600 dark:text-green-400" />
+                  </div>
+                  <div>
+                    <p className="text-base sm:text-lg font-semibold">
+                      Client Status: Accepted
+                    </p>
+                    <p className="text-xs sm:text-sm text-green-700 dark:text-green-400 mt-1">
+                      The client has been approved and can proceed with the service.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/50 flex items-center justify-center">
+                    <X className="h-6 w-6 text-red-600 dark:text-red-400" />
+                  </div>
+                  <div>
+                    <p className="text-base sm:text-lg font-semibold">
+                      Client Status: Rejected
+                    </p>
+                    <p className="text-xs sm:text-sm text-red-700 dark:text-red-400 mt-1">
+                      The client has been rejected and will not proceed with the service.
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Status Cards for SALES_EXECUTIVE - Show only after telecalling is completed and client is accepted */}
+      {isSalesExecutive && currentLead && telecallingCompleted && (currentLead as any)?.client_status === "accepted" && (!packageCompleted || !paymentCompleted || !documentsCompleted) && (
         <div className="mb-6">
           <Card className="border-2 max-w-2xl mx-auto">
             <CardContent className="p-6 text-center space-y-4">
               <div className="flex justify-center">
                 <div className={`w-16 h-16 rounded-full flex items-center justify-center ${
-                  (!telecallingCompleted || !packageCompleted || !paymentCompleted || !documentsCompleted) 
+                  (!packageCompleted || !paymentCompleted || !documentsCompleted) 
                     ? "bg-yellow-100 dark:bg-yellow-900/30" 
                     : "bg-green-100 dark:bg-green-900/30"
                 }`}>
-                  {(!telecallingCompleted || !packageCompleted || !paymentCompleted || !documentsCompleted) ? (
+                  {(!packageCompleted || !paymentCompleted || !documentsCompleted) ? (
                     <Clock className="h-8 w-8 text-yellow-600 dark:text-yellow-400" />
                   ) : (
                     <Check className="h-8 w-8 text-green-600 dark:text-green-400" />
@@ -2068,34 +2183,7 @@ const ScellCareWorkflow = () => {
                 </div>
               </div>
               <div>
-                {!telecallingCompleted ? (
-                  <>
-                    <h3 className="text-lg font-bold text-foreground mb-2">
-                      Telecalling & Sales Pending
-                    </h3>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      Telecalling & Sales, package approval, payment, and document collection are currently pending. Please wait for these steps to be completed.
-                    </p>
-                    <div className="space-y-2 text-left max-w-md mx-auto">
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
-                        <span className="text-sm">Telecalling & Sales</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
-                        <span className="text-sm">Package Approval</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
-                        <span className="text-sm">Payment</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
-                        <span className="text-sm">Documents</span>
-                      </div>
-                    </div>
-                  </>
-                ) : !packageCompleted ? (
+                {!packageCompleted ? (
                   <>
                     <h3 className="text-lg font-bold text-foreground mb-2">
                       Package Approval Pending
@@ -2178,8 +2266,8 @@ const ScellCareWorkflow = () => {
         </div>
       )}
 
-      {/* Rejected Status Card for SCELLCARE_LEAD */}
-      {isScellcareLead && isLeadRejected && (
+      {/* Rejected Status Card for SCELLCARE_LEAD and SALES_EXECUTIVE */}
+      {((isScellcareLead || isSalesExecutive) && isLeadRejected) && (
         <div className="mb-6">
           <Card className="border-2 border-red-200 max-w-2xl mx-auto">
             <CardContent className="p-6 text-center space-y-4">
@@ -2195,18 +2283,26 @@ const ScellCareWorkflow = () => {
                 <p className="text-sm text-muted-foreground mb-4">
                   This lead has been rejected.
                 </p>
-                {(currentLead as any)?.call_remarks && (
-                  <div className="space-y-2 text-left max-w-md mx-auto">
-                    <div className="flex items-start gap-2">
-                      <span className="text-sm font-semibold text-foreground">Remarks:</span>
+                {(() => {
+                  const clientStatusRemarks = (currentLead as any)?.client_status_remarks;
+                  const callRemarks = (currentLead as any)?.call_remarks;
+                  const remarksToShow = clientStatusRemarks || callRemarks;
+                  
+                  if (!remarksToShow) return null;
+                  
+                  return (
+                    <div className="space-y-2 text-left max-w-md mx-auto">
+                      <div className="flex items-start gap-2">
+                        <span className="text-sm font-semibold text-foreground">Remarks:</span>
+                      </div>
+                      <div className="bg-muted/50 rounded-lg p-3">
+                        <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                          {remarksToShow}
+                        </p>
+                      </div>
                     </div>
-                    <div className="bg-muted/50 rounded-lg p-3">
-                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">
-                        {(currentLead as any)?.call_remarks}
-                      </p>
-                    </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
               {/* <Button 
                 variant="outline" 
@@ -2230,20 +2326,30 @@ const ScellCareWorkflow = () => {
             : ""
       }>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            {telecallingRequired ? "Telecalling & Sales Engagement" : "Sales Engagement"}
-            {isLeadRejected ? (
-              <>
-                <X className="w-5 h-5 text-red-500" />
-                <span className="text-xs font-normal text-red-600 dark:text-red-400 ml-auto">(Rejected - View Only)</span>
-              </>
-            ) : telecallingCompleted && (
-              <>
-                <Check className="w-5 h-5 text-green-500" />
-                <span className="text-xs font-normal text-green-600 dark:text-green-400 ml-auto">(Completed - View Only)</span>
-              </>
+          <div className="space-y-2">
+            <CardTitle className="flex items-center gap-2">
+              {telecallingRequired ? "Telecalling & Sales Engagement" : "Sales Engagement"}
+              {isLeadRejected ? (
+                <>
+                  <X className="w-5 h-5 text-red-500" />
+                  <span className="text-xs font-normal text-red-600 dark:text-red-400 ml-auto">(Rejected - View Only)</span>
+                </>
+              ) : telecallingCompleted && (
+                <>
+                  <Check className="w-5 h-5 text-green-500" />
+                  <span className="text-xs font-normal text-green-600 dark:text-green-400 ml-auto">(Completed - View Only)</span>
+                </>
+              )}
+            </CardTitle>
+            {isLeadRejected && (currentLead as any)?.client_status_remarks && (
+              <div className="mt-2 p-3 rounded-md bg-red-50/50 dark:bg-red-950/20 border border-red-200 dark:border-red-800">
+                <p className="text-xs font-semibold text-red-700 dark:text-red-300 mb-1">Rejection Remarks:</p>
+                <p className="text-xs text-red-600 dark:text-red-400 whitespace-pre-wrap">
+                  {(currentLead as any).client_status_remarks}
+                </p>
+              </div>
             )}
-          </CardTitle>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
           {/* Section 1: Cold Calling Data Insertion - Only show if telecalling is required */}
@@ -2315,6 +2421,53 @@ const ScellCareWorkflow = () => {
               )}
             </div>
           </div>
+          )}
+
+          {/* Follow-up History - Show if follow_up_details exists (show first, recent first) */}
+          {Array.isArray((currentLead as any)?.follow_up_details) && (currentLead as any)?.follow_up_details?.length > 0 && (
+            <div className="space-y-4 p-4 bg-muted/30 rounded-lg border">
+              <h3 className="text-lg font-semibold border-b pb-2 text-primary">Follow-up History</h3>
+              <div 
+                className={`space-y-3 ${(currentLead as any).follow_up_details.length > 2 ? 'max-h-[400px] overflow-y-auto pr-2' : ''}`}
+              >
+                {[...(currentLead as any).follow_up_details].reverse().map((followUp: any, index: number) => {
+                  const originalIndex = (currentLead as any).follow_up_details.length - 1 - index;
+                  return (
+                    <Card key={originalIndex} className="bg-background">
+                      <CardContent className="pt-4 space-y-2">
+                        <div className="flex items-center justify-between flex-wrap gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-muted-foreground">Entry #{originalIndex + 1}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            {followUp.follow_up_updated_date && (
+                              <span>
+                                Updated: {format(new Date(followUp.follow_up_updated_date), "PPP 'at' p")}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          {followUp.follow_up_date && (
+                            <div className="flex items-center gap-2">
+                              <CalendarIcon className="h-4 w-4 text-muted-foreground" />
+                              <span className="text-sm font-medium">Follow-up Date:</span>
+                              <span className="text-sm">{format(new Date(followUp.follow_up_date), "PPP")}</span>
+                            </div>
+                          )}
+                          {followUp.follow_up_remarks && (
+                            <div className="mt-2 pt-2 border-t">
+                              <p className="text-xs font-semibold text-muted-foreground mb-1">Remarks:</p>
+                              <p className="text-sm text-foreground whitespace-pre-wrap">{followUp.follow_up_remarks}</p>
+                            </div>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
           )}
 
           {/* Section 2: Received Client Data Follow-up */}
@@ -2479,6 +2632,171 @@ const ScellCareWorkflow = () => {
       </Card>
       )}
 
+      {/* Client Status Card for SALES_EXECUTIVE - Show after telecalling is completed, only if client_status is not accepted */}
+      {isSalesExecutive && 
+       telecallingCompleted && 
+       (currentLead as any)?.assigned_sales_executive &&
+       (currentLead as any)?.client_status !== "accepted" && (
+        <Card className="border-blue-200 bg-blue-50/30 dark:bg-blue-950/10">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Client Status
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <p className="text-sm font-medium">
+                  Client Status Decision
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Please select the client status. This will update the lead record and determine the next steps in the workflow.
+                </p>
+                <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+                  <p>• <strong>Accepted:</strong> Client has been approved and can proceed with the service</p>
+                  <p>• <strong>Rejected:</strong> Client does not meet the requirements or has declined the service</p>
+                </div>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Button
+                  onClick={async () => {
+                    try {
+                      await (dispatch(updateScellcareLead(id!, {
+                        client_status: "accepted",
+                        status: "Package Approval"
+                      })) as any);
+                      setCurrentLead((prev) => prev ? ({ ...prev, client_status: "accepted", status: "Package Approval" } as any) : prev);
+                      setShowRejectRemarks(false);
+                      setClientStatusRemarks("");
+                      toast.success("Client status updated to Accepted");
+                    } catch (error: any) {
+                      toast.error(error?.message || "Failed to update client status");
+                    }
+                  }}
+                  variant={(currentLead as any)?.client_status === "accepted" ? "default" : "outline"}
+                  className={`flex-1 ${
+                    (currentLead as any)?.client_status === "accepted" 
+                      ? "bg-green-600 hover:bg-green-700 text-white" 
+                      : ""
+                  }`}
+                  disabled={(currentLead as any)?.client_status === "accepted"}
+                >
+                  <Check className="w-4 h-4 mr-2" />
+                  Accepted
+                </Button>
+                <Button
+                  onClick={() => {
+                    if ((currentLead as any)?.client_status === "rejected") {
+                      return;
+                    }
+                    setShowRejectRemarks(true);
+                  }}
+                  variant={(currentLead as any)?.client_status === "rejected" ? "default" : "outline"}
+                  className={`flex-1 ${
+                    (currentLead as any)?.client_status === "rejected" 
+                      ? "bg-red-600 hover:bg-red-700 text-white" 
+                      : ""
+                  }`}
+                  disabled={(currentLead as any)?.client_status === "rejected"}
+                >
+                  <X className="w-4 h-4 mr-2" />
+                  Rejected
+                </Button>
+              </div>
+              
+              {/* Remarks field for rejection */}
+              {showRejectRemarks && (currentLead as any)?.client_status !== "rejected" && (
+                <div className="space-y-2 mt-4 p-4 border border-red-200 rounded-lg bg-red-50/30 dark:bg-red-950/10">
+                  <Label className="font-semibold text-sm">
+                    Remarks for Rejection <span className="text-red-500">*</span>
+                  </Label>
+                  <Textarea
+                    value={clientStatusRemarks}
+                    onChange={(e) => {
+                      setClientStatusRemarks(e.target.value);
+                      clearError("clientStatusRemarks");
+                    }}
+                    placeholder="Please provide remarks for rejecting this client..."
+                    rows={4}
+                    maxLength={500}
+                    className={errors.clientStatusRemarks ? "border-red-500" : ""}
+                  />
+                  {errors.clientStatusRemarks && (
+                    <p className="text-sm text-red-500 mt-1">{errors.clientStatusRemarks}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">{clientStatusRemarks.length}/500 characters</p>
+                  <div className="flex flex-col sm:flex-row gap-2 mt-3">
+                    <Button
+                      onClick={async () => {
+                        const newErrors: Record<string, string> = {};
+                        if (!clientStatusRemarks.trim()) {
+                          newErrors.clientStatusRemarks = "Remarks are required when rejecting a client";
+                          setErrors(newErrors);
+                          toast.error("Please provide remarks for rejection");
+                          return;
+                        }
+                        if (clientStatusRemarks.length > 500) {
+                          newErrors.clientStatusRemarks = "Remarks must be 500 characters or less";
+                          setErrors(newErrors);
+                          toast.error("Remarks must be 500 characters or less");
+                          return;
+                        }
+                        
+                        try {
+                          await (dispatch(updateScellcareLead(id!, {
+                            client_status: "rejected",
+                            status: "Rejected",
+                            client_status_remarks: clientStatusRemarks.trim()
+                          })) as any);
+                          setCurrentLead((prev) => prev ? ({ ...prev, client_status: "rejected", status: "Rejected", client_status_remarks: clientStatusRemarks.trim() } as any) : prev);
+                          setShowRejectRemarks(false);
+                          toast.success("Client status updated to Rejected");
+                        } catch (error: any) {
+                          toast.error(error?.message || "Failed to update client status");
+                        }
+                      }}
+                      variant="destructive"
+                      className="flex-1"
+                      size="sm"
+                    >
+                      Confirm Rejection
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        setShowRejectRemarks(false);
+                        setClientStatusRemarks((currentLead as any)?.client_status_remarks || "");
+                        clearError("clientStatusRemarks");
+                      }}
+                      variant="outline"
+                      className="flex-1"
+                      size="sm"
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {(currentLead as any)?.client_status && (
+                <div className="mt-4 p-3 rounded-md bg-muted">
+                  <p className="text-sm font-medium">
+                    Current Status: <span className="capitalize">{(currentLead as any).client_status}</span>
+                  </p>
+                  {(currentLead as any)?.client_status === "rejected" && (currentLead as any)?.client_status_remarks && (
+                    <div className="mt-2 pt-2 border-t">
+                      <p className="text-xs font-semibold text-foreground mb-1">Rejection Remarks:</p>
+                      <p className="text-xs text-muted-foreground whitespace-pre-wrap">
+                        {(currentLead as any).client_status_remarks}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* For SCELLCARE_LEAD: Show waiting message if status is "new" and tele_calling_required is "yes" or "no" */}
       {isScellcareLead && currentLead?.status === "new" && ((currentLead as any)?.tele_calling_required === "yes" || (currentLead as any)?.tele_calling_required === "no") && (
         <Card className="border-yellow-200 bg-yellow-50/30 dark:bg-yellow-950/10">
@@ -2502,9 +2820,56 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
+      {/* For SCELLCARE_LEAD: Show waiting message if status is "Telecalling & Sales" */}
+      {isScellcareLead && currentLead?.status === "Sales Engagement" && (
+        <Card className="border-yellow-200 bg-yellow-50/30 dark:bg-yellow-950/10">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Waiting for Sales Engagement
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-4 md:p-6">
+            <div className="flex items-center gap-3 text-yellow-800 dark:text-yellow-400">
+              <Loader2 className="h-5 w-5 animate-spin" />
+              <p className="text-sm sm:text-base">
+                Sales executive will update the client status. Please wait for the status update.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* For SALES_EXECUTIVE: Show waiting message if status is "new" and telecalling is not completed */}
+      {isSalesExecutive && currentLead?.status === "new" && !telecallingCompleted && (
+        <Card className="border-yellow-200 bg-yellow-50/30 dark:bg-yellow-950/10">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              {((currentLead as any)?.tele_calling_required === "no") 
+                ? "Waiting for Sales Engagement" 
+                : "Waiting for Telecalling & Sales Engagement"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-4 md:p-6">
+            <div className="flex items-center gap-3 text-yellow-800 dark:text-yellow-400">
+              <Loader2 className="h-5 w-5 animate-spin" />
+              <p className="text-sm sm:text-base">
+                {((currentLead as any)?.tele_calling_required === "no")
+                  ? "This lead is waiting for the Sales Engagement step to be completed by an Admin or Tele Caller."
+                  : "This lead is waiting for the Telecalling & Sales Engagement step to be completed by an Admin or Tele Caller."}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Payment Package Selection & Approval - Show if telecalling completed OR if SCELLCARE_LEAD and status is Package Approval and tele_calling_required is no */}
       {/* For roles other than SCELLCARE_LEAD: if completed, only ADMIN can view */}
+      {/* Do not show if status is "Sales Engagement" */}
       {(() => {
+        // Don't show if status is "Sales Engagement"
+        if (currentLead?.status === "Sales Engagement") {
+          return false;
+        }
         if (isAdmin) {
           return adminStageVisibility.package;
         }
@@ -3884,7 +4249,7 @@ const ScellCareWorkflow = () => {
                 <>
                   <Check className="w-5 h-5 text-green-500" />
                   <span className="text-xs font-normal text-blue-600 dark:text-blue-400 ml-auto">
-                    {technicalDataSaved ? "(Completed - View Only)" : "(Completed - Editable)"}
+                    {technicalDataSaved || currentLead?.status === "Generated PDF" ? "(Completed - View Only)" : "(Completed - Editable)"}
                   </span>
                 </>
               )}
@@ -3903,7 +4268,7 @@ const ScellCareWorkflow = () => {
                         variant="outline" 
                         size="sm" 
                         className={`w-full justify-start h-9 ${errors.dateOfDelivery ? "border-red-500" : ""}`} 
-                        disabled={sampleCollectionCompleted && technicalDataSaved}
+                        disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {dateOfDelivery ? format(dateOfDelivery, "PPP") : "Pick a date"}
@@ -3937,7 +4302,7 @@ const ScellCareWorkflow = () => {
                       setTimeOfDelivery(e.target.value);
                       clearError("timeOfDelivery");
                     }}
-                    disabled={sampleCollectionCompleted && technicalDataSaved}
+                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     className={`h-9 text-sm sm:text-base ${errors.timeOfDelivery ? "border-red-500" : ""}`}
                   />
                   {errors.timeOfDelivery && (
@@ -3954,7 +4319,7 @@ const ScellCareWorkflow = () => {
                       setTimeInterval(e.target.value);
                       clearError("timeInterval");
                     }}
-                    disabled={sampleCollectionCompleted && technicalDataSaved}
+                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     placeholder="Enter time in minutes"
                     className={`h-9 ${errors.timeInterval ? "border-red-500" : ""}`}
                   />
@@ -3971,7 +4336,7 @@ const ScellCareWorkflow = () => {
                       setNatureOfDelivery(value);
                       clearError("natureOfDelivery");
                     }} 
-                    disabled={sampleCollectionCompleted && technicalDataSaved}
+                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     className={errors.natureOfDelivery ? "rounded-lg border border-red-500 p-2" : ""}
                   >
                     <div className="flex items-center space-x-2 p-2 rounded-lg border">
@@ -3997,7 +4362,7 @@ const ScellCareWorkflow = () => {
                       setNatureOfCollection(value);
                       clearError("natureOfCollection");
                     }} 
-                    disabled={sampleCollectionCompleted && technicalDataSaved}
+                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     className={errors.natureOfCollection ? "rounded-lg border border-red-500 p-2" : ""}
                   >
                     <div className="flex items-center space-x-2 p-2 rounded-lg border">
@@ -4022,7 +4387,7 @@ const ScellCareWorkflow = () => {
                       setSexOfBaby(value);
                       clearError("sexOfBaby");
                     }} 
-                    disabled={sampleCollectionCompleted && technicalDataSaved}
+                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     className={errors.sexOfBaby ? "rounded-lg border border-red-500 p-2" : ""}
                   >
                     <div className="flex items-center space-x-2 p-2 rounded-lg border">
@@ -4046,7 +4411,7 @@ const ScellCareWorkflow = () => {
                     inputMode="decimal" // Hint for mobile keyboards
                     value={babyWeight}
                     onChange={handleBabyWeightChange} // Use custom handler
-                    disabled={sampleCollectionCompleted && technicalDataSaved}
+                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     placeholder="e.g., 3.2 or 4"
                     className={`h-9 ${errors.babyWeight ? "border-red-500" : ""}`}
                   />
@@ -4063,7 +4428,7 @@ const ScellCareWorkflow = () => {
                       setDeliveryHospitalName(e.target.value);
                       clearError("deliveryHospitalName");
                     }}
-                    disabled={sampleCollectionCompleted && technicalDataSaved}
+                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     placeholder="Enter hospital name"
                     className={`h-9 ${errors.deliveryHospitalName ? "border-red-500" : ""}`}
                   />
@@ -4080,7 +4445,7 @@ const ScellCareWorkflow = () => {
                       setHospitalCity(e.target.value);
                       clearError("hospitalCity");
                     }}
-                    disabled={sampleCollectionCompleted && technicalDataSaved}
+                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     placeholder="Enter hospital city"
                     className={`h-9 ${errors.hospitalCity ? "border-red-500" : ""}`}
                   />
@@ -4091,7 +4456,7 @@ const ScellCareWorkflow = () => {
 
               </div>
 
-              {!(sampleCollectionCompleted && technicalDataSaved) && (
+              {!((sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF") && (
                 <div className="flex justify-end">
                   <Button 
                     onClick={handleProceedToTechnicalTeam}
@@ -4198,198 +4563,6 @@ const ScellCareWorkflow = () => {
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-6">
-              {/* Basic Certificate Information */}
-              <div className="space-y-3 sm:space-y-4">
-                <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Certificate Information</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  <div className="space-y-2">
-                    <Label className="font-semibold text-sm sm:text-base">Mother Name <span className="text-red-500">*</span></Label>
-                    <Input
-                      value={motherName}
-                      onChange={(e) => {
-                        setMotherName(e.target.value);
-                        clearError("motherName");
-                      }}
-                      disabled={isTechnicalViewMode}
-                      placeholder="Enter mother's name"
-                      className={`h-9 ${errors.motherName ? "border-red-500" : ""}`}
-                    />
-                    {errors.motherName && (
-                      <p className="text-sm text-red-500 mt-1">{errors.motherName}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="font-semibold text-sm sm:text-base">Father Name <span className="text-red-500">*</span></Label>
-                    <Input
-                      value={fatherName}
-                      onChange={(e) => {
-                        setFatherName(e.target.value);
-                        clearError("fatherName");
-                      }}
-                      disabled={isTechnicalViewMode}
-                      placeholder="Enter father's name"
-                      className={`h-9 ${errors.fatherName ? "border-red-500" : ""}`}
-                    />
-                    {errors.fatherName && (
-                      <p className="text-sm text-red-500 mt-1">{errors.fatherName}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="font-semibold text-sm sm:text-base">Sample Received Date <span className="text-red-500">*</span></Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className={`w-full justify-start h-9 ${errors.sampleProcessedDate ? "border-red-500" : ""}`} 
-                          disabled={isTechnicalViewMode}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {sampleReceivedDate ? format(sampleReceivedDate, "PPP") : "Pick a date"}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0">
-                        <Calendar 
-                          mode="single" 
-                          selected={sampleReceivedDate} 
-                          onSelect={(date) => {
-                            setSampleReceivedDate(date);
-                            clearError("sampleReceivedDate");
-                          }} 
-                          disabled={(date) => date > new Date()}
-                          initialFocus 
-                          className="pointer-events-auto" 
-                        />
-                      </PopoverContent>
-                    </Popover>
-                    {errors.sampleReceivedDate && (
-                      <p className="text-sm text-red-500 mt-1">{errors.sampleReceivedDate}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="font-semibold text-sm sm:text-base">Sample Processed Date <span className="text-red-500">*</span></Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className={`w-full justify-start h-9 ${errors.sampleProcessedDate ? "border-red-500" : ""}`} 
-                          disabled={isTechnicalViewMode}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {sampleProcessedDate ? format(sampleProcessedDate, "PPP") : "Pick a date"}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0">
-                        <Calendar 
-                          mode="single" 
-                          selected={sampleProcessedDate} 
-                          onSelect={(date) => {
-                            setSampleProcessedDate(date);
-                            clearError("sampleProcessedDate");
-                          }} 
-                          disabled={(date) => date > new Date()}
-                          initialFocus 
-                          className="pointer-events-auto" 
-                        />
-                      </PopoverContent>
-                    </Popover>
-                    {errors.sampleProcessedDate && (
-                      <p className="text-sm text-red-500 mt-1">{errors.sampleProcessedDate}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="font-semibold text-sm sm:text-base">CD34+ Cell Count/uL <span className="text-red-500">*</span></Label>
-                    <Input
-                      type="number"
-                      value={cd34CellCount}
-                      onChange={(e) => {
-                        setCd34CellCount(e.target.value);
-                        clearError("cd34CellCount");
-                      }}
-                      disabled={isTechnicalViewMode}
-                      placeholder="e.g., 33"
-                      className={`h-9 ${errors.cd34CellCount ? "border-red-500" : ""}`}
-                    />
-                    {errors.cd34CellCount && (
-                      <p className="text-sm text-red-500 mt-1">{errors.cd34CellCount}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="font-semibold text-sm sm:text-base">Viability of CD34+ Cells (%) <span className="text-red-500">*</span></Label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      value={cd34Viability}
-                      onChange={(e) => {
-                        setCd34Viability(e.target.value);
-                        clearError("cd34Viability");
-                      }}
-                      disabled={isTechnicalViewMode}
-                      placeholder="e.g., 89.42%"
-                      className={`h-9 ${errors.cd34Viability ? "border-red-500" : ""}`}
-                    />
-                    {errors.cd34Viability && (
-                      <p className="text-sm text-red-500 mt-1">{errors.cd34Viability}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="font-semibold text-sm sm:text-base">Cryopreservation Date <span className="text-red-500">*</span></Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className={`w-full justify-start h-9 ${errors.cryopreservationDate ? "border-red-500" : ""}`} 
-                          disabled={isTechnicalViewMode}
-                        >
-                          <CalendarIcon className="mr-2 h-4 w-4" />
-                          {cryopreservationDate ? format(cryopreservationDate, "PPP") : "Pick a date"}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0">
-                        <Calendar 
-                          mode="single" 
-                          selected={cryopreservationDate} 
-                          onSelect={(date) => {
-                            setCryopreservationDate(date);
-                            clearError("cryopreservationDate");
-                          }} 
-                          disabled={(date) => date > new Date()}
-                          initialFocus 
-                          className="pointer-events-auto" 
-                        />
-                      </PopoverContent>
-                    </Popover>
-                    {errors.cryopreservationDate && (
-                      <p className="text-sm text-red-500 mt-1">{errors.cryopreservationDate}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="font-semibold text-sm sm:text-base">Cryopreservation Expiry <span className="text-red-500">*</span></Label>
-                    <Input
-                      value={cryopreservationExpiry}
-                      onChange={(e) => {
-                        setCryopreservationExpiry(e.target.value);
-                        clearError("cryopreservationExpiry");
-                      }}
-                      disabled={true}
-                      placeholder="e.g., Life Time Of The Baby"
-                      className={`h-9 ${errors.cryopreservationExpiry ? "border-red-500" : ""}`}
-                    />
-                    {errors.cryopreservationExpiry && (
-                      <p className="text-sm text-red-500 mt-1">{errors.cryopreservationExpiry}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
 
               {/* Sample Reception at Lab */}
               <div className="space-y-3 sm:space-y-4">
@@ -4564,6 +4737,321 @@ const ScellCareWorkflow = () => {
                   </div>
                 </div>
               </div>
+              
+              {/* Basic Certificate Information */}
+              <div className="space-y-3 sm:space-y-4">
+                <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Certificate Information</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="space-y-2">
+                    <Label className="font-semibold text-sm sm:text-base">Mother Name <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={motherName}
+                      onChange={(e) => {
+                        setMotherName(e.target.value);
+                        clearError("motherName");
+                      }}
+                      disabled={isTechnicalViewMode}
+                      placeholder="Enter mother's name"
+                      className={`h-9 ${errors.motherName ? "border-red-500" : ""}`}
+                    />
+                    {errors.motherName && (
+                      <p className="text-sm text-red-500 mt-1">{errors.motherName}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold text-sm sm:text-base">Father Name <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={fatherName}
+                      onChange={(e) => {
+                        setFatherName(e.target.value);
+                        clearError("fatherName");
+                      }}
+                      disabled={isTechnicalViewMode}
+                      placeholder="Enter father's name"
+                      className={`h-9 ${errors.fatherName ? "border-red-500" : ""}`}
+                    />
+                    {errors.fatherName && (
+                      <p className="text-sm text-red-500 mt-1">{errors.fatherName}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold text-sm sm:text-base">Sample Received Date <span className="text-red-500">*</span></Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className={`w-full justify-start h-9 ${errors.sampleProcessedDate ? "border-red-500" : ""}`} 
+                          disabled={isTechnicalViewMode}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {sampleReceivedDate ? format(sampleReceivedDate, "PPP") : "Pick a date"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar 
+                          mode="single" 
+                          selected={sampleReceivedDate} 
+                          onSelect={(date) => {
+                            setSampleReceivedDate(date);
+                            clearError("sampleReceivedDate");
+                          }} 
+                          disabled={(date) => date > new Date()}
+                          initialFocus 
+                          className="pointer-events-auto" 
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {errors.sampleReceivedDate && (
+                      <p className="text-sm text-red-500 mt-1">{errors.sampleReceivedDate}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold text-sm sm:text-base">Sample Processed Date <span className="text-red-500">*</span></Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className={`w-full justify-start h-9 ${errors.sampleProcessedDate ? "border-red-500" : ""}`} 
+                          disabled={isTechnicalViewMode}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {sampleProcessedDate ? format(sampleProcessedDate, "PPP") : "Pick a date"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar 
+                          mode="single" 
+                          selected={sampleProcessedDate} 
+                          onSelect={(date) => {
+                            setSampleProcessedDate(date);
+                            clearError("sampleProcessedDate");
+                          }} 
+                          disabled={(date) => date > new Date()}
+                          initialFocus 
+                          className="pointer-events-auto" 
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {errors.sampleProcessedDate && (
+                      <p className="text-sm text-red-500 mt-1">{errors.sampleProcessedDate}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold text-sm sm:text-base">CD34+ Cell Count/uL <span className="text-red-500">*</span></Label>
+                    <Input
+                      type="number"
+                      value={cd34CellCount}
+                      onChange={(e) => {
+                        setCd34CellCount(e.target.value);
+                        clearError("cd34CellCount");
+                      }}
+                      disabled={isTechnicalViewMode}
+                      placeholder="e.g., 33"
+                      className={`h-9 ${errors.cd34CellCount ? "border-red-500" : ""}`}
+                    />
+                    {errors.cd34CellCount && (
+                      <p className="text-sm text-red-500 mt-1">{errors.cd34CellCount}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold text-sm sm:text-base">Viability of CD34+ Cells (%) <span className="text-red-500">*</span></Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={cd34Viability}
+                      onChange={(e) => {
+                        setCd34Viability(e.target.value);
+                        clearError("cd34Viability");
+                      }}
+                      disabled={isTechnicalViewMode}
+                      placeholder="e.g., 89.42%"
+                      className={`h-9 ${errors.cd34Viability ? "border-red-500" : ""}`}
+                    />
+                    {errors.cd34Viability && (
+                      <p className="text-sm text-red-500 mt-1">{errors.cd34Viability}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold text-sm sm:text-base">Cryopreservation Date <span className="text-red-500">*</span></Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className={`w-full justify-start h-9 ${errors.cryopreservationDate ? "border-red-500" : ""}`} 
+                          disabled={isTechnicalViewMode}
+                        >
+                          <CalendarIcon className="mr-2 h-4 w-4" />
+                          {cryopreservationDate ? format(cryopreservationDate, "PPP") : "Pick a date"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0">
+                        <Calendar 
+                          mode="single" 
+                          selected={cryopreservationDate} 
+                          onSelect={(date) => {
+                            setCryopreservationDate(date);
+                            clearError("cryopreservationDate");
+                            // Clear remarks error when date changes
+                            if (errors.cryopreservationRemarks) {
+                              clearError("cryopreservationRemarks");
+                            }
+                          }} 
+                          disabled={(date) => date > new Date()}
+                          initialFocus 
+                          className="pointer-events-auto" 
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {errors.cryopreservationDate && (
+                      <p className="text-sm text-red-500 mt-1">{errors.cryopreservationDate}</p>
+                    )}
+                  </div>
+
+                  {/* Cryopreservation Remarks - Show if more than 72 hours from sample_collected_date_time */}
+                  {(() => {
+                    const hasRemarks = (currentLead as any)?.technical_processing?.cryopreservation_remarks;
+                    
+                    // If in view mode and remarks exist, show them (regardless of other conditions)
+                    if (isTechnicalViewMode && hasRemarks) {
+                      return (
+                        <div className="space-y-2 p-4 bg-muted/30 rounded-lg border">
+                          <Label className="font-semibold text-sm sm:text-base">
+                            Cryopreservation Remarks
+                          </Label>
+                          <div className="bg-background rounded-md p-3 border">
+                            <p className="text-sm text-foreground whitespace-pre-wrap">
+                              {(currentLead as any).technical_processing.cryopreservation_remarks}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    }
+                    
+                    // For editing mode: if remarks exist, always show the field for editing
+                    if (hasRemarks && !isTechnicalViewMode) {
+                      return (
+                        <div className="space-y-2 p-4 bg-muted/30 border rounded-lg">
+                          <Label className="font-semibold text-sm sm:text-base">
+                            Remarks for Delay (More than 72 hours)
+                          </Label>
+                          <Textarea
+                            value={cryopreservationRemarks}
+                            onChange={(e) => {
+                              setCryopreservationRemarks(e.target.value);
+                              clearError("cryopreservationRemarks");
+                            }}
+                            disabled={isTechnicalViewMode}
+                            placeholder="Please explain why the cryopreservation is more than 72 hours from sample collection date..."
+                            rows={4}
+                            maxLength={500}
+                            className={errors.cryopreservationRemarks ? "border-red-500" : ""}
+                          />
+                          {errors.cryopreservationRemarks && (
+                            <p className="text-sm text-red-500 mt-1">{errors.cryopreservationRemarks}</p>
+                          )}
+                          <p className="text-xs text-muted-foreground">{cryopreservationRemarks.length}/500 characters</p>
+                        </div>
+                      );
+                    }
+                    
+                    // For editing mode, check 72-hour condition only if status is "Technical Processing" and sample_collected_date_time exists
+                    if (currentLead?.status !== "Technical Processing" || !(currentLead as any)?.sample_collected_date_time) {
+                      return null;
+                    }
+
+                    const sampleCollectedDateTime = new Date((currentLead as any).sample_collected_date_time);
+                    const currentTime = new Date();
+                    const selectedCryoDate = cryopreservationDate;
+                    
+                    // Calculate 72 hours in milliseconds
+                    const seventyTwoHours = 72 * 60 * 60 * 1000;
+                    
+                    // Check if current time is more than 72 hours from sample_collected_date_time
+                    const timeDiffFromCollection = currentTime.getTime() - sampleCollectedDateTime.getTime();
+                    const isCurrentTimeMoreThan72Hrs = timeDiffFromCollection > seventyTwoHours;
+                    
+                    // Check if selected cryopreservation date is more than 72 hours from sample_collected_date_time
+                    let isSelectedDateMoreThan72Hrs = false;
+                    if (selectedCryoDate) {
+                      const selectedDateStart = new Date(selectedCryoDate);
+                      selectedDateStart.setHours(0, 0, 0, 0);
+                      const collectionDateStart = new Date(sampleCollectedDateTime);
+                      collectionDateStart.setHours(0, 0, 0, 0);
+                      const dateDiff = selectedDateStart.getTime() - collectionDateStart.getTime();
+                      isSelectedDateMoreThan72Hrs = dateDiff > seventyTwoHours;
+                    }
+                    
+                    const showRemarks = isCurrentTimeMoreThan72Hrs || isSelectedDateMoreThan72Hrs;
+                    
+                    // If 72-hour condition is not met, don't show the field
+                    if (!showRemarks) return null;
+                    
+                    // Determine if remarks are required (only when 72-hour condition is met)
+                    const isRemarksRequired = showRemarks;
+                    
+                    return (
+                      <div className={`space-y-2 p-4 ${showRemarks ? 'bg-yellow-50/50 dark:bg-yellow-950/10 border border-yellow-200 dark:border-yellow-800' : 'bg-muted/30 border'} rounded-lg`}>
+                        <Label className="font-semibold text-sm sm:text-base">
+                          Remarks for Delay (More than 72 hours) {isRemarksRequired && <span className="text-red-500">*</span>}
+                        </Label>
+                        {showRemarks && (
+                          <p className="text-xs text-muted-foreground mb-2">
+                            {isCurrentTimeMoreThan72Hrs && isSelectedDateMoreThan72Hrs
+                              ? "Current time and selected date are more than 72 hours from sample collection date. Please provide remarks."
+                              : isCurrentTimeMoreThan72Hrs
+                              ? "Current time is more than 72 hours from sample collection date. Please provide remarks."
+                              : "Selected cryopreservation date is more than 72 hours from sample collection date. Please provide remarks."}
+                          </p>
+                        )}
+                        <Textarea
+                          value={cryopreservationRemarks}
+                          onChange={(e) => {
+                            setCryopreservationRemarks(e.target.value);
+                            clearError("cryopreservationRemarks");
+                          }}
+                          disabled={isTechnicalViewMode}
+                          placeholder="Please explain why the cryopreservation is more than 72 hours from sample collection date..."
+                          rows={4}
+                          maxLength={500}
+                          className={errors.cryopreservationRemarks ? "border-red-500" : ""}
+                        />
+                        {errors.cryopreservationRemarks && (
+                          <p className="text-sm text-red-500 mt-1">{errors.cryopreservationRemarks}</p>
+                        )}
+                        <p className="text-xs text-muted-foreground">{cryopreservationRemarks.length}/500 characters</p>
+                      </div>
+                    );
+                  })()}
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold text-sm sm:text-base">Cryopreservation Expiry <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={cryopreservationExpiry}
+                      onChange={(e) => {
+                        setCryopreservationExpiry(e.target.value);
+                        clearError("cryopreservationExpiry");
+                      }}
+                      disabled={true}
+                      placeholder="e.g., Life Time Of The Baby"
+                      className={`h-9 ${errors.cryopreservationExpiry ? "border-red-500" : ""}`}
+                    />
+                    {errors.cryopreservationExpiry && (
+                      <p className="text-sm text-red-500 mt-1">{errors.cryopreservationExpiry}</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              
 
               {/* Maternal & Cord Blood Screening */}
               <div className="space-y-3 sm:space-y-4">
@@ -4685,30 +5173,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold text-sm sm:text-base">Lepto IgM <span className="text-red-500">*</span></Label>
-                    <Select 
-                      value={leptoIgMTest} 
-                      onValueChange={(value) => {
-                        setLeptoIgMTest(value);
-                        clearError("leptoIgMTest");
-                      }} 
-                      disabled={isTechnicalViewMode}
-                    >
-                      <SelectTrigger className={`h-9 ${errors.leptoIgMTest ? "border-red-500" : ""}`}>
-                        <SelectValue placeholder="Select result" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="positive">Positive</SelectItem>
-                        <SelectItem value="negative">Negative</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {errors.leptoIgMTest && (
-                      <p className="text-sm text-red-500 mt-1">{errors.leptoIgMTest}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="font-semibold text-sm sm:text-base">HTLV 1 & 2 <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">HTLV <span className="text-red-500">*</span></Label>
                     <Select 
                       value={htlvTest} 
                       onValueChange={(value) => {
@@ -4816,6 +5281,27 @@ const ScellCareWorkflow = () => {
                       <p className="text-sm text-red-500 mt-1">{errors.totalCellCount}</p>
                     )}
                   </div>
+                </div>
+
+                {/* Interpretation Remarks */}
+                <div className="space-y-2 mt-4">
+                  <Label className="font-semibold text-sm sm:text-base">Remarks (Interpretation)</Label>
+                  <Textarea
+                    value={interpretationRemarks}
+                    onChange={(e) => {
+                      setInterpretationRemarks(e.target.value);
+                      clearError("interpretationRemarks");
+                    }}
+                    disabled={isTechnicalViewMode}
+                    placeholder="Enter interpretation remarks..."
+                    rows={4}
+                    maxLength={1000}
+                    className={errors.interpretationRemarks ? "border-red-500" : ""}
+                  />
+                  {errors.interpretationRemarks && (
+                    <p className="text-sm text-red-500 mt-1">{errors.interpretationRemarks}</p>
+                  )}
+                  <p className="text-xs text-muted-foreground">{interpretationRemarks.length}/1000 characters</p>
                 </div>
               </div>
 

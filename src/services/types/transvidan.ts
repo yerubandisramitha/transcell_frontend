@@ -170,6 +170,7 @@ export interface TransvidanCase {
     doctor_details_demographics?: string;
     logistics_details?: string;
   };
+  total_bags?: number;
 }
 
 export interface TransvidanListParams {

@@ -446,47 +446,64 @@ export default function PatientEnrollment({
       }
     }
 
-    // Attendant
-    checkRequired("attendantName", "Attendant Name");
-    checkLength("attendantName", "Attendant Name", 100);
-    checkPhone("attendantContact", "Attendant Contact");
-    checkRequired("attendantRelationship", "Attendant Relationship");
-    checkLength("attendantRelationship", "Attendant Relationship", 100);
-
-    // Medical Info
-    checkRequired("patientCondition", "Condition of the Patient");
-    checkLength("patientCondition", "Condition of the Patient", 500);
-
-    // Donor Details
-    checkRequired("donorName", "Donor Name");
-    checkLength("donorName", "Donor Name", 100);
-    checkRequired("donorDOB", "Date of Birth");
-    checkRequired("donorRelationship", "Relationship");
-    checkLength("donorRelationship", "Relationship", 100);
-    checkRequired("donorGender", "Gender");
-    checkEmail("donorEmail", "Email ID");
-    checkPhone("donorContact", "Contact Number");
-    checkRequired("donorAddress", "Address");
-
-    // Part B
-    checkRequired("partBDoctorName", "Doctor Name (Part B)");
-    checkLength("partBDoctorName", "Doctor Name (Part B)", 100);
-    checkPhone("partBDoctorMobile", "Doctor Mobile (Part B)");
-    checkRequired("partBDoctorAddress", "Doctor Address (Part B)");
-    checkRequired("partBHospitalName", "Hospital Name (Part B)");
-    checkLength("partBHospitalName", "Hospital Name (Part B)", 100);
-    checkRequired("partBHospitalAddress", "Hospital Address (Part B)");
-    checkPhone("partBHospitalContact", "Hospital Contact (Part B)");
-    checkRequired("isPickupDropSame", "Pickup/Drop option");
-
-    if (formData.isPickupDropSame === "no") {
-      checkRequired("pickupAddress", "Pickup Address");
+    // Attendant (all optional)
+    if (formData.attendantName) {
+      checkLength("attendantName", "Attendant Name", 100);
     }
-    
-    // Medical Records (mandatory)
-    if (medicalRecordsFiles.length === 0 && medicalRecordsPreviews.length === 0 && !editMode) {
-        newErrors.medicalRecords = "Medical records upload is required.";
+    if (formData.attendantContact) {
+      const value = formData.attendantContact;
+      if (typeof value === "string" && !phoneRegex.test(value)) {
+        newErrors.attendantContact = "Attendant Contact must be exactly 10 digits.";
+      }
     }
+    if (formData.attendantRelationship) {
+      checkLength("attendantRelationship", "Attendant Relationship", 100);
+    }
+
+    // Medical Info (all optional)
+    if (formData.patientCondition) {
+      checkLength("patientCondition", "Condition of the Patient", 500);
+    }
+    // Medical records upload now optional – only file-type/size validation happens elsewhere
+
+    // Donor Details (all optional)
+    if (formData.donorName) {
+      checkLength("donorName", "Donor Name", 100);
+    }
+    if (formData.donorRelationship) {
+      checkLength("donorRelationship", "Relationship", 100);
+    }
+    // DOB, gender, address are fully optional – no required checks
+    if (formData.donorEmail) {
+      checkEmail("donorEmail", "Email ID");
+    }
+    if (formData.donorContact) {
+      const value = formData.donorContact;
+      if (typeof value === "string" && !phoneRegex.test(value)) {
+        newErrors.donorContact = "Contact Number must be exactly 10 digits.";
+      }
+    }
+
+    // Part B - Additional Doctor & Hospital Details (all optional, with light format checks)
+    if (formData.partBDoctorName) {
+      checkLength("partBDoctorName", "Doctor Name (Part B)", 100);
+    }
+    if (formData.partBDoctorMobile) {
+      const value = formData.partBDoctorMobile;
+      if (typeof value === "string" && !phoneRegex.test(value)) {
+        newErrors.partBDoctorMobile = "Doctor Mobile (Part B) must be exactly 10 digits.";
+      }
+    }
+    if (formData.partBHospitalName) {
+      checkLength("partBHospitalName", "Hospital Name (Part B)", 100);
+    }
+    if (formData.partBHospitalContact) {
+      const value = formData.partBHospitalContact;
+      if (typeof value === "string" && !phoneRegex.test(value)) {
+        newErrors.partBHospitalContact = "Hospital Contact (Part B) must be exactly 10 digits.";
+      }
+    }
+    // Addresses and pickup fields are fully optional – no required checks
     
     if (!termsAccepted) {
         newErrors.terms = "You must accept the terms and conditions.";
@@ -496,6 +513,60 @@ export default function PatientEnrollment({
     return Object.keys(newErrors).length === 0;
   };
   // --- End Validation ---
+
+  // Helper function to check if address is empty
+  const isAddressEmpty = (addr: Address | undefined): boolean => {
+    if (!addr || typeof addr !== "object") return true;
+    return Object.values(addr).every((v) => !v || String(v).trim() === "");
+  };
+
+  // Helper function to build nested object only if it has values
+  const buildNestedObject = (obj: Record<string, any>): Record<string, any> | undefined => {
+    const filtered: Record<string, any> = {};
+    let hasValues = false;
+
+    for (const [key, value] of Object.entries(obj)) {
+      if (value !== undefined && value !== null && value !== "") {
+        if (typeof value === "object" && !Array.isArray(value)) {
+          // For address objects, check if not empty
+          if (!isAddressEmpty(value as Address)) {
+            filtered[key] = value;
+            hasValues = true;
+          }
+        } else if (Array.isArray(value)) {
+          // For arrays, include if not empty
+          if (value.length > 0) {
+            filtered[key] = value;
+            hasValues = true;
+          }
+        } else {
+          filtered[key] = value;
+          hasValues = true;
+        }
+      }
+    }
+
+    return hasValues ? filtered : undefined;
+  };
+
+  // Helper function to remove undefined values from payload
+  const cleanPayload = (obj: any): any => {
+    if (Array.isArray(obj)) {
+      return obj.map(cleanPayload);
+    } else if (obj !== null && typeof obj === "object") {
+      const cleaned: any = {};
+      for (const [key, value] of Object.entries(obj)) {
+        if (value !== undefined) {
+          const cleanedValue = cleanPayload(value);
+          if (cleanedValue !== undefined) {
+            cleaned[key] = cleanedValue;
+          }
+        }
+      }
+      return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+    }
+    return obj;
+  };
 
   const handleSaveDraft = async () => {
     try {
@@ -516,75 +587,124 @@ export default function PatientEnrollment({
           ? Number(formData.patientAge)
           : undefined;
 
-      // Map form data to API payload structure
-      const payload = {
+      // Map form data to API payload structure - only include fields with values
+      const payload: any = {
         first_name: formData.patientFirstName,
-        middle_name: formData.patientMiddleName || undefined,
         last_name: formData.patientLastName,
-        date_of_birth: formData.patientDOB || undefined,
-        ...(typeof ageNum === "number" ? { age: ageNum } : {}),
         mobile_number: formData.patientContact,
-        email: formData.patientEmail || undefined,
         gender: formData.patientGender,
-        address: formData.patientAddress,
-        // doctor_details: {
-        //   name: formData.doctorName,
-        //   mobile_number: "",
-        //   landline_number: "",
-        //   address: {} as Address,
-        // },
-        hospital_details: {
-          name: formData.hospitalName,
-          doctor_name: formData.doctorName,
-          contact_number: formData.hospitalContact,
-          address: formData.hospitalAddress,
-        },
-        medical_information: {
-          patient_condition: formData.patientCondition,
-          medical_records: allMedicalRecords,
-        },
-        attendant_details: {
-          name: formData.attendantName,
-          contact_number: formData.attendantContact,
-          relationship_with_patient: formData.attendantRelationship,
-        },
-        donor_details: {
-          first_name: formData.donorName ? formData.donorName.split(" ")[0] : "",
-          last_name: formData.donorName ? formData.donorName.split(" ").slice(1).join(" ") || formData.donorName : "",
-          date_of_birth: formData.donorDOB,
-          relationship_with_patient: formData.donorRelationship,
-          gender: formData.donorGender,
-          email: formData.donorEmail,
-          contact_number: formData.donorContact,
-          address: formData.donorAddress,
-        },
-        doctor2_details: {
-          name: formData.partBDoctorName,
-          mobile_number: formData.partBDoctorMobile,
-          landline_number: formData.partBLandline,
-          address: formData.partBDoctorAddress,
-        },
-        hospital2_details: {
-          name: formData.partBHospitalName,
-          contact_number: formData.partBHospitalContact,
-          address: formData.partBHospitalAddress,
-        },
-        is_pickup_drop_same: formData.isPickupDropSame === "yes",
-        ...(formData.isPickupDropSame === "no" && { pickup_address: formData.pickupAddress }),
         terms_accepted: termsAccepted,
       };
 
+      // Only include address if it's not empty
+      if (!isAddressEmpty(formData.patientAddress)) {
+        payload.address = formData.patientAddress;
+      }
+
+      // Conditionally add optional fields
+      if (formData.patientMiddleName?.trim()) {
+        payload.middle_name = formData.patientMiddleName;
+      }
+      if (formData.patientDOB) {
+        payload.date_of_birth = formData.patientDOB;
+      }
+      if (typeof ageNum === "number") {
+        payload.age = ageNum;
+      }
+      if (formData.patientEmail?.trim()) {
+        payload.email = formData.patientEmail;
+      }
+
+      // Hospital details - only include if at least one field has value
+      const hospitalDetails = buildNestedObject({
+        name: formData.hospitalName?.trim() || undefined,
+        doctor_name: formData.doctorName?.trim() || undefined,
+        contact_number: formData.hospitalContact?.trim() || undefined,
+        address: !isAddressEmpty(formData.hospitalAddress) ? formData.hospitalAddress : undefined,
+      });
+      if (hospitalDetails) {
+        payload.hospital_details = hospitalDetails;
+      }
+
+      // Medical information - only include if at least one field has value
+      const medicalInfo = buildNestedObject({
+        patient_condition: formData.patientCondition?.trim() || undefined,
+        medical_records: allMedicalRecords.length > 0 ? allMedicalRecords : undefined,
+      });
+      if (medicalInfo) {
+        payload.medical_information = medicalInfo;
+      }
+
+      // Attendant details - only include if at least one field has value
+      const attendantDetails = buildNestedObject({
+        name: formData.attendantName?.trim() || undefined,
+        contact_number: formData.attendantContact?.trim() || undefined,
+        relationship_with_patient: formData.attendantRelationship?.trim() || undefined,
+      });
+      if (attendantDetails) {
+        payload.attendant_details = attendantDetails;
+      }
+
+      // Donor details - only include if at least one field has value
+      const donorFirstName = formData.donorName?.trim() ? formData.donorName.split(" ")[0] : undefined;
+      const donorLastName = formData.donorName?.trim() 
+        ? formData.donorName.split(" ").slice(1).join(" ") || formData.donorName 
+        : undefined;
+      const donorDetails = buildNestedObject({
+        first_name: donorFirstName,
+        last_name: donorLastName,
+        date_of_birth: formData.donorDOB || undefined,
+        relationship_with_patient: formData.donorRelationship?.trim() || undefined,
+        gender: formData.donorGender || undefined,
+        email: formData.donorEmail?.trim() || undefined,
+        contact_number: formData.donorContact?.trim() || undefined,
+        address: !isAddressEmpty(formData.donorAddress) ? formData.donorAddress : undefined,
+      });
+      if (donorDetails) {
+        payload.donor_details = donorDetails;
+      }
+
+      // Doctor2 details - only include if at least one field has value
+      const doctor2Details = buildNestedObject({
+        name: formData.partBDoctorName?.trim() || undefined,
+        mobile_number: formData.partBDoctorMobile?.trim() || undefined,
+        landline_number: formData.partBLandline?.trim() || undefined,
+        address: !isAddressEmpty(formData.partBDoctorAddress) ? formData.partBDoctorAddress : undefined,
+      });
+      if (doctor2Details) {
+        payload.doctor2_details = doctor2Details;
+      }
+
+      // Hospital2 details - only include if at least one field has value
+      const hospital2Details = buildNestedObject({
+        name: formData.partBHospitalName?.trim() || undefined,
+        contact_number: formData.partBHospitalContact?.trim() || undefined,
+        address: !isAddressEmpty(formData.partBHospitalAddress) ? formData.partBHospitalAddress : undefined,
+      });
+      if (hospital2Details) {
+        payload.hospital2_details = hospital2Details;
+      }
+
+      // Pickup details
+      payload.is_pickup_drop_same = formData.isPickupDropSame === "yes";
+      if (formData.isPickupDropSame === "no" && !isAddressEmpty(formData.pickupAddress)) {
+        payload.pickup_address = formData.pickupAddress;
+      }
+
+      // Clean payload to remove undefined values
+      const cleanedPayload = cleanPayload(payload);
+
       if (editMode && externalOnSave) {
         // Edit mode - call external save handler
-        await externalOnSave(payload);
+        await externalOnSave(cleanedPayload);
         toast.success("Draft saved successfully!");
       } else if (isEditMode && caseId) {
         // Update existing case
-        await dispatch(updateTransvidanCase(parseInt(caseId), payload as UpdateTransvidanPayload));
+        await dispatch(updateTransvidanCase(parseInt(caseId), cleanedPayload as UpdateTransvidanPayload));
         toast.success("Draft saved successfully!");
       } else {
         // Create new case
-        await dispatch(createTransvidanCase(payload as CreateTransvidanPayload));
+        await dispatch(createTransvidanCase(cleanedPayload as CreateTransvidanPayload));
         toast.success("Draft saved successfully!");
       }
     } catch (error) {
@@ -622,82 +742,124 @@ export default function PatientEnrollment({
           ? Number(formData.patientAge)
           : undefined;
 
-      // Map form data to API payload structure
-      const payload = {
+      // Map form data to API payload structure - only include fields with values
+      const payload: any = {
         first_name: formData.patientFirstName,
-        middle_name: formData.patientMiddleName || undefined,
         last_name: formData.patientLastName,
-        date_of_birth: formData.patientDOB || undefined,
-        ...(typeof ageNum === "number" ? { age: ageNum } : {}),
         mobile_number: formData.patientContact,
-        email: formData.patientEmail || undefined,
         gender: formData.patientGender,
-        address: formData.patientAddress,
-        // doctor_details: {
-        //   name: formData.doctorName,
-        //   mobile_number: "",
-        //   landline_number: "",
-        //   address: {
-        //     street_no: "",
-        //     block: "",
-        //     area: "",
-        //     city: "",
-        //     state: "",
-        //     pincode: "",
-        //   },
-        // },
-        hospital_details: {
-          name: formData.hospitalName,
-          doctor_name: formData.doctorName,
-          contact_number: formData.hospitalContact,
-          address: formData.hospitalAddress,
-        },
-        medical_information: {
-          patient_condition: formData.patientCondition,
-          medical_records: allMedicalRecords,
-        },
-        attendant_details: {
-          name: formData.attendantName,
-          contact_number: formData.attendantContact,
-          relationship_with_patient: formData.attendantRelationship,
-        },
-        donor_details: {
-          first_name: formData.donorName.split(" ")[0] || "",
-          last_name: formData.donorName.split(" ").slice(1).join(" ") || formData.donorName,
-          date_of_birth: formData.donorDOB,
-          relationship_with_patient: formData.donorRelationship,
-          gender: formData.donorGender,
-          email: formData.donorEmail,
-          contact_number: formData.donorContact,
-          address: formData.donorAddress,
-        },
-        doctor2_details: {
-          name: formData.partBDoctorName,
-          mobile_number: formData.partBDoctorMobile,
-          landline_number: formData.partBLandline,
-          address: formData.partBDoctorAddress,
-        },
-        hospital2_details: {
-          name: formData.partBHospitalName,
-          contact_number: formData.partBHospitalContact,
-          address: formData.partBHospitalAddress,
-        },
-        is_pickup_drop_same: formData.isPickupDropSame === "yes",
-        ...(formData.isPickupDropSame === "no" && { pickup_address: formData.pickupAddress }),
         terms_accepted: termsAccepted,
       };
 
+      // Only include address if it's not empty
+      if (!isAddressEmpty(formData.patientAddress)) {
+        payload.address = formData.patientAddress;
+      }
+
+      // Conditionally add optional fields
+      if (formData.patientMiddleName?.trim()) {
+        payload.middle_name = formData.patientMiddleName;
+      }
+      if (formData.patientDOB) {
+        payload.date_of_birth = formData.patientDOB;
+      }
+      if (typeof ageNum === "number") {
+        payload.age = ageNum;
+      }
+      if (formData.patientEmail?.trim()) {
+        payload.email = formData.patientEmail;
+      }
+
+      // Hospital details - only include if at least one field has value
+      const hospitalDetails = buildNestedObject({
+        name: formData.hospitalName?.trim() || undefined,
+        doctor_name: formData.doctorName?.trim() || undefined,
+        contact_number: formData.hospitalContact?.trim() || undefined,
+        address: !isAddressEmpty(formData.hospitalAddress) ? formData.hospitalAddress : undefined,
+      });
+      if (hospitalDetails) {
+        payload.hospital_details = hospitalDetails;
+      }
+
+      // Medical information - only include if at least one field has value
+      const medicalInfo = buildNestedObject({
+        patient_condition: formData.patientCondition?.trim() || undefined,
+        medical_records: allMedicalRecords.length > 0 ? allMedicalRecords : undefined,
+      });
+      if (medicalInfo) {
+        payload.medical_information = medicalInfo;
+      }
+
+      // Attendant details - only include if at least one field has value
+      const attendantDetails = buildNestedObject({
+        name: formData.attendantName?.trim() || undefined,
+        contact_number: formData.attendantContact?.trim() || undefined,
+        relationship_with_patient: formData.attendantRelationship?.trim() || undefined,
+      });
+      if (attendantDetails) {
+        payload.attendant_details = attendantDetails;
+      }
+
+      // Donor details - only include if at least one field has value
+      const donorFirstName = formData.donorName?.trim() ? formData.donorName.split(" ")[0] : undefined;
+      const donorLastName = formData.donorName?.trim() 
+        ? formData.donorName.split(" ").slice(1).join(" ") || formData.donorName 
+        : undefined;
+      const donorDetails = buildNestedObject({
+        first_name: donorFirstName,
+        last_name: donorLastName,
+        date_of_birth: formData.donorDOB || undefined,
+        relationship_with_patient: formData.donorRelationship?.trim() || undefined,
+        gender: formData.donorGender || undefined,
+        email: formData.donorEmail?.trim() || undefined,
+        contact_number: formData.donorContact?.trim() || undefined,
+        address: !isAddressEmpty(formData.donorAddress) ? formData.donorAddress : undefined,
+      });
+      if (donorDetails) {
+        payload.donor_details = donorDetails;
+      }
+
+      // Doctor2 details - only include if at least one field has value
+      const doctor2Details = buildNestedObject({
+        name: formData.partBDoctorName?.trim() || undefined,
+        mobile_number: formData.partBDoctorMobile?.trim() || undefined,
+        landline_number: formData.partBLandline?.trim() || undefined,
+        address: !isAddressEmpty(formData.partBDoctorAddress) ? formData.partBDoctorAddress : undefined,
+      });
+      if (doctor2Details) {
+        payload.doctor2_details = doctor2Details;
+      }
+
+      // Hospital2 details - only include if at least one field has value
+      const hospital2Details = buildNestedObject({
+        name: formData.partBHospitalName?.trim() || undefined,
+        contact_number: formData.partBHospitalContact?.trim() || undefined,
+        address: !isAddressEmpty(formData.partBHospitalAddress) ? formData.partBHospitalAddress : undefined,
+      });
+      if (hospital2Details) {
+        payload.hospital2_details = hospital2Details;
+      }
+
+      // Pickup details
+      payload.is_pickup_drop_same = formData.isPickupDropSame === "yes";
+      if (formData.isPickupDropSame === "no" && !isAddressEmpty(formData.pickupAddress)) {
+        payload.pickup_address = formData.pickupAddress;
+      }
+
+      // Clean payload to remove undefined values
+      const cleanedPayload = cleanPayload(payload);
+
       if (editMode && externalOnSave) {
         // Edit mode - call external save handler
-        await externalOnSave(payload);
+        await externalOnSave(cleanedPayload);
       } else if (isEditMode && caseId) {
         // Update existing case
-        await dispatch(updateTransvidanCase(parseInt(caseId), payload as UpdateTransvidanPayload));
+        await dispatch(updateTransvidanCase(parseInt(caseId), cleanedPayload as UpdateTransvidanPayload));
         toast.success("Patient case updated successfully!");
         navigate("/transvidhan");
       } else {
         // Create new case
-        await dispatch(createTransvidanCase(payload as CreateTransvidanPayload));
+        await dispatch(createTransvidanCase(cleanedPayload as CreateTransvidanPayload));
         toast.success("Patient enrolled successfully!");
         navigate("/transvidhan");
       }
@@ -1056,7 +1218,7 @@ export default function PatientEnrollment({
           <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2">
               <Label htmlFor="attendantName">
-                Attendant Name <span className="text-red-500">*</span>
+                Attendant Name
               </Label>
               <Input
                 id="attendantName"
@@ -1075,7 +1237,7 @@ export default function PatientEnrollment({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="attendantContact" className="text-sm">
-                  Contact Number <span className="text-red-500">*</span>
+                  Contact Number
                 </Label>
                 <div className="flex items-center">
                   <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm h-9 sm:h-10">
@@ -1101,8 +1263,7 @@ export default function PatientEnrollment({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="attendantRelationship" className="text-sm">
-                  Relationship with Patient{" "}
-                  <span className="text-red-500">*</span>
+                  Relationship with Patient
                 </Label>
                 <Input
                   id="attendantRelationship"
@@ -1134,7 +1295,7 @@ export default function PatientEnrollment({
           <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2">
               <Label htmlFor="patientCondition">
-                Condition of the Patient <span className="text-red-500">*</span>
+                Condition of the Patient
               </Label>
               <Textarea
                 id="patientCondition"
@@ -1155,7 +1316,7 @@ export default function PatientEnrollment({
 
             <div className="space-y-2">
               <Label className="text-sm">
-                Upload Medical Records <span className="text-red-500">*</span>
+                Upload Medical Records
               </Label>
               <input
                 type="file"
@@ -1263,7 +1424,7 @@ export default function PatientEnrollment({
           <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2">
               <Label htmlFor="donorName">
-                Donor Name <span className="text-red-500">*</span>
+                Donor Name
               </Label>
               <Input
                 id="donorName"
@@ -1282,7 +1443,7 @@ export default function PatientEnrollment({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="donorDOB" className="text-sm">
-                  Date of Birth <span className="text-red-500">*</span>
+                  Date of Birth
                 </Label>
                 <Input
                   id="donorDOB"
@@ -1300,8 +1461,7 @@ export default function PatientEnrollment({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="donorRelationship" className="text-sm">
-                  Relationship with Patient{" "}
-                  <span className="text-red-500">*</span>
+                  Relationship with Patient
                 </Label>
                 <Input
                   id="donorRelationship"
@@ -1322,7 +1482,7 @@ export default function PatientEnrollment({
 
             <div className="space-y-2">
               <Label htmlFor="donorGender">
-                Gender <span className="text-red-500">*</span>
+                Gender
               </Label>
               <Select
                 value={formData.donorGender}
@@ -1349,7 +1509,7 @@ export default function PatientEnrollment({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="donorEmail" className="text-sm">
-                  Email ID <span className="text-red-500">*</span>
+                  Email ID
                 </Label>
                 <Input
                   id="donorEmail"
@@ -1368,7 +1528,7 @@ export default function PatientEnrollment({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="donorContact" className="text-sm">
-                  Contact Number <span className="text-red-500">*</span>
+                  Contact Number
                 </Label>
                 <div className="flex items-center">
                   <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm h-9 sm:h-10">
@@ -1396,13 +1556,14 @@ export default function PatientEnrollment({
 
             <div className="space-y-2">
               <Label>
-                Address <span className="text-red-500">*</span>
+                Address
               </Label>
               <AddressInput
                 address={formData.donorAddress}
                 onChange={(addr) => handleAddressChange("donorAddress", addr)}
                 errors={errors}
                 prefix="donorAddress"
+                required={false}
               />
               {errors.donorAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1424,7 +1585,7 @@ export default function PatientEnrollment({
           <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
             <div className="space-y-2">
               <Label htmlFor="partBDoctorName">
-                Doctor Name <span className="text-red-500">*</span>
+                Doctor Name
               </Label>
               <Input
                 id="partBDoctorName"
@@ -1445,7 +1606,7 @@ export default function PatientEnrollment({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-2">
                 <Label htmlFor="partBDoctorMobile" className="text-sm">
-                  Doctor Mobile Number <span className="text-red-500">*</span>
+                  Doctor Mobile Number
                 </Label>
                 <div className="flex items-center">
                   <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm h-9 sm:h-10">
@@ -1485,13 +1646,14 @@ export default function PatientEnrollment({
 
             <div className="space-y-2">
               <Label>
-                Doctor Address <span className="text-red-500">*</span>
+                Doctor Address
               </Label>
               <AddressInput
                 address={formData.partBDoctorAddress}
                 onChange={(addr) => handleAddressChange("partBDoctorAddress", addr)}
                 errors={errors}
                 prefix="partBDoctorAddress"
+                required={false}
               />
               {errors.partBDoctorAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1502,7 +1664,7 @@ export default function PatientEnrollment({
 
             <div className="space-y-2">
               <Label htmlFor="partBHospitalName">
-                Hospital Name <span className="text-red-500">*</span>
+                Hospital Name
               </Label>
               <Input
                 id="partBHospitalName"
@@ -1522,13 +1684,14 @@ export default function PatientEnrollment({
 
             <div className="space-y-2">
               <Label>
-                Hospital Address <span className="text-red-500">*</span>
+                Hospital Address
               </Label>
               <AddressInput
                 address={formData.partBHospitalAddress}
                 onChange={(addr) => handleAddressChange("partBHospitalAddress", addr)}
                 errors={errors}
                 prefix="partBHospitalAddress"
+                required={false}
               />
               {errors.partBHospitalAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1539,7 +1702,7 @@ export default function PatientEnrollment({
 
             <div className="space-y-2">
               <Label htmlFor="partBHospitalContact" className="text-sm">
-                Hospital Contact Details <span className="text-red-500">*</span>
+                Hospital Contact Details
               </Label>
               <div className="flex items-center">
                   <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm h-9 sm:h-10">
@@ -1566,8 +1729,7 @@ export default function PatientEnrollment({
 
             <div className="space-y-2">
               <Label htmlFor="isPickupDropSame">
-                Is pickup & Drop location same?{" "}
-                <span className="text-red-500">*</span>
+                Is pickup & Drop location same?
               </Label>
               <Select
                 value={formData.isPickupDropSame}
@@ -1593,13 +1755,14 @@ export default function PatientEnrollment({
             {formData.isPickupDropSame === "no" && (
               <div className="space-y-2 animate-fade-in">
                 <Label>
-                  Address of the Pickup <span className="text-red-500">*</span>
+                  Address of the Pickup
                 </Label>
                 <AddressInput
                   address={formData.pickupAddress}
                   onChange={(addr) => handleAddressChange("pickupAddress", addr)}
                   errors={errors}
                   prefix="pickupAddress"
+                  required={false}
                 />
                 {errors.pickupAddress && (
                   <p className="text-sm text-red-500 mt-1">

@@ -276,11 +276,12 @@ export default function ScellCare() {
             <table className="w-full min-w-[1200px]">
               <thead className="bg-primary/10 border-b">
                 <tr>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead ID</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Client ID</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Mother Name</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Email</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Mobile</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Age</th>
+                  {/* <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Age</th> */}
                   {/* <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Address</th> */}
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Hospital Name</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead Created By</th>
@@ -293,11 +294,12 @@ export default function ScellCare() {
               <tbody className="divide-y">
                 {filteredLeads.map((lead) => (
                   <tr key={lead.id || lead._id} className="hover:bg-muted/30 transition-colors">
+                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead._id || lead.id || "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{lead.client_unique_id || "N/A"}</td>
                     <td className="px-6 py-4 text-sm font-medium text-foreground">{lead.mother_name || "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{lead.email || "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{lead.mobile_number ? `+91 ${lead.mobile_number}` : "N/A"}</td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead.mother_age || "N/A"}</td>
+                    {/* <td className="px-6 py-4 text-sm text-muted-foreground">{lead.mother_age || "N/A"}</td> */}
                     {/* <td className="px-6 py-4 text-sm text-muted-foreground">{lead.address?.full_address || lead.address?.city || "N/A"}</td> */}
                     <td className="px-6 py-4 text-sm text-muted-foreground">{(lead.hospital_info as any)?.name || "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{lead.created_by_name || "N/A"}</td>
@@ -362,6 +364,7 @@ export default function ScellCare() {
                     <div>
                       <h3 className="font-semibold text-foreground">{lead.mother_name || "N/A"}</h3>
                       <p className="text-sm text-muted-foreground mt-1">{lead.mobile_number ? `+91 ${lead.mobile_number}` : "N/A"}</p>
+                      <p className="text-xs text-muted-foreground">Lead ID: {lead._id || lead.id || "N/A"}</p>
                       <p className="text-xs text-muted-foreground">Client ID: {lead.client_unique_id || "N/A"}</p>
                     </div>
                     <Badge variant="outline">{lead.mother_age || "N/A"} yrs</Badge>

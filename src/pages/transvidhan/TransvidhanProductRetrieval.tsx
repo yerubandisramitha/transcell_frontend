@@ -65,6 +65,8 @@ export default function ThreeStepProductRetrieval() {
 
   const todayDate = useMemo(() => formatYMD(new Date()), []);
 
+  const totalCryoPreserved = Number((caseData as any)?.total_cassettes_cryo_preserved);
+
   useEffect(() => {
     if (caseId) dispatch(getTransvidanCase(caseId));
   }, [dispatch, caseId]);
@@ -108,11 +110,16 @@ export default function ThreeStepProductRetrieval() {
       return;
     }
 
-    const totalCryoPreserved = Number((caseData as any)?.total_cassettes_cryo_preserved);
     const dispatchedCount = Number(totalCassettesDispatched);
 
     if (!retrievalDate || !retrievalTime) {
       toast.error("Please enter date and time.");
+      return;
+    }
+
+    // Prevent past dates for retrieval
+    if (retrievalDate < todayDate) {
+      toast.error("Retrieval date cannot be in the past.");
       return;
     }
 
@@ -284,7 +291,7 @@ export default function ThreeStepProductRetrieval() {
                     value={retrievalDate}
                     onChange={(e) => setRetrievalDate(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
-                    max={todayDate}
+                    min={todayDate}
                     className="h-9 sm:h-10 text-sm"
                   />
                 </div>
@@ -333,9 +340,28 @@ export default function ThreeStepProductRetrieval() {
                   <Input
                     type="number"
                     value={totalCassettesDispatched}
-                    onChange={(e) => setTotalCassettesDispatched(e.target.value)}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      const numericValue = Number(value);
+
+                      if (
+                        !Number.isNaN(numericValue) &&
+                        Number.isFinite(totalCryoPreserved) &&
+                        totalCryoPreserved >= 0 &&
+                        numericValue > totalCryoPreserved
+                      ) {
+                        toast.error(
+                          `No of cassettes dispatched cannot be greater than total cassettes cryo preserved (${totalCryoPreserved}).`
+                        );
+                        setTotalCassettesDispatched(String(totalCryoPreserved));
+                        return;
+                      }
+
+                      setTotalCassettesDispatched(value);
+                    }}
                     placeholder="0"
                     disabled={detailsLoading || isViewOnly}
+                    min={0}
                     className="h-9 sm:h-10 text-sm"
                   />
                 </div>
