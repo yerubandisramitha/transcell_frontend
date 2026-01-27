@@ -12,6 +12,7 @@ import {
   RefreshCcw,
   Download,
   FileText,
+  Edit,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -390,6 +391,21 @@ export default function Pregen() {
                                 View Details
                               </Button>
                             </Link>
+                            {(isPregenUser || isAdmin) && (
+                              <Link
+                                to={`/pregen/enrollment/edit?id=${client.id}}`}
+                                className="flex-1"
+                              >
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-9 gap-2 w-full text-xs font-medium"
+                                >
+                                  <Edit className="h-4 w-4" />
+                                  Edit Profile
+                                </Button>
+                              </Link>
+                            )}
                           </div>
                         </CardContent>
                       </Card>
@@ -498,6 +514,20 @@ export default function Pregen() {
                                   <span className="hidden lg:inline">View</span>
                                 </Button>
                               </Link>
+                              {(isPregenUser || isAdmin) && (
+                                <Link
+                                  to={`/pregen/enrollment/edit?id=${client.id}`}
+                                >
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-7 lg:h-8 gap-1.5 text-xs"
+                                  >
+                                    <Edit className="h-3.5 w-3.5" />
+                                    <span className="hidden lg:inline">Edit</span>
+                                  </Button>
+                                </Link>
+                              )}
                             </div>
                           </td>
                         </tr>

@@ -119,6 +119,7 @@ const App = () => (
             <Route path="/scellcare/edit/:id" element={<CreateLead />} />
             <Route path="/pregen" element={<Pregen />} />
             <Route path="/pregen/enrollment" element={<ClientEnrollment />} />
+            <Route path="/pregen/enrollment/edit" element={<ClientEnrollment />} />
             <Route path="/pregen/payment" element={<Payment />} />
             <Route path="/pregen/health-check" element={<HealthCheck />} />
             <Route path="/pregen/detailed-medical-history" element={<DetailedMedicalHistory />} />

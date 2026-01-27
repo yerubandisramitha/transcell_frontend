@@ -79,7 +79,7 @@ export default function Payouts() {
   const error = useSelector((state: RootState) => state.payouts.error);
   const pagination = useSelector((state: RootState) => state.payouts.pagination);
 
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -122,6 +122,14 @@ export default function Payouts() {
   const isAccounts = userRole === "ACCOUNTS" || userRole === "Accounts";
 
   useEffect(() => {
+    // If URL already has date filters but dateRange state hasn't been initialised yet,
+    // wait for the dateRange initialisation effect to run to avoid an unfiltered call.
+    const urlFrom = searchParams.get("from_date");
+    const urlTo = searchParams.get("to_date");
+    if (urlFrom && urlTo && !dateRange?.from && !dateRange?.to) {
+      return;
+    }
+
     dispatch(
       listPayouts({
         page_no: currentPage,
@@ -137,7 +145,7 @@ export default function Payouts() {
     ).catch(() => {
       /* handled via error toast */
     });
-  }, [dispatch, currentPage, perPage, categoryFilter, statusFilter, searchQuery, dateRange]);
+  }, [dispatch, currentPage, perPage, categoryFilter, statusFilter, searchQuery, dateRange, searchParams]);
 
   // Auto-fetch when date range is complete
   useEffect(() => {
@@ -146,8 +154,24 @@ export default function Payouts() {
       setIsDatePickerOpen(false);
       // Reset to page 1 when date range changes
       setCurrentPage(1);
+
+      // Keep URL query params in sync with selected date range
+      const fromStr = format(dateRange.from, "yyyy-MM-dd");
+      const toStr = format(dateRange.to, "yyyy-MM-dd");
+      const currentFrom = searchParams.get("from_date");
+      const currentTo = searchParams.get("to_date");
+
+      // Only update if values actually changed (avoids unnecessary URL updates)
+      if (currentFrom !== fromStr || currentTo !== toStr) {
+        setSearchParams((prev) => {
+          const next = new URLSearchParams(prev);
+          next.set("from_date", fromStr);
+          next.set("to_date", toStr);
+          return next;
+        });
+      }
     }
-  }, [dateRange]);
+  }, [dateRange, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (error) {
@@ -241,6 +265,13 @@ export default function Payouts() {
                     e.stopPropagation();
                     setDateRange(undefined);
                     setCurrentPage(1);
+                    // Also clear date params from the URL when user clears the filter
+                    setSearchParams((prev) => {
+                      const next = new URLSearchParams(prev);
+                      next.delete("from_date");
+                      next.delete("to_date");
+                      return next;
+                    });
                   }}
                 >
                   <X className="h-4 w-4" />

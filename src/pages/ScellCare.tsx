@@ -31,6 +31,8 @@ const getStatusBadgeClasses = (status?: string) => {
   switch (value) {
     case "telecalling & sales":
       return "bg-amber-100 text-amber-800 border border-amber-200";
+    case "sales engagement":
+      return "bg-amber-100 text-amber-800 border border-amber-200";
     case "package approval":
       return "bg-blue-100 text-blue-800 border border-blue-200";
     case "payment":
@@ -70,6 +72,7 @@ export default function ScellCare() {
   const stageOptions = [
     { value: "all", label: "All Stages" },
     { value: "Telecalling & Sales", label: "Telecalling & Sales" },
+    { value: "Sales Engagement", label: "Sales Engagement" },
     { value: "Package Approval", label: "Package Approval" },
     { value: "Payment", label: "Payment" },
     { value: "Documents", label: "Documents" },
@@ -295,7 +298,9 @@ export default function ScellCare() {
                 {filteredLeads.map((lead) => (
                   <tr key={lead.id || lead._id} className="hover:bg-muted/30 transition-colors">
                     <td className="px-6 py-4 text-sm text-muted-foreground">{lead._id || lead.id || "N/A"}</td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead.client_unique_id || "N/A"}</td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground whitespace-nowrap">
+                      {lead.client_unique_id || "N/A"}
+                    </td>
                     <td className="px-6 py-4 text-sm font-medium text-foreground">{lead.mother_name || "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{lead.email || "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{lead.mobile_number ? `+91 ${lead.mobile_number}` : "N/A"}</td>

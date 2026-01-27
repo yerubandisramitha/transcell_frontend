@@ -205,6 +205,7 @@ export interface ScellcareLead {
   technical_report_link?: string;
   client_agreement_pdf_link?: string;
   status?: string;
+  lead_status?: string;
   client_status?: string;
   client_status_remarks?: string;
   

@@ -1066,26 +1066,65 @@ const ScellCareWorkflow = () => {
     const newErrors: Record<string, string> = {};
     const telecallingRequiredValue = (currentLead as any)?.tele_calling_required === "yes";
 
-    // Validation for telecalling section
-    if (!phoneNumber.trim()) {
-      newErrors.phoneNumber = "Phone number is required";
-    } else if (!validatePhone(phoneNumber)) {
-      newErrors.phoneNumber = "Phone number must be exactly 10 digits";
-    }
-    if (!callOutcome) {
-      newErrors.callOutcome = "Call outcome is required";
-    }
-    if (callOutcome === 'follow-up' && !followUpDate) {
-      newErrors.followUpDate = "Follow-up date is required";
-    }
-    if (callOutcome === 'interested' && !salesExecutive) {
-      newErrors.salesExecutive = "Sales executive allocation is required";
-    }
-    if (callOutcome === 'rejected' && !telecallingRemarks.trim()) {
-      newErrors.telecallingRemarks = "Remarks are mandatory when Rejected is selected";
-    }
-    if (telecallingRemarks.length > 500) {
-      newErrors.telecallingRemarks = "Remarks must be 500 characters or less";
+    // Validation
+    if (telecallingRequiredValue) {
+      // When telecalling IS required, validate base telecalling fields
+      if (!phoneNumber.trim()) {
+        newErrors.phoneNumber = "Phone number is required";
+      } else if (!validatePhone(phoneNumber)) {
+        newErrors.phoneNumber = "Phone number must be exactly 10 digits";
+      }
+      if (!callOutcome) {
+        newErrors.callOutcome = "Call outcome is required";
+      }
+      if (callOutcome === "follow-up" && !followUpDate) {
+        newErrors.followUpDate = "Follow-up date is required";
+      }
+      if (callOutcome === "rejected" && !telecallingRemarks.trim()) {
+        newErrors.telecallingRemarks = "Remarks are mandatory when Rejected is selected";
+      }
+      if (telecallingRemarks.length > 500) {
+        newErrors.telecallingRemarks = "Remarks must be 500 characters or less";
+      }
+
+      // When telecalling is required AND outcome is interested, appointment fields become mandatory
+      if (callOutcome === "interested") {
+        if (!salesExecutive) {
+          newErrors.salesExecutive = "Sales executive allocation is required";
+        }
+        if (!appointmentDate) {
+          newErrors.appointmentDate = "Appointment date is required";
+        }
+        if (!appointmentTime) {
+          newErrors.appointmentTime = "Appointment time is required";
+        }
+        if (!appointmentPlace.trim()) {
+          newErrors.appointmentPlace = "Appointment place is required";
+        }
+        if (!appointmentType) {
+          newErrors.appointmentType = "Appointment type is required";
+        }
+      }
+    } else {
+      // When telecalling is NOT required, only the scheduling/allocation fields are mandatory
+      if (!salesExecutive) {
+        newErrors.salesExecutive = "Sales executive allocation is required";
+      }
+      if (!appointmentDate) {
+        newErrors.appointmentDate = "Appointment date is required";
+      }
+      if (!appointmentTime) {
+        newErrors.appointmentTime = "Appointment time is required";
+      }
+      if (!appointmentPlace.trim()) {
+        newErrors.appointmentPlace = "Appointment place is required";
+      }
+      if (!appointmentType) {
+        newErrors.appointmentType = "Appointment type is required";
+      }
+      if (telecallingRemarks.length > 500) {
+        newErrors.telecallingRemarks = "Remarks must be 500 characters or less";
+      }
     }
     
     setErrors(newErrors);
@@ -1103,7 +1142,7 @@ const ScellCareWorkflow = () => {
         call_remarks: telecallingRemarks || undefined,
       };
 
-      if (telecallingRequiredValue) {
+    if (telecallingRequiredValue) {
         // When telecalling is required, use callOutcome logic
         if (callOutcome === 'follow-up' && followUpDate) {
           payload.follow_up_date = format(followUpDate, "yyyy-MM-dd");
@@ -1142,6 +1181,8 @@ const ScellCareWorkflow = () => {
             };
           }
           payload.status = "Sales Engagement";
+          // Lead status mapping when telecalling is required and outcome is interested
+          payload.lead_status = "interested";
         }
       } else {
         // When telecalling is not required, save scheduling info directly
@@ -1171,11 +1212,15 @@ const ScellCareWorkflow = () => {
         if (appointmentDate || salesExecutive) {
           payload.status = "Sales Engagement";
         }
+
+        // Lead status mapping when telecalling is NOT required
+        payload.lead_status = "interested";
       }
 
       // If call outcome is rejected, mark overall lead status as Rejected
       if (callOutcome === "rejected") {
         payload.status = "Rejected";
+        payload.lead_status = "rejected";
       }
 
       // Save call outcome and remarks = "Package Approval";
