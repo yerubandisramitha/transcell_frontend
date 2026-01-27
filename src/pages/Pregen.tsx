@@ -329,8 +329,9 @@ export default function Pregen() {
                                   {formatName(client)}
                                 </h3>
                                 <p className="text-xs text-muted-foreground">
-                                  ID: {client.client_unique_id || client.id}
+                                  ID: {client._id || client.id}
                                 </p>
+                                <p className="text-xs text-muted-foreground">Client ID: {client.client_unique_id || '-'}</p>
                               </div>
                             </div>
                             <Badge className={`${getStageBadgeClass(stage)} text-[10px] px-2 py-0.5 font-medium`}>
@@ -421,6 +422,9 @@ export default function Pregen() {
                         Client
                       </th>
                       <th className="h-12 px-4 lg:px-6 py-4 text-left text-xs lg:text-sm font-semibold text-foreground">
+                        Client ID
+                      </th>
+                      <th className="h-12 px-4 lg:px-6 py-4 text-left text-xs lg:text-sm font-semibold text-foreground">
                         Contact
                       </th>
                       <th className="h-12 px-4 lg:px-6 py-4 text-left text-xs lg:text-sm font-semibold text-foreground hidden lg:table-cell">
@@ -457,10 +461,15 @@ export default function Pregen() {
                                 <div className="font-medium text-xs lg:text-sm truncate max-w-[120px] lg:max-w-none">
                                   {formatName(client)}
                                 </div>
-                                <p className="text-xs text-muted-foreground">
-                                  #{client.client_unique_id || client.id}
+                                <p className="text-xs text-muted-foreground whitespace-nowrap">
+                                  #{client._id || client.id}
                                 </p>
                               </div>
+                            </div>
+                          </td>
+                          <td className="p-3 lg:p-4 align-middle hidden lg:table-cell">
+                            <div className="text-xs lg:text-sm text-muted-foreground">
+                              {client.client_unique_id || '-'}
                             </div>
                           </td>
                           <td className="p-3 lg:p-4 align-middle">

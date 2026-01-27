@@ -174,8 +174,9 @@ export default function TransVidhan() {
                                   {case_.first_name} {case_.last_name}
                                 </h3>
                                 <p className="text-xs text-muted-foreground">
-                                  ID: {case_.id}
+                                  ID: {case_._id || case_.id}
                                 </p>
+                                <p className="text-xs text-muted-foreground">Client ID: {case_.client_unique_id || '-'}</p>
                               </div>
                             </div>
                             {case_.gender && (
@@ -238,6 +239,7 @@ export default function TransVidhan() {
                     <thead className="bg-primary/10">
                       <tr className="border-b">
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Name</th>
+                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Client ID</th>
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Gender</th>
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Contact</th>
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm hidden lg:table-cell">Email</th>
@@ -256,8 +258,9 @@ export default function TransVidhan() {
                               <div className="font-medium text-sm">
                                 {case_.first_name} {case_.last_name}
                               </div>
-                              <div className="text-xs text-muted-foreground">ID: {case_.id}</div>
+                              <div className="text-xs text-muted-foreground">ID: {case_._id || case_.id}</div>
                             </td>
+                            <td className="p-3 lg:p-4 text-xs lg:text-sm whitespace-nowrap">{case_.client_unique_id || '-'}</td>
                             <td className="p-3 lg:p-4 text-xs lg:text-sm">{case_.gender || "-"}</td>
                             <td className="p-3 lg:p-4 text-xs lg:text-sm">{case_.mobile_number}</td>
                             <td className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">

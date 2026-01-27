@@ -70,6 +70,8 @@ export interface DonorDetails {
 
 export interface TransvidanCase {
   id?: number;
+  _id:string
+  client_unique_id?: string;
   // Patient Details
   first_name: string;
   middle_name?: string;
