@@ -13,6 +13,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { SignaturePad } from "@/components/SignaturePad";
 import { toast } from "sonner";
 import consentBg from "@/assets/consent-form-bg.jpg";
+import authorizedSignatureImg from "@/assets/Authorized Signature.png";
 import { AddressInput } from "@/components/AddressInput";
 import { AddressDisplay } from "@/components/AddressDisplay";
 import { Address } from "@/services/types/scellcare";
@@ -147,6 +148,16 @@ export default function ClientAgreementForm() {
   const [fatherName, setFatherName] = useState("");
   const [fatherSignature, setFatherSignature] = useState<string>("");
   const [fatherSignatureDate, setFatherSignatureDate] = useState(getTodayYMD());
+
+  // Authorized signature (Transcell)
+  const authorizedPersonName = "Dr.Syeda Saba Hashmiya";
+  const [authorizedPersonSignature, setAuthorizedPersonSignature] = useState<string>("");
+  const authorizedPersonSignatureDate = getTodayYMD();
+
+  // Client party signature (mother or father, whichever is uploaded)
+  const [clientPartyName, setClientPartyName] = useState<string>("");
+  const [clientPartySignature, setClientPartySignature] = useState<string>("");
+  const clientPartySignatureDate = getTodayYMD();
 
   const { state: sidebarState } = useSidebar();
   const sidebarWidth = sidebarState === 'expanded' ? '16rem' : '3rem';
@@ -326,6 +337,13 @@ export default function ClientAgreementForm() {
           setFatherName(leadData.agreement_signatures.father_name || leadData.father_name || "");
           setFatherSignature(leadData.agreement_signatures.father_signature || "");
           setFatherSignatureDate(leadData.agreement_signatures.father_signature_date || getTodayYMD());
+          if (leadData.agreement_signatures.authorized_person_signature) {
+            setAuthorizedPersonSignature(leadData.agreement_signatures.authorized_person_signature);
+          }
+          if (leadData.agreement_signatures.client_party_signature) {
+            setClientPartySignature(leadData.agreement_signatures.client_party_signature);
+            setClientPartyName(leadData.agreement_signatures.client_party_name || "");
+          }
         } else {
           // Prepopulate signature names from lead data if agreement signatures don't exist
           setMotherName(leadData.mother_name || "");
@@ -341,12 +359,52 @@ export default function ClientAgreementForm() {
     fetchLeadData();
   }, [id, dispatch]);
 
+  // Upload authorized signature image on mount if not already set
+  useEffect(() => {
+    if (!id || authorizedPersonSignature) return;
+    const run = async () => {
+      try {
+        const res = await fetch(authorizedSignatureImg);
+        const blob = await res.blob();
+        const base64 = await new Promise<string>((resolve, reject) => {
+          const r = new FileReader();
+          r.onloadend = () => resolve(r.result as string);
+          r.onerror = reject;
+          r.readAsDataURL(blob);
+        });
+        const url = await uploadBase64(base64, `authorized_signature_${id}`, "scellcare_signatures");
+        setAuthorizedPersonSignature(url);
+      } catch (e) {
+        console.error("Upload authorized signature:", e);
+      }
+    };
+    run();
+  }, [id, authorizedPersonSignature]);
+
+  // Keep client party signature in sync with mother/father (prefer mother)
+  useEffect(() => {
+    if (motherSignature) {
+      setClientPartySignature(motherSignature);
+      setClientPartyName(motherName);
+    } else if (fatherSignature) {
+      setClientPartySignature(fatherSignature);
+      setClientPartyName(fatherName);
+    }
+  }, [motherSignature, fatherSignature, motherName, fatherName]);
+
   const buildAgreementPayload = (overrides: {
     motherSignature?: string;
     fatherSignature?: string;
+    authorizedSignature?: string;
+    clientPartySignature?: string;
+    clientPartyName?: string;
   } = {}) => {
     const motherSignatureValue = overrides.motherSignature ?? motherSignature;
     const fatherSignatureValue = overrides.fatherSignature ?? fatherSignature;
+    const authorizedSignatureValue = overrides.authorizedSignature ?? authorizedPersonSignature;
+    const clientPartySig = overrides.clientPartySignature ?? clientPartySignature;
+    const clientPartyNameValue = overrides.clientPartyName ?? clientPartyName;
+    const displayClientName = clientPartySig ? (clientPartyNameValue || (motherSignatureValue ? motherName : fatherName) || "") : "";
 
     return {
       agreement_date: agreementDate || undefined,
@@ -421,6 +479,12 @@ export default function ClientAgreementForm() {
         father_name: fatherName || undefined,
         father_signature: fatherSignatureValue || undefined,
         father_signature_date: fatherSignatureDate || undefined,
+        authorized_person_name: authorizedPersonName || undefined,
+        authorized_person_signature: authorizedSignatureValue || undefined,
+        authorized_person_signature_date: getTodayYMD(),
+        client_party_name: displayClientName || undefined,
+        client_party_signature: clientPartySig || undefined,
+        client_party_signature_date: getTodayYMD(),
       },
     };
   };
@@ -465,6 +529,23 @@ export default function ClientAgreementForm() {
       }
 
 
+      let authorizedLink = authorizedPersonSignature;
+      if (!authorizedLink) {
+        const res = await fetch(authorizedSignatureImg);
+        const blob = await res.blob();
+        const base64 = await new Promise<string>((resolve, reject) => {
+          const r = new FileReader();
+          r.onloadend = () => resolve(r.result as string);
+          r.onerror = reject;
+          r.readAsDataURL(blob);
+        });
+        authorizedLink = await uploadBase64(base64, `authorized_signature_${id}`, "scellcare_signatures");
+        setAuthorizedPersonSignature(authorizedLink);
+      }
+
+      const clientSig = motherSignatureLink || fatherSignatureLink;
+      const clientName = motherSignatureLink ? motherName : fatherName;
+
       const draftData = {
         motherData,
         fatherData,
@@ -490,6 +571,9 @@ export default function ClientAgreementForm() {
           buildAgreementPayload({
             motherSignature: motherSignatureLink,
             fatherSignature: fatherSignatureLink,
+            authorizedSignature: authorizedLink,
+            clientPartySignature: clientSig,
+            clientPartyName: clientName,
           })
         )
       ) as any);
@@ -815,10 +899,30 @@ export default function ClientAgreementForm() {
       }else if (fatherSignature && fatherSignature.startsWith('http')) {
         fatherSignatureLink = fatherSignature;
       }
+
+      let authorizedLink = authorizedPersonSignature;
+      if (!authorizedLink || authorizedLink === authorizedSignatureImg) {
+        const res = await fetch(authorizedSignatureImg);
+        const blob = await res.blob();
+        const base64 = await new Promise<string>((resolve, reject) => {
+          const r = new FileReader();
+          r.onloadend = () => resolve(r.result as string);
+          r.onerror = reject;
+          r.readAsDataURL(blob);
+        });
+        authorizedLink = await uploadBase64(base64, `authorized_signature_${id}`, "scellcare_signatures");
+        setAuthorizedPersonSignature(authorizedLink);
+      }
+
+      const clientSig = motherSignatureLink || fatherSignatureLink;
+      const clientName = motherSignatureLink ? motherName : fatherName;
       
       const agreementData = buildAgreementPayload({
         motherSignature: motherSignatureLink,
         fatherSignature: fatherSignatureLink,
+        authorizedSignature: authorizedLink,
+        clientPartySignature: clientSig,
+        clientPartyName: clientName,
       });
 
       const response = await (dispatch(updateScellcareLead(id!, agreementData)) as any);
@@ -2698,9 +2802,18 @@ export default function ClientAgreementForm() {
                       <p className="font-semibold mb-2 text-sm sm:text-base break-words">For Transcell Biosciences Private Limited</p>
                       <div className="mt-3 sm:mt-4">
                         <Label className="text-sm sm:text-base">Authorized Signature</Label>
+                        {(authorizedPersonSignature || authorizedSignatureImg) && (
+                          <div className="mt-2 mb-3">
+                            <img
+                              src={authorizedPersonSignature || authorizedSignatureImg}
+                              alt="Authorized Signature"
+                              className="border rounded-lg max-w-[200px] h-16 object-contain bg-white"
+                            />
+                          </div>
+                        )}
                         <div className="border-t border-foreground mt-4 sm:mt-6 md:mt-8 pt-2">
-                          <p className="text-xs sm:text-sm text-muted-foreground">Name:</p>
-                          <p className="text-xs sm:text-sm text-muted-foreground">Date:</p>
+                          <p className="text-xs sm:text-sm text-muted-foreground">Name: {authorizedPersonName}</p>
+                          <p className="text-xs sm:text-sm text-muted-foreground">Date: {getTodayYMD()}</p>
                         </div>
                       </div>
                     </div>
@@ -2708,9 +2821,21 @@ export default function ClientAgreementForm() {
                       <p className="font-semibold mb-2 text-sm sm:text-base break-words">Client Signature</p>
                       <div className="mt-3 sm:mt-4">
                         <Label className="text-sm sm:text-base">Client Signature</Label>
+                        {clientPartySignature && (
+                          <div className="mt-2 mb-3">
+                            <img
+                              src={clientPartySignature}
+                              alt="Client Signature"
+                              className="border rounded-lg max-w-[200px] h-16 object-contain bg-white"
+                            />
+                          </div>
+                        )}
+                        {!clientPartySignature && (
+                          <p className="text-xs text-muted-foreground mt-2 italic">No signature uploaded yet</p>
+                        )}
                         <div className="border-t border-foreground mt-4 sm:mt-6 md:mt-8 pt-2">
-                          <p className="text-xs sm:text-sm text-muted-foreground">Name:</p>
-                          <p className="text-xs sm:text-sm text-muted-foreground">Date:</p>
+                          <p className="text-xs sm:text-sm text-muted-foreground">Name: {clientPartyName || "—"}</p>
+                          <p className="text-xs sm:text-sm text-muted-foreground">Date: {getTodayYMD()}</p>
                         </div>
                       </div>
                     </div>

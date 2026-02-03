@@ -853,7 +853,6 @@ export default function HealthCheck() {
               <div className="space-y-2 sm:space-y-3">
                 <Label className="text-sm">
                   Have you ever had genetic Testing?{" "}
-                  <span className="text-red-500">*</span>
                 </Label>
                 <RadioGroup
                   value={hasGeneticTesting}

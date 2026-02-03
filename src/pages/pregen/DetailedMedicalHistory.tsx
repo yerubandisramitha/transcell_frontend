@@ -378,7 +378,7 @@ export default function DetailedMedicalHistory() {
           </p>
         </div>
         {(() => {
-          if((isAdmin || isPregenTechnician) && client?.status === "Medical History Captured"){
+          if((isAdmin) && client?.status === "Medical History Captured"){
             return null;
           }
           const nextStage = getNextCompletedStage("detailed-medical-history", client?.enrollment_step);
@@ -555,7 +555,6 @@ export default function DetailedMedicalHistory() {
             <div className="space-y-1.5 sm:space-y-2">
               <Label htmlFor="dietLifestyle" className="text-sm">
                 Diet and Lifestyle Details{" "}
-                <span className="text-red-500">*</span>
               </Label>
               <Textarea
                 id="dietLifestyle"

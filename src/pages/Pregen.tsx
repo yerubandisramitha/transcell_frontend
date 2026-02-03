@@ -136,7 +136,7 @@ export default function Pregen() {
     // For ADMIN users, if status is "Health Check Completed", navigate to health-check page
     if ((isAdmin || isPregenTechnician) && client.status === "Health Check Completed") {
       return getStagePath("health-check", client.id);
-    } else if ((isAdmin || isPregenTechnician) && client.status === "Medical History Captured") {
+    } else if ((isAdmin) && client.status === "Medical History Captured") {
       return getStagePath("detailed-medical-history", client.id);
     } else if (isPregenUser && client.status === "Report Generated") {
       return getStagePath("sample-collection", client.id);

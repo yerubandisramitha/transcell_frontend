@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Syringe, Save, Loader2, Eye } from "lucide-react";
+import { ArrowLeft, ArrowRight, Syringe, Save, Loader2, Eye, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -35,6 +35,20 @@ type FormData = {
 
 type FormErrors = {
   [key in keyof FormData]?: string;
+};
+
+// Helper to get current local date-time in input-friendly format (YYYY-MM-DDTHH:mm)
+const getNowLocalDateTimeInput = () => {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  const year = now.getFullYear();
+  const month = pad(now.getMonth() + 1);
+  const day = pad(now.getDate());
+  const hours = pad(now.getHours());
+  const minutes = pad(now.getMinutes());
+
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
 };
 
 export default function SampleCollection() {
@@ -112,9 +126,29 @@ export default function SampleCollection() {
   const isPregenUser = userRole === "PREGEN";
   const isPregenTechnician = userRole === "PREGEN_TECHNICAL";
   
-  // Check if status is "Sample Collection Scheduled" for view-only mode (ADMIN only)
-  const isViewOnly = ((isAdmin || isPregenTechnician) && (clientResponse?.status === "Sample Collection Scheduled" || clientResponse?.status === "Report Generated") ) 
-  || (isPregenUser && clientResponse?.status === "Report Generated");
+  // Determine if sample collection step is actually completed (not just an empty object)
+  const hasSampleCollection = (() => {
+    const sample = clientResponse?.sample_collection;
+    if (!sample) return false;
+
+    // Treat the step as completed only when key fields have values
+    return Boolean(
+      sample.sample_type ||
+        sample.collection_date_time ||
+        sample.storage_condition ||
+        sample.collection_address?.street_no ||
+        sample.collection_address?.city
+    );
+  })();
+
+  // View-only rules:
+  // - ADMIN: always view-only
+  // - PREGEN_TECHNICAL: view-only only after report is generated
+  // - PREGEN: view-only once sample collection is completed
+  const isViewOnly =
+    isAdmin ||
+    (isPregenTechnician && clientResponse?.status === "Report Generated") ||
+    (isPregenUser && hasSampleCollection);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -258,6 +292,66 @@ export default function SampleCollection() {
             <Button onClick={() => navigate("/pregen")}>Back to list</Button>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+
+  // For PREGEN users, prevent editing this step and show guidance
+  // until the Pregen Technical team has filled the sample collection details.
+  if (isPregenUser && !hasSampleCollection) {
+    return (
+      <div className="min-h-screen bg-background p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
+        {/* Breadcrumb */}
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link to="/pregen" className="text-xs sm:text-sm">Pregen / TransGENID</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage className="text-xs sm:text-sm">Sample Collection</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+
+        {/* Header */}
+        <div className="flex items-start sm:items-center gap-3 sm:gap-4">
+          <Link to={getStagePath("detailed-medical-history", clientId)}>
+            <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10 shrink-0">
+              <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
+            </Button>
+          </Link>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
+              Sample Collection Details
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+              Genetic Counseling Workflow - Step 4 of 5
+            </p>
+          </div>
+        </div>
+
+        {/* Info Card */}
+        <div className="mx-auto flex items-center justify-center min-h-[300px] sm:min-h-[400px]">
+          <Card className="max-w-md w-full mx-3 sm:mx-0">
+            <CardContent className="p-4 sm:p-6 space-y-3 sm:space-y-4 text-center">
+              <div className="mx-auto w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-yellow-100 dark:bg-yellow-900/20 flex items-center justify-center mb-2">
+                <Clock className="h-7 w-7 sm:h-10 sm:w-10 text-yellow-600 dark:text-yellow-500" />
+              </div>
+              <h2 className="text-base sm:text-lg font-semibold">Sample Collection Should Be Added</h2>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                Sample collection details should be added by the Pregen Technical team.
+              </p>
+              <div className="flex flex-col gap-2 sm:gap-3 mt-4 sm:mt-6">
+                <Button onClick={() => navigate("/pregen")} className="h-9 sm:h-10 text-sm">
+                  Back to List
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }
@@ -407,7 +501,9 @@ export default function SampleCollection() {
                 disabled={isViewOnly}
                 readOnly={isViewOnly}
                 className="h-9 sm:h-10 text-sm"
-                max={new Date().toISOString().slice(0, 16)}
+                // Use local date-time instead of UTC ISO string to avoid
+                // confusing \"must be earlier\" browser validation due to timezone offset.
+                max={getNowLocalDateTimeInput()}
               />
               {errors.collectionDateTime && (
                 <p className="text-xs sm:text-sm text-red-500 mt-1">
