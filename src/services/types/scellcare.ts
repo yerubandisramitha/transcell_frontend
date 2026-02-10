@@ -165,6 +165,7 @@ export interface ScellcareLead {
   id?: number;
   _id?: string;
   client_unique_id?: string;
+  lead_unique_id?:string;
   user_name?: string;
   password?: string;
   role?: string;

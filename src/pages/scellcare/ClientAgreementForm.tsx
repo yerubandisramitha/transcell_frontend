@@ -14,6 +14,7 @@ import { SignaturePad } from "@/components/SignaturePad";
 import { toast } from "sonner";
 import consentBg from "@/assets/consent-form-bg.jpg";
 import authorizedSignatureImg from "@/assets/Authorized Signature.png";
+import roundSealImg from "@/assets/Round_Seal.png";
 import { AddressInput } from "@/components/AddressInput";
 import { AddressDisplay } from "@/components/AddressDisplay";
 import { Address } from "@/services/types/scellcare";
@@ -2797,18 +2798,37 @@ export default function ClientAgreementForm() {
 
                 {/* Signature Section for Memorandum */}
                 <div className="mt-4 sm:mt-6 md:mt-8 bg-muted/20 p-3 sm:p-4 md:p-6 rounded-lg">
+                  <p className="font-semibold mb-3 text-sm sm:text-base break-words">
+                    For Transcell Biosciences Private Limited
+                  </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                     <div>
-                      <p className="font-semibold mb-2 text-sm sm:text-base break-words">For Transcell Biosciences Private Limited</p>
                       <div className="mt-3 sm:mt-4">
                         <Label className="text-sm sm:text-base">Authorized Signature</Label>
                         {(authorizedPersonSignature || authorizedSignatureImg) && (
-                          <div className="mt-2 mb-3">
-                            <img
-                              src={authorizedPersonSignature || authorizedSignatureImg}
-                              alt="Authorized Signature"
-                              className="border rounded-lg max-w-[200px] h-16 object-contain bg-white"
-                            />
+                          <div className="mt-3 mb-4 flex flex-col items-center gap-4 sm:flex-row sm:justify-center sm:gap-10 bg-white/80 rounded-lg px-4 py-3 border">
+                            <div className="flex flex-col items-center">
+                              <img
+                                src={authorizedPersonSignature || authorizedSignatureImg}
+                                alt="Authorized Signature"
+                                className="border rounded-lg w-32 h-32 object-contain bg-white shadow-sm"
+                              />
+                              <span className="mt-2 text-[11px] font-medium text-muted-foreground tracking-wide">
+                                AUTHORIZED SIGNATORY
+                              </span>
+                            </div>
+                            {roundSealImg && (
+                              <div className="flex flex-col items-center">
+                                <img
+                                  src={roundSealImg}
+                                  alt="Company Round Seal"
+                                  className="border rounded-full w-32 h-32 object-contain bg-white shadow-sm"
+                                />
+                                <span className="mt-2 text-[11px] font-medium text-muted-foreground tracking-wide">
+                                  COMPANY SEAL
+                                </span>
+                              </div>
+                            )}
                           </div>
                         )}
                         <div className="border-t border-foreground mt-4 sm:mt-6 md:mt-8 pt-2">
@@ -2818,24 +2838,38 @@ export default function ClientAgreementForm() {
                       </div>
                     </div>
                     <div>
-                      <p className="font-semibold mb-2 text-sm sm:text-base break-words">Client Signature</p>
                       <div className="mt-3 sm:mt-4">
                         <Label className="text-sm sm:text-base">Client Signature</Label>
                         {clientPartySignature && (
-                          <div className="mt-2 mb-3">
-                            <img
-                              src={clientPartySignature}
-                              alt="Client Signature"
-                              className="border rounded-lg max-w-[200px] h-16 object-contain bg-white"
-                            />
+                          <div className="mt-3 mb-4 flex flex-col items-center gap-4 sm:flex-row sm:justify-center sm:gap-10 bg-white/80 rounded-lg px-4 py-3 border">
+                            <div className="flex flex-col items-center">
+                              <img
+                                src={clientPartySignature}
+                                alt="Client Signature"
+                                className="border rounded-lg w-32 h-32 object-contain bg-white shadow-sm"
+                              />
+                              <span className="mt-2 text-[11px] font-medium text-muted-foreground tracking-wide">
+                                {motherSignature && clientPartySignature === motherSignature
+                                  ? "MOTHER SIGNATURE"
+                                  : fatherSignature && clientPartySignature === fatherSignature
+                                  ? "FATHER SIGNATURE"
+                                  : "CLIENT SIGNATURE"}
+                              </span>
+                            </div>
                           </div>
                         )}
                         {!clientPartySignature && (
-                          <p className="text-xs text-muted-foreground mt-2 italic">No signature uploaded yet</p>
+                          <p className="text-xs text-muted-foreground mt-2 italic">
+                            No signature uploaded yet
+                          </p>
                         )}
                         <div className="border-t border-foreground mt-4 sm:mt-6 md:mt-8 pt-2">
-                          <p className="text-xs sm:text-sm text-muted-foreground">Name: {clientPartyName || "—"}</p>
-                          <p className="text-xs sm:text-sm text-muted-foreground">Date: {getTodayYMD()}</p>
+                          <p className="text-xs sm:text-sm text-muted-foreground">
+                            Name: {clientPartyName || "—"}
+                          </p>
+                          <p className="text-xs sm:text-sm text-muted-foreground">
+                            Date: {getTodayYMD()}
+                          </p>
                         </div>
                       </div>
                     </div>

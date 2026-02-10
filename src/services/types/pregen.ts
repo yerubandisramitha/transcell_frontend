@@ -75,6 +75,7 @@ export interface PregenClient {
   id: number;
   _id:string
   client_unique_id?: string;
+  pregen_unique_id?: string;
   first_name: string;
   middle_name?: string;
   last_name: string;

@@ -5104,7 +5104,7 @@ const ScellCareWorkflow = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
                   <div className="space-y-2">
                     <Label className="font-semibold text-sm sm:text-base">HIV I & II <span className="text-red-500">*</span></Label>
-                    <Select 
+                    <Select
                       value={hivTest} 
                       onValueChange={(value) => {
                         setHivTest(value);
@@ -5112,7 +5112,15 @@ const ScellCareWorkflow = () => {
                       }} 
                       disabled={isTechnicalViewMode}
                     >
-                      <SelectTrigger className={`h-9 ${errors.hivTest ? "border-red-500" : ""}`}>
+                      <SelectTrigger
+                        className={`h-9 ${errors.hivTest ? "border-red-500" : ""} ${
+                          hivTest === "reactive"
+                            ? "text-red-600 font-bold"
+                            : hivTest === "non-reactive"
+                              ? "text-emerald-600 font-bold"
+                              : ""
+                        }`}
+                      >
                         <SelectValue placeholder="Select result" />
                       </SelectTrigger>
                       <SelectContent>
@@ -5127,7 +5135,7 @@ const ScellCareWorkflow = () => {
 
                   <div className="space-y-2">
                     <Label className="font-semibold text-sm sm:text-base">HBsAg <span className="text-red-500">*</span></Label>
-                    <Select 
+                    <Select
                       value={hbsagTest} 
                       onValueChange={(value) => {
                         setHbsagTest(value);
@@ -5135,7 +5143,11 @@ const ScellCareWorkflow = () => {
                       }} 
                       disabled={isTechnicalViewMode}
                     >
-                      <SelectTrigger className={`h-9 ${errors.hbsagTest ? "border-red-500" : ""}`}>
+                      <SelectTrigger
+                        className={`h-9 ${errors.hbsagTest ? "border-red-500" : ""} ${
+                          hbsagTest === "positive" ? "text-red-600 font-bold" : hbsagTest === "negative" ? "text-emerald-600 font-bold" : ""
+                        }`}
+                      >
                         <SelectValue placeholder="Select result" />
                       </SelectTrigger>
                       <SelectContent>
@@ -5150,7 +5162,7 @@ const ScellCareWorkflow = () => {
 
                   <div className="space-y-2">
                     <Label className="font-semibold text-sm sm:text-base">HCV <span className="text-red-500">*</span></Label>
-                    <Select 
+                    <Select
                       value={hcvTest} 
                       onValueChange={(value) => {
                         setHcvTest(value);
@@ -5158,7 +5170,11 @@ const ScellCareWorkflow = () => {
                       }} 
                       disabled={isTechnicalViewMode}
                     >
-                      <SelectTrigger className={`h-9 ${errors.hcvTest ? "border-red-500" : ""}`}>
+                      <SelectTrigger
+                        className={`h-9 ${errors.hcvTest ? "border-red-500" : ""} ${
+                          hcvTest === "positive" ? "text-red-600 font-bold" : hcvTest === "negative" ? "text-emerald-600 font-bold" : ""
+                        }`}
+                      >
                         <SelectValue placeholder="Select result" />
                       </SelectTrigger>
                       <SelectContent>
@@ -5173,7 +5189,7 @@ const ScellCareWorkflow = () => {
 
                   <div className="space-y-2">
                     <Label className="font-semibold text-sm sm:text-base">VDRL <span className="text-red-500">*</span></Label>
-                    <Select 
+                    <Select
                       value={vdrlTest} 
                       onValueChange={(value) => {
                         setVdrlTest(value);
@@ -5181,7 +5197,9 @@ const ScellCareWorkflow = () => {
                       }} 
                       disabled={isTechnicalViewMode}
                     >
-                      <SelectTrigger className={`h-9 ${errors.vdrlTest ? "border-red-500" : ""}`}>
+                      <SelectTrigger className={`h-9 ${errors.vdrlTest ? "border-red-500" : ""} ${
+                          vdrlTest === "reactive" ? "text-red-600 font-bold" : vdrlTest === "non-reactive" ? "text-emerald-600 font-bold" : ""
+                        }`}>
                         <SelectValue placeholder="Select result" />
                       </SelectTrigger>
                       <SelectContent>
@@ -5196,7 +5214,7 @@ const ScellCareWorkflow = () => {
 
                   <div className="space-y-2">
                     <Label className="font-semibold text-sm sm:text-base">CMV IgM <span className="text-red-500">*</span></Label>
-                    <Select 
+                    <Select
                       value={cmvIgMTest} 
                       onValueChange={(value) => {
                         setCmvIgMTest(value);
@@ -5204,7 +5222,11 @@ const ScellCareWorkflow = () => {
                       }} 
                       disabled={isTechnicalViewMode}
                     >
-                      <SelectTrigger className={`h-9 ${errors.cmvIgMTest ? "border-red-500" : ""}`}>
+                      <SelectTrigger
+                        className={`h-9 ${errors.cmvIgMTest ? "border-red-500" : ""} ${
+                          cmvIgMTest === "positive" ? "text-red-600 font-bold" : cmvIgMTest === "negative" ? "text-emerald-600 font-bold" : ""
+                        }`}
+                      >
                         <SelectValue placeholder="Select result" />
                       </SelectTrigger>
                       <SelectContent>
@@ -5219,7 +5241,7 @@ const ScellCareWorkflow = () => {
 
                   <div className="space-y-2">
                     <Label className="font-semibold text-sm sm:text-base">HTLV <span className="text-red-500">*</span></Label>
-                    <Select 
+                    <Select
                       value={htlvTest} 
                       onValueChange={(value) => {
                         setHtlvTest(value);
@@ -5227,7 +5249,11 @@ const ScellCareWorkflow = () => {
                       }} 
                       disabled={isTechnicalViewMode}
                     >
-                      <SelectTrigger className={`h-9 ${errors.htlvTest ? "border-red-500" : ""}`}>
+                      <SelectTrigger
+                        className={`h-9 ${errors.htlvTest ? "border-red-500" : ""} ${
+                          htlvTest === "positive" ? "text-red-600 font-bold" : htlvTest === "negative" ? "text-emerald-600 font-bold" : ""
+                        }`}
+                      >
                         <SelectValue placeholder="Select result" />
                       </SelectTrigger>
                       <SelectContent>
@@ -5242,7 +5268,7 @@ const ScellCareWorkflow = () => {
 
                   <div className="space-y-2">
                     <Label className="font-semibold text-sm sm:text-base">Malaria Antigen <span className="text-red-500">*</span></Label>
-                    <Select 
+                    <Select
                       value={malariaTest} 
                       onValueChange={(value) => {
                         setMalariaTest(value);
@@ -5250,7 +5276,11 @@ const ScellCareWorkflow = () => {
                       }} 
                       disabled={isTechnicalViewMode}
                     >
-                      <SelectTrigger className={`h-9 ${errors.malariaTest ? "border-red-500" : ""}`}>
+                      <SelectTrigger
+                        className={`h-9 ${errors.malariaTest ? "border-red-500" : ""} ${
+                          malariaTest === "positive" ? "text-red-600 font-bold" : malariaTest === "negative" ? "text-emerald-600 font-bold" : ""
+                        }`}
+                      >
                         <SelectValue placeholder="Select result" />
                       </SelectTrigger>
                       <SelectContent>
@@ -5265,7 +5295,7 @@ const ScellCareWorkflow = () => {
 
                   <div className="space-y-2">
                     <Label className="font-semibold text-sm sm:text-base">Pre Sterility Test <span className="text-red-500">*</span></Label>
-                    <Select 
+                    <Select
                       value={preSterilityTest} 
                       onValueChange={(value) => {
                         setPreSterilityTest(value);
@@ -5273,7 +5303,11 @@ const ScellCareWorkflow = () => {
                       }} 
                       disabled={isTechnicalViewMode}
                     >
-                      <SelectTrigger className={`h-9 ${errors.preSterilityTest ? "border-red-500" : ""}`}>
+                      <SelectTrigger
+                        className={`h-9 ${errors.preSterilityTest ? "border-red-500" : ""} ${
+                          preSterilityTest === "sterile" ? "text-emerald-600 font-bold" : preSterilityTest === "non-sterile" ? "text-red-600 font-bold" : ""
+                        }`}
+                      >
                         <SelectValue placeholder="Select result" />
                       </SelectTrigger>
                       <SelectContent>
@@ -5288,7 +5322,7 @@ const ScellCareWorkflow = () => {
 
                   <div className="space-y-2">
                     <Label className="font-semibold text-sm sm:text-base">Post Sterility Test <span className="text-red-500">*</span></Label>
-                    <Select 
+                    <Select
                       value={postSterilityTest} 
                       onValueChange={(value) => {
                         setPostSterilityTest(value);
@@ -5296,7 +5330,11 @@ const ScellCareWorkflow = () => {
                       }} 
                       disabled={isTechnicalViewMode}
                     >
-                      <SelectTrigger className={`h-9 ${errors.postSterilityTest ? "border-red-500" : ""}`}>
+                      <SelectTrigger
+                        className={`h-9 ${errors.postSterilityTest ? "border-red-500" : ""} ${
+                          postSterilityTest === "sterile" ? "text-emerald-600 font-bold" : postSterilityTest === "non-sterile" ? "text-red-600 font-bold" : ""
+                        }`}
+                      >
                         <SelectValue placeholder="Select result" />
                       </SelectTrigger>
                       <SelectContent>

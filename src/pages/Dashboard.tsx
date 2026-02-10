@@ -1322,7 +1322,7 @@ export default function Dashboard() {
        
 
         {/* Pregen Count Summary - Only for Admin or Pregen Technical or Transvidan Technical */}
-        {(showPregenData || isTransvidanTechnical) && (
+        {(showPregenData) && (
           <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
             <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-purple-500/10 via-indigo-500/10 to-transparent rounded-t-lg">
               <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">

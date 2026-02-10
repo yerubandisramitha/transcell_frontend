@@ -132,7 +132,7 @@ export default function PatientView() {
             <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-slate-800">Patient Details</h1>
             <div className="flex items-center gap-2 mt-1">
               <span className="text-xs sm:text-sm bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-medium">
-                Case ID: {id}
+                Case ID: {patientData.transvidan_unique_id || "N/A" || patientData._id || patientData.id}
               </span>
             </div>
           </div>

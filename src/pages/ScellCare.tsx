@@ -118,14 +118,13 @@ export default function ScellCare() {
       } else if (selectedStatus === "follow-up") {
         call_outcome = "follow-up";
       } else if (selectedStatus === "rejected") {
-        call_outcome = "rejected";
+        // For rejected, send only status (no call_outcome)
+        status = "Rejected";
       }
 
-      // If selectedStage is not "all", use it for status (unless selectedStatus is "new")
-      // If selectedStatus is "new", it takes precedence
-      const finalStatus = selectedStatus === "new" 
-        ? "new" 
-        : (selectedStage === "all" ? undefined : selectedStage);
+      // If status not set from selectedStatus, fall back to selectedStage (except "all")
+      const finalStatus =
+        status ?? (selectedStage === "all" ? undefined : selectedStage);
 
       dispatch(
         listScellcareLeads({
@@ -296,8 +295,8 @@ export default function ScellCare() {
               </thead>
               <tbody className="divide-y">
                 {filteredLeads.map((lead) => (
-                  <tr key={lead.id || lead._id} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead._id || lead.id || "N/A"}</td>
+                  <tr key={lead.id || lead._id || lead.lead_unique_id} className="hover:bg-muted/30 transition-colors">
+                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead.lead_unique_id || "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground whitespace-nowrap">
                       {lead.client_unique_id || "N/A"}
                     </td>
@@ -362,14 +361,14 @@ export default function ScellCare() {
       <>
         <div className="lg:hidden space-y-4">
           {filteredLeads.map((lead) => (
-            <Card key={lead.id || lead._id}>
+            <Card key={lead.id || lead._id || lead.lead_unique_id}>
               <CardContent className="p-4">
                 <div className="space-y-3">
                   <div className="flex items-start justify-between">
                     <div>
                       <h3 className="font-semibold text-foreground">{lead.mother_name || "N/A"}</h3>
                       <p className="text-sm text-muted-foreground mt-1">{lead.mobile_number ? `+91 ${lead.mobile_number}` : "N/A"}</p>
-                      <p className="text-xs text-muted-foreground">Lead ID: {lead._id || lead.id || "N/A"}</p>
+                      <p className="text-xs text-muted-foreground">Lead ID: {lead.lead_unique_id || "N/A"}</p>
                       <p className="text-xs text-muted-foreground">Client ID: {lead.client_unique_id || "N/A"}</p>
                     </div>
                     <Badge variant="outline">{lead.mother_age || "N/A"} yrs</Badge>

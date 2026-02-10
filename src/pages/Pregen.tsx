@@ -329,7 +329,7 @@ export default function Pregen() {
                                   {formatName(client)}
                                 </h3>
                                 <p className="text-xs text-muted-foreground">
-                                  ID: {client._id || client.id}
+                                  ID: {client.pregen_unique_id || "N/A" || client._id || client.id}
                                 </p>
                                 <p className="text-xs text-muted-foreground">Client ID: {client.client_unique_id || '-'}</p>
                               </div>
@@ -462,7 +462,7 @@ export default function Pregen() {
                                   {formatName(client)}
                                 </div>
                                 <p className="text-xs text-muted-foreground whitespace-nowrap">
-                                  #{client._id || client.id}
+                                  #{client.pregen_unique_id || "N/A" || client._id || client.id}
                                 </p>
                               </div>
                             </div>
