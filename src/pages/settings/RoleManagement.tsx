@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Search, Edit, Loader2, Users2, User, X } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Search, Edit, Loader2, Users2, User, X, Eye } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,7 +20,9 @@ export default function RoleManagement() {
   const [debouncedRoleSearch, setDebouncedRoleSearch] = useState("");
   const [userSearchQuery, setUserSearchQuery] = useState("");
   const [debouncedUserSearch, setDebouncedUserSearch] = useState("");
-  const [activeTab, setActiveTab] = useState("roles");
+  const location = useLocation();
+  const initialTab = (location.state as any)?.activeTab || "roles";
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [rolesPage, setRolesPage] = useState(1);
   const [rolesPerPage, setRolesPerPage] = useState(10);
   const [usersPage, setUsersPage] = useState(1);
@@ -458,49 +460,68 @@ export default function RoleManagement() {
                           </tr>
                         </thead>
                         <tbody>
-                          {filteredUsers.map((user) => (
-                            <tr key={user.id} className="border-b hover:bg-muted/30 transition-colors">
-                              <td className="px-4 lg:px-6 py-3 lg:py-4">
-                                <p className="font-medium text-xs sm:text-sm text-foreground">
-                                  {user.first_name} {user.last_name}
-                                </p>
-                              </td>
-                              <td className="px-4 lg:px-6 py-3 lg:py-4">
-                                <p className="text-xs sm:text-sm text-muted-foreground">{user.email}</p>
-                              </td>
-                              <td className="px-4 lg:px-6 py-3 lg:py-4">
-                                <p className="text-xs sm:text-sm text-muted-foreground">{user.mobile_number}</p>
-                              </td>
-                              {/* <td className="px-4 lg:px-6 py-3 lg:py-4">
-                                <p className="text-xs sm:text-sm text-muted-foreground">{user.user_name}</p>
-                              </td> */}
-                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-center">
-                                <Badge variant="outline" className="font-medium text-xs">
-                                  { user.role?.code || "N/A"}
-                                </Badge>
-                              </td>
-                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-center">
-                                {canEditUsers ? (
-                                  <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                      navigate(`/settings/role-management/users/edit/${user.id}`, {
-                                        state: { user },
-                                      })
-                                    }
-                                    className="h-8 px-2.5"
-                                    aria-label="Edit user"
-                                  >
-                                    <Edit className="h-3.5 w-3.5" />
-                                  </Button>
-                                ) : (
-                                  <span className="text-xs text-muted-foreground">—</span>
-                                )}
-                              </td>
-                            </tr>
-                          ))}
+                          {filteredUsers.map((user) => {
+                            const roleCode = (user.role?.code || user.role?.name || "").toString().toUpperCase();
+                            // Only lock editing for core PREGEN / SCELLCARE roles, not technical variants
+                            const isPregenOrScellcare = roleCode === "PREGEN" || roleCode === "SCELLCARE";
+                            return (
+                              <tr key={user.id} className="border-b hover:bg-muted/30 transition-colors">
+                                <td className="px-4 lg:px-6 py-3 lg:py-4">
+                                  <p className="font-medium text-xs sm:text-sm text-foreground">
+                                    {user.first_name} {user.last_name}
+                                  </p>
+                                </td>
+                                <td className="px-4 lg:px-6 py-3 lg:py-4">
+                                  <p className="text-xs sm:text-sm text-muted-foreground">{user.email}</p>
+                                </td>
+                                <td className="px-4 lg:px-6 py-3 lg:py-4">
+                                  <p className="text-xs sm:text-sm text-muted-foreground">{user.mobile_number}</p>
+                                </td>
+                                {/* <td className="px-4 lg:px-6 py-3 lg:py-4">
+                                  <p className="text-xs sm:text-sm text-muted-foreground">{user.user_name}</p>
+                                </td> */}
+                                <td className="px-4 lg:px-6 py-3 lg:py-4 text-center">
+                                  <Badge variant="outline" className="font-medium text-xs">
+                                    { user.role?.code || "N/A"}
+                                  </Badge>
+                                </td>
+                                <td className="px-4 lg:px-6 py-3 lg:py-4 text-center">
+                                  <div className="flex items-center justify-center gap-2">
+                                    <Button
+                                      type="button"
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() =>
+                                        navigate(`/settings/role-management/users/view/${user.id}`, {
+                                          state: { user, fromUsersTab: true },
+                                        })
+                                      }
+                                      className="h-8 px-2.5"
+                                      aria-label="View user"
+                                    >
+                                      <Eye className="h-3.5 w-3.5" />
+                                    </Button>
+                                    {canEditUsers && !isPregenOrScellcare && (
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                          navigate(`/settings/role-management/users/edit/${user.id}`, {
+                                            state: { user, fromUsersTab: true },
+                                          })
+                                        }
+                                        className="h-8 px-2.5"
+                                        aria-label="Edit user"
+                                      >
+                                        <Edit className="h-3.5 w-3.5" />
+                                      </Button>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
@@ -518,53 +539,70 @@ export default function RoleManagement() {
 
               {/* Mobile Cards */}
               <div className="md:hidden space-y-3">
-                {filteredUsers.map((user) => (
-                  <Card key={user.id}>
-                    <CardContent className="p-3 sm:p-4 space-y-2 sm:space-y-3">
-                      <div>
-                        <h3 className="font-semibold text-sm sm:text-base text-foreground">
-                          {user.first_name} {user.last_name}
-                        </h3>
-                        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1 break-all">{user.email}</p>
-                      </div>
+                {filteredUsers.map((user) => {
+                  const roleCode = (user.role?.code || user.role?.name || "").toString().toUpperCase();
+                  const isPregenOrScellcare = roleCode === "PREGEN" || roleCode === "SCELLCARE";
+                  return (
+                    <Card key={user.id}>
+                      <CardContent className="p-3 sm:p-4 space-y-2 sm:space-y-3">
+                        <div>
+                          <h3 className="font-semibold text-sm sm:text-base text-foreground">
+                            {user.first_name} {user.last_name}
+                          </h3>
+                          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1 break-all">{user.email}</p>
+                        </div>
 
-                      <div className="space-y-1.5 sm:space-y-2 pt-2 border-t">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[10px] sm:text-xs font-medium text-muted-foreground">MOBILE</p>
-                          <p className="text-xs sm:text-sm text-foreground">{user.mobile_number}</p>
+                        <div className="space-y-1.5 sm:space-y-2 pt-2 border-t">
+                          <div className="flex items-center justify-between">
+                            <p className="text-[10px] sm:text-xs font-medium text-muted-foreground">MOBILE</p>
+                            <p className="text-xs sm:text-sm text-foreground">{user.mobile_number}</p>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <p className="text-[10px] sm:text-xs font-medium text-muted-foreground">USERNAME</p>
+                            <p className="text-xs sm:text-sm text-foreground">{user.user_name}</p>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <p className="text-[10px] sm:text-xs font-medium text-muted-foreground">ROLE</p>
+                            <Badge variant="outline" className="font-medium text-xs">
+                              {user.role?.name || user.role?.code || "N/A"}
+                            </Badge>
+                          </div>
                         </div>
-                        <div className="flex items-center justify-between">
-                          <p className="text-[10px] sm:text-xs font-medium text-muted-foreground">USERNAME</p>
-                          <p className="text-xs sm:text-sm text-foreground">{user.user_name}</p>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <p className="text-[10px] sm:text-xs font-medium text-muted-foreground">ROLE</p>
-                          <Badge variant="outline" className="font-medium text-xs">
-                            {user.role?.name || user.role?.code || "N/A"}
-                          </Badge>
-                        </div>
-                      </div>
 
-                      {canEditUsers && (
-                        <div className="pt-2 border-t flex justify-end">
+                        <div className="pt-2 border-t flex justify-end gap-2">
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             onClick={() =>
-                              navigate(`/settings/role-management/users/edit/${user.id}`, {
-                                state: { user },
+                              navigate(`/settings/role-management/users/view/${user.id}`, {
+                                state: { user, fromUsersTab: true },
                               })
                             }
                           >
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit
+                            <Eye className="h-4 w-4 mr-2" />
+                            View
                           </Button>
+                          {canEditUsers && !isPregenOrScellcare && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                navigate(`/settings/role-management/users/edit/${user.id}`, {
+                                  state: { user, fromUsersTab: true },
+                                })
+                              }
+                            >
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit
+                            </Button>
+                          )}
                         </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
               {/* Mobile Pagination for Users */}
               {usersPaginationInfo && (

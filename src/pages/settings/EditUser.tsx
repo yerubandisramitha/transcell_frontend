@@ -28,7 +28,7 @@ export default function EditUser() {
   const { toast } = useToast();
   const { user: authUser } = useAuth();
 
-  const canEditUsers = useMemo(() => {
+  const canEditUsersByRole = useMemo(() => {
     const role = (authUser?.role || "").toString().toUpperCase();
     // Scellcare + Pregen users should not be able to edit anything
     if (role.includes("SCELLCARE") || role.includes("PREGEN")) return false;
@@ -42,6 +42,20 @@ export default function EditUser() {
   );
 
   const editingUser = userFromNav ?? userFromStore;
+
+  const targetRoleCode = useMemo(() => {
+    if (!editingUser?.role) return "";
+    const r: any = editingUser.role;
+    return (r.code || r.name || "").toString().toUpperCase();
+  }, [editingUser]);
+
+  const canEditUsers = useMemo(() => {
+    if (!canEditUsersByRole) return false;
+    if (!targetRoleCode) return true;
+    // Only lock editing for core PREGEN / SCELLCARE roles, not technical variants
+    if (targetRoleCode === "SCELLCARE" || targetRoleCode === "PREGEN") return false;
+    return true;
+  }, [canEditUsersByRole, targetRoleCode]);
 
   const [form, setForm] = useState<EditUserForm>({
     first_name: "",
@@ -121,6 +135,15 @@ export default function EditUser() {
     }
   };
 
+  const fromUsersTab = (location.state as any)?.fromUsersTab;
+  const handleBack = () => {
+    if (fromUsersTab) {
+      navigate("/settings/role-management", { state: { activeTab: "users" } });
+    } else {
+      navigate(-1);
+    }
+  };
+
   return (
   <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       <div className="text-xs sm:text-sm text-muted-foreground">
@@ -135,7 +158,7 @@ export default function EditUser() {
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <Button type="button" variant="ghost" onClick={() => navigate(-1)}>
+        <Button type="button" variant="ghost" onClick={handleBack}>
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back
         </Button>
@@ -148,7 +171,7 @@ export default function EditUser() {
       {!editingUser ? (
         <Card>
           <CardContent className="p-6 text-sm text-muted-foreground">
-            User not found. Please go back and open edit from the user list.
+            Please go back and open edit from the user list.
           </CardContent>
         </Card>
       ) : (
@@ -156,7 +179,7 @@ export default function EditUser() {
           <CardContent className="p-4 sm:p-6 space-y-4">
             {!canEditUsers && (
               <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
-                You don’t have permission to edit users.
+                You don’t have permission to edit this user.
               </div>
             )}
 
