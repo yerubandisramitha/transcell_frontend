@@ -2814,7 +2814,7 @@ export default function ClientAgreementForm() {
                                 className="border rounded-lg w-32 h-32 object-contain bg-white shadow-sm"
                               />
                               <span className="mt-2 text-[11px] font-medium text-muted-foreground tracking-wide">
-                                AUTHORIZED SIGNATORY
+                                AUTHORIZED SIGNATURE
                               </span>
                             </div>
                             {roundSealImg && (
@@ -2824,9 +2824,9 @@ export default function ClientAgreementForm() {
                                   alt="Company Round Seal"
                                   className="border rounded-full w-32 h-32 object-contain bg-white shadow-sm"
                                 />
-                                <span className="mt-2 text-[11px] font-medium text-muted-foreground tracking-wide">
+                                {/* <span className="mt-2 text-[11px] font-medium text-muted-foreground tracking-wide">
                                   COMPANY SEAL
-                                </span>
+                                </span> */}
                               </div>
                             )}
                           </div>

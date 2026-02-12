@@ -1062,6 +1062,45 @@ export const listPayouts = (params?: PayoutListParams & { from_date?: string; to
   }
 };
 
+// New backend payouts list API (used for dashboard/accounts view)
+export interface BackendPayoutListParams extends PayoutListParams {
+  from_date?: string;
+  to_date?: string;
+}
+
+export const listBackendPayouts = (params?: BackendPayoutListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PAYOUT_LIST_REQUEST });
+    const queryParams = new URLSearchParams();
+    if (params?.page_no) queryParams.append("page_no", String(params.page_no));
+    if (params?.per_page) queryParams.append("per_page", String(params.per_page));
+    if (params?.category) queryParams.append("category", params.category);
+    if (params?.payment_status) queryParams.append("payment_status", params.payment_status);
+    if (params?.payment_transaction_id) queryParams.append("payment_transaction_id", params.payment_transaction_id);
+    if (params?.from_date) queryParams.append("from_date", params.from_date);
+    if (params?.to_date) queryParams.append("to_date", params.to_date);
+    const qs = queryParams.toString();
+
+    // Raw backend response follows: { meta: { ...pagination }, data: Payout[] }
+    const raw: any = await apiCall(`/payout/payouts_list${qs ? `?${qs}` : ""}`);
+
+    // Normalize to keep existing reducer/pagination logic working while preserving meta
+    const normalized: any = raw && typeof raw === "object"
+      ? {
+          ...raw,
+          pagination: raw.meta?.pagination ?? null,
+        }
+      : { data: [], pagination: null };
+
+    dispatch({ type: PAYOUT_LIST_SUCCESS, payload: normalized });
+    return normalized;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch payouts";
+    dispatch({ type: PAYOUT_LIST_FAIL, payload: message });
+    throw error;
+  }
+};
+
 // Pregen workflow thunks
 export const listPregenClients = (params?: PregenListParams) => async (dispatch: Dispatch) => {
   try {

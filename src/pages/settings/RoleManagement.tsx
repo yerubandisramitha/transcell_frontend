@@ -13,6 +13,7 @@ import { listRoles, listUsers } from "@/redux/Action/action";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
 import type { Role, UserListItem } from "@/redux/Reducer/initialReducerState";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function RoleManagement() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -37,6 +38,13 @@ export default function RoleManagement() {
   const usersError = useSelector((state: RootState) => state.user.error);
   const usersPagination = useSelector((state: RootState) => state.user.pagination);
   const { toast } = useToast();
+  const { user: authUser } = useAuth();
+
+  const canEditUsers = useMemo(() => {
+    const role = (authUser?.role || "").toString().toUpperCase();
+    if (role.includes("SCELLCARE") || role.includes("PREGEN")) return false;
+    return role === "ADMIN" || role === "MASTER";
+  }, [authUser?.role]);
 
   // Debounce role search query
   useEffect(() => {
@@ -446,6 +454,7 @@ export default function RoleManagement() {
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">MOBILE</th>
                             {/* <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">USERNAME</th> */}
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">ROLE</th>
+                            <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">ACTIONS</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -469,6 +478,26 @@ export default function RoleManagement() {
                                 <Badge variant="outline" className="font-medium text-xs">
                                   { user.role?.code || "N/A"}
                                 </Badge>
+                              </td>
+                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-center">
+                                {canEditUsers ? (
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                      navigate(`/settings/role-management/users/edit/${user.id}`, {
+                                        state: { user },
+                                      })
+                                    }
+                                    className="h-8 px-2.5"
+                                    aria-label="Edit user"
+                                  >
+                                    <Edit className="h-3.5 w-3.5" />
+                                  </Button>
+                                ) : (
+                                  <span className="text-xs text-muted-foreground">—</span>
+                                )}
                               </td>
                             </tr>
                           ))}
@@ -515,6 +544,24 @@ export default function RoleManagement() {
                           </Badge>
                         </div>
                       </div>
+
+                      {canEditUsers && (
+                        <div className="pt-2 border-t flex justify-end">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() =>
+                              navigate(`/settings/role-management/users/edit/${user.id}`, {
+                                state: { user },
+                              })
+                            }
+                          >
+                            <Edit className="h-4 w-4 mr-2" />
+                            Edit
+                          </Button>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 ))}

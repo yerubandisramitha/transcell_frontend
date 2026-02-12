@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, Eye, Calendar as CalendarIcon, Loader2, X } from "lucide-react";
+import { Search, Calendar as CalendarIcon, Loader2, X, ChevronDown, ChevronRight } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,6 +87,52 @@ export default function Payouts() {
   const [perPage, setPerPage] = useState(10);
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [openScellcareGroups, setOpenScellcareGroups] = useState<Record<string, boolean>>({});
+
+  const isScellcare = (category?: string) => String(category ?? "").toLowerCase() === "scellcare";
+  const getPaymentMode = (payout: { category?: string; payment_type?: string }) => {
+    const category = String(payout.category ?? "").toUpperCase();
+    const mode = payout.payment_type;
+    if (category === "TRANSVIDHAN") {
+      return mode || "-";
+    }
+    if (category === "SCELLCARE" || category === "PREGEN") {
+      return mode || "ONLINE";
+    }
+    return mode || "-";
+  };
+
+  const getChildren = (payout: Payout) => {
+    const p: any = payout as any;
+    const candidates = [p.children, p.records, p.payouts, p.items, p.details, p.transactions, p.list, p.resp, p.data];
+    for (const c of candidates) {
+      if (Array.isArray(c) && c.length > 0) return c as Payout[];
+    }
+    return [] as Payout[];
+  };
+
+  const getGroupKey = (payout: Payout) => String(payout.id ?? payout.payment_transaction_id ?? Math.random());
+
+  const getGroupSummary = (payout: Payout) => {
+    const children = getChildren(payout);
+    const first: any = children[0] ?? {};
+    const amount =
+      typeof payout.amount === "number"
+        ? payout.amount
+        : children.reduce((acc, c: any) => acc + (typeof c?.amount === "number" ? c.amount : 0), 0);
+
+    return {
+      children,
+      payment_transaction_id: payout.payment_transaction_id ?? first?.payment_transaction_id ?? (payout.id ? `#${payout.id}` : "-"),
+      client_unique_id: payout.client_unique_id ?? first?.client_unique_id ?? "-",
+      createdAt: payout.createdAt ?? first?.createdAt ?? "",
+      amount,
+      payment_status: payout.payment_status ?? first?.payment_status ?? "-",
+      created_by_name: payout.created_by_name ?? first?.created_by_name ?? "-",
+      category: payout.category ?? "SCELLCARE",
+      payment_type: payout.payment_type ?? first?.payment_type ?? "ONLINE",
+    };
+  };
 
   // Initialize date range from URL params
   useEffect(() => {
@@ -309,11 +355,14 @@ export default function Payouts() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Categories</SelectItem>
-            {availableCategories.map((category) => (
+            <SelectItem value="SCELLCARE">SCELLCARE</SelectItem>
+            <SelectItem value="PREGEN">PREGEN</SelectItem>
+            <SelectItem value="TRANSVIDHAN">TRANSVIDHAN</SelectItem>
+            {/* {availableCategories.map((category) => (
               <SelectItem key={category} value={category}>
                 {category}
               </SelectItem>
-            ))}
+            ))} */}
           </SelectContent>
         </Select>
         {/* <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -362,6 +411,7 @@ export default function Payouts() {
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Client ID</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Date</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Amount</th>
+                      <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Payment Mode</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Category</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Status</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Created By</th>
@@ -369,43 +419,146 @@ export default function Payouts() {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {payouts.map((payout) => (
-                      <tr key={payout.id} className="hover:bg-muted/30 transition-colors">
-                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm font-medium text-foreground">
-                          {payout.payment_transaction_id || `#${payout.id}`}
-                        </td>
-                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
-                          {payout.client_unique_id || "-"}
-                        </td>
-                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
-                          <div className="flex items-center gap-2">
-                            <CalendarIcon className="h-3.5 w-3.5 lg:h-4 lg:w-4 shrink-0" />
-                            <div className="flex flex-col">
-                              <span>{formatDate(payout.createdAt)}</span>
-                              <span className="text-[10px] sm:text-xs text-muted-foreground">{formatTime(payout.createdAt)}</span>
+                    {payouts.map((payout) => {
+                      const groupKey = getGroupKey(payout);
+                      const sc = isScellcare(payout.category);
+                      const summary = sc ? getGroupSummary(payout) : null;
+                      // Only show collapsible group when there are more than 1 record
+                      const hasChildren = sc && (summary?.children?.length ?? 0) > 1;
+                      const isOpen = !!openScellcareGroups[groupKey];
+
+                      if (hasChildren && summary) {
+                        return (
+                          <>
+                            <tr key={`scellcare-${groupKey}`} className="hover:bg-muted/30 transition-colors">
+                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm font-medium text-foreground">
+                                <button
+                                  type="button"
+                                  onClick={() => setOpenScellcareGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }))}
+                                  className="inline-flex items-center gap-2 hover:underline"
+                                >
+                                  {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                                  <span className="truncate">{summary.payment_transaction_id}</span>
+                                  <Badge variant="outline" className="text-[10px]">{summary.children.length} records</Badge>
+                                </button>
+                              </td>
+                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
+                                {summary.client_unique_id}
+                              </td>
+                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
+                                <div className="flex items-center gap-2">
+                                  <CalendarIcon className="h-3.5 w-3.5 lg:h-4 lg:w-4 shrink-0" />
+                                  <div className="flex flex-col">
+                                    <span>{formatDate(summary.createdAt)}</span>
+                                    <span className="text-[10px] sm:text-xs text-muted-foreground">{formatTime(summary.createdAt)}</span>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm font-semibold text-foreground">
+                                {formatCurrency(summary.amount)}
+                              </td>
+                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
+                                {getPaymentMode(summary)}
+                              </td>
+                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm">
+                                <Badge variant="outline" className="text-xs">{summary.category}</Badge>
+                              </td>
+                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm">
+                                <Badge className={`text-xs ${getStatusColor(String(summary.payment_status))}`}>
+                                  {summary.payment_status}
+                                </Badge>
+                              </td>
+                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
+                                {summary.created_by_name ?? "-"}
+                              </td>
+                            </tr>
+                            {isOpen && (
+                              <tr key={`scellcare-${groupKey}-children`} className="bg-muted/10">
+                                <td colSpan={7} className="px-4 lg:px-6 py-3 lg:py-4">
+                                  <div className="rounded-md border bg-background overflow-x-auto">
+                                    <table className="w-full">
+                                      <thead className="bg-muted/40 border-b">
+                                        <tr>
+                                          <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Transaction ID</th>
+                                          <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Client ID</th>
+                                          <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Date</th>
+                                          <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Amount</th>
+                                          <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Payment Mode</th>
+                                          <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Status</th>
+                                          <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Created By</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody className="divide-y">
+                                        {summary.children.map((child: any, idx: number) => (
+                                          <tr key={child?.id ?? `${groupKey}-${idx}`} className="hover:bg-muted/20">
+                                            <td className="px-4 py-2 text-xs font-medium text-foreground">
+                                              {child?.payment_transaction_id || (child?.id ? `#${child.id}` : "-")}
+                                            </td>
+                                            <td className="px-4 py-2 text-xs text-muted-foreground">{child?.client_unique_id || "-"}</td>
+                                            <td className="px-4 py-2 text-xs text-muted-foreground">
+                                              <div className="flex items-center gap-2">
+                                                <CalendarIcon className="h-3.5 w-3.5 shrink-0" />
+                                                <div className="flex flex-col">
+                                                  <span>{formatDate(child?.createdAt)}</span>
+                                                  <span className="text-[10px] text-muted-foreground">{formatTime(child?.createdAt)}</span>
+                                                </div>
+                                              </div>
+                                            </td>
+                                            <td className="px-4 py-2 text-xs font-semibold text-foreground">{formatCurrency(child?.amount)}</td>
+                                            <td className="px-4 py-2 text-xs text-muted-foreground">
+                                              {getPaymentMode(child)}
+                                            </td>
+                                            <td className="px-4 py-2 text-xs">
+                                              <Badge className={`text-xs ${getStatusColor(String(child?.payment_status || ""))}`}>
+                                                {child?.payment_status || "-"}
+                                              </Badge>
+                                            </td>
+                                            <td className="px-4 py-2 text-xs text-muted-foreground">{child?.created_by_name ?? "-"}</td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </>
+                        );
+                      }
+
+                      return (
+                        <tr key={payout.id} className="hover:bg-muted/30 transition-colors">
+                          <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm font-medium text-foreground">
+                            {payout.payment_transaction_id || `#${payout.id}`}
+                          </td>
+                          <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
+                            {payout.client_unique_id || "-"}
+                          </td>
+                          <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
+                            <div className="flex items-center gap-2">
+                              <CalendarIcon className="h-3.5 w-3.5 lg:h-4 lg:w-4 shrink-0" />
+                              <div className="flex flex-col">
+                                <span>{formatDate(payout.createdAt || "")}</span>
+                                <span className="text-[10px] sm:text-xs text-muted-foreground">{formatTime(payout.createdAt || "")}</span>
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm font-semibold text-foreground">{formatCurrency(payout.amount)}</td>
-                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm">
-                          <Badge variant="outline" className="text-xs">{payout.category || "-"}</Badge>
-                        </td>
-                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm">
-                          <Badge className={`text-xs ${getStatusColor(payout.payment_status)}`}>
-                            {payout.payment_status || "-"}
-                          </Badge>
-                        </td>
-                        <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">{payout.created_by_name ?? "-"}</td>
-                        {/* <td className="px-4 lg:px-6 py-3 lg:py-4 text-right">
-                          <Link to={`/settings/payouts/view/${payout.id}`}>
-                            <Button variant="ghost" size="sm" className="h-8 text-xs">
-                              <Eye className="h-3.5 w-3.5 mr-1" />
-                              View
-                            </Button>
-                          </Link>
-                        </td> */}
-                      </tr>
-                    ))}
+                          </td>
+                          <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm font-semibold text-foreground">{formatCurrency(payout.amount as any)}</td>
+                          <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
+                            {getPaymentMode(payout)}
+                          </td>
+                          <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm">
+                            <Badge variant="outline" className="text-xs">{payout.category || "-"}</Badge>
+                          </td>
+                          <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm">
+                            <Badge className={`text-xs ${getStatusColor(String(payout.payment_status || ""))}`}>
+                              {payout.payment_status || "-"}
+                            </Badge>
+                          </td>
+                          <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">{payout.created_by_name ?? "-"}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -429,42 +582,152 @@ export default function Payouts() {
 
           {/* Mobile Card View */}
           <div className="lg:hidden space-y-3">
-            {payouts.map((payout) => (
-              <Card key={payout.id}>
-                <CardContent className="p-3 sm:p-4">
-                  <div className="space-y-2 sm:space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="font-semibold text-sm sm:text-base text-foreground truncate">
-                          {payout.payment_transaction_id || `#${payout.id}`}
-                        </h3>
-                        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1 flex items-center gap-1">
-                          <CalendarIcon className="h-3 w-3 shrink-0" />
-                          {formatDate(payout.createdAt)} • {formatTime(payout.createdAt)}
-                        </p>
+            {payouts.map((payout) => {
+              const groupKey = getGroupKey(payout);
+              const sc = isScellcare(payout.category);
+              const summary = sc ? getGroupSummary(payout) : null;
+              // Only show collapsible group when there are more than 1 record
+              const hasChildren = sc && (summary?.children?.length ?? 0) > 1;
+              const isOpen = !!openScellcareGroups[groupKey];
+
+              if (hasChildren && summary) {
+                return (
+                  <Card key={`scellcare-${groupKey}`}>
+                    <CardContent className="p-3 sm:p-4">
+                      <div className="space-y-2 sm:space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <button
+                              type="button"
+                              onClick={() => setOpenScellcareGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }))}
+                              className="w-full text-left"
+                            >
+                              <div className="flex items-center gap-2">
+                                {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                                <h3 className="font-semibold text-sm sm:text-base text-foreground truncate">
+                                  {summary.payment_transaction_id}
+                                </h3>
+                                <Badge variant="outline" className="text-[10px] sm:text-xs shrink-0">
+                                  {summary.children.length} records
+                                </Badge>
+                              </div>
+                            </button>
+                            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1 flex items-center gap-1">
+                              <CalendarIcon className="h-3 w-3 shrink-0" />
+                              {formatDate(summary.createdAt)} • {formatTime(summary.createdAt)}
+                            </p>
+                          </div>
+                          <Badge className={`text-[10px] sm:text-xs shrink-0 ${getStatusColor(String(summary.payment_status))}`}>
+                            {summary.payment_status || "-"}
+                          </Badge>
+                        </div>
+
+                        <div className="text-xs sm:text-sm space-y-1.5 sm:space-y-2 pt-2 border-t">
+                          <div className="flex justify-between items-center">
+                            <span className="text-muted-foreground">Amount:</span>
+                            <span className="font-semibold text-foreground">{formatCurrency(summary.amount)}</span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-muted-foreground">Category:</span>
+                            <Badge variant="outline" className="text-[10px] sm:text-xs">{summary.category}</Badge>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-muted-foreground">Payment Mode:</span>
+                            <span className="font-medium">{getPaymentMode(summary)}</span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-muted-foreground">Created By:</span>
+                            <span className="font-medium">{summary.created_by_name ?? "-"}</span>
+                          </div>
+                        </div>
+
+                        {isOpen && (
+                          <div className="pt-2 border-t space-y-2">
+                            {summary.children.map((child: any, idx: number) => (
+                              <div key={child?.id ?? `${groupKey}-${idx}`} className="rounded-md border p-2 bg-muted/10">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-semibold text-foreground truncate">
+                                      {child?.payment_transaction_id || (child?.id ? `#${child.id}` : "-")}
+                                    </p>
+                                    <p className="text-[10px] text-muted-foreground mt-0.5 flex items-center gap-1">
+                                      <CalendarIcon className="h-3 w-3 shrink-0" />
+                                      {formatDate(child?.createdAt)} • {formatTime(child?.createdAt)}
+                                    </p>
+                                  </div>
+                                  <Badge className={`text-[10px] shrink-0 ${getStatusColor(String(child?.payment_status || ""))}`}>
+                                    {child?.payment_status || "-"}
+                                  </Badge>
+                                </div>
+                                <div className="mt-2 text-[11px] space-y-1">
+                                  <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Amount:</span>
+                                    <span className="font-semibold">{formatCurrency(child?.amount)}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Client ID:</span>
+                                    <span className="font-medium">{child?.client_unique_id || "-"}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Payment Mode:</span>
+                                    <span className="font-medium">{getPaymentMode(child)}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Created By:</span>
+                                    <span className="font-medium">{child?.created_by_name ?? "-"}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                      <Badge className={`text-[10px] sm:text-xs shrink-0 ${getStatusColor(payout.payment_status)}`}>
-                        {payout.payment_status || "-"}
-                      </Badge>
+                    </CardContent>
+                  </Card>
+                );
+              }
+
+              return (
+                <Card key={payout.id}>
+                  <CardContent className="p-3 sm:p-4">
+                    <div className="space-y-2 sm:space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-semibold text-sm sm:text-base text-foreground truncate">
+                            {payout.payment_transaction_id || `#${payout.id}`}
+                          </h3>
+                          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1 flex items-center gap-1">
+                            <CalendarIcon className="h-3 w-3 shrink-0" />
+                            {formatDate(payout.createdAt || "")} • {formatTime(payout.createdAt || "")}
+                          </p>
+                        </div>
+                        <Badge className={`text-[10px] sm:text-xs shrink-0 ${getStatusColor(String(payout.payment_status || ""))}`}>
+                          {payout.payment_status || "-"}
+                        </Badge>
+                      </div>
+                      <div className="text-xs sm:text-sm space-y-1.5 sm:space-y-2 pt-2 border-t">
+                        <div className="flex justify-between items-center">
+                          <span className="text-muted-foreground">Amount:</span>
+                          <span className="font-semibold text-foreground">{formatCurrency(payout.amount as any)}</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-muted-foreground">Category:</span>
+                          <Badge variant="outline" className="text-[10px] sm:text-xs">{payout.category || "-"}</Badge>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-muted-foreground">Payment Mode:</span>
+                          <span className="font-medium">{getPaymentMode(payout)}</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-muted-foreground">Created By:</span>
+                          <span className="font-medium">{payout.created_by_name ?? "-"}</span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-xs sm:text-sm space-y-1.5 sm:space-y-2 pt-2 border-t">
-                      <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Amount:</span>
-                        <span className="font-semibold text-foreground">{formatCurrency(payout.amount)}</span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Category:</span>
-                        <Badge variant="outline" className="text-[10px] sm:text-xs">{payout.category || "-"}</Badge>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-muted-foreground">Created By:</span>
-                        <span className="font-medium">{payout.created_by_name ?? "-"}</span>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
           {pagination && (
             <Card className="lg:hidden">

@@ -6,7 +6,7 @@ import type { RootState } from "@/redux/Reducer/root-reducer";
 
 export default function Settings() {
   const { user: reduxUser } = useSelector((state: RootState) => state.auth);
-  
+
   // Fallback to storage if Redux user is null
   const user = reduxUser || (() => {
     try {
@@ -16,25 +16,30 @@ export default function Settings() {
       return null;
     }
   })();
-  
+
   // Extract user role
   const userRole = (() => {
     if (!user) return "";
-    
+
     // Check if role is directly a string
     if (typeof user.role === 'string') {
       return user.role;
     }
-    
+
     // Check if role is an object with code property
     if (user.role && typeof user.role === 'object' && 'code' in user.role) {
       return (user.role as any).code;
     }
-    
+
     return "";
   })();
 
   const isAdminOrMaster = userRole === "ADMIN" || userRole === "MASTER";
+  // Show Payment History for admin/master and all Scellcare/Pregen roles
+  const canSeePaymentHistory =
+    isAdminOrMaster ||
+    userRole.includes("SCELLCARE") ||
+    userRole.includes("PREGEN");
 
   return (
     <div className="p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
@@ -95,26 +100,7 @@ export default function Settings() {
               </Card>
             </Link>
 
-            <Link to="/settings/payouts">
-              <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
-                <CardHeader className="p-3 sm:p-4 lg:p-6">
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
-                      <Wallet className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-                    </div>
-                    <div className="min-w-0">
-                      <CardTitle className="text-sm sm:text-base lg:text-lg">Payment History</CardTitle>
-                      <CardDescription className="text-xs sm:text-sm">Manage payment transactions</CardDescription>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
-                  <p className="text-xs sm:text-sm text-muted-foreground">
-                    View and manage all payment transactions and payout details.
-                  </p>
-                </CardContent>
-              </Card>
-            </Link>
+
 
             <Link to="/settings/role-management">
               <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
@@ -137,6 +123,29 @@ export default function Settings() {
               </Card>
             </Link>
           </>
+        )}
+
+        {canSeePaymentHistory && (
+          <Link to="/settings/payouts">
+            <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
+              <CardHeader className="p-3 sm:p-4 lg:p-6">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                    <Wallet className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+                  </div>
+                  <div className="min-w-0">
+                    <CardTitle className="text-sm sm:text-base lg:text-lg">Payment History</CardTitle>
+                    <CardDescription className="text-xs sm:text-sm">Manage payment transactions</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  View and manage all payment transactions and payout details.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
         )}
 
         {/* Inventory Management - Available for all roles */}

@@ -9,7 +9,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
 import { useDispatch, useSelector } from "react-redux";
-import { getDashboardData, getPregenCountSummary, getTransvidanCountSummary, listPayouts } from "@/redux/Action/action";
+import { getDashboardData, getPregenCountSummary, getTransvidanCountSummary, listBackendPayouts } from "@/redux/Action/action";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
 import { toast } from "sonner";
@@ -166,13 +166,14 @@ export default function Dashboard() {
       });
       
       // Fetch payouts with date filter
-      dispatch(listPayouts({
-        per_page: 20,
-        ...(params && {
+      dispatch(
+        listBackendPayouts({
+          page_no: 1,
+          per_page: 20,
           from_date: params.from_date,
           to_date: params.to_date,
         }),
-      })).catch(() => {
+      ).catch(() => {
         // Error handled via toast
       });
     }
@@ -181,9 +182,12 @@ export default function Dashboard() {
   // Fetch payouts for accounts role (initial load without date filter)
   useEffect(() => {
     if (isAccounts && !dateRange?.from && !dateRange?.to) {
-      dispatch(listPayouts({
-        per_page: 20,
-      })).catch(() => {
+      dispatch(
+        listBackendPayouts({
+          page_no: 1,
+          per_page: 20,
+        }),
+      ).catch(() => {
         // Error handled via toast
       });
     }
@@ -289,6 +293,42 @@ export default function Dashboard() {
     ];
   }, [dashboardData, isAccounts]);
 
+  const transvidhanCards = useMemo(() => {
+    if (!isAccounts) return [];
+    const accountsMetrics = (dashboardData as any)?.accountsMetrics;
+    if (!accountsMetrics) return [];
+
+    return [
+      {
+        title: "Total Transvidhan Amount",
+        value: formatCurrency(accountsMetrics.totalTransvidanAmount || 0),
+        icon: DollarSign,
+        color: "text-emerald-600 dark:text-emerald-400",
+        bgColor: "from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20",
+        borderColor: "border-emerald-200/50 dark:border-emerald-800/50",
+        iconBg: "bg-emerald-500/20",
+      },
+      {
+        title: "Transvidhan Completed",
+        value: formatNumber(accountsMetrics.transvidanCompletedCount || 0),
+        icon: CheckCircle2,
+        color: "text-green-600 dark:text-green-400",
+        bgColor: "from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20",
+        borderColor: "border-green-200/50 dark:border-green-800/50",
+        iconBg: "bg-green-500/20",
+      },
+      {
+        title: "Transvidhan Pending",
+        value: formatNumber(accountsMetrics.transvidanPendingCount || 0),
+        icon: AlertCircle,
+        color: "text-amber-600 dark:text-amber-400",
+        bgColor: "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
+        borderColor: "border-amber-200/50 dark:border-amber-800/50",
+        iconBg: "bg-amber-500/20",
+      },
+    ];
+  }, [dashboardData, isAccounts]);
+
   // Summary strip cards for accounts (only Total Amount in top strip)
   const summaryStripCards = useMemo(() => {
     if (!isAccounts) return [];
@@ -320,6 +360,13 @@ export default function Dashboard() {
     if (!isAccounts) return [];
     return allPayouts
       .filter((payout) => payout.category?.toLowerCase() === "pregen")
+      .slice(0, 5);
+  }, [allPayouts, isAccounts]);
+
+  const transvidanPayouts = useMemo(() => {
+    if (!isAccounts) return [];
+    return allPayouts
+      .filter((payout) => payout.category?.toLowerCase() === "transvidhan")
       .slice(0, 5);
   }, [allPayouts, isAccounts]);
 
@@ -1069,8 +1116,64 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
+            {/* Transvidhan Summary (Accounts) */}
+            <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
+              <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-cyan-500/10 rounded-t-lg">
+                <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
+                  <div className="p-2 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20">
+                    <Truck className="h-4 w-4 sm:h-5 sm:w-5 text-emerald-600 dark:text-emerald-400" />
+                  </div>
+                  Transvidhan Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-6">
+                {transvidhanCards.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                    {transvidhanCards.map((stat, index) => {
+                      const Icon = stat.icon;
+                      const getTextColor = () => {
+                        if (stat.color.includes("emerald")) return "text-emerald-700 dark:text-emerald-300";
+                        if (stat.color.includes("green")) return "text-green-700 dark:text-green-300";
+                        if (stat.color.includes("amber")) return "text-amber-700 dark:text-amber-300";
+                        return "text-muted-foreground";
+                      };
+                      const getValueColor = () => {
+                        if (stat.color.includes("emerald")) return "text-emerald-900 dark:text-emerald-100";
+                        if (stat.color.includes("green")) return "text-green-900 dark:text-green-100";
+                        if (stat.color.includes("amber")) return "text-amber-900 dark:text-amber-100";
+                        return "text-foreground";
+                      };
+                      return (
+                        <div
+                          key={stat.title}
+                          className={`group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br ${stat.bgColor} border ${stat.borderColor} hover:shadow-lg hover:scale-[1.02] transition-all duration-300`}
+                          style={{ animationDelay: `${index * 100}ms` }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <p className={`text-xs sm:text-sm font-semibold uppercase tracking-wide ${getTextColor()}`}>
+                              {stat.title}
+                            </p>
+                            <div className={`p-2 rounded-lg ${stat.iconBg}`}>
+                              <Icon className={`h-5 w-5 ${stat.color}`} />
+                            </div>
+                          </div>
+                          <p className={`text-3xl sm:text-4xl font-bold ${getValueColor()}`}>
+                            {stat.value}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <p className="text-sm text-muted-foreground">No data available</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             {/* Recent Payouts Section */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
               {/* Scellcare Payouts */}
               <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
                 <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-transparent rounded-t-lg">
@@ -1200,6 +1303,78 @@ export default function Dashboard() {
                             </div>
                             <div className="flex flex-col items-end gap-1 text-right">
                               <p className="text-base sm:text-lg font-bold text-purple-600 dark:text-purple-400">
+                                {formatPayoutCurrency(payout.amount)}
+                              </p>
+                              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                <CalendarIcon className="h-3 w-3" />
+                                {formatPayoutDate(payout.createdAt)}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Transvidhan Payouts */}
+              <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
+                <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-cyan-500/10 rounded-t-lg">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
+                      <div className="p-2 rounded-lg bg-gradient-to-br from-emerald-500/20 to-teal-500/20">
+                        <Truck className="h-4 w-4 sm:h-5 sm:w-5 text-emerald-600 dark:text-emerald-400" />
+                      </div>
+                      Recent Transvidhan Payouts
+                    </CardTitle>
+                    <Link to={getPayoutsUrl()}>
+                      <Button variant="ghost" size="sm" className="text-xs sm:text-sm">
+                        View More
+                        <ArrowRight className="ml-1 h-3 w-3 sm:h-4 sm:w-4" />
+                      </Button>
+                    </Link>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6">
+                  {payoutsLoading ? (
+                    <div className="text-center py-8">
+                      <p className="text-sm text-muted-foreground">Loading...</p>
+                    </div>
+                  ) : transvidanPayouts.length === 0 ? (
+                    <div className="text-center py-8">
+                      <p className="text-sm text-muted-foreground">No Transvidhan payouts found</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {transvidanPayouts.map((payout) => (
+                        <div
+                          key={payout.id}
+                          className="p-3 sm:p-4 rounded-lg border border-muted/50 bg-gradient-to-br from-emerald-50/50 to-teal-50/30 dark:from-emerald-950/20 dark:to-teal-950/10 hover:shadow-md transition-all duration-200"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
+                                  {payout.payment_transaction_id || `#${payout.id}`}
+                                </p>
+                                <Badge className={`text-[10px] sm:text-xs ${getPayoutStatusColor(payout.payment_status)}`}>
+                                  {payout.payment_status || "-"}
+                                </Badge>
+                              </div>
+                              {payout.client_unique_id && (
+                                <p className="text-xs text-muted-foreground mb-1">
+                                  Client ID: <span className="font-medium text-foreground">{payout.client_unique_id}</span>
+                                </p>
+                              )}
+                              {payout.created_by_name && (
+                                <p className="text-xs text-muted-foreground mb-1">
+                                  Name: <span className="font-medium text-foreground">{payout.created_by_name}</span>
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex flex-col items-end gap-1 text-right">
+                              <p className="text-base sm:text-lg font-bold text-emerald-600 dark:text-emerald-400">
                                 {formatPayoutCurrency(payout.amount)}
                               </p>
                               <p className="text-xs text-muted-foreground flex items-center gap-1">

@@ -467,6 +467,7 @@ export default function ThreeStepPayment() {
           // Save total boxes for 100ml bag_type packages
           total_bags: isSelected100mlPackage ? totalBoxes : undefined,
           payment_additional_package_amount: paymentAdditionalPackageAmount,
+          payment_actual_amount: selectedPrice + (paymentAdditionalPackageAmount ?? 0),
         } as any) as any
       );
       toast.success("Payment selection saved");
@@ -518,10 +519,10 @@ export default function ThreeStepPayment() {
         </CardHeader>
         <CardContent className="p-3 sm:p-4 lg:p-6 pt-4 sm:pt-6">
           <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
-            {/* Total Boxes field - shown before package selection */}
+            {/* Total Bags field - shown before package selection */}
             <div className="space-y-1">
               <Label className="text-xs sm:text-sm">
-                Total Boxes <span className="text-destructive">*</span>
+                Total Bags <span className="text-destructive">*</span>
               </Label>
               <Input
                 type="number"

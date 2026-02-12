@@ -512,6 +512,67 @@ export function payoutReducer(state: PayoutState = initialPayoutState, action: P
       return { ...state, loading: true, error: null };
     case PAYOUT_LIST_SUCCESS: {
       const payload = action.payload as any;
+      const looksLikePayout = (value: any) => {
+        if (!value || typeof value !== "object") return false;
+        return (
+          "payment_transaction_id" in value ||
+          "client_unique_id" in value ||
+          "payment_status" in value ||
+          "amount" in value
+        );
+      };
+
+      const extractChildPayouts = (item: any) => {
+        if (!item || typeof item !== "object") return [] as any[];
+        const directCandidates = [
+          item.children,
+          item.records,
+          item.payouts,
+          item.items,
+          item.transactions,
+          item.details,
+          item.list,
+          item.resp,
+          item.data,
+          item.scellcare_records,
+          item.scellcare_payouts,
+        ];
+        for (const candidate of directCandidates) {
+          if (Array.isArray(candidate) && candidate.some(looksLikePayout)) return candidate;
+        }
+
+        // Fallback: scan for any array-of-objects that resembles a payout list.
+        for (const value of Object.values(item)) {
+          if (Array.isArray(value) && value.length > 0 && value.some(looksLikePayout)) {
+            return value as any[];
+          }
+        }
+        return [] as any[];
+      };
+
+      const normalizeScellcareGroup = (item: any) => {
+        const category = String(item?.category ?? "").toLowerCase();
+        if (category !== "scellcare") return item;
+
+        const children = extractChildPayouts(item);
+        if (!children.length) return item;
+
+        const first = children[0] ?? {};
+        const sumAmount = children.reduce((acc: number, c: any) => acc + (typeof c?.amount === "number" ? c.amount : 0), 0);
+
+        return {
+          ...item,
+          children,
+          // Fill missing summary fields for stable UI
+          payment_transaction_id: item?.payment_transaction_id ?? first?.payment_transaction_id,
+          client_unique_id: item?.client_unique_id ?? first?.client_unique_id,
+          payment_status: item?.payment_status ?? first?.payment_status,
+          created_by_name: item?.created_by_name ?? first?.created_by_name,
+          createdAt: item?.createdAt ?? first?.createdAt,
+          amount: typeof item?.amount === "number" ? item.amount : sumAmount || item.amount,
+        };
+      };
+
       const paginationSource = payload?.pagination || payload?.meta?.pagination;
       const pageNo = paginationSource?.page_no ?? paginationSource?.page ?? 1;
       const totalPages = paginationSource?.total_pages ?? paginationSource?.totalPages ?? 1;
@@ -527,10 +588,14 @@ export function payoutReducer(state: PayoutState = initialPayoutState, action: P
             hasPrevPage: pageNo > 1,
           }
         : null;
+
+      const rawList = Array.isArray(payload?.data) ? payload.data : [];
+      const normalizedList = rawList.map((item: any) => normalizeScellcareGroup(item));
+
       return {
         ...state,
         loading: false,
-        list: Array.isArray(payload?.data) ? payload.data : [],
+        list: normalizedList,
         pagination: normalizedPagination,
       };
     }
