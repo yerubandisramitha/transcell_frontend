@@ -354,7 +354,8 @@ export default function PatientEditForm({
         return;
       }
       
-      setMedicalRecordsFiles(files);
+      // Append newly selected files to any already selected ones
+      setMedicalRecordsFiles((prev) => [...prev, ...files]);
       clearError("medicalRecords");
     }
   };

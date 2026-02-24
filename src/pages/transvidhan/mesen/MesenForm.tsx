@@ -1,0 +1,516 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft, Save, Loader2, Upload } from "lucide-react";
+import { useDispatch } from "react-redux";
+import type { AppDispatch } from "@/redux/store";
+import { createMesenCollection, updateMesenCollection } from "@/redux/Action/action";
+import type { MesenCollection, CreateMesenPayload } from "@/services/types/mesen";
+import type { Address } from "@/services/types/transvidan";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { AddressInput } from "@/components/AddressInput";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { uploadFile } from "@/services/api/fileUpload";
+import { toast } from "sonner";
+import { Link } from "react-router-dom";
+
+const emptyAddress: Address = {
+  street_no: "",
+  block: "",
+  area: "",
+  city: "",
+  state: "",
+  pincode: "",
+};
+
+function isAddressFilled(a: Address): boolean {
+  return !!(a.street_no?.trim() && a.block?.trim() && a.area?.trim() && a.city?.trim() && a.state?.trim() && a.pincode?.trim());
+}
+
+type FormState = {
+  patient_name: string;
+  attender_name: string;
+  age_sex: string;
+  contact_number: string;
+  address: Address;
+  doctor_name: string;
+  hospital_name: string;
+  hospital_address: Address;
+  hospital_contact_no: string;
+  diagnosis: string;
+  source_of_cells: string;
+  type_of_cells: string;
+  cost_per_one_million_cells: string;
+  no_of_million_cells_required: string;
+  total_cells: string;
+  cost: string;
+  mode_of_payment: "CASH" | "ONLINE" | "";
+  date_of_dispatch: string;
+  transactionId: string;
+  transactionDate: string;
+  transactionTime: string;
+  receiptLink: string;
+};
+
+const initialForm: FormState = {
+  patient_name: "",
+  attender_name: "",
+  age_sex: "",
+  contact_number: "",
+  address: { ...emptyAddress },
+  doctor_name: "",
+  hospital_name: "",
+  hospital_address: { ...emptyAddress },
+  hospital_contact_no: "",
+  diagnosis: "",
+  source_of_cells: "",
+  type_of_cells: "",
+  cost_per_one_million_cells: "",
+  no_of_million_cells_required: "",
+  total_cells: "",
+  cost: "",
+  mode_of_payment: "",
+  date_of_dispatch: "",
+  transactionId: "",
+  transactionDate: "",
+  transactionTime: "",
+  receiptLink: "",
+};
+
+function fillFormFromRecord(r: MesenCollection | null): FormState {
+  if (!r) return { ...initialForm, address: { ...emptyAddress }, hospital_address: { ...emptyAddress } };
+  return {
+    patient_name: r.patient_name ?? "",
+    attender_name: r.attender_name ?? "",
+    age_sex: r.age_sex ?? "",
+    contact_number: r.contact_number ?? "",
+    address: r.address ? { ...emptyAddress, ...r.address } : { ...emptyAddress },
+    doctor_name: r.doctor_name ?? "",
+    hospital_name: r.hospital_name ?? "",
+    hospital_address: r.hospital_address ? { ...emptyAddress, ...r.hospital_address } : { ...emptyAddress },
+    hospital_contact_no: r.hospital_contact_no ?? "",
+    diagnosis: r.diagnosis ?? "",
+    source_of_cells: r.source_of_cells ?? "",
+    type_of_cells: r.type_of_cells ?? "",
+    cost_per_one_million_cells: r.cost_per_one_million_cells != null ? String(r.cost_per_one_million_cells) : "",
+    no_of_million_cells_required: r.no_of_million_cells_required != null ? String(r.no_of_million_cells_required) : "",
+    total_cells: r.total_cells != null ? String(r.total_cells) : "",
+    cost: r.cost != null ? String(r.cost) : "",
+    mode_of_payment: (r.mode_of_payment as "CASH" | "ONLINE") ?? "",
+    date_of_dispatch: r.date_of_dispatch ?? "",
+    transactionId: r.payment_transaction_id ?? "",
+    transactionDate: r.payment_transaction_datetime ? new Date(r.payment_transaction_datetime).toISOString().slice(0, 10) : "",
+    transactionTime: r.payment_transaction_datetime ? new Date(r.payment_transaction_datetime).toISOString().slice(11, 16) : "",
+    receiptLink: r.payment_receipt_link ?? "",
+  };
+}
+
+interface MesenFormProps {
+  id?: string | null;
+  initialData?: MesenCollection | null;
+  isEdit?: boolean;
+}
+
+export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
+  const navigate = useNavigate();
+  const dispatch = useDispatch<AppDispatch>();
+  const [form, setForm] = useState<FormState>(() => fillFormFromRecord(initialData ?? null));
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [receiptName, setReceiptName] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setForm(fillFormFromRecord(initialData ?? null));
+  }, [initialData]);
+
+  const update = (key: keyof FormState, value: any) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    if (errors[key]) setErrors((prev) => ({ ...prev, [key]: "" }));
+  };
+
+  const handleContactNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, "").slice(0, 10);
+    update("contact_number", value);
+  };
+
+  const handleHospitalContactChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, "").slice(0, 10);
+    update("hospital_contact_no", value);
+  };
+
+  const validate = (): boolean => {
+    const e: Record<string, string> = {};
+    if (!form.patient_name?.trim()) e.patient_name = "Patient name is required";
+    if (!form.attender_name?.trim()) e.attender_name = "Attender name is required";
+    if (!form.age_sex?.trim()) e.age_sex = "Age/Sex is required";
+    if (!form.contact_number?.trim()) e.contact_number = "Contact number is required";
+    else if (!/^\d{10}$/.test(form.contact_number)) e.contact_number = "Contact number must be 10 digits";
+    if (!isAddressFilled(form.address)) e.address = "Complete address is required (all fields)";
+    if (!form.doctor_name?.trim()) e.doctor_name = "Doctor name is required";
+    if (!form.hospital_name?.trim()) e.hospital_name = "Hospital name is required";
+    if (!isAddressFilled(form.hospital_address)) e.hospital_address = "Complete hospital address is required (all fields)";
+    if (!form.hospital_contact_no?.trim()) e.hospital_contact_no = "Hospital contact no is required";
+    else if (!/^\d{10}$/.test(form.hospital_contact_no)) e.hospital_contact_no = "Hospital contact no must be 10 digits";
+    if (!form.diagnosis?.trim()) e.diagnosis = "Diagnosis is required";
+    if (!form.source_of_cells?.trim()) e.source_of_cells = "Source of cells is required";
+    if (!form.type_of_cells?.trim()) e.type_of_cells = "Type of cells is required";
+    if (!form.cost_per_one_million_cells?.trim()) e.cost_per_one_million_cells = "Cost per 1 million cells is required";
+    if (!form.no_of_million_cells_required?.trim()) e.no_of_million_cells_required = "No of million cells required is required";
+    const calcTotal = form.no_of_million_cells_required && Number(form.no_of_million_cells_required) > 0 ? Number(form.no_of_million_cells_required) * 1_000_000 : null;
+    const calcCost = form.cost_per_one_million_cells && form.no_of_million_cells_required && Number(form.cost_per_one_million_cells) * Number(form.no_of_million_cells_required) > 0 ? Number(form.cost_per_one_million_cells) * Number(form.no_of_million_cells_required) : null;
+    if (!form.total_cells?.trim() && !calcTotal) e.total_cells = "Total cells is required (or fill No of million cells)";
+    if (!form.cost?.trim() && !calcCost) e.cost = "Cost is required (or fill Cost per 1M and No of million cells)";
+    if (!form.mode_of_payment) e.mode_of_payment = "Mode of payment is required";
+    if (!form.date_of_dispatch?.trim()) e.date_of_dispatch = "Date of dispatch is required";
+    if (form.mode_of_payment === "ONLINE") {
+      if (!form.transactionId?.trim()) e.transactionId = "Transaction ID is required";
+      if (!form.transactionDate?.trim()) e.transactionDate = "Date is required";
+      if (!form.transactionTime?.trim()) e.transactionTime = "Time is required";
+    }
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  }
+
+  const costPerMillion = form.cost_per_one_million_cells ? Number(form.cost_per_one_million_cells) : 0;
+  const noOfMillion = form.no_of_million_cells_required ? Number(form.no_of_million_cells_required) : 0;
+  const calculatedCost = costPerMillion && noOfMillion ? costPerMillion * noOfMillion : null;
+  const calculatedTotalCells = noOfMillion ? noOfMillion * 1_000_000 : null;
+
+  const buildPayload = (): CreateMesenPayload => {
+    const costNum = form.cost ? Number(form.cost) : (calculatedCost ?? 0);
+    const payload: CreateMesenPayload = {
+      patient_name: form.patient_name || undefined,
+      attender_name: form.attender_name || undefined,
+      age_sex: form.age_sex || undefined,
+      contact_number: form.contact_number || undefined,
+      address: form.address,
+      doctor_name: form.doctor_name || undefined,
+      hospital_name: form.hospital_name || undefined,
+      hospital_address: form.hospital_address,
+      hospital_contact_no: form.hospital_contact_no || undefined,
+      diagnosis: form.diagnosis || undefined,
+      source_of_cells: form.source_of_cells || undefined,
+      type_of_cells: form.type_of_cells || undefined,
+      cost_per_one_million_cells: costPerMillion || undefined,
+      no_of_million_cells_required: noOfMillion || undefined,
+      total_cells: form.total_cells ? Number(form.total_cells) : (calculatedTotalCells ?? undefined),
+      cost: costNum || undefined,
+      mode_of_payment: form.mode_of_payment === "CASH" ? "CASH" : form.mode_of_payment === "ONLINE" ? "ONLINE" : undefined,
+      date_of_dispatch: form.date_of_dispatch || undefined,
+    };
+    if (form.mode_of_payment === "ONLINE") {
+      const txDatetime = form.transactionDate && form.transactionTime
+        ? `${form.transactionDate}T${form.transactionTime}:00.000Z`
+        : undefined;
+      payload.payment_transaction_id = form.transactionId.trim() || undefined;
+      payload.payment_transaction_datetime = txDatetime;
+      payload.payment_receipt_link = form.receiptLink || undefined;
+    }
+    return payload;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) {
+      toast.error("Please fill all required fields");
+      return;
+    }
+    setSaving(true);
+    try {
+      let receiptLink = form.receiptLink;
+      if (form.mode_of_payment === "ONLINE" && receiptFile) {
+        receiptLink = await uploadFile(receiptFile, "transvidan");
+        update("receiptLink", receiptLink);
+      }
+      const payload = buildPayload();
+      if (form.mode_of_payment === "ONLINE" && receiptLink) {
+        (payload as any).payment_receipt_link = receiptLink;
+      }
+      if (isEdit && id) {
+        await dispatch(updateMesenCollection(id, payload));
+        toast.success("Record updated");
+        navigate(`/transvidhan/mesen/view/${id}`);
+      } else {
+        const res = await dispatch(createMesenCollection(payload)) as any;
+        const newId = res?.data?.id ?? res?.data?._id;
+        toast.success("Record created");
+        if (newId) navigate(`/transvidhan/mesen/view/${newId}`);
+        else navigate("/transvidhan/mesen");
+      }
+    } catch (err: any) {
+      toast.error(err?.message ?? "Failed to save");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
+      <Breadcrumb>
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild><Link to="/transvidhan" className="text-xs sm:text-sm">TransVidhan</Link></BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbLink asChild><Link to="/transvidhan/mesen" className="text-xs sm:text-sm">Mesen</Link></BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage className="text-xs sm:text-sm">{isEdit ? "Edit" : "Create"}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+
+      <div className="flex items-center gap-3">
+        <Button variant="ghost" size="icon" onClick={() => navigate("/transvidhan/mesen")} className="h-8 w-8 sm:h-10 sm:w-10">
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+        <h1 className="text-lg sm:text-2xl font-bold">{isEdit ? "Edit Mesen Record" : "Create Mesen Record"}</h1>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Section 1: Patient Demographics */}
+        <Card>
+          <CardHeader className="border-b">
+            <CardTitle className="text-base sm:text-lg">Patient Demographics</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-4 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Patient Name <span className="text-destructive">*</span></Label>
+                <Input
+                  value={form.patient_name}
+                  onChange={(e) => update("patient_name", e.target.value)}
+                  placeholder="Full name"
+                  maxLength={100}
+                  className={errors.patient_name ? "border-destructive" : ""}
+                />
+                {errors.patient_name && <p className="text-xs text-destructive">{errors.patient_name}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label>Attender Name <span className="text-destructive">*</span></Label>
+                <Input
+                  value={form.attender_name}
+                  onChange={(e) => update("attender_name", e.target.value)}
+                  placeholder="Attender / guardian"
+                  maxLength={100}
+                  className={errors.attender_name ? "border-destructive" : ""}
+                />
+                {errors.attender_name && <p className="text-xs text-destructive">{errors.attender_name}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label>Age/Sex <span className="text-destructive">*</span></Label>
+                <Input
+                  value={form.age_sex}
+                  onChange={(e) => update("age_sex", e.target.value)}
+                  placeholder="e.g. 45/M"
+                  maxLength={100}
+                  className={errors.age_sex ? "border-destructive" : ""}
+                />
+                {errors.age_sex && <p className="text-xs text-destructive">{errors.age_sex}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label>Contact Number <span className="text-destructive">*</span></Label>
+                <Input
+                  value={form.contact_number}
+                  onChange={handleContactNumberChange}
+                  placeholder="Phone"
+                  maxLength={10}
+                  className={errors.contact_number ? "border-destructive" : ""}
+                />
+                {errors.contact_number && <p className="text-xs text-destructive">{errors.contact_number}</p>}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Address <span className="text-destructive">*</span></Label>
+              <AddressInput address={form.address} onChange={(a) => update("address", a as Address)} prefix="patient" />
+              {errors.address && <p className="text-xs text-destructive">{errors.address}</p>}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Section 2: Hospital Details */}
+        <Card>
+          <CardHeader className="border-b">
+            <CardTitle className="text-base sm:text-lg">Hospital Details</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-4 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Doctor Name <span className="text-destructive">*</span></Label>
+                <Input
+                  value={form.doctor_name}
+                  onChange={(e) => update("doctor_name", e.target.value)}
+                  maxLength={100}
+                  className={errors.doctor_name ? "border-destructive" : ""}
+                />
+                {errors.doctor_name && <p className="text-xs text-destructive">{errors.doctor_name}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label>Hospital Name <span className="text-destructive">*</span></Label>
+                <Input
+                  value={form.hospital_name}
+                  onChange={(e) => update("hospital_name", e.target.value)}
+                  maxLength={100}
+                  className={errors.hospital_name ? "border-destructive" : ""}
+                />
+                {errors.hospital_name && <p className="text-xs text-destructive">{errors.hospital_name}</p>}
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label>Hospital Address <span className="text-destructive">*</span></Label>
+                <AddressInput address={form.hospital_address} onChange={(a) => update("hospital_address", a as Address)} prefix="hospital" />
+                {errors.hospital_address && <p className="text-xs text-destructive">{errors.hospital_address}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label>Contact No <span className="text-destructive">*</span></Label>
+                <Input
+                  value={form.hospital_contact_no}
+                  onChange={handleHospitalContactChange}
+                  maxLength={10}
+                  className={errors.hospital_contact_no ? "border-destructive" : ""}
+                />
+                {errors.hospital_contact_no && <p className="text-xs text-destructive">{errors.hospital_contact_no}</p>}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Diagnosis (Text Box) <span className="text-destructive">*</span></Label>
+              <Textarea
+                value={form.diagnosis}
+                onChange={(e) => update("diagnosis", e.target.value)}
+                rows={4}
+                placeholder="Diagnosis details"
+                maxLength={500}
+                className={errors.diagnosis ? "border-destructive" : ""}
+              />
+              {errors.diagnosis && <p className="text-xs text-destructive">{errors.diagnosis}</p>}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Source of Cells <span className="text-destructive">*</span></Label>
+                <Input
+                  value={form.source_of_cells}
+                  onChange={(e) => update("source_of_cells", e.target.value)}
+                  placeholder="e.g. Bone marrow"
+                  maxLength={100}
+                  className={errors.source_of_cells ? "border-destructive" : ""}
+                />
+                {errors.source_of_cells && <p className="text-xs text-destructive">{errors.source_of_cells}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label>Type of Cells <span className="text-destructive">*</span></Label>
+                <Input
+                  value={form.type_of_cells}
+                  onChange={(e) => update("type_of_cells", e.target.value)}
+                  placeholder="e.g. Mesenchymal stem cells"
+                  maxLength={100}
+                  className={errors.type_of_cells ? "border-destructive" : ""}
+                />
+                {errors.type_of_cells && <p className="text-xs text-destructive">{errors.type_of_cells}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label>Cost Per 1 Million cells <span className="text-destructive">*</span></Label>
+                <Input type="number" value={form.cost_per_one_million_cells} onChange={(e) => update("cost_per_one_million_cells", e.target.value)} className={errors.cost_per_one_million_cells ? "border-destructive" : ""} />
+                {errors.cost_per_one_million_cells && <p className="text-xs text-destructive">{errors.cost_per_one_million_cells}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label>No of Million Cells Required <span className="text-destructive">*</span></Label>
+                <Input type="number" value={form.no_of_million_cells_required} onChange={(e) => update("no_of_million_cells_required", e.target.value)} className={errors.no_of_million_cells_required ? "border-destructive" : ""} />
+                {errors.no_of_million_cells_required && <p className="text-xs text-destructive">{errors.no_of_million_cells_required}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label>Total Cells <span className="text-destructive">*</span></Label>
+                <Input type="number" value={form.total_cells || (calculatedTotalCells ?? "")} onChange={(e) => update("total_cells", e.target.value)} placeholder={calculatedTotalCells != null ? String(calculatedTotalCells) : ""} className={errors.total_cells ? "border-destructive" : ""} />
+                {errors.total_cells && <p className="text-xs text-destructive">{errors.total_cells}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label>Cost <span className="text-destructive">*</span></Label>
+                <Input type="number" value={form.cost || (calculatedCost ?? "")} onChange={(e) => update("cost", e.target.value)} placeholder={calculatedCost != null ? String(calculatedCost) : ""} className={errors.cost ? "border-destructive" : ""} />
+                {errors.cost && <p className="text-xs text-destructive">{errors.cost}</p>}
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Mode of payment <span className="text-destructive">*</span></Label>
+              <RadioGroup value={form.mode_of_payment} onValueChange={(v) => update("mode_of_payment", v as any)} className="flex gap-4">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <RadioGroupItem value="CASH" />
+                  <span>Cash</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <RadioGroupItem value="ONLINE" />
+                  <span>Online</span>
+                </label>
+              </RadioGroup>
+              {errors.mode_of_payment && <p className="text-xs text-destructive">{errors.mode_of_payment}</p>}
+            </div>
+            {form.mode_of_payment === "ONLINE" && (
+              <div className="rounded-md border p-4 space-y-3">
+                <Label>Online payment details</Label>
+                <div className="space-y-2">
+                  <Label className="text-xs">Transaction ID <span className="text-destructive">*</span></Label>
+                  <Input
+                    value={form.transactionId}
+                    onChange={(e) => update("transactionId", e.target.value)}
+                    placeholder="Transaction ID / UTR"
+                    maxLength={100}
+                    className={errors.transactionId ? "border-destructive" : ""}
+                  />
+                  {errors.transactionId && <p className="text-xs text-destructive">{errors.transactionId}</p>}
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label className="text-xs">Date <span className="text-destructive">*</span></Label>
+                    <Input type="date" value={form.transactionDate} onChange={(e) => update("transactionDate", e.target.value)} className={errors.transactionDate ? "border-destructive" : ""} />
+                    {errors.transactionDate && <p className="text-xs text-destructive">{errors.transactionDate}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-xs">Time <span className="text-destructive">*</span></Label>
+                    <Input type="time" value={form.transactionTime} onChange={(e) => update("transactionTime", e.target.value)} className={errors.transactionTime ? "border-destructive" : ""} />
+                    {errors.transactionTime && <p className="text-xs text-destructive">{errors.transactionTime}</p>}
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-xs">Transaction Receipt</Label>
+                  <input type="file" id="mesen-receipt" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; setReceiptFile(f ?? null); setReceiptName(f?.name ?? ""); }} />
+                  <div className="flex items-center gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => document.getElementById("mesen-receipt")?.click()}>
+                      <Upload className="h-4 w-4 mr-1" /> Choose File
+                    </Button>
+                    <span className="text-sm text-muted-foreground truncate">{receiptName || (form.receiptLink ? "Receipt uploaded" : "No file")}</span>
+                  </div>
+                </div>
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label>Date of dispatch <span className="text-destructive">*</span></Label>
+              <Input type="date" value={form.date_of_dispatch} onChange={(e) => update("date_of_dispatch", e.target.value)} className={errors.date_of_dispatch ? "border-destructive" : ""} />
+              {errors.date_of_dispatch && <p className="text-xs text-destructive">{errors.date_of_dispatch}</p>}
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="flex gap-3">
+          <Button type="submit" disabled={saving}>
+            {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+            Save
+          </Button>
+          <Button type="button" variant="outline" onClick={() => navigate("/transvidhan/mesen")}>
+            Cancel
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

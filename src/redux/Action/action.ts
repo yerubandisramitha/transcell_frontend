@@ -13,6 +13,7 @@ import type {
   CreateTransvidanPayload,
   UpdateTransvidanPayload,
 } from "@/services/types";
+import type { MesenCollection, MesenListParams, CreateMesenPayload, UpdateMesenPayload } from "@/services/types/mesen";
 import type { SalesExecutive, SalesExecutiveListParams } from "@/services/types";
 import type { LoginPayload, LoginResponse, User, ScellcareLead, ScellcareLeadListParams, CreateLeadPayload } from "@/services/types";
 import type { Payout, PayoutListParams } from "@/services/types";
@@ -81,6 +82,19 @@ import {
   TRANSVIDAN_ACCOUNTABILITY_PDF_REQUEST,
   TRANSVIDAN_ACCOUNTABILITY_PDF_SUCCESS,
   TRANSVIDAN_ACCOUNTABILITY_PDF_FAIL,
+  MESEN_LIST_REQUEST,
+  MESEN_LIST_SUCCESS,
+  MESEN_LIST_FAIL,
+  MESEN_DETAILS_REQUEST,
+  MESEN_DETAILS_SUCCESS,
+  MESEN_DETAILS_FAIL,
+  MESEN_CLEAR_SELECTED,
+  MESEN_CREATE_REQUEST,
+  MESEN_CREATE_SUCCESS,
+  MESEN_CREATE_FAIL,
+  MESEN_UPDATE_REQUEST,
+  MESEN_UPDATE_SUCCESS,
+  MESEN_UPDATE_FAIL,
   DASHBOARD_DATA_REQUEST,
   DASHBOARD_DATA_SUCCESS,
   DASHBOARD_DATA_FAIL,
@@ -242,6 +256,7 @@ import {
 import { apiCall, scellcareCall, fileUploadCall,telephonyCall } from "@/redux/http";
 import { pregenApi } from "@/services/api/pregen";
 import { transvidanApi } from "@/services/api/transvidan";
+import { mesenCollectionApi } from "@/services/api/transvidan/mesen";
 
 const normalizeRoleValue = (role: unknown): string => {
   if (typeof role === "string") {
@@ -1174,6 +1189,17 @@ export const listPregenPaymentTypes = (params?: { category_type?: string; page_n
   }
 };
 
+export const bulkUpdatePregenPaymentDurations = (payload:any) => async () => {
+  try {
+    await apiCall<any>("/payment_type/bulk_update", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  } catch (error: any) {
+    throw error;
+  }
+};
+
 // Transvidan workflow thunks
 export const listTransvidanCases = (params?: TransvidanListParams) => async (dispatch: Dispatch) => {
   try {
@@ -1256,6 +1282,61 @@ export const deleteTransvidanCase = (id: number | string) => async (dispatch: Di
   } catch (error: any) {
     const message = error?.message || "Failed to delete transvidan case";
     dispatch({ type: TRANSVIDAN_DELETE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+// Mesen collection (Transvidhan)
+export const listMesenCollection = (params?: MesenListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: MESEN_LIST_REQUEST });
+    const response = await mesenCollectionApi.list(params);
+    dispatch({ type: MESEN_LIST_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch mesen collection";
+    dispatch({ type: MESEN_LIST_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const getMesenCollection = (id: number | string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: MESEN_DETAILS_REQUEST });
+    const response = await mesenCollectionApi.get(id);
+    dispatch({ type: MESEN_DETAILS_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch mesen record";
+    dispatch({ type: MESEN_DETAILS_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const clearSelectedMesenCollection = () => ({ type: MESEN_CLEAR_SELECTED });
+
+export const createMesenCollection = (payload: CreateMesenPayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: MESEN_CREATE_REQUEST });
+    const response = await mesenCollectionApi.create(payload);
+    dispatch({ type: MESEN_CREATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to create mesen record";
+    dispatch({ type: MESEN_CREATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const updateMesenCollection = (id: number | string, payload: UpdateMesenPayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: MESEN_UPDATE_REQUEST });
+    const response = await mesenCollectionApi.update(id, payload);
+    dispatch({ type: MESEN_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to update mesen record";
+    dispatch({ type: MESEN_UPDATE_FAIL, payload: message });
     throw error;
   }
 };
@@ -1551,6 +1632,21 @@ export type TransvidanActions =
   | { type: typeof TRANSVIDAN_ACCOUNTABILITY_PDF_REQUEST }
   | { type: typeof TRANSVIDAN_ACCOUNTABILITY_PDF_SUCCESS; payload: any }
   | { type: typeof TRANSVIDAN_ACCOUNTABILITY_PDF_FAIL; payload: string };
+
+export type MesenActions =
+  | { type: typeof MESEN_LIST_REQUEST }
+  | { type: typeof MESEN_LIST_SUCCESS; payload: any }
+  | { type: typeof MESEN_LIST_FAIL; payload: string }
+  | { type: typeof MESEN_DETAILS_REQUEST }
+  | { type: typeof MESEN_DETAILS_SUCCESS; payload: ApiResponse<MesenCollection> }
+  | { type: typeof MESEN_DETAILS_FAIL; payload: string }
+  | { type: typeof MESEN_CLEAR_SELECTED }
+  | { type: typeof MESEN_CREATE_REQUEST }
+  | { type: typeof MESEN_CREATE_SUCCESS; payload: ApiResponse<MesenCollection> }
+  | { type: typeof MESEN_CREATE_FAIL; payload: string }
+  | { type: typeof MESEN_UPDATE_REQUEST }
+  | { type: typeof MESEN_UPDATE_SUCCESS; payload: ApiResponse<MesenCollection> }
+  | { type: typeof MESEN_UPDATE_FAIL; payload: string };
 
 export type DashboardActions =
   | { type: typeof DASHBOARD_DATA_REQUEST }

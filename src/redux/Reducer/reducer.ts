@@ -18,7 +18,9 @@ import {
   initialPregenState, 
   type PregenState, 
   initialTransvidanState, 
-  type TransvidanState, 
+  type TransvidanState,
+  initialMesenState,
+  type MesenState, 
   initialUserState, 
   type UserState,
   initialDashboardState, 
@@ -45,7 +47,8 @@ import type {
   PayoutActions, 
   RoleActions,
   PregenActions, 
-  TransvidanActions, 
+  TransvidanActions,
+  MesenActions, 
   UserActions,
   DashboardActions, 
   LeadDashboardActions, 
@@ -165,6 +168,19 @@ import {
   TRANSVIDAN_DELETE_REQUEST,
   TRANSVIDAN_DELETE_SUCCESS,
   TRANSVIDAN_DELETE_FAIL,
+  MESEN_LIST_REQUEST,
+  MESEN_LIST_SUCCESS,
+  MESEN_LIST_FAIL,
+  MESEN_DETAILS_REQUEST,
+  MESEN_DETAILS_SUCCESS,
+  MESEN_DETAILS_FAIL,
+  MESEN_CLEAR_SELECTED,
+  MESEN_CREATE_REQUEST,
+  MESEN_CREATE_SUCCESS,
+  MESEN_CREATE_FAIL,
+  MESEN_UPDATE_REQUEST,
+  MESEN_UPDATE_SUCCESS,
+  MESEN_UPDATE_FAIL,
   PAYOUT_LIST_REQUEST,
   PAYOUT_LIST_SUCCESS,
   PAYOUT_LIST_FAIL,
@@ -751,6 +767,65 @@ export function transvidanReducer(state: TransvidanState = initialTransvidanStat
     case TRANSVIDAN_CREATE_FAIL:
     case TRANSVIDAN_UPDATE_FAIL:
     case TRANSVIDAN_DELETE_FAIL:
+      return { ...state, error: action.payload };
+    default:
+      return state;
+  }
+}
+
+export function mesenReducer(state: MesenState = initialMesenState, action: MesenActions): MesenState {
+  switch (action.type) {
+    case MESEN_LIST_REQUEST:
+      return { ...state, listLoading: true, error: null };
+    case MESEN_LIST_SUCCESS: {
+      const payload = action.payload as any;
+      const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      let normalizedPagination = null;
+      if (paginationSource) {
+        const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
+        const totalPages = paginationSource.total_pages ?? paginationSource.totalPages ?? 1;
+        const perPage = paginationSource.per_page ?? paginationSource.limit ?? 10;
+        const totalRows = paginationSource.total_rows ?? paginationSource.total ?? payload?.data?.length ?? 0;
+        normalizedPagination = {
+          total: totalRows,
+          page: pageNo,
+          limit: perPage,
+          totalPages,
+          hasNextPage: pageNo < totalPages,
+          hasPrevPage: pageNo > 1,
+        };
+      }
+      return { ...state, listLoading: false, list: payload?.data ?? [], pagination: normalizedPagination };
+    }
+    case MESEN_LIST_FAIL:
+      return { ...state, listLoading: false, error: action.payload };
+    case MESEN_DETAILS_REQUEST:
+      return { ...state, detailsLoading: true, error: null };
+    case MESEN_DETAILS_SUCCESS: {
+      const payload = action.payload as any;
+      const item = payload?.data ?? null;
+      return { ...state, detailsLoading: false, selected: item };
+    }
+    case MESEN_DETAILS_FAIL:
+      return { ...state, detailsLoading: false, error: action.payload };
+    case MESEN_CLEAR_SELECTED:
+      return { ...state, selected: null };
+    case MESEN_CREATE_REQUEST:
+    case MESEN_UPDATE_REQUEST:
+      return { ...state, error: null };
+    case MESEN_CREATE_SUCCESS:
+    case MESEN_UPDATE_SUCCESS: {
+      const payload = action.payload as any;
+      const item = payload?.data;
+      if (!item) return state;
+      const exists = state.list.some((i) => (i.id ?? (i as any)._id) === (item.id ?? (item as any)._id));
+      const updatedList = exists
+        ? state.list.map((i) => ((i.id ?? (i as any)._id) === (item.id ?? (item as any)._id) ? item : i))
+        : [item, ...state.list];
+      return { ...state, selected: item, list: updatedList };
+    }
+    case MESEN_CREATE_FAIL:
+    case MESEN_UPDATE_FAIL:
       return { ...state, error: action.payload };
     default:
       return state;

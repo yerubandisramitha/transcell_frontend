@@ -52,7 +52,7 @@ const LoginMethod = () => {
     { label: "Pregen Technical", value: "PREGEN_TECHNICAL" },
     { label: "Transvidan Technical", value: "TRANSVIDAN_TECHNICAL" },
     { label: "Relationship Manager", value: "RELATIONSHIP_MANAGER" },
-    { label: "Scellcare Lead", value: "SCELLCARE_LEAD" },
+    { label: "Client-Scellcare", value: "SCELLCARE_LEAD" },
     { label: "Pregen", value: "PREGEN" },
   ];
 

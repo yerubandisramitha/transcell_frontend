@@ -93,6 +93,7 @@ export interface PregenClient {
   omics_data_url?: string;
   final_report_url?: string;
   report_summary?: string;
+  raw_data_url?: string;
   consent_signature_url?: string;
   source?: string;
   enrollment_step?: PregenStage;

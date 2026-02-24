@@ -155,6 +155,7 @@ export interface TechnicalProcessing {
   storage_frame_no?: string;
   storage_slot_no?: string;
   report_generated?: boolean;
+  received_volume?: string;
 }
 
 export interface ScellcareLead {

@@ -140,6 +140,7 @@ export interface TransvidanCase {
   payment_transaction_status?: "SUCCESS" | "PENDING" | "FAILED";
   payment_receipt_link?: string;
   payment_transaction_notes?: string;
+  payment_actual_final_amount?: number;
 
   sample_collection_datetime?: string; // ISO string
   sample_received_datetime?: string; // ISO string
@@ -163,6 +164,7 @@ export interface TransvidanCase {
 
     // Storage
     volume_per_bag_ml?: number;
+    volume_per_bag_ml_list?: number[];
     cryopreservation_expiry_date?: string; // YYYY-MM-DD
   };
   total_cassettes_dispatched?: number;
@@ -172,6 +174,8 @@ export interface TransvidanCase {
     delivery_hospital_details_demographics?: string;
     doctor_details_demographics?: string;
     logistics_details?: string;
+    volume_per_bag_ml?: number;
+    volume_per_bag_ml_list?: number[];
   };
   total_bags?: number;
 }

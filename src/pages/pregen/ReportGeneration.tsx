@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Send,
   Clock,
+  Eye,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -61,6 +62,8 @@ export default function ReportGeneration() {
   // Mock upload success state
   const [uploadSuccess, setUploadSuccess] = useState(false);
   const [existingReportUrl, setExistingReportUrl] = useState<string | null>(null);
+  const [rawDataFile, setRawDataFile] = useState<File | null>(null);
+  const [existingRawDataUrl, setExistingRawDataUrl] = useState<string | null>(null);
   const updateMutation = useMutation({
     mutationFn: (payload: Partial<PregenClient>) =>
       pregenApi.update(clientId!, payload),
@@ -97,6 +100,7 @@ export default function ReportGeneration() {
     setSummary(clientResponse.report_summary || "");
     setExistingReportUrl(clientResponse.final_report_url || null);
     setUploadSuccess(Boolean(clientResponse.final_report_url));
+    setExistingRawDataUrl(clientResponse.raw_data_url || null);
   }, [clientResponse]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -109,6 +113,15 @@ export default function ReportGeneration() {
       if (errors.reportFile) {
         setErrors((prev) => ({ ...prev, reportFile: undefined }));
       }
+    }
+  };
+
+  const handleRawDataFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files ? e.target.files[0] : null;
+    setRawDataFile(file);
+    if (file) {
+      setExistingRawDataUrl(null);
+      toast.success("Raw data file selected.");
     }
   };
 
@@ -251,9 +264,19 @@ export default function ReportGeneration() {
         return;
       }
     }
+    let rawDataUrl = existingRawDataUrl || undefined;
+    if (rawDataFile) {
+      try {
+        rawDataUrl = await uploadFile(rawDataFile, "pregen");
+      } catch (err) {
+        toast.error("Failed to upload the raw data file.");
+        return;
+      }
+    }
     const payload: Partial<PregenClient> = {
       final_report_url: reportUrl,
       report_summary: summary,
+      raw_data_url: rawDataUrl,
       enrollment_step: "report-generated",
       status: "Report Generated",
     };
@@ -420,6 +443,76 @@ export default function ReportGeneration() {
               </div>
             </div>
           )}
+
+          {/* Raw Data Upload */}
+          <div className="space-y-2 sm:space-y-3">
+            <Label htmlFor="raw-data-upload" className="text-sm">
+              Raw Data (optional)
+            </Label>
+            <div className="border-2 border-dashed border-border rounded-lg p-4 sm:p-6 text-center hover:border-primary/50 transition-colors relative">
+              <Upload className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground mx-auto mb-2" />
+              <p className="text-xs sm:text-sm font-medium text-foreground mb-1">
+                Upload raw data file
+              </p>
+              <p className="text-[10px] sm:text-xs text-muted-foreground mb-3">
+                PDF, CSV, or ZIP (Max 50MB)
+              </p>
+              <Button type="button" variant="outline" asChild className="h-8 sm:h-9 text-xs sm:text-sm">
+                <Label htmlFor="raw-data-upload-input" className="cursor-pointer">
+                  <Upload className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                  Choose Raw Data File
+                </Label>
+              </Button>
+              <Input
+                id="raw-data-upload-input"
+                type="file"
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                onChange={handleRawDataFileChange}
+                accept=".pdf,.csv,.zip,application/pdf,text/csv,application/zip"
+              />
+            </div>
+            {(existingRawDataUrl || rawDataFile) && (
+              <div className="border rounded-lg p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <FileText className="h-4 w-4 sm:h-5 sm:w-5 text-primary shrink-0" />
+                  <p className="text-xs sm:text-sm font-medium truncate">
+                    {rawDataFile?.name || "Raw_Data"}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {existingRawDataUrl && (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-xs"
+                        onClick={() => window.open(existingRawDataUrl, "_blank", "noopener,noreferrer")}
+                      >
+                        <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1" />
+                        View
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-xs"
+                        asChild
+                      >
+                        <a href={existingRawDataUrl} download target="_blank" rel="noopener noreferrer">
+                          <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1" />
+                          Download
+                        </a>
+                      </Button>
+                    </>
+                  )}
+                  {rawDataFile && !existingRawDataUrl && (
+                    <p className="text-xs text-muted-foreground">Will be saved when you send report</p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Report Summary */}
           <div className="space-y-1.5 sm:space-y-2">

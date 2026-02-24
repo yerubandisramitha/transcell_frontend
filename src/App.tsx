@@ -33,6 +33,10 @@ import ThreeStepPayment from "./pages/transvidhan/TransvidhanPayment";
 import ThreeStepSampleReceived from "./pages/transvidhan/TransvidhanSampleReceived";
 import ThreeStepProductRetrieval from "./pages/transvidhan/TransvidhanProductRetrieval";
 import FollowUp1 from "./pages/transvidhan/FollowUp1";
+import MesenList from "./pages/transvidhan/mesen/MesenList";
+import MesenCreate from "./pages/transvidhan/mesen/MesenCreate";
+import MesenView from "./pages/transvidhan/mesen/MesenView";
+import MesenEdit from "./pages/transvidhan/mesen/MesenEdit";
 import FollowUp2 from "./pages/transvidhan/FollowUp2";
 import FollowUp3 from "./pages/transvidhan/FollowUp3";
 import PatientView from "./pages/transvidhan/PatientView";
@@ -130,6 +134,10 @@ const App = () => (
             <Route path="/pregen/omics-data" element={<OmicsData />} />
             <Route path="/pregen/report" element={<ReportGeneration />} />
             <Route path="/transvidhan" element={<TransVidhan />} />
+            <Route path="/transvidhan/mesen" element={<MesenList />} />
+            <Route path="/transvidhan/mesen/create" element={<MesenCreate />} />
+            <Route path="/transvidhan/mesen/view/:id" element={<MesenView />} />
+            <Route path="/transvidhan/mesen/edit/:id" element={<MesenEdit />} />
             <Route path="/transvidhan/patient-enrollment" element={<PatientEnrollment />} />
             <Route path="/transvidhan/patient-enrollment/:id" element={<PatientEnrollment />} />
             <Route path="/transvidhan/donor-selection/:id" element={<DonorSelection />} />

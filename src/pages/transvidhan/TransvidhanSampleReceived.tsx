@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import { getTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Plus, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -46,6 +46,34 @@ const addYears = (d: Date, years: number) => {
   const out = new Date(d);
   out.setFullYear(out.getFullYear() + years);
   return out;
+};
+
+// Allow up to 5 digits before decimal and 2 digits after.
+// Only digits and a single '.' are allowed, and value cannot start with '.'.
+const sanitizeVolumeInput = (value: string): string => {
+  // Keep only digits and dots
+  let v = value.replace(/[^0-9.]/g, "");
+  // Disallow starting with '.'
+  if (v.startsWith(".")) v = v.slice(1);
+  if (!v) return v;
+
+  // Detect a trailing '.' with no decimals yet so we can preserve it
+  const dotIndex = v.indexOf(".");
+  const hasTrailingDot = dotIndex !== -1 && dotIndex === v.length - 1;
+
+  const parts = v.split(".");
+  const intRaw = parts[0] ?? "";
+  const decimalsRaw = parts.slice(1).join(""); // merge any extra dots part
+
+  const intPart = intRaw.slice(0, 5);
+  const decPart = decimalsRaw.slice(0, 2);
+
+  if (hasTrailingDot && decPart.length === 0) {
+    // User typed e.g. "1." — keep the dot while no decimals yet
+    return intPart ? `${intPart}.` : "";
+  }
+
+  return decPart ? `${intPart}.${decPart}` : intPart;
 };
 
 // returns max duration like {unit:"years", value:3} from "1-3 Years"
@@ -111,7 +139,8 @@ export default function ThreeStepSampleReceived() {
   const [totalCd34, setTotalCd34] = useState<string>("");
   const [viabilityCd34Percent, setViabilityCd34Percent] = useState<string>("");
   const [finalProductVolumeMl, setFinalProductVolumeMl] = useState<string>("");
-  const [volumePerBagMl, setVolumePerBagMl] = useState<string>("");
+  const [volumePerBagMlList, setVolumePerBagMlList] = useState<string[]>([]);
+  const [newVolumePerBagMl, setNewVolumePerBagMl] = useState<string>("");
   const [cryoExpiryDate, setCryoExpiryDate] = useState("");
 
   const isViewOnly = useMemo(() => {
@@ -170,7 +199,14 @@ export default function ThreeStepSampleReceived() {
     if (!totalCd34 && par.total_cd34_count_cells_per_ul != null) setTotalCd34(String(par.total_cd34_count_cells_per_ul));
     if (!viabilityCd34Percent && par.viability_cd34_percent != null) setViabilityCd34Percent(String(par.viability_cd34_percent));
     if (!finalProductVolumeMl && par.final_product_volume_ml != null) setFinalProductVolumeMl(String(par.final_product_volume_ml));
-    if (!volumePerBagMl && par.volume_per_bag_ml != null) setVolumePerBagMl(String(par.volume_per_bag_ml));
+    if (volumePerBagMlList.length === 0) {
+      const list = (par as any).volume_per_bag_ml_list as number[] | undefined;
+      if (Array.isArray(list) && list.length > 0) {
+        setVolumePerBagMlList(list.map((n) => String(n)));
+      } else if (par.volume_per_bag_ml != null) {
+        setVolumePerBagMlList([String(par.volume_per_bag_ml)]);
+      }
+    }
     if (!cryoExpiryDate && par.cryopreservation_expiry_date) setCryoExpiryDate(par.cryopreservation_expiry_date);
   }, [
     caseData,
@@ -192,7 +228,7 @@ export default function ThreeStepSampleReceived() {
     totalCd34,
     viabilityCd34Percent,
     finalProductVolumeMl,
-    volumePerBagMl,
+    volumePerBagMlList,
     cryoExpiryDate,
   ]);
 
@@ -280,12 +316,28 @@ export default function ThreeStepSampleReceived() {
       ["Total CD34 Count (Cells/μL)", totalCd34],
       ["Viability of CD34% (%)", viabilityCd34Percent],
       ["Final Product Volume (mL)", finalProductVolumeMl],
-      ["Volume / Bag (mL)", volumePerBagMl],
     ];
     for (const [label, val] of requiredNumbers) {
       const n = Number(val);
       if (val === "" || Number.isNaN(n)) {
         toast.error(`${label} is required (Product Accountability Record).`);
+        return;
+      }
+    }
+
+    const nonEmptyVolumes = volumePerBagMlList.filter((v) => v.trim() !== "");
+    if (nonEmptyVolumes.length === 0) {
+      toast.error("At least one Volume / Bag (mL) is required (Product Accountability Record).");
+      return;
+    }
+    for (const v of nonEmptyVolumes) {
+      const n = Number(v);
+      if (v === "" || Number.isNaN(n)) {
+        toast.error("All Volume / Bag (mL) values must be valid numbers.");
+        return;
+      }
+      if (n <= 0) {
+        toast.error("Volume / Bag (mL) values must be greater than 0.");
         return;
       }
     }
@@ -315,7 +367,8 @@ export default function ThreeStepSampleReceived() {
             total_cd34_count_cells_per_ul: Number(totalCd34),
             viability_cd34_percent: Number(viabilityCd34Percent),
             final_product_volume_ml: Number(finalProductVolumeMl),
-            volume_per_bag_ml: Number(volumePerBagMl),
+            volume_per_bag_ml: Number(nonEmptyVolumes[0]),
+            volume_per_bag_ml_list: nonEmptyVolumes.map((v) => Number(v)),
             cryopreservation_expiry_date: cryoExpiryDate,
           },
 
@@ -646,14 +699,70 @@ export default function ThreeStepSampleReceived() {
                   <Label className="text-xs sm:text-sm">
                     Volume / Bag (mL) <span className="text-destructive">*</span>
                   </Label>
-                  <Input
-                    type="number"
-                    value={volumePerBagMl}
-                    onChange={(e) => setVolumePerBagMl(e.target.value)}
-                    placeholder="mL"
-                    disabled={detailsLoading || isViewOnly}
-                    className="h-9 sm:h-10 text-sm"
-                  />
+                  {/* chips showing added volumes */}
+                  {volumePerBagMlList.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {volumePerBagMlList.map((val, idx) => (
+                        <div
+                          key={`${val}-${idx}`}
+                          className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 text-xs"
+                        >
+                          <span>{val} mL</span>
+                          {!isViewOnly && (
+                            <button
+                              type="button"
+                              className="inline-flex items-center justify-center rounded-full hover:bg-emerald-100"
+                              onClick={() =>
+                                setVolumePerBagMlList((prev) =>
+                                  prev.filter((_, i) => i !== idx)
+                                )
+                              }
+                              disabled={detailsLoading}
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {/* input + plus to add new volume */}
+                  {!isViewOnly && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <Input
+                        type="text"
+                        inputMode="decimal"
+                        value={newVolumePerBagMl}
+                        onChange={(e) => setNewVolumePerBagMl(sanitizeVolumeInput(e.target.value))}
+                        placeholder="mL"
+                        disabled={detailsLoading}
+                        className="h-9 sm:h-10 text-sm max-w-[200px]"
+                      />
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        className="h-8 w-8"
+                        disabled={detailsLoading}
+                        onClick={() => {
+                          const raw = newVolumePerBagMl.trim();
+                          const n = Number(raw);
+                          if (!raw || Number.isNaN(n)) {
+                            toast.error("Enter a valid Volume / Bag (mL) before adding.");
+                            return;
+                          }
+                          if (n <= 0) {
+                            toast.error("Volume / Bag (mL) must be greater than 0.");
+                            return;
+                          }
+                          setVolumePerBagMlList((prev) => [...prev, raw]);
+                          setNewVolumePerBagMl("");
+                        }}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
 
                 {/* <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">

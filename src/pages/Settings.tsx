@@ -171,7 +171,7 @@ export default function Settings() {
         </Link>
 
         {/* Payment Providers - Available for admin/master */}
-        {/* {isAdminOrMaster && (
+      {isAdminOrMaster && (
           <Link to="/settings/payment-providers">
             <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
               <CardHeader className="p-3 sm:p-4 lg:p-6">
@@ -192,10 +192,10 @@ export default function Settings() {
               </CardContent>
             </Card>
           </Link>
-        )} */}
+        )} 
 
         {/* Email and SMS Services - Available for admin/master */}
-        {/* {isAdminOrMaster && (
+       {isAdminOrMaster && (
           <Link to="/settings/email-sms-services">
             <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
               <CardHeader className="p-3 sm:p-4 lg:p-6">
@@ -216,7 +216,7 @@ export default function Settings() {
               </CardContent>
             </Card>
           </Link>
-        )} */}
+        )} 
       </div>
     </div>
   );

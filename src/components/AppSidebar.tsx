@@ -25,10 +25,37 @@ import TranscellLogo from "@/assets/TranscellBiosciencesLogo.JPG";
 
 // Map of module names from API to navigation items
 const allNavItems = [
-  { path: "/dashboard", icon: LayoutDashboard, label: "Dashboard", moduleName: "Dashboard" },
-  { path: "/scellcare", icon: Microscope, label: "ScellCare", moduleName: "Scellcare" },
-  { path: "/pregen", icon: FlaskConical, label: "Pregen", moduleName: "Pregen" },
-  { path: "/transvidhan", icon: Stethoscope, label: "TransVidhan", moduleName: "TransVidhan" },
+  {
+    path: "/dashboard",
+    icon: LayoutDashboard,
+    label: "Dashboard",
+    moduleName: "Dashboard",
+  },
+  {
+    path: "/scellcare",
+    icon: Microscope,
+    label: "ScellCare",
+    moduleName: "Scellcare",
+  },
+  {
+    path: "/pregen",
+    icon: FlaskConical,
+    label: "Pregen",
+    moduleName: "Pregen",
+  },
+  {
+    path: "/transvidhan",
+    icon: Stethoscope,
+    label: "TransVidhan",
+    moduleName: "TransVidhan",
+    // Subtabs under TransVidhan
+    children: [
+      {
+        path: "/transvidhan/mesen",
+        label: "Mesen",
+      },
+    ],
+  },
 ];
 
 export function AppSidebar() {
@@ -68,6 +95,7 @@ export function AppSidebar() {
   // This prevents Settings pages (Role Management) from overwriting `state.role.list`
   // and accidentally changing sidebar visibility.
   const [cachedModulePermissions, setCachedModulePermissions] = useState<Record<string, boolean>>({});
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [profileImgFailed, setProfileImgFailed] = useState(false);
 
   useEffect(() => {
@@ -93,6 +121,23 @@ export function AppSidebar() {
 
     setCachedModulePermissions(permissions);
   }, [roles, userRole]);
+
+  // Auto-expand groups when a child route is active
+  useEffect(() => {
+    allNavItems.forEach((item) => {
+      const hasChildren = Array.isArray((item as any).children) && (item as any).children.length > 0;
+      if (!hasChildren) return;
+
+      const children = (item as any).children as { path: string; label: string }[];
+      const matchesChild = children.some((child) => location.pathname.startsWith(child.path));
+
+      if (matchesChild) {
+        setExpandedGroups((prev) =>
+          prev[item.path] ? prev : { ...prev, [item.path]: true }
+        );
+      }
+    });
+  }, [location.pathname]);
 
   // Filter nav items based on permissions - only show items where is_view is true
   const navItems = useMemo(() => {
@@ -127,7 +172,7 @@ export function AppSidebar() {
   console.log("user",user);
 
   return (
-    <Sidebar collapsible="icon" className="z-50">
+    <Sidebar collapsible="icon" className="z-50 overflow-x-hidden">
       <SidebarContent>
         {/* Logo Section */}
         <div className="h-16 flex items-center px-4 border-b">
@@ -158,8 +203,63 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {navItems.map((item) => {
-                const isActive = location.pathname === item.path;
                 const Icon = item.icon;
+                const hasChildren = Array.isArray((item as any).children) && (item as any).children.length > 0;
+                const isGroupActive =
+                  location.pathname === item.path ||
+                  (hasChildren &&
+                    (item as any).children.some(
+                      (child: { path: string }) => location.pathname.startsWith(child.path)
+                    ));
+                const isExpanded = !!expandedGroups[item.path];
+
+                if (hasChildren) {
+                  const children = (item as any).children as { path: string; label: string }[];
+
+                  return (
+                    <SidebarMenuItem key={item.path}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isGroupActive}
+                        tooltip={collapsed ? item.label : undefined}
+                        onClick={() =>
+                          setExpandedGroups((prev) => ({
+                            ...prev,
+                            [item.path]: !prev[item.path],
+                          }))
+                        }
+                      >
+                        <NavLink to={item.path}>
+                          <Icon className="h-4 w-4" />
+                          <span>{item.label}</span>
+                        </NavLink>
+                      </SidebarMenuButton>
+
+                      {!collapsed && isExpanded && (
+                        <SidebarMenu className="mt-1 space-y-1 pl-5 border-l border-border/30 overflow-x-hidden">
+                          {children.map((child) => {
+                            const isChildActive = location.pathname === child.path;
+                            return (
+                              <SidebarMenuItem key={child.path}>
+                                <SidebarMenuButton
+                                  asChild
+                                  isActive={isChildActive}
+                                  tooltip={undefined}
+                                >
+                                  <NavLink to={child.path}>
+                                    <span className="text-xs">{child.label}</span>
+                                  </NavLink>
+                                </SidebarMenuButton>
+                              </SidebarMenuItem>
+                            );
+                          })}
+                        </SidebarMenu>
+                      )}
+                    </SidebarMenuItem>
+                  );
+                }
+
+                const isActive = location.pathname === item.path;
 
                 return (
                   <SidebarMenuItem key={item.path}>

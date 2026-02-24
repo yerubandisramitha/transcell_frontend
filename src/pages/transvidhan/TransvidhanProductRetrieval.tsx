@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import { generateTransvidanAccountabilityPdf, getTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
-import { ArrowLeft, Save, Upload } from "lucide-react";
+import { ArrowLeft, Save, Upload, X, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -38,6 +38,30 @@ const joinDateTime = (date: string, time: string) => {
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const formatYMD = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
+// Allow up to 5 digits before decimal and 2 digits after.
+// Only digits and a single '.' are allowed, and value cannot start with '.'.
+const sanitizeVolumeInput = (value: string): string => {
+  let v = value.replace(/[^0-9.]/g, "");
+  if (v.startsWith(".")) v = v.slice(1);
+  if (!v) return v;
+
+  const dotIndex = v.indexOf(".");
+  const hasTrailingDot = dotIndex !== -1 && dotIndex === v.length - 1;
+
+  const parts = v.split(".");
+  const intRaw = parts[0] ?? "";
+  const decimalsRaw = parts.slice(1).join("");
+
+  const intPart = intRaw.slice(0, 5);
+  const decPart = decimalsRaw.slice(0, 2);
+
+  if (hasTrailingDot && decPart.length === 0) {
+    return intPart ? `${intPart}.` : "";
+  }
+
+  return decPart ? `${intPart}.${decPart}` : intPart;
+};
+
 export default function ThreeStepProductRetrieval() {
   const navigate = useNavigate();
   const { id: caseId } = useParams<{ id: string }>();
@@ -66,6 +90,8 @@ export default function ThreeStepProductRetrieval() {
   const todayDate = useMemo(() => formatYMD(new Date()), []);
 
   const totalCryoPreserved = Number((caseData as any)?.total_cassettes_cryo_preserved);
+  const [volumePerBagMlList, setVolumePerBagMlList] = useState<string[]>([]);
+  const [newVolumePerBagMl, setNewVolumePerBagMl] = useState<string>("");
 
   useEffect(() => {
     if (caseId) dispatch(getTransvidanCase(caseId));
@@ -87,6 +113,15 @@ export default function ThreeStepProductRetrieval() {
     if (!totalCassettesDispatched && typeof (caseData as any).total_cassettes_dispatched === "number")
       setTotalCassettesDispatched(String((caseData as any).total_cassettes_dispatched));
     if (!logisticsDetails && pr.logistics_details) setLogisticsDetails(pr.logistics_details);
+
+    if (volumePerBagMlList.length === 0) {
+      const list = pr.volume_per_bag_ml_list as number[] | undefined;
+      if (Array.isArray(list) && list.length > 0) {
+        setVolumePerBagMlList(list.map((n) => String(n)));
+      } else if (pr.volume_per_bag_ml != null) {
+        setVolumePerBagMlList([String(pr.volume_per_bag_ml)]);
+      }
+    }
   }, [
     caseData,
     retrievalDate,
@@ -95,6 +130,7 @@ export default function ThreeStepProductRetrieval() {
     doctorDemographics,
     totalCassettesDispatched,
     logisticsDetails,
+    volumePerBagMlList,
   ]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -153,6 +189,7 @@ export default function ThreeStepProductRetrieval() {
     }
 
     const remainingAfterDispatch = totalCryoPreserved - dispatchedCount;
+    const nonEmptyVolumes = volumePerBagMlList.filter((v) => v.trim() !== "");
 
     try {
       if (docFile) {
@@ -169,6 +206,12 @@ export default function ThreeStepProductRetrieval() {
             delivery_hospital_details_demographics: deliveryHospitalDemographics.trim(),
             doctor_details_demographics: doctorDemographics.trim(),
             logistics_details: logisticsDetails.trim(),
+            ...(nonEmptyVolumes.length
+              ? {
+                  volume_per_bag_ml: Number(nonEmptyVolumes[0]),
+                  volume_per_bag_ml_list: nonEmptyVolumes.map((v) => Number(v)),
+                }
+              : {}),
           },
 
           enrollment_step: "product-shipment",
@@ -364,6 +407,73 @@ export default function ThreeStepProductRetrieval() {
                     min={0}
                     className="h-9 sm:h-10 text-sm"
                   />
+                </div>
+                <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                  <Label className="text-xs sm:text-sm">
+                    Volume / Bag (mL)
+                  </Label>
+                  {volumePerBagMlList.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {volumePerBagMlList.map((val, idx) => (
+                        <div
+                          key={`${val}-${idx}`}
+                          className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 text-xs"
+                        >
+                          <span>{val} mL</span>
+                          {!isViewOnly && (
+                            <button
+                              type="button"
+                              className="inline-flex items-center justify-center rounded-full hover:bg-emerald-100"
+                              onClick={() =>
+                                setVolumePerBagMlList((prev) =>
+                                  prev.filter((_, i) => i !== idx)
+                                )
+                              }
+                              disabled={detailsLoading}
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {!isViewOnly && (
+                    <div className="mt-2 flex items-center gap-2">
+                      <Input
+                        type="text"
+                        inputMode="decimal"
+                        value={newVolumePerBagMl}
+                        onChange={(e) => setNewVolumePerBagMl(sanitizeVolumeInput(e.target.value))}
+                        placeholder="mL"
+                        disabled={detailsLoading}
+                        className="h-9 sm:h-10 text-sm max-w-[200px]"
+                      />
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        className="h-8 w-8"
+                        disabled={detailsLoading}
+                        onClick={() => {
+                          const raw = newVolumePerBagMl.trim();
+                          const n = Number(raw);
+                          if (!raw || Number.isNaN(n)) {
+                            toast.error("Enter a valid Volume / Bag (mL) before adding.");
+                            return;
+                          }
+                          if (n <= 0) {
+                            toast.error("Volume / Bag (mL) must be greater than 0.");
+                            return;
+                          }
+                          setVolumePerBagMlList((prev) => [...prev, raw]);
+                          setNewVolumePerBagMl("");
+                        }}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
                 <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
                   <Label className="text-xs sm:text-sm">

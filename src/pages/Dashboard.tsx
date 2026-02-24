@@ -504,36 +504,36 @@ export default function Dashboard() {
         borderColor: "border-blue-200/50 dark:border-blue-800/50",
         iconBg: "bg-blue-500/20",
       });
-      cards.push({
-        title: "Enrolled Amount",
-        value: formatCurrency(scellcareTechnicalMetrics.enrolledAmount || 0),
-        icon: DollarSign,
-        color: "text-emerald-600 dark:text-emerald-400",
-        bgColor:
-          "from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20",
-        borderColor: "border-emerald-200/50 dark:border-emerald-800/50",
-        iconBg: "bg-emerald-500/20",
-      });
-      cards.push({
-        title: "Received Amount",
-        value: formatCurrency(scellcareTechnicalMetrics.receivedAmount || 0),
-        icon: CreditCard,
-        color: "text-green-600 dark:text-green-400",
-        bgColor:
-          "from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20",
-        borderColor: "border-green-200/50 dark:border-green-800/50",
-        iconBg: "bg-green-500/20",
-      });
-      cards.push({
-        title: "Pending Amount",
-        value: formatCurrency(scellcareTechnicalMetrics.pendingAmount || 0),
-        icon: AlertCircle,
-        color: "text-amber-600 dark:text-amber-400",
-        bgColor:
-          "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
-        borderColor: "border-amber-200/50 dark:border-amber-800/50",
-        iconBg: "bg-amber-500/20",
-      });
+      // cards.push({
+      //   title: "Enrolled Amount",
+      //   value: formatCurrency(scellcareTechnicalMetrics.enrolledAmount || 0),
+      //   icon: DollarSign,
+      //   color: "text-emerald-600 dark:text-emerald-400",
+      //   bgColor:
+      //     "from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20",
+      //   borderColor: "border-emerald-200/50 dark:border-emerald-800/50",
+      //   iconBg: "bg-emerald-500/20",
+      // });
+      // cards.push({
+      //   title: "Received Amount",
+      //   value: formatCurrency(scellcareTechnicalMetrics.receivedAmount || 0),
+      //   icon: CreditCard,
+      //   color: "text-green-600 dark:text-green-400",
+      //   bgColor:
+      //     "from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20",
+      //   borderColor: "border-green-200/50 dark:border-green-800/50",
+      //   iconBg: "bg-green-500/20",
+      // });
+      // cards.push({
+      //   title: "Pending Amount",
+      //   value: formatCurrency(scellcareTechnicalMetrics.pendingAmount || 0),
+      //   icon: AlertCircle,
+      //   color: "text-amber-600 dark:text-amber-400",
+      //   bgColor:
+      //     "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
+      //   borderColor: "border-amber-200/50 dark:border-amber-800/50",
+      //   iconBg: "bg-amber-500/20",
+      // });
       cards.push({
         title: "Reports Pending",
         value: formatNumber(scellcareTechnicalMetrics.reportsPending || 0),

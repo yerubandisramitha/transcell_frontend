@@ -151,7 +151,8 @@ export default function ClientAgreementForm() {
   const [fatherSignatureDate, setFatherSignatureDate] = useState(getTodayYMD());
 
   // Authorized signature (Transcell)
-  const authorizedPersonName = "Dr.Syeda Saba Hashmiya";
+  const authorizedPersonName = "Dr.Syeda Saba Hashmiya, MD";
+  const authorizedPersonDesignation = "Medical Director";
   const [authorizedPersonSignature, setAuthorizedPersonSignature] = useState<string>("");
   const authorizedPersonSignatureDate = getTodayYMD();
 
@@ -481,6 +482,7 @@ export default function ClientAgreementForm() {
         father_signature: fatherSignatureValue || undefined,
         father_signature_date: fatherSignatureDate || undefined,
         authorized_person_name: authorizedPersonName || undefined,
+        authorized_person_designation: authorizedPersonDesignation || undefined,
         authorized_person_signature: authorizedSignatureValue || undefined,
         authorized_person_signature_date: getTodayYMD(),
         client_party_name: displayClientName || undefined,
@@ -2833,6 +2835,7 @@ export default function ClientAgreementForm() {
                         )}
                         <div className="border-t border-foreground mt-4 sm:mt-6 md:mt-8 pt-2">
                           <p className="text-xs sm:text-sm text-muted-foreground">Name: {authorizedPersonName}</p>
+                          <p className="text-xs sm:text-sm text-muted-foreground">Designation: {authorizedPersonDesignation}</p>
                           <p className="text-xs sm:text-sm text-muted-foreground">Date: {getTodayYMD()}</p>
                         </div>
                       </div>
@@ -3235,6 +3238,7 @@ export default function ClientAgreementForm() {
               </div>
               
               <div className="space-y-2">
+                <p className="text-sm"><span className="font-medium">Business Hours:</span> Mon-Fri 9:30 AM to 5:30 PM, Sat 9:30 AM to 1:00 PM</p>
                 <p className="text-sm"><span className="font-medium">Email:</span> <a href="mailto:bank@tran-scell.com" className="text-primary underline">bank@tran-scell.com</a></p>
                 <p className="text-sm"><span className="font-medium">Web:</span> <a href="https://www.transcell.in" target="_blank" rel="noopener noreferrer" className="text-primary underline">www.transcell.in</a></p>
                 <p className="text-sm"><span className="font-medium">Customer Care:</span> +91 8985 000 888</p>

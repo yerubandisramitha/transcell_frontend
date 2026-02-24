@@ -29,7 +29,7 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
       setName(patientData.first_name || "");
       setMobileNo(patientData.mobile_number || "");
       setDate(new Date().toISOString().split('T')[0]);
-      
+
       // Load existing signature if available
       if (patientData.consent_signature) {
         setSignature(patientData.consent_signature);
@@ -44,15 +44,15 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
       console.log("Ignoring save - view mode or uploading");
       return;
     }
-    
+
     // Check if this is the same data as last time (duplicate prevention)
     if (dataUrl === lastSignatureData) {
       console.log("Ignoring duplicate signature data");
       return;
     }
-    
+
     let uploadedUrl: string;
-    
+
     // Check if it's already an uploaded URL (starts with https://) or a data URL
     if (dataUrl.startsWith('https://')) {
       console.log("Received uploaded URL directly:", dataUrl);
@@ -60,16 +60,16 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
     } else if (dataUrl.startsWith('data:image/')) {
       // It's a data URL, need to upload it
       console.log("Received data URL, uploading...");
-      
+
       // Check if signature is too small (likely incomplete)
       const base64Data = dataUrl.split(',')[1];
       if (base64Data && base64Data.length < 100) {
         console.log("Signature data too small, likely incomplete. Length:", base64Data.length);
         return;
       }
-      
+
       console.log("Processing new signature data... Data length:", base64Data?.length);
-      
+
       try {
         uploadedUrl = await uploadBase64(dataUrl, "signature.png", "transvidan");
         console.log("Signature uploaded to:", uploadedUrl);
@@ -82,18 +82,18 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
       console.log("Invalid signature data URL:", dataUrl.substring(0, 100));
       return;
     }
-    
+
     setLastSignatureData(dataUrl);
     setIsUploading(true);
-    
+
     try {
       setSignature(uploadedUrl);
-      
+
       // Save signature to backend
       console.log("About to save signature - patientData:", patientData);
       console.log("patientData.id:", patientData?.id);
       console.log("patientData keys:", Object.keys(patientData || {}));
-      
+
       if (patientData?.id) {
         console.log("Saving signature to patient record:", patientData.id);
         try {
@@ -180,10 +180,23 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
         {/* Consent Text */}
         <div className="space-y-4 text-sm">
           <p>
-            I, <Input className="inline-block w-48 mx-2 h-8" value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter name" /> (Client's name) aged (hereinafter mentioned as "I" or "Me"), referred by Dr. 
-            <Input className="inline-block w-48 mx-2 h-8" placeholder="Doctor name" />, 
-            hereby authorize Transcell Oncologies Private Limited (hereinafter referred to as the "Company") to process the sample for 
-            HSCT Cryopreservation which will be referred to as "Service".
+            I,{" "}
+            <Input
+              className="inline-block w-48 mx-2 h-8"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Enter name"
+            />{" "}
+             aged (hereinafter mentioned as &quot;I&quot; or
+            &quot;Me&quot;), referred by Dr.{" "}
+            <Input
+              className="inline-block w-48 mx-2 h-8"
+              placeholder="Doctor name"
+            />
+            , hereby authorize Transcell Biosciences Private Limited
+            (hereinafter referred to as the &quot;Company&quot;) to process the
+            sample for HSCT Cryopreservation which will be referred to as
+            &quot;Service&quot;.
           </p>
 
           <p className="font-medium">
@@ -192,32 +205,44 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
 
           <ol className="list-decimal list-inside space-y-3 pl-4">
             <li>
-              The transplant physician has fully and clearly explained the benefits and limitations of the Service provided by the Company. 
-              I have been informed, and I have had the opportunity to discuss my questions or concerns with the Service provided by the Company. 
-              I hereby agree to submit the sample for the process as recommended by my transplant physician.
+              The transplant physician has fully and clearly explained the benefits and limitations
+              of the Service provided by the Company. I have been informed, and I have had the
+              opportunity to discuss my questions or concerns with the Service provided by the
+              Company. I hereby agree to submit the sample for the process as recommended by
+              my transplant physician.
             </li>
             <li>
-              I shall not hold the Company responsible or liable for the sample for any shortcoming during the course of Service. All such decisions 
-              shall be solely based on the medical information provided by my transplant physician and me.
+              I shall not hold the Company responsible or liable for the sample for any
+              shortcoming during the course of Service. All such decisions shall be solely based on
+              the medical information provided by my transplant physician and me.
             </li>
             <li>
-              I understand that though the Service provides generally accurate results, several sources of errors are possible, that can contribute 
-              to the health condition and how they are collected, packed, and transported to the Company.
+              I understand that though the Service provides generally accurate results, several
+              sources of errors are possible, that can contribute to the health condition and how
+              they are collected, packed, and transported to the Company.
             </li>
             <li>
-              I understand that the Company is not a specimen banking facility; therefore, the sample shall be discarded after storage period and 
-              that instructions for its return and shall not be available in the future.
+              I understand that the Company is not a specimen banking facility; therefore, the
+              sample shall be discarded after storage period and that instructions for its return and
+              shall not be available in the future.
             </li>
             <li>
-              I understand that my data, including but not limited to my name, age, address, symptoms, descriptions, etc. in possession of the Company, 
-              is in safe custody and an encrypted form, and I hereby provide my consent to the Company for such data storage purpose.
+              I understand that my data, including but not limited to my name, age, address,
+              symptoms, descriptions, etc. in possession of the Company, is in safe custody and an
+              encrypted form, and I hereby provide my consent to the Company for such data
+              storage purpose.
             </li>
             <li>
-              I understand that the Company shall not disclose or hand over the sample/data to anyone other than me unless required by law or expressly 
-              authorized by me.
+              I understand that the Company shall not disclose or hand over the sample/data to
+              anyone other than me unless required by law or expressly authorized by me.
             </li>
             <li>
-              I herein agree that I retain a copy of this consent form for any future use that may arise.
+              The payment for the chosen storage option is non-refundable after
+              cryopreservation.
+            </li>
+            <li>
+              I herein agree that I retain a copy of this consent form for any future use that may
+              arise.
             </li>
           </ol>
 
@@ -232,10 +257,10 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
           {signature && !isViewMode ? (
             <div className="mb-4">
               <p className="text-sm text-muted-foreground mb-2">Current Signature:</p>
-              <div className="border rounded-lg bg-white" style={{width: '300px', height: '150px'}}>
-                <img 
-                  src={signature} 
-                  alt="Current Signature" 
+              <div className="border rounded-lg bg-white" style={{ width: '300px', height: '150px' }}>
+                <img
+                  src={signature}
+                  alt="Current Signature"
                   className="w-full h-full object-contain"
                   onError={(e) => {
                     console.error("Failed to load current signature:", signature);
@@ -254,9 +279,9 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
               </div>
               <p className="text-xs text-muted-foreground mt-2">You can draw or upload a new signature to replace the current one</p>
               {/* Always show fallback link */}
-              <a 
-                href={signature} 
-                target="_blank" 
+              <a
+                href={signature}
+                target="_blank"
                 rel="noopener noreferrer"
                 className="block text-xs text-blue-600 hover:text-blue-800 underline mt-2"
               >
@@ -266,9 +291,9 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
           ) : null}
           {!isViewMode ? (
             <>
-              <SignaturePad 
-                onSignatureSave={handleSignatureSave} 
-                enabledTabs={["draw", "upload"]} 
+              <SignaturePad
+                onSignatureSave={handleSignatureSave}
+                enabledTabs={["draw", "upload"]}
               />
               {isUploading && (
                 <p className="text-sm text-muted-foreground">Uploading signature...</p>
@@ -278,10 +303,10 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
             <div className="p-4 bg-gray-50 rounded-lg border">
               <p className="text-sm text-muted-foreground mb-2">Signature:</p>
               {signature ? (
-                <div className="border rounded-lg bg-white" style={{width: '300px', height: '150px'}}>
-                  <img 
-                    src={signature} 
-                    alt="Signature" 
+                <div className="border rounded-lg bg-white" style={{ width: '300px', height: '150px' }}>
+                  <img
+                    src={signature}
+                    alt="Signature"
                     className="w-full h-full object-contain"
                     onError={(e) => {
                       console.error("Failed to load signature:", signature);
@@ -305,8 +330,8 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
             Service Note: Hematopoietic Stem Cell Transplantation (HSCT) is required for clients with a particular disease(s).
           </p>
           <p>
-            Hematopoietic stem cell (HSC) supplies are either enriched or depleted for particular cell populations. After this procedure, 
-            HSCs were given back to the patient for transplantation or cryopreservation, based on the Client and transplant physician request 
+            Hematopoietic stem cell (HSC) supplies are either enriched or depleted for particular cell populations. After this procedure,
+            HSCs were given back to the patient for transplantation or cryopreservation, based on the Client and transplant physician request
             and confirmation.
           </p>
         </div>

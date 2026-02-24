@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
-import { getTransvidanCase, listPregenPaymentTypes, updateTransvidanCase } from "@/redux/Action/action";
+import { bulkUpdatePregenPaymentDurations, getTransvidanCase, listPregenPaymentTypes, updateTransvidanCase } from "@/redux/Action/action";
 import { ArrowLeft, Save, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ThreeStepHeader } from "./TransvidhanStepHeader";
 import {
   Breadcrumb,
@@ -61,6 +62,10 @@ export default function ThreeStepPayment() {
   const [receiptLink, setReceiptLink] = useState<string>("");
   const [transactionNotes, setTransactionNotes] = useState<string>("");
   const [totalBoxes, setTotalBoxes] = useState<number>(1);
+  const [showDurationDialog, setShowDurationDialog] = useState(false);
+  const [durationEdits, setDurationEdits] = useState<Record<number, string>>({});
+  const [durationErrors, setDurationErrors] = useState<Record<number, string>>({});
+  const [savingDurations, setSavingDurations] = useState(false);
 
   const activePaymentTypes = useMemo(() => {
     return (paymentTypes || []).filter((x) => x?.is_active !== false);
@@ -329,6 +334,93 @@ export default function ThreeStepPayment() {
     setExpandedServices([first.payment_type_name]);
   }, [activePaymentTypes, expandedServices.length, paymentTypesLoading, selectedPackageId]);
 
+  const parseDuration = (
+    value: string
+  ): { normalized: string | null; error: string | null } => {
+    const raw = value.trim().replace(/\s+/g, " ");
+    if (!raw) return { normalized: null, error: null };
+
+    // Upto <N> Days  (case-insensitive, flexible spaces, N = 1–4 digits)
+    const upto = raw.match(/^upto\s+(\d+)\s+days$/i);
+    if (upto) {
+      const nStr = upto[1];
+      if (nStr.length === 0 || nStr.length > 4) {
+        return {
+          normalized: null,
+          error: 'Upto days must be 1-4 digits (e.g., "Upto 30 Days")',
+        };
+      }
+      const n = Number(nStr);
+      if (!Number.isFinite(n) || n <= 0) {
+        return {
+          normalized: null,
+          error: "Upto days must be greater than 0",
+        };
+      }
+      return { normalized: `Upto ${n} Days`, error: null };
+    }
+
+    // <A>-<B> Days / Years (case-insensitive, flexible spaces around hyphen)
+    const range = raw.match(/^(\d+)\s*-\s*(\d+)\s*(days|years)$/i);
+    if (range) {
+      const aStr = range[1];
+      const bStr = range[2];
+      const unitRaw = range[3].toLowerCase();
+
+      if (unitRaw === "days") {
+        if (
+          aStr.length === 0 ||
+          aStr.length > 4 ||
+          bStr.length === 0 ||
+          bStr.length > 4
+        ) {
+          return {
+            normalized: null,
+            error: 'Days range must be 1-4 digits on each side (e.g., "31-90 Days")',
+          };
+        }
+      } else {
+        if (
+          aStr.length === 0 ||
+          aStr.length > 3 ||
+          bStr.length === 0 ||
+          bStr.length > 3
+        ) {
+          return {
+            normalized: null,
+            error: 'Years range must be 1-3 digits on each side (e.g., "1-3 Years")',
+          };
+        }
+      }
+
+      const a = Number(aStr);
+      const b = Number(bStr);
+      if (!Number.isFinite(a) || !Number.isFinite(b)) {
+        return { normalized: null, error: "Invalid numbers in range" };
+      }
+      if (a <= 0 || b <= 0) {
+        return {
+          normalized: null,
+          error: "Range values must be greater than 0",
+        };
+      }
+      if (a >= b) {
+        return {
+          normalized: null,
+          error: "Start must be less than end (e.g., 3-5 not 5-3)",
+        };
+      }
+
+      const unit = unitRaw === "days" ? "Days" : "Years";
+      return { normalized: `${a}-${b} ${unit}`, error: null };
+    }
+
+    return {
+      normalized: null,
+      error: 'Invalid format. Use "Upto 30 Days", "31-90 Days", or "1-3 Years".',
+    };
+  };
+
   const allServices = useMemo(() => groupedByService.map((g) => g.service), [groupedByService]);
   const allOpen = expandedServices.length > 0 && expandedServices.length === allServices.length;
   const toggleAll = () => {
@@ -467,7 +559,7 @@ export default function ThreeStepPayment() {
           // Save total boxes for 100ml bag_type packages
           total_bags: isSelected100mlPackage ? totalBoxes : undefined,
           payment_additional_package_amount: paymentAdditionalPackageAmount,
-          payment_actual_amount: selectedPrice + (paymentAdditionalPackageAmount ?? 0),
+          payment_actual_final_amount: selectedPrice + (paymentAdditionalPackageAmount ?? 0),
         } as any) as any
       );
       toast.success("Payment selection saved");
@@ -515,7 +607,34 @@ export default function ThreeStepPayment() {
 
       <Card className="mx-auto overflow-hidden border-primary/10 shadow-sm">
         <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent p-3 sm:p-4 lg:p-6">
-          <CardTitle className="text-base sm:text-lg">Payment Selection</CardTitle>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle className="text-base sm:text-lg">Payment Selection</CardTitle>
+            {canOverrideAmount && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 sm:h-8 text-xs sm:text-sm"
+                onClick={() => {
+                  const initial: Record<number, string> = {};
+                  bagType100mlPackages.forEach((row) => {
+                    const currentDuration =
+                      (row as any).duration ||
+                      (typeof (row as any).duration_days === "number"
+                        ? formatDuration((row as any).duration_days)
+                        : "");
+                    initial[row.id as number] =
+                      parseDuration(currentDuration || "").normalized || (currentDuration || "");
+                  });
+                  setDurationEdits(initial);
+                  setDurationErrors({});
+                  setShowDurationDialog(true);
+                }}
+              >
+                Edit durations
+              </Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent className="p-3 sm:p-4 lg:p-6 pt-4 sm:pt-6">
           <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
@@ -1201,6 +1320,192 @@ export default function ThreeStepPayment() {
           </form>
         </CardContent>
       </Card>
+
+      <Dialog
+        open={showDurationDialog}
+        onOpenChange={(open) => {
+          if (!savingDurations) {
+            setShowDurationDialog(open);
+          }
+        }}
+      >
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Edit payment durations</DialogTitle>
+            <DialogDescription>
+              Update duration for Transvidhan 100ml payment packages. Format must be like{" "}
+              <span className="font-medium">"Upto 30 Days"</span>,{" "}
+              <span className="font-medium">"31-90 Days"</span>, or{" "}
+              <span className="font-medium">"1-3 Years"</span>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 max-h-[60vh] overflow-y-auto text-xs sm:text-sm">
+            {bagType100mlPackages.length === 0 ? (
+              <p className="text-muted-foreground">No 100ml payment packages found.</p>
+            ) : (
+              bagType100mlPackages.map((row) => {
+                const id = row.id as number;
+                const value = durationEdits[id] ?? "";
+                const error = durationErrors[id];
+                return (
+                  <div key={id} className="space-y-1 border rounded-md p-2.5 sm:p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-medium truncate">
+                        {(row as any).payment_type_name || "Untitled package"}
+                      </div>
+                      {/* <span className="text-[10px] sm:text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                        ID: {id}
+                      </span> */}
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px] sm:text-xs">
+                        Duration <span className="text-destructive">*</span>
+                      </Label>
+                      <Input
+                        value={value}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setDurationEdits((prev) => ({ ...prev, [id]: next }));
+                          if (durationErrors[id]) {
+                            setDurationErrors((prev) => {
+                              const copy = { ...prev };
+                              delete copy[id];
+                              return copy;
+                            });
+                          }
+                        }}
+                        placeholder='e.g. "Upto 30 Days", "31-90 Days", "1-3 Years"'
+                        maxLength={50}
+                        className={error ? "border-destructive" : ""}
+                      />
+                      {error && <p className="text-[10px] sm:text-xs text-destructive">{error}</p>}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowDurationDialog(false)}
+              disabled={savingDurations}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              onClick={async () => {
+                if (bagType100mlPackages.length === 0) {
+                  setShowDurationDialog(false);
+                  return;
+                }
+                const nextErrors: Record<number, string> = {};
+                const normalizedById: Record<number, string> = {};
+                bagType100mlPackages.forEach((row) => {
+                  const id = row.id as number;
+                  const raw = (durationEdits[id] ?? "").trim();
+                  if (!raw) {
+                    nextErrors[id] = "Duration is required";
+                  } else {
+                    const parsed = parseDuration(raw);
+                    if (!parsed.normalized) {
+                      nextErrors[id] =
+                        parsed.error ||
+                        'Invalid format. Use "Upto 30 Days", "31-90 Days", or "1-3 Years".';
+                    } else {
+                      normalizedById[id] = parsed.normalized;
+                    }
+                  }
+                });
+                if (Object.keys(nextErrors).length > 0) {
+                  setDurationErrors(nextErrors);
+                  toast.error("Please fix invalid durations before saving.");
+                  return;
+                }
+                try {
+                  setSavingDurations(true);
+                  const payload: { id: number | string; duration: string }[] = [];
+                  const addedAdditional = new Set<number | string>();
+
+                  bagType100mlPackages.forEach((row) => {
+                    const id = row.id as number | string;
+                    const newDuration =
+                      normalizedById[row.id as number] ||
+                      parseDuration(durationEdits[row.id as number] ?? "").normalized ||
+                      "";
+
+                    const originalDurationRaw =
+                      (row as any).duration ||
+                      (typeof (row as any).duration_days === "number"
+                        ? formatDuration((row as any).duration_days)
+                        : "");
+                    const originalDuration =
+                      parseDuration(originalDurationRaw).normalized || originalDurationRaw;
+
+                    // Only push 100ml record if duration actually changed
+                    if (newDuration !== originalDuration) {
+                      payload.push({ id, duration: newDuration });
+                    }
+
+                    const relatedAdditional = additional100mlPackages.find(
+                      (pkg) => pkg.payment_type_name === row.payment_type_name
+                    );
+                    if (relatedAdditional && !addedAdditional.has(relatedAdditional.id)) {
+                      const additionalOriginalRaw =
+                        (relatedAdditional as any).duration ||
+                        (typeof (relatedAdditional as any).duration_days === "number"
+                          ? formatDuration((relatedAdditional as any).duration_days)
+                          : "");
+                      const additionalOriginal =
+                        parseDuration(additionalOriginalRaw).normalized || additionalOriginalRaw;
+
+                      // Only push related Additional 100ml if its duration would change
+                      if (newDuration !== additionalOriginal) {
+                        addedAdditional.add(relatedAdditional.id as number | string);
+                        payload.push({
+                          id: relatedAdditional.id,
+                          duration: newDuration,
+                        });
+                      }
+                    }
+                  });
+
+                  if (payload.length === 0) {
+                    toast.success("No duration changes to save");
+                    setShowDurationDialog(false);
+                    setSavingDurations(false);
+                    return;
+                  }
+
+                  await dispatch(bulkUpdatePregenPaymentDurations(payload) as any);
+                  toast.success("Payment durations updated");
+                  setShowDurationDialog(false);
+                  // Refresh list to reflect latest durations
+                  dispatch(
+                    listPregenPaymentTypes({
+                      category_type: "Transvidhan",
+                      per_page: 50,
+                      page_no: 1,
+                    }) as any
+                  );
+                } catch (err: any) {
+                  toast.error(err?.message || "Failed to update payment durations");
+                } finally {
+                  setSavingDurations(false);
+                }
+              }}
+              disabled={savingDurations || bagType100mlPackages.length === 0}
+            >
+              {savingDurations && (
+                <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 animate-spin" />
+              )}
+              Save durations
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

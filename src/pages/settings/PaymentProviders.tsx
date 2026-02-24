@@ -234,32 +234,38 @@ export default function PaymentProviders() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-        <div className="flex items-center justify-center py-8 sm:py-12">
-          <Loader2 className="h-6 w-6 sm:h-8 sm:w-8 animate-spin text-primary" />
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-      {/* Breadcrumb */}
-      <div className="text-xs sm:text-sm text-muted-foreground">
-        <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt; <span className="text-foreground font-medium">Payment Providers</span>
-      </div>
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div>
-          <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">Payment Providers</h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">Manage payment gateway configurations</p>
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/30">
+      <div className="max-w-6xl mx-auto p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
+        {/* Breadcrumb */}
+        <div className="text-xs sm:text-sm text-muted-foreground">
+          <Link to="/settings" className="hover:text-foreground">
+            Settings
+          </Link>{" "}
+          &gt; <span className="text-foreground font-medium">Payment Providers</span>
         </div>
-      </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:gap-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">Payment Providers</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
+              Manage and configure payment gateways used across the platform.
+            </p>
+          </div>
+        </div>
+
+        {loading ? (
+          <Card className="border-muted/60 shadow-sm">
+            <CardContent className="py-10 sm:py-16 flex items-center justify-center">
+              <div className="flex items-center gap-3 text-muted-foreground">
+                <Loader2 className="h-6 w-6 sm:h-8 sm:w-8 animate-spin text-primary" />
+                <span className="text-sm sm:text-base">Loading payment providers…</span>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+        <div className="grid grid-cols-1 gap-4 sm:gap-6">
         {/* Payment Providers List */}
         {!selectedProvider && (
           <div className="w-full">
@@ -292,24 +298,28 @@ export default function PaymentProviders() {
                       {activeProviders.map((provider) => (
                         <Card 
                           key={provider.id} 
-                          className={`cursor-pointer hover:shadow-lg transition-all ${
+                          className={`cursor-pointer border border-muted/70 bg-card/60 hover:bg-card hover:shadow-lg transition-all rounded-2xl ${
                             selectedProvider?.id === provider.id ? 'ring-2 ring-primary' : ''
                           }`}
                           onClick={() => handleProviderClick(provider)}
                         >
-                          <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-4 lg:p-6">
+                          <CardHeader className="pb-3 sm:pb-4 p-4">
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                                 {provider.logo && (
-                                  <img 
-                                    src={provider.logo} 
-                                    alt={provider.name}
-                                    className="h-6 w-6 sm:h-8 sm:w-8 object-contain rounded shrink-0"
-                                  />
+                                  <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-muted flex items-center justify-center shrink-0">
+                                    <img 
+                                      src={provider.logo} 
+                                      alt={provider.name}
+                                      className="h-6 w-6 sm:h-7 sm:w-7 object-contain"
+                                    />
+                                  </div>
                                 )}
                                 <div className="min-w-0">
-                                  <CardTitle className="text-sm sm:text-base lg:text-lg truncate">{provider.name}</CardTitle>
-                                  <p className="text-xs sm:text-sm text-muted-foreground truncate">{provider.code}</p>
+                                  <CardTitle className="text-sm sm:text-base font-semibold truncate">{provider.name}</CardTitle>
+                                  <p className="text-[11px] sm:text-xs text-muted-foreground font-mono uppercase tracking-wide truncate">
+                                    {provider.code}
+                                  </p>
                                 </div>
                               </div>
                               <Badge variant="default" className="text-xs shrink-0">
@@ -317,12 +327,12 @@ export default function PaymentProviders() {
                               </Badge>
                             </div>
                           </CardHeader>
-                          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
-                            <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2 sm:line-clamp-3">
+                          <CardContent className="px-4 pb-4 pt-1 space-y-2">
+                            <p className="text-xs sm:text-sm text-muted-foreground line-clamp-3">
                               {provider.description}
                             </p>
                             {provider.tag_text && (
-                              <Badge variant="outline" className="mt-2 text-xs">
+                              <Badge variant="outline" className="mt-1 text-[10px] sm:text-xs rounded-full px-2 py-0.5">
                                 {provider.tag_text}
                               </Badge>
                             )}
@@ -344,28 +354,32 @@ export default function PaymentProviders() {
                       {inactiveProviders.map((provider) => (
                         <Card 
                           key={provider.id} 
-                          className={`cursor-pointer hover:shadow-lg transition-all ${
+                          className={`cursor-pointer border border-dashed border-muted/70 bg-card/40 hover:bg-card hover:shadow-lg transition-all rounded-2xl ${
                             selectedProvider?.id === provider.id ? 'ring-2 ring-primary' : ''
                           }`}
                           onClick={() => handleProviderClick(provider)}
                         >
-                          <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-4 lg:p-6">
+                          <CardHeader className="pb-3 sm:pb-4 p-4">
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                                 {provider.logo && (
-                                  <img 
-                                    src={provider.logo} 
-                                    alt={provider.name}
-                                    className="h-6 w-6 sm:h-8 sm:w-8 object-contain rounded shrink-0"
-                                  />
+                                  <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-muted flex items-center justify-center shrink-0">
+                                    <img 
+                                      src={provider.logo} 
+                                      alt={provider.name}
+                                      className="h-6 w-6 sm:h-7 sm:w-7 object-contain"
+                                    />
+                                  </div>
                                 )}
                                 <div className="min-w-0">
-                                  <CardTitle className="text-sm sm:text-base lg:text-lg truncate">{provider.name}</CardTitle>
-                                  <p className="text-xs sm:text-sm text-muted-foreground truncate">{provider.code}</p>
+                                  <CardTitle className="text-sm sm:text-base font-semibold truncate">{provider.name}</CardTitle>
+                                  <p className="text-[11px] sm:text-xs text-muted-foreground font-mono uppercase tracking-wide truncate">
+                                    {provider.code}
+                                  </p>
                                 </div>
                               </div>
                               <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-                                <Badge variant="secondary" className="text-xs">
+                                <Badge variant="secondary" className="text-[10px] sm:text-xs">
                                   Inactive
                                 </Badge>
                                 <Button
@@ -383,12 +397,12 @@ export default function PaymentProviders() {
                               </div>
                             </div>
                           </CardHeader>
-                          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
-                            <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2 sm:line-clamp-3">
+                          <CardContent className="px-4 pb-4 pt-1 space-y-2">
+                            <p className="text-xs sm:text-sm text-muted-foreground line-clamp-3">
                               {provider.description}
                             </p>
                             {provider.tag_text && (
-                              <Badge variant="outline" className="mt-2 text-xs">
+                              <Badge variant="outline" className="mt-1 text-[10px] sm:text-xs rounded-full px-2 py-0.5">
                                 {provider.tag_text}
                               </Badge>
                             )}
@@ -406,41 +420,86 @@ export default function PaymentProviders() {
         {/* Configuration Form - Full Width When Selected */}
         {selectedProvider && formData && (
           <div className="w-full">
+            {/* Detail header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
-              <div>
-                <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground">{selectedProvider.name}</h2>
-                <p className="text-xs sm:text-sm text-muted-foreground">Payment Provider Configuration</p>
+              <div className="flex items-center gap-3 min-w-0">
+                {selectedProvider.logo && (
+                  <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-muted flex items-center justify-center shrink-0">
+                    <img
+                      src={selectedProvider.logo}
+                      alt={selectedProvider.name}
+                      className="h-7 w-7 sm:h-8 sm:w-8 object-contain"
+                    />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-[11px] sm:text-xs text-muted-foreground uppercase tracking-wide">
+                    Payment Provider
+                  </p>
+                  <h2 className="text-lg sm:text-xl lg:text-2xl font-semibold text-foreground truncate">
+                    {selectedProvider.name}
+                  </h2>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-[11px] sm:text-xs font-mono text-muted-foreground uppercase tracking-wide truncate">
+                      {selectedProvider.code}
+                    </span>
+                    <Badge
+                      variant={selectedProvider.is_active ? "default" : "secondary"}
+                      className="text-[10px] sm:text-xs rounded-full px-2 py-0.5"
+                    >
+                      {selectedProvider.is_active ? "Active" : "Inactive"}
+                    </Badge>
+                    {selectedProvider.tag_text && (
+                      <Badge variant="outline" className="text-[10px] sm:text-xs rounded-full px-2 py-0.5">
+                        {selectedProvider.tag_text}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 justify-end">
                 {editMode ? (
                   <>
-                    <Button variant="outline" onClick={handleCancel} disabled={isSubmitting} className="h-8 sm:h-9 text-xs sm:text-sm">
+                    <Button
+                      variant="outline"
+                      onClick={handleCancel}
+                      disabled={isSubmitting}
+                      className="h-8 sm:h-9 text-xs sm:text-sm"
+                    >
                       <X className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
                       Cancel
                     </Button>
                     <Button onClick={handleSave} disabled={isSubmitting} className="h-8 sm:h-9 text-xs sm:text-sm">
-                      {isSubmitting ? <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2 animate-spin" /> : <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2" />}
-                      {isSubmitting ? "Saving..." : "Save"}
+                      {isSubmitting ? (
+                        <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2 animate-spin" />
+                      ) : (
+                        <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
+                      )}
+                      {isSubmitting ? "Saving..." : "Save changes"}
                     </Button>
                   </>
                 ) : (
                   <>
                     <Button variant="outline" onClick={handleEdit} className="h-8 sm:h-9 text-xs sm:text-sm">
                       <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
-                      Edit
+                      Edit configuration
                     </Button>
-                    <Button variant="outline" onClick={() => setSelectedProvider(null)} className="h-8 sm:h-9 text-xs sm:text-sm">
+                    <Button
+                      variant="outline"
+                      onClick={() => setSelectedProvider(null)}
+                      className="h-8 sm:h-9 text-xs sm:text-sm"
+                    >
                       <X className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
-                      Back
+                      Back to providers
                     </Button>
                   </>
                 )}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1.8fr)] gap-4 sm:gap-6">
               {/* Provider Details - Left Column */}
-              <div className="lg:col-span-1">
+              <div className="space-y-4 sm:space-y-5">
                 {/* Provider Header with Banner */}
                 {selectedProvider.banner_url && (
                   <div className="relative h-32 sm:h-48 w-full overflow-hidden rounded-lg mb-4 sm:mb-6">
@@ -469,42 +528,34 @@ export default function PaymentProviders() {
                 )}
                 
                 {/* Provider Info Card */}
-                <Card>
-                  <CardHeader className="p-3 sm:p-4 lg:p-6">
+                <Card className="border-muted/70 shadow-sm">
+                  <CardHeader className="p-4 sm:p-5">
                     {!selectedProvider.banner_url && (
-                      <div className="flex items-center gap-2 sm:gap-3">
+                      <div className="flex items-center gap-3">
                         {selectedProvider.logo && (
-                          <img 
-                            src={selectedProvider.logo} 
-                            alt={selectedProvider.name}
-                            className="h-10 w-10 sm:h-12 sm:w-12 object-contain rounded shrink-0"
-                          />
+                          <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-xl bg-muted flex items-center justify-center shrink-0">
+                            <img 
+                              src={selectedProvider.logo} 
+                              alt={selectedProvider.name}
+                              className="h-7 w-7 sm:h-8 sm:w-8 object-contain"
+                            />
+                          </div>
                         )}
                         <div className="min-w-0">
                           <CardTitle className="text-base sm:text-lg lg:text-xl truncate">{selectedProvider.name}</CardTitle>
-                          <p className="text-xs sm:text-sm text-muted-foreground truncate">{selectedProvider.code}</p>
+                          <p className="text-[11px] sm:text-xs text-muted-foreground font-mono uppercase tracking-wide truncate">
+                            {selectedProvider.code}
+                          </p>
                         </div>
                       </div>
                     )}
-                    
-                    {/* Tag and Status */}
-                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap mt-2">
-                      <Badge variant={selectedProvider.is_active ? "default" : "secondary"} className="text-xs">
-                        {selectedProvider.is_active ? "Active" : "Inactive"}
-                      </Badge>
-                      {selectedProvider.tag_text && (
-                        <Badge variant="outline" className="text-xs">
-                          {selectedProvider.tag_text}
-                        </Badge>
-                      )}
-                    </div>
                   </CardHeader>
                   
-                  <CardContent className="space-y-3 sm:space-y-4 p-3 sm:p-4 lg:p-6 pt-0">
+                  <CardContent className="space-y-4 p-4 sm:p-5 pt-0">
                     {/* Description */}
                     {selectedProvider.description && (
                       <div>
-                        <h4 className="font-medium text-sm sm:text-base text-foreground mb-1.5 sm:mb-2">About</h4>
+                        <h4 className="font-medium text-sm sm:text-base text-foreground mb-1.5 sm:mb-2">About this provider</h4>
                         <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                           {selectedProvider.description}
                         </p>
@@ -514,18 +565,18 @@ export default function PaymentProviders() {
                     {/* Links */}
                     <div className="space-y-2">
                       {selectedProvider.documentation_link && (
-                        <Button variant="outline" className="w-full h-8 sm:h-9 text-xs sm:text-sm" asChild>
+                        <Button variant="outline" className="w-full justify-start h-8 sm:h-9 text-xs sm:text-sm" asChild>
                           <a href={selectedProvider.documentation_link} target="_blank" rel="noopener noreferrer">
-                            <Settings className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
-                            View Documentation
+                            <Settings className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-2" />
+                            View integration documentation
                           </a>
                         </Button>
                       )}
                       {selectedProvider.redirection_link && (
-                        <Button variant="outline" className="w-full h-8 sm:h-9 text-xs sm:text-sm" asChild>
+                        <Button variant="outline" className="w-full justify-start h-8 sm:h-9 text-xs sm:text-sm" asChild>
                           <a href={selectedProvider.redirection_link} target="_blank" rel="noopener noreferrer">
-                            <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
-                            Visit Provider Portal
+                            <CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-2" />
+                            Open provider portal
                           </a>
                         </Button>
                       )}
@@ -535,16 +586,16 @@ export default function PaymentProviders() {
               </div>
 
               {/* Configuration Sections - Right Columns */}
-              <div className="lg:col-span-2">
+              <div className="lg:col-span-1 space-y-4 sm:space-y-5">
                 {selectedProvider.sections?.map((section: Section, sectionIndex: number) => (
-                  <Card key={section.section_key} className="mb-4 sm:mb-6">
-                    <CardHeader className="p-3 sm:p-4 lg:p-6">
+                  <Card key={section.section_key} className="border-muted/70 shadow-sm">
+                    <CardHeader className="p-4 sm:p-5 border-b bg-muted/40">
                       <h3 className="text-sm sm:text-base lg:text-lg font-semibold">{section.section_name}</h3>
                       {section.section_description && (
                         <p className="text-xs sm:text-sm text-muted-foreground">{section.section_description}</p>
                       )}
                     </CardHeader>
-                    <CardContent className="space-y-3 sm:space-y-4 p-3 sm:p-4 lg:p-6 pt-0">
+                    <CardContent className="space-y-3 sm:space-y-4 p-4 sm:p-5">
                       {section.fields
                         .sort((a, b) => a.field_sequence - b.field_sequence)
                         .map((field: Field, fieldIndex: number) => (
@@ -558,6 +609,8 @@ export default function PaymentProviders() {
               </div>
             </div>
           </div>
+        )}
+        </div>
         )}
       </div>
     </div>

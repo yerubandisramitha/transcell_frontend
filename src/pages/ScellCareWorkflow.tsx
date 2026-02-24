@@ -883,6 +883,25 @@ const ScellCareWorkflow = () => {
   const [maternalBlood, setMaternalBlood] = useState(currentLead?.technical_processing?.maternal_blood || false);
   const [checklistDulyFilled, setChecklistDulyFilled] = useState(currentLead?.technical_processing?.checklist_duly_filled || false);
   const [sampleStatus, setSampleStatus] = useState<'accepted' | 'rejected'>(currentLead?.technical_processing?.sample_status || 'accepted');
+  const [receivedVolume, setReceivedVolume] = useState(currentLead?.technical_processing?.received_volume || "");
+
+  // Sync mother/father names from agreement details when available, else from currentLead
+  useEffect(() => {
+    if (!currentLead) return;
+    const m = currentLead.agreement_mother_details;
+    const motherFromAgreement =
+      m && (m.client_name != null || m.surname != null)
+        ? [m.client_name, m.surname].filter(Boolean).join(" ").trim() || null
+        : null;
+    setMotherName(motherFromAgreement ?? currentLead.mother_name ?? "");
+
+    const f = currentLead.agreement_father_details;
+    const fatherFromAgreement =
+      f && (f.first_name != null || f.surname != null)
+        ? [f.first_name, f.middle_name, f.surname].filter(Boolean).join(" ").trim() || null
+        : null;
+    setFatherName(fatherFromAgreement ?? currentLead.father_name ?? "");
+  }, [currentLead]);
 
   // Validation functions
   const validatePhone = (phone: string) => {
@@ -1670,7 +1689,17 @@ const ScellCareWorkflow = () => {
     if (!sampleStatus) {
       newErrors.sampleStatus = "Sample status (Accepted/Rejected) is required";
     }
-    
+    // Contents section mandatory
+    const hasAnyContent = bloodBag || gelPacks || cordTissue || maternalBlood || checklistDulyFilled;
+    if (!hasAnyContent) {
+      newErrors.contents = "At least one content item must be selected";
+    }
+    if (!receivedVolume.trim()) {
+      newErrors.receivedVolume = "Received volume is required";
+    } else if (receivedVolume.length > 50) {
+      newErrors.receivedVolume = "Received volume must be 50 characters or less";
+    }
+
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length > 0) {
@@ -1720,6 +1749,7 @@ const ScellCareWorkflow = () => {
           maternal_blood: maternalBlood,
           checklist_duly_filled: checklistDulyFilled,
           sample_status: sampleStatus,
+          received_volume: receivedVolume || undefined,
           report_generated: false,
         },
       })) as any);
@@ -4400,7 +4430,7 @@ const ScellCareWorkflow = () => {
 
 
                 <div className="space-y-2 sm:col-span-2">
-                  <Label className="font-semibold text-sm sm:text-base">Nature of Collection of cord blood and cod tissue <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Nature of Collection of cord blood and cord tissue <span className="text-red-500">*</span></Label>
                   <RadioGroup 
                     value={natureOfCollection} 
                     onValueChange={(value) => {
@@ -4665,7 +4695,7 @@ const ScellCareWorkflow = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="font-semibold text-sm sm:text-base">Kitbox temperature <span className="text-red-500">*</span></Label>
+                    <Label className="font-semibold text-sm sm:text-base">Sample Temperature <span className="text-red-500">*</span></Label>
                     <Input
                       value={kitboxTemperature}
                       onChange={(e) => {
@@ -4682,8 +4712,8 @@ const ScellCareWorkflow = () => {
                   </div>
                 </div>
 
-                <div className="space-y-3 sm:space-y-4">
-                  <h4 className="text-sm sm:text-md font-semibold">Contents:</h4>
+                <div className={`space-y-3 sm:space-y-4 ${(errors.contents || errors.receivedVolume) ? "rounded-lg border border-red-500 p-3" : ""}`}>
+                  <h4 className="text-sm sm:text-md font-semibold">Contents <span className="text-red-500">*</span></h4>
                   <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
                     <div className="flex items-center space-x-2">
                       <input
@@ -4692,11 +4722,12 @@ const ScellCareWorkflow = () => {
                         checked={bloodBag}
                         onChange={(e) => {
                           setBloodBag(e.target.checked);
+                          clearError("contents");
                         }}
                         disabled={isTechnicalViewMode}
                         className="h-4 w-4"
                       />
-                      <Label htmlFor="bloodBag" className="cursor-pointer">Blood Bag</Label>
+                      <Label htmlFor="bloodBag" className="cursor-pointer">Blood sample</Label>
                     </div>
 
                     <div className="flex items-center space-x-2">
@@ -4706,6 +4737,7 @@ const ScellCareWorkflow = () => {
                         checked={gelPacks}
                         onChange={(e) => {
                           setGelPacks(e.target.checked);
+                          clearError("contents");
                         }}
                         disabled={isTechnicalViewMode}
                         className="h-4 w-4"
@@ -4720,6 +4752,7 @@ const ScellCareWorkflow = () => {
                         checked={cordTissue}
                         onChange={(e) => {
                           setCordTissue(e.target.checked);
+                          clearError("contents");
                         }}
                         disabled={isTechnicalViewMode}
                         className="h-4 w-4"
@@ -4734,6 +4767,7 @@ const ScellCareWorkflow = () => {
                         checked={maternalBlood}
                         onChange={(e) => {
                           setMaternalBlood(e.target.checked);
+                          clearError("contents");
                         }}
                         disabled={isTechnicalViewMode}
                         className="h-4 w-4"
@@ -4748,12 +4782,31 @@ const ScellCareWorkflow = () => {
                         checked={checklistDulyFilled}
                         onChange={(e) => {
                           setChecklistDulyFilled(e.target.checked);
+                          clearError("contents");
                         }}
                         disabled={isTechnicalViewMode}
                         className="h-4 w-4"
                       />
                       <Label htmlFor="checklistDulyFilled" className="cursor-pointer">Checklist duly filled</Label>
                     </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="font-semibold text-sm sm:text-base">Received volume <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={receivedVolume}
+                      onChange={(e) => {
+                        setReceivedVolume(e.target.value);
+                        clearError("receivedVolume");
+                        if (bloodBag || gelPacks || cordTissue || maternalBlood || checklistDulyFilled) clearError("contents");
+                      }}
+                      disabled={isTechnicalViewMode}
+                      placeholder="Enter received volume"
+                      className={`h-9 max-w-xs ${errors.receivedVolume ? "border-red-500" : ""}`}
+                    />
+                    {errors.receivedVolume && (
+                      <p className="text-sm text-red-500 mt-1">{errors.receivedVolume}</p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -4780,6 +4833,9 @@ const ScellCareWorkflow = () => {
                       <p className="text-sm text-red-500 mt-1">{errors.sampleStatus}</p>
                     )}
                   </div>
+                  {errors.contents && (
+                    <p className="text-sm text-red-500 mt-1">{errors.contents}</p>
+                  )}
                 </div>
               </div>
               

@@ -7,6 +7,7 @@ import type { ScellcareLead } from '@/services/types';
 import type { PaginationResponse as Pg } from '@/services/types';
 import type { Payout } from '@/services/types';
 import type { PregenClient, TransvidanCase } from "@/services/types";
+import type { MesenCollection } from "@/services/types/mesen";
 import type { NotificationItem } from "@/services/types";
 import type { PaginationInfo } from "@/components/DataTablePagination";
 import type { UserServerSettings } from "@/services/types/userServerSettings";
@@ -240,6 +241,24 @@ export const initialTransvidanState: TransvidanState = {
   list: [],
   selected: null,
   selectedId: null,
+  listLoading: false,
+  detailsLoading: false,
+  error: null,
+  pagination: null,
+};
+
+export interface MesenState {
+  list: MesenCollection[];
+  selected: MesenCollection | null;
+  listLoading: boolean;
+  detailsLoading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+}
+
+export const initialMesenState: MesenState = {
+  list: [],
+  selected: null,
   listLoading: false,
   detailsLoading: false,
   error: null,

@@ -158,6 +158,7 @@ export interface TechnicalProcessing {
   maternal_blood?: boolean;
   checklist_duly_filled?: boolean;
   sample_status?: 'accepted' | 'rejected';
+  received_volume?: string;
   interpretation_remarks?:string;
 }
 
