@@ -78,8 +78,8 @@ export default function ConsentForm() {
     }
   }, []);
 
-  const isAdmin = userRole === "ADMIN";
-  // View-only for ADMIN when consent is already recorded
+  const isAdmin = userRole === "ADMIN" || userRole === "MASTER" || userRole === "PREGEN_ADMIN";
+  // View-only for ADMIN or MASTER or PREGEN_ADMIN when consent is already recorded
   const isViewOnly = isAdmin && (clientResponse?.status === "Consent Recorded" || 
     clientResponse?.status === "Sample Collection Scheduled") ;
 

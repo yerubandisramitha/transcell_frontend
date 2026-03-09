@@ -1,9 +1,26 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Search, Plus, User, Phone, Mail, UserCheck, Eye, Edit, CreditCard, FlaskConical, Package } from "lucide-react";
+import {
+  Search,
+  Plus,
+  User,
+  Phone,
+  Mail,
+  UserCheck,
+  Eye,
+  Edit,
+  CreditCard,
+  FlaskConical,
+  Package,
+  Calendar as CalendarIcon,
+  Download,
+  Loader2,
+  X,
+  Upload,
+} from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "@/redux/store";
-import { listTransvidanCases } from "@/redux/Action/action";
+import { listTransvidanCases, downloadTransvidhanCsv } from "@/redux/Action/action";
 import type { TransvidanListParams } from "@/services/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +33,11 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
 } from "@/components/ui/breadcrumb";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import type { DateRange } from "react-day-picker";
+import { toast } from "sonner";
 
 // Status configuration for TransVidhan cases
 const STATUS_CONFIG: Record<string, { label: string; color: string; bgColor: string; icon: React.ElementType }> = {
@@ -52,15 +74,23 @@ export default function TransVidhan() {
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     const params: TransvidanListParams = {
       page_no: currentPage,
       per_page: perPage,
       ...(searchQuery && { search: searchQuery }),
+      ...(dateRange?.from &&
+        dateRange?.to && {
+          from_date: format(dateRange.from, "yyyy-MM-dd"),
+          to_date: format(dateRange.to, "yyyy-MM-dd"),
+        }),
     };
     dispatch(listTransvidanCases(params));
-  }, [dispatch, currentPage, perPage, searchQuery]);
+  }, [dispatch, currentPage, perPage, searchQuery, dateRange]);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -87,12 +117,20 @@ export default function TransVidhan() {
               B2B HSCT Personalization & Cell Therapy Management
             </p>
           </div>
-          <Link to="/transvidhan/patient-enrollment" className="w-full sm:w-auto">
-            <Button className="w-full sm:w-auto text-sm">
-              <Plus className="h-4 w-4 mr-2" />
-              Create New Case
-            </Button>
-          </Link>
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <Link to="/transvidhan/bulk-upload" className="w-full sm:w-auto">
+              <Button variant="outline" className="w-full sm:w-auto text-sm">
+                <Upload className="h-4 w-4 mr-2" />
+                Bulk Upload
+              </Button>
+            </Link>
+            <Link to="/transvidhan/patient-enrollment" className="w-full sm:w-auto">
+              <Button className="w-full sm:w-auto text-sm">
+                <Plus className="h-4 w-4 mr-2" />
+                Create New Case
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -115,17 +153,115 @@ export default function TransVidhan() {
         </Card>
       </div> */}
 
-      {/* Search */}
+      {/* Search & Filters */}
       <Card>
         <CardContent className="p-3 sm:p-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by name, ID, email, or phone..."
-              value={searchQuery}
-              onChange={(e) => handleSearch(e.target.value)}
-              className="pl-10 text-sm sm:text-base h-9 sm:h-10"
-            />
+          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by name, ID, email, or phone..."
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                className="pl-10 text-sm sm:text-base h-9 sm:h-10"
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <div className="relative w-full sm:w-[250px]">
+                <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start text-left font-normal pr-8 h-9 sm:h-10"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {dateRange?.from ? (
+                        dateRange.to ? (
+                          <>
+                            {format(dateRange.from, "LLL dd, y")} -{" "}
+                            {format(dateRange.to, "LLL dd, y")}
+                          </>
+                        ) : (
+                          format(dateRange.from, "LLL dd, y")
+                        )
+                      ) : (
+                        <span>Pick a date range</span>
+                      )}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      initialFocus
+                      mode="range"
+                      defaultMonth={dateRange?.from}
+                      selected={dateRange}
+                      onSelect={setDateRange}
+                      numberOfMonths={1}
+                      disabled={(date) => date > new Date()}
+                    />
+                  </PopoverContent>
+                </Popover>
+                {dateRange?.from && dateRange?.to && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDateRange(undefined);
+                    }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 sm:h-10 text-xs sm:text-sm"
+                disabled={downloading}
+                onClick={async () => {
+                  try {
+                    setDownloading(true);
+                    const params: { from_date?: string; to_date?: string } = {};
+                    if (dateRange?.from && dateRange?.to) {
+                      params.from_date = format(dateRange.from, "yyyy-MM-dd");
+                      params.to_date = format(dateRange.to, "yyyy-MM-dd");
+                    }
+                    const res: any = await (dispatch(
+                      downloadTransvidhanCsv(params) as any
+                    ) as Promise<any>);
+
+                    const url = res?.data?.url;
+                    if (!url) {
+                      toast.error(res?.meta?.message || "CSV URL not found in response.");
+                      return;
+                    }
+
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "";
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                  } catch (err: any) {
+                    toast.error(err?.message || "Failed to download CSV");
+                  } finally {
+                    setDownloading(false);
+                  }
+                }}
+              >
+                {downloading ? (
+                  <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                )}
+                Download CSV
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>

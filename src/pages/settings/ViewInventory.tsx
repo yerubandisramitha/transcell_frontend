@@ -37,7 +37,7 @@ export default function ViewInventory() {
     return (user.role as any).code || "";
   })();
 
-  const isAdmin = userRole === "ADMIN";
+  const isAdmin = userRole === "ADMIN" || userRole === "MASTER";
 
   useEffect(() => {
     if (!id) return;

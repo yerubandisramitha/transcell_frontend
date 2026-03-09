@@ -122,7 +122,7 @@ export default function SampleCollection() {
   }, []);
 
   // Check if user is ADMIN or PREGEN
-  const isAdmin = userRole === "ADMIN";
+  const isAdmin = userRole === "ADMIN" || userRole === "MASTER" || userRole === "PREGEN_ADMIN";
   const isPregenUser = userRole === "PREGEN";
   const isPregenTechnician = userRole === "PREGEN_TECHNICAL";
   

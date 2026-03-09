@@ -25,7 +25,7 @@ const buildQueryString = (params?: MesenListParams) => {
 
 export const mesenCollectionApi = {
   list: (params?: MesenListParams) =>
-    transvidanApiCall<MesenListResponse>(`/mesen-collection${buildQueryString(params)}`),
+    transvidanApiCall<MesenListResponse>(`/mesen-collection/list${buildQueryString(params)}`),
 
   get: (id: number | string) =>
     transvidanApiCall<ApiResponse<MesenCollection>>(`/mesen-collection/${id}`),

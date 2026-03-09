@@ -98,7 +98,7 @@ export default function Dashboard() {
   }, []);
 
   const isAdmin = useMemo(() => userRole === "ADMIN" || userRole === "Master" || userRole === "MASTER", [userRole]);
-  const isPregenTechnical = useMemo(() => userRole === "PREGEN_TECHNICAL", [userRole]);
+  const isPregenTechnical = useMemo(() => userRole === "PREGEN_TECHNICAL" || userRole === "PREGEN_ADMIN", [userRole]);
   const isTelecaller = useMemo(() => userRole === "Tele caller" || userRole === "TELE_CALLER" || userRole === "TELECALLER", [userRole]);
   const isCounsellor = useMemo(() => userRole === "Counsellor" || userRole === "COUNSELLOR", [userRole]);
   const isScellcareTechnical = useMemo(() => userRole === "Scellcare Technical" || userRole === "SCELLCARE_TECHNICAL", [userRole]);
@@ -373,12 +373,11 @@ export default function Dashboard() {
   // Helper function to format currency for payouts
   const formatPayoutCurrency = (amount: number): string => {
     if (typeof amount !== "number") return "-";
-    const value = amount > 0 && amount % 100 === 0 ? amount / 100 : amount;
     return new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency: "INR",
       maximumFractionDigits: 2,
-    }).format(value);
+    }).format(amount);
   };
 
   // Helper function to format date for payouts
@@ -609,7 +608,7 @@ export default function Dashboard() {
       cards.push({
         title: "Appointment Leads",
         value: formatNumber(telecallerMetrics.appointmentLeads || 0),
-        icon: Calendar,
+        icon: CalendarIcon,
         color: "text-indigo-600 dark:text-indigo-400",
         bgColor:
           "from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20",

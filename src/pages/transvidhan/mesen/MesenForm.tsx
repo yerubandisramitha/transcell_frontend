@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AddressInput } from "@/components/AddressInput";
 import {
   Breadcrumb,
@@ -41,7 +42,8 @@ function isAddressFilled(a: Address): boolean {
 type FormState = {
   patient_name: string;
   attender_name: string;
-  age_sex: string;
+  age: string;
+  gender: "" | "male" | "female" | "other";
   contact_number: string;
   address: Address;
   doctor_name: string;
@@ -66,7 +68,8 @@ type FormState = {
 const initialForm: FormState = {
   patient_name: "",
   attender_name: "",
-  age_sex: "",
+  age: "",
+  gender: "",
   contact_number: "",
   address: { ...emptyAddress },
   doctor_name: "",
@@ -90,10 +93,32 @@ const initialForm: FormState = {
 
 function fillFormFromRecord(r: MesenCollection | null): FormState {
   if (!r) return { ...initialForm, address: { ...emptyAddress }, hospital_address: { ...emptyAddress } };
+
+  const parseLegacyAgeSex = (value?: string | null): { age: string; gender: FormState["gender"] } => {
+    const raw = (value || "").trim();
+    if (!raw) return { age: "", gender: "" };
+    const m = raw.match(/^(\d+)\s*\/\s*([A-Za-z]+)$/);
+    if (!m) return { age: "", gender: "" };
+    const ageStr = m[1] || "";
+    const sexRaw = (m[2] || "").toLowerCase();
+    const gender =
+      sexRaw === "m" || sexRaw === "male"
+        ? "male"
+        : sexRaw === "f" || sexRaw === "female"
+          ? "female"
+          : sexRaw === "o" || sexRaw === "other"
+            ? "other"
+            : "";
+    return { age: ageStr, gender };
+  };
+
+  const legacy = parseLegacyAgeSex((r as any).age_sex);
+
   return {
     patient_name: r.patient_name ?? "",
     attender_name: r.attender_name ?? "",
-    age_sex: r.age_sex ?? "",
+    age: r.age != null ? String(r.age) : legacy.age,
+    gender: ((r as any).gender as any) ?? legacy.gender,
     contact_number: r.contact_number ?? "",
     address: r.address ? { ...emptyAddress, ...r.address } : { ...emptyAddress },
     doctor_name: r.doctor_name ?? "",
@@ -154,7 +179,15 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
     const e: Record<string, string> = {};
     if (!form.patient_name?.trim()) e.patient_name = "Patient name is required";
     if (!form.attender_name?.trim()) e.attender_name = "Attender name is required";
-    if (!form.age_sex?.trim()) e.age_sex = "Age/Sex is required";
+    if (form.age?.trim()) {
+      const ageNum = Number(form.age);
+      if (!Number.isFinite(ageNum) || ageNum <= 0) {
+        e.age = "Age must be greater than 0";
+      }
+    }
+    if (form.gender && !["male", "female", "other"].includes(form.gender)) {
+      e.gender = "Select a valid gender";
+    }
     if (!form.contact_number?.trim()) e.contact_number = "Contact number is required";
     else if (!/^\d{10}$/.test(form.contact_number)) e.contact_number = "Contact number must be 10 digits";
     if (!isAddressFilled(form.address)) e.address = "Complete address is required (all fields)";
@@ -193,7 +226,8 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
     const payload: CreateMesenPayload = {
       patient_name: form.patient_name || undefined,
       attender_name: form.attender_name || undefined,
-      age_sex: form.age_sex || undefined,
+      age: form.age?.trim() ? Number(form.age) : undefined,
+      gender: form.gender || undefined,
       contact_number: form.contact_number || undefined,
       address: form.address,
       doctor_name: form.doctor_name || undefined,
@@ -312,15 +346,29 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
                 {errors.attender_name && <p className="text-xs text-destructive">{errors.attender_name}</p>}
               </div>
               <div className="space-y-2">
-                <Label>Age/Sex <span className="text-destructive">*</span></Label>
+                <Label>Age</Label>
                 <Input
-                  value={form.age_sex}
-                  onChange={(e) => update("age_sex", e.target.value)}
-                  placeholder="e.g. 45/M"
-                  maxLength={100}
-                  className={errors.age_sex ? "border-destructive" : ""}
+                  value={form.age}
+                  onChange={(e) => update("age", e.target.value.replace(/\D/g, "").slice(0, 3))}
+                  placeholder="e.g. 45"
+                  inputMode="numeric"
+                  className={errors.age ? "border-destructive" : ""}
                 />
-                {errors.age_sex && <p className="text-xs text-destructive">{errors.age_sex}</p>}
+                {errors.age && <p className="text-xs text-destructive">{errors.age}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label>Gender</Label>
+                <Select value={form.gender} onValueChange={(v) => update("gender", v)}>
+                  <SelectTrigger className={errors.gender ? "border-destructive" : ""}>
+                    <SelectValue placeholder="Select gender" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="male">Male</SelectItem>
+                    <SelectItem value="female">Female</SelectItem>
+                    <SelectItem value="other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+                {errors.gender && <p className="text-xs text-destructive">{errors.gender}</p>}
               </div>
               <div className="space-y-2">
                 <Label>Contact Number <span className="text-destructive">*</span></Label>

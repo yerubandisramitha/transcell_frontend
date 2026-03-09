@@ -41,7 +41,7 @@ export default function CreateLead() {
     }
   }, []);
 
-  const isAdmin = userRole === "ADMIN";
+  const isAdmin = userRole === "ADMIN" || userRole === "MASTER";
   console.log("Final userRole:", userRole);
   console.log("Is admin:", isAdmin);
   
@@ -303,7 +303,7 @@ export default function CreateLead() {
       } catch (error: any) {
         console.error("Failed to fetch lead:", error);
         toast.error("Failed to load lead data");
-        navigate("/scellcare");
+        navigate(-1);
       } finally {
         setIsLoading(false);
       }
@@ -515,7 +515,7 @@ export default function CreateLead() {
         toast.success(response.meta.message || "Lead created successfully!");
       }
       
-      navigate("/scellcare");
+      navigate(-1);
     } catch (error: any) {
       const errorMessage = error?.message || `Failed to ${id ? 'update' : 'create'} lead. Please try again.`;
       toast.error(errorMessage);
@@ -1472,7 +1472,7 @@ export default function CreateLead() {
                 type="button"
                 variant="outline"
                 className="w-full sm:w-auto sm:min-w-[140px]"
-                onClick={() => navigate("/scellcare")}
+                onClick={() => navigate(-1)}
               >
                 Cancel
               </Button>

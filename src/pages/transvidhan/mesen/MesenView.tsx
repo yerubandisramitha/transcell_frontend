@@ -83,7 +83,8 @@ export default function MesenView() {
         <CardContent className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div><p className="text-xs text-muted-foreground">Patient Name</p><p className="font-medium">{selected.patient_name ?? "—"}</p></div>
           <div><p className="text-xs text-muted-foreground">Attender Name</p><p className="font-medium">{selected.attender_name ?? "—"}</p></div>
-          <div><p className="text-xs text-muted-foreground">Age/Sex</p><p className="font-medium">{selected.age_sex ?? "—"}</p></div>
+          <div><p className="text-xs text-muted-foreground">Age</p><p className="font-medium">{selected.age != null ? String(selected.age) : "—"}</p></div>
+          <div><p className="text-xs text-muted-foreground">Gender</p><p className="font-medium">{selected.gender ?? "—"}</p></div>
           <div><p className="text-xs text-muted-foreground">Contact Number</p><p className="font-medium">{selected.contact_number ?? "—"}</p></div>
           <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">Address</p><p className="font-medium">{formatAddress(selected.address)}</p></div>
         </CardContent>

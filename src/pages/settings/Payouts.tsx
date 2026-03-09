@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, Calendar as CalendarIcon, Loader2, X, ChevronDown, ChevronRight } from "lucide-react";
+import { Search, Calendar as CalendarIcon, Loader2, X, ChevronDown, ChevronRight, Download } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,7 @@ import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
 import type { Payout } from "@/services/types";
-import { listPayouts } from "@/redux/Action/action";
+import { downloadPayoutsCsv, listPayouts } from "@/redux/Action/action";
 import { useToast } from "@/hooks/use-toast";
 import { DataTablePagination } from "@/components/DataTablePagination";
 import { format } from "date-fns";
@@ -88,6 +88,7 @@ export default function Payouts() {
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [openScellcareGroups, setOpenScellcareGroups] = useState<Record<string, boolean>>({});
+  const [downloading, setDownloading] = useState(false);
 
   const isScellcare = (category?: string) => String(category ?? "").toLowerCase() === "scellcare";
   const getPaymentMode = (payout: { category?: string; payment_type?: string }) => {
@@ -132,6 +133,13 @@ export default function Payouts() {
       category: payout.category ?? "SCELLCARE",
       payment_type: payout.payment_type ?? first?.payment_type ?? "ONLINE",
     };
+  };
+
+  const getViewPayoutId = (payout: Payout) => {
+    const sc = isScellcare(payout.category);
+    if (!sc) return payout.id;
+    const children = getChildren(payout);
+    return (children[0]?.id ?? payout.id) as any;
   };
 
   // Initialize date range from URL params
@@ -265,7 +273,7 @@ export default function Payouts() {
           </p>
         </div>
 
-        {/* Date Range Selection */}
+        {/* Date Range Selection + Download */}
         <Card className="p-4">
           <div className="flex flex-col sm:flex-row gap-3 items-end">
             <div className="relative w-full sm:w-[250px]">
@@ -324,6 +332,61 @@ export default function Payouts() {
                 </Button>
               )}
             </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full sm:w-auto h-9 sm:h-10 text-xs sm:text-sm"
+              disabled={downloading}
+              onClick={async () => {
+                try {
+                  setDownloading(true);
+                  const params: { category?: string; from_date?: string; to_date?: string } = {};
+                  if (categoryFilter !== "all") {
+                    params.category = categoryFilter;
+                  }
+                  if (dateRange?.from && dateRange?.to) {
+                    params.from_date = format(dateRange.from, "yyyy-MM-dd");
+                    params.to_date = format(dateRange.to, "yyyy-MM-dd");
+                  }
+
+                  const res: any = await (dispatch(
+                    downloadPayoutsCsv(params) as any
+                  ) as Promise<any>);
+
+                  const url = res?.data?.url;
+                  if (!url) {
+                    toast({
+                      title: "Download failed",
+                      description: res?.meta?.message || "CSV URL not found in response.",
+                      variant: "destructive",
+                    });
+                    return;
+                  }
+
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "";
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                } catch (err: any) {
+                  toast({
+                    title: "Download failed",
+                    description: err?.message || "Unable to download CSV.",
+                    variant: "destructive",
+                  });
+                } finally {
+                  setDownloading(false);
+                }
+              }}
+            >
+              {downloading ? (
+                <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+              )}
+              Download CSV
+            </Button>
           </div>
         </Card>
       </div>
@@ -415,7 +478,7 @@ export default function Payouts() {
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Category</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Status</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Created By</th>
-                      {/* <th className="px-4 lg:px-6 py-3 lg:py-4 text-right text-xs sm:text-sm font-semibold text-foreground">Actions</th> */}
+                      <th className="px-4 lg:px-6 py-3 lg:py-4 text-right text-xs sm:text-sm font-semibold text-foreground">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -470,6 +533,13 @@ export default function Payouts() {
                               </td>
                               <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
                                 {summary.created_by_name ?? "-"}
+                              </td>
+                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-right text-xs sm:text-sm">
+                                <Link to={`/settings/payouts/view/${getViewPayoutId(payout)}`}>
+                                  <Button variant="outline" size="sm">
+                                    View
+                                  </Button>
+                                </Link>
                               </td>
                             </tr>
                             {isOpen && (
@@ -556,6 +626,13 @@ export default function Payouts() {
                             </Badge>
                           </td>
                           <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">{payout.created_by_name ?? "-"}</td>
+                          <td className="px-4 lg:px-6 py-3 lg:py-4 text-right text-xs sm:text-sm">
+                            <Link to={`/settings/payouts/view/${getViewPayoutId(payout)}`}>
+                              <Button variant="outline" size="sm">
+                                View
+                              </Button>
+                            </Link>
+                          </td>
                         </tr>
                       );
                     })}
@@ -639,6 +716,13 @@ export default function Payouts() {
                             <span className="text-muted-foreground">Created By:</span>
                             <span className="font-medium">{summary.created_by_name ?? "-"}</span>
                           </div>
+                          <div className="flex justify-end pt-1">
+                            <Link to={`/settings/payouts/view/${getViewPayoutId(payout)}`}>
+                              <Button variant="outline" size="sm" className="text-xs">
+                                View
+                              </Button>
+                            </Link>
+                          </div>
                         </div>
 
                         {isOpen && (
@@ -721,6 +805,13 @@ export default function Payouts() {
                         <div className="flex justify-between items-center">
                           <span className="text-muted-foreground">Created By:</span>
                           <span className="font-medium">{payout.created_by_name ?? "-"}</span>
+                        </div>
+                        <div className="flex justify-end pt-1">
+                          <Link to={`/settings/payouts/view/${getViewPayoutId(payout)}`}>
+                            <Button variant="outline" size="sm" className="text-xs">
+                              View
+                            </Button>
+                          </Link>
                         </div>
                       </div>
                     </div>

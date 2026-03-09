@@ -581,6 +581,8 @@ export const listScellcareLeads = (params?: ScellcareLeadListParams) => async (d
     if (params?.search) queryParams.append('search', params.search);
     if (params?.status) queryParams.append('status', params.status);
     if (params?.call_outcome) queryParams.append('call_outcome', params.call_outcome);
+    if (params?.from_date) queryParams.append('from_date', params.from_date);
+    if (params?.to_date) queryParams.append('to_date', params.to_date);
     const qs = queryParams.toString();
     const response = await scellcareCall(`/scellcare_lead${qs ? `?${qs}` : ''}`);
     dispatch({ type: SC_LEAD_LIST_SUCCESS, payload: response });
@@ -589,6 +591,21 @@ export const listScellcareLeads = (params?: ScellcareLeadListParams) => async (d
     dispatch({ type: SC_LEAD_LIST_FAIL, payload: error?.message || "Failed to fetch leads" });
     throw error;
   }
+};
+
+export const downloadScellcareLeadsCsv = (params?: ScellcareLeadListParams) => async () => {
+  const queryParams = new URLSearchParams();
+  if (params?.search) queryParams.append('search', params.search);
+  if (params?.status) queryParams.append('status', params.status);
+  if (params?.call_outcome) queryParams.append('call_outcome', params.call_outcome);
+  if (params?.from_date) queryParams.append('from_date', params.from_date);
+  if (params?.to_date) queryParams.append('to_date', params.to_date);
+  const qs = queryParams.toString();
+  const res = await fileUploadCall<{ meta: { status: boolean; message: string }; data?: { url?: string } }>(
+    `/api/v1/transcell/file_upload/scellcare/download_csv${qs ? `?${qs}` : ""}`,
+    { method: "GET" }
+  );
+  return res;
 };
 
 export const getScellcareLead = (id: string | number) => async (dispatch: Dispatch) => {
@@ -710,6 +727,86 @@ export const uploadScellcareLeadExcel = (fileLink: string) => async (dispatch: D
       meta: { status: boolean; message: string };
       data: {};
     }>("/api/v1/transcell/file_upload/scellcare_lead_create/upload_excel", {
+      method: "POST",
+      body: JSON.stringify({
+        link: fileLink,
+      }),
+    });
+    dispatch({ type: UPLOAD_EXCEL_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to upload Excel file";
+    dispatch({ type: UPLOAD_EXCEL_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const downloadPregenTemplate = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TEMPLATE_DOWNLOAD_REQUEST });
+    const response = await fileUploadCall<{
+      meta: { status: boolean; message: string };
+      data: { url: string };
+    }>("/api/v1/transcell/file_upload/pregen_create/download_excel", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    dispatch({ type: TEMPLATE_DOWNLOAD_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to download template";
+    dispatch({ type: TEMPLATE_DOWNLOAD_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const uploadPregenExcel = (fileLink: string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: UPLOAD_EXCEL_REQUEST });
+    const response = await fileUploadCall<{
+      meta: { status: boolean; message: string };
+      data: {};
+    }>("/api/v1/transcell/file_upload/pregen_create/upload_excel", {
+      method: "POST",
+      body: JSON.stringify({
+        link: fileLink,
+      }),
+    });
+    dispatch({ type: UPLOAD_EXCEL_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to upload Excel file";
+    dispatch({ type: UPLOAD_EXCEL_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const downloadTransvidanTemplate = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TEMPLATE_DOWNLOAD_REQUEST });
+    const response = await fileUploadCall<{
+      meta: { status: boolean; message: string };
+      data: { url: string };
+    }>("/api/v1/transcell/file_upload/transvidan_create/download_excel", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    dispatch({ type: TEMPLATE_DOWNLOAD_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to download template";
+    dispatch({ type: TEMPLATE_DOWNLOAD_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const uploadTransvidanExcel = (fileLink: string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: UPLOAD_EXCEL_REQUEST });
+    const response = await fileUploadCall<{
+      meta: { status: boolean; message: string };
+      data: {};
+    }>("/api/v1/transcell/file_upload/transvidan_create/upload_excel", {
       method: "POST",
       body: JSON.stringify({
         link: fileLink,
@@ -1077,6 +1174,39 @@ export const listPayouts = (params?: PayoutListParams & { from_date?: string; to
   }
 };
 
+export const downloadPayoutsCsv = (params: { category?: string; from_date?: string; to_date?: string }) => async () => {
+  const query = new URLSearchParams();
+  if (params.category) query.append("category", params.category);
+  if (params.from_date) query.append("from_date", params.from_date);
+  if (params.to_date) query.append("to_date", params.to_date);
+  const qs = query.toString();
+  const res = await fileUploadCall<{ meta: { status: boolean; message: string }; data?: { url?: string } }>(
+    `/api/v1/transcell/file_upload/payout/download_csv${qs ? `?${qs}` : ""}`,
+    { method: "GET" }
+  );
+  return res;
+};
+
+export const getPayoutDetails = (id: number | string) => async () => {
+  const response = await apiCall<{
+    meta: { status: boolean; message: string };
+    data: any;
+  }>(`/payout/${id}`);
+  return response;
+};
+
+export const downloadTransvidhanCsv = (params?: { from_date?: string; to_date?: string }) => async () => {
+  const query = new URLSearchParams();
+  if (params?.from_date) query.append("from_date", params.from_date);
+  if (params?.to_date) query.append("to_date", params.to_date);
+  const qs = query.toString();
+  const res = await fileUploadCall<{ meta: { status: boolean; message: string }; data?: { url?: string } }>(
+    `/api/v1/transcell/file_upload/transvidan/download_csv${qs ? `?${qs}` : ""}`,
+    { method: "GET" }
+  );
+  return res;
+};
+
 // New backend payouts list API (used for dashboard/accounts view)
 export interface BackendPayoutListParams extends PayoutListParams {
   from_date?: string;
@@ -1128,6 +1258,20 @@ export const listPregenClients = (params?: PregenListParams) => async (dispatch:
     dispatch({ type: PREGEN_LIST_FAIL, payload: message });
     throw error;
   }
+};
+
+export const downloadPregenCsv = (params?: { search?: string; status?: string; from_date?: string; to_date?: string }) => async () => {
+  const query = new URLSearchParams();
+  if (params?.search) query.append("search", params.search);
+  if (params?.status) query.append("status", params.status);
+  if (params?.from_date) query.append("from_date", params.from_date);
+  if (params?.to_date) query.append("to_date", params.to_date);
+  const qs = query.toString();
+  const res = await fileUploadCall<{ meta: { status: boolean; message: string }; data?: { url?: string } }>(
+    `/api/v1/transcell/file_upload/pregen/download_csv${qs ? `?${qs}` : ""}`,
+    { method: "GET" }
+  );
+  return res;
 };
 
 export const getPregenClient = (id: number | string) => async (dispatch: Dispatch) => {
@@ -1245,7 +1389,13 @@ export const createTransvidanCase = (payload: CreateTransvidanPayload) => async 
 export const updateTransvidanCase = (id: number | string, payload: UpdateTransvidanPayload) => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: TRANSVIDAN_UPDATE_REQUEST });
-    const response = await transvidanApi.update(id, payload);
+    const response: any = await transvidanApi.update(id, payload);
+
+    // If backend indicates failure via meta.status === false, treat it as an error
+    if (response?.meta && response.meta.status === false) {
+      throw new Error(response.meta.message || "Failed to update transvidan case");
+    }
+
     dispatch({ type: TRANSVIDAN_UPDATE_SUCCESS, payload: response });
     return response;
   } catch (error: any) {
@@ -1337,6 +1487,44 @@ export const updateMesenCollection = (id: number | string, payload: UpdateMesenP
   } catch (error: any) {
     const message = error?.message || "Failed to update mesen record";
     dispatch({ type: MESEN_UPDATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const downloadMesenTemplate = () => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TEMPLATE_DOWNLOAD_REQUEST });
+    const response = await fileUploadCall<{
+      meta: { status: boolean; message: string };
+      data: { url: string };
+    }>("/api/v1/transcell/file_upload/mesen_collection_create/download_excel", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+    dispatch({ type: TEMPLATE_DOWNLOAD_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to download template";
+    dispatch({ type: TEMPLATE_DOWNLOAD_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const uploadMesenExcel = (fileLink: string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: UPLOAD_EXCEL_REQUEST });
+    const response = await fileUploadCall<{
+      meta: { status: boolean; message: string };
+      data: {};
+    }>("/api/v1/transcell/file_upload/mesen_collection_create/upload_excel", {
+      method: "POST",
+      body: JSON.stringify({ link: fileLink }),
+    });
+    dispatch({ type: UPLOAD_EXCEL_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to upload Excel file";
+    dispatch({ type: UPLOAD_EXCEL_FAIL, payload: message });
     throw error;
   }
 };

@@ -4,7 +4,7 @@ import {
   Search,
   Plus,
   User,
-  Calendar,
+  Calendar as CalendarIcon,
   CheckCircle2,
   Clock,
   Eye,
@@ -13,13 +13,20 @@ import {
   Download,
   FileText,
   Edit,
+  X,
+  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { DataTablePagination } from "@/components/DataTablePagination";
+import { format } from "date-fns";
+import type { DateRange } from "react-day-picker";
+import { toast } from "sonner";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -28,7 +35,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "@/redux/store";
-import { listPregenClients } from "@/redux/Action/action";
+import { listPregenClients, downloadPregenCsv } from "@/redux/Action/action";
 import type { PregenClient } from "@/services/types";
 import {
   getStageBadgeClass,
@@ -45,6 +52,9 @@ export default function Pregen() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const isFetching = listLoading;
 
   // Stage options for filter - using enrollment_step values from database
@@ -68,15 +78,19 @@ export default function Pregen() {
     const params: any = {};
     if (debouncedSearch) params.search = debouncedSearch;
     if (selectedStage !== "all") params.status = selectedStage;
+    if (dateRange?.from && dateRange?.to) {
+      params.from_date = format(dateRange.from, "yyyy-MM-dd");
+      params.to_date = format(dateRange.to, "yyyy-MM-dd");
+    }
     params.page_no = currentPage;
     params.per_page = perPage;
     dispatch(listPregenClients(Object.keys(params).length > 0 ? params : undefined));
-  }, [dispatch, debouncedSearch, selectedStage, currentPage, perPage]);
+  }, [dispatch, debouncedSearch, selectedStage, dateRange, currentPage, perPage]);
 
-  // Reset to page 1 when search/stage filter changes
+  // Reset to page 1 when search/stage/date filter changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearch, selectedStage]);
+  }, [debouncedSearch, selectedStage, dateRange]);
 
   const clients = list;
 
@@ -84,6 +98,10 @@ export default function Pregen() {
     const params: any = {};
     if (debouncedSearch) params.search = debouncedSearch;
     if (selectedStage !== "all") params.status = selectedStage;
+    if (dateRange?.from && dateRange?.to) {
+      params.from_date = format(dateRange.from, "yyyy-MM-dd");
+      params.to_date = format(dateRange.to, "yyyy-MM-dd");
+    }
     params.page_no = currentPage;
     params.per_page = perPage;
     dispatch(listPregenClients(Object.keys(params).length > 0 ? params : undefined));
@@ -122,8 +140,10 @@ export default function Pregen() {
     }
   }, []);
 
-  // Check if user is ADMIN
-  const isAdmin = userRole === "ADMIN";
+  // Check if user is ADMIN or MASTER
+  const isAdmin = userRole === "ADMIN" || userRole === "MASTER";
+
+  const isPregenAdmin = userRole === "PREGEN_ADMIN";
 
   const isPregenTechnician = userRole === "PREGEN_TECHNICAL";
 
@@ -134,9 +154,9 @@ export default function Pregen() {
   const getClientViewPath = (client: PregenClient) => {
     const stage = client.enrollment_step || "enrollment";
     // For ADMIN users, if status is "Health Check Completed", navigate to health-check page
-    if ((isAdmin || isPregenTechnician) && client.status === "Health Check Completed") {
+    if ((isAdmin || isPregenAdmin || isPregenTechnician) && client.status === "Health Check Completed") {
       return getStagePath("health-check", client.id);
-    } else if ((isAdmin) && client.status === "Medical History Captured") {
+    } else if ((isAdmin || isPregenAdmin) && client.status === "Medical History Captured") {
       return getStagePath("detailed-medical-history", client.id);
     } else if (isPregenUser && client.status === "Report Generated") {
       return getStagePath("sample-collection", client.id);
@@ -180,7 +200,15 @@ export default function Pregen() {
                 <RefreshCcw className="h-4 w-4" />
               )}
             </Button>
-            {isAdmin && (
+            {(isAdmin || isPregenAdmin || isPregenTechnician) && (
+              <Link to="/pregen/bulk-upload" className="flex-1 sm:flex-none">
+                <Button variant="outline" className="w-full sm:w-auto text-xs sm:text-sm">
+                  <Upload className="h-4 w-4 mr-1 sm:mr-2" />
+                  Bulk Upload
+                </Button>
+              </Link>
+            )}
+            {(isAdmin || isPregenAdmin || isPregenTechnician) && (
             <Link to="/pregen/enrollment" className="flex-1 sm:flex-none">
               <Button className="w-full sm:w-auto text-xs sm:text-sm">
                 <Plus className="h-4 w-4 mr-1 sm:mr-2" />
@@ -278,6 +306,101 @@ export default function Pregen() {
                 </SelectContent>
               </Select>
             </div>
+
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <div className="relative w-full sm:w-[250px]">
+                <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className="w-full justify-start text-left font-normal pr-8 h-9 sm:h-10"
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {dateRange?.from ? (
+                        dateRange.to ? (
+                          <>
+                            {format(dateRange.from, "LLL dd, y")} -{" "}
+                            {format(dateRange.to, "LLL dd, y")}
+                          </>
+                        ) : (
+                          format(dateRange.from, "LLL dd, y")
+                        )
+                      ) : (
+                        <span>Pick a date range</span>
+                      )}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                      initialFocus
+                      mode="range"
+                      defaultMonth={dateRange?.from}
+                      selected={dateRange}
+                      onSelect={setDateRange}
+                      numberOfMonths={1}
+                      disabled={(date) => date > new Date()}
+                    />
+                  </PopoverContent>
+                </Popover>
+                {dateRange?.from && dateRange?.to && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDateRange(undefined);
+                      setCurrentPage(1);
+                    }}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 sm:h-10 text-xs sm:text-sm"
+                disabled={downloading}
+                onClick={async () => {
+                  try {
+                    setDownloading(true);
+                    const params: { search?: string; status?: string; from_date?: string; to_date?: string } = {};
+                    if (debouncedSearch) params.search = debouncedSearch;
+                    if (selectedStage !== "all") params.status = selectedStage;
+                    if (dateRange?.from && dateRange?.to) {
+                      params.from_date = format(dateRange.from, "yyyy-MM-dd");
+                      params.to_date = format(dateRange.to, "yyyy-MM-dd");
+                    }
+                    const res: any = await (dispatch(downloadPregenCsv(params) as any) as Promise<any>);
+                    const url = res?.data?.url;
+                    if (!url) {
+                      toast.error(res?.meta?.message || "CSV URL not found in response.");
+                      return;
+                    }
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = "";
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    toast.success("CSV downloaded successfully");
+                  } catch (err: any) {
+                    toast.error(err?.message || "Failed to download CSV");
+                  } finally {
+                    setDownloading(false);
+                  }
+                }}
+              >
+                {downloading ? (
+                  <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                )}
+                Download CSV
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -360,7 +483,7 @@ export default function Pregen() {
                             <div className="grid grid-cols-[90px_1fr] gap-2 text-sm items-center">
                               <span className="text-muted-foreground">Enrolled</span>
                               <span className="font-medium flex items-center gap-1.5">
-                                <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+                                <CalendarIcon className="h-3.5 w-3.5 text-muted-foreground" />
                                 {formatDate(client.createdAt)}
                               </span>
                             </div>
@@ -392,7 +515,7 @@ export default function Pregen() {
                                 View Details
                               </Button>
                             </Link>
-                            {(isPregenUser || isAdmin) && (
+                            {(isPregenUser || isAdmin || isPregenAdmin) && (
                               <Link
                                 to={`/pregen/enrollment/edit?id=${client.id}}`}
                                 className="flex-1"
@@ -492,7 +615,7 @@ export default function Pregen() {
                           </td>
                           <td className="p-3 lg:p-4 align-middle hidden lg:table-cell">
                             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                              <Calendar className="h-4 w-4" />
+                              <CalendarIcon className="h-4 w-4" />
                               {formatDate(client.createdAt)}
                             </div>
                           </td>
@@ -523,7 +646,7 @@ export default function Pregen() {
                                   <span className="hidden lg:inline">View</span>
                                 </Button>
                               </Link>
-                              {(isPregenUser || isAdmin) && (
+                              {(isPregenUser || isAdmin || isPregenAdmin) && (
                                 <Link
                                   to={`/pregen/enrollment/edit?id=${client.id}`}
                                 >

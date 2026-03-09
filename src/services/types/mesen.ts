@@ -5,6 +5,8 @@ export interface MesenCollection {
   _id?: string;
   patient_name?: string;
   attender_name?: string;
+  age?: number;
+  gender?: "male" | "female" | "other" | string;
   age_sex?: string;
   contact_number?: string;
   address?: Address;

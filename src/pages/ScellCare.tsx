@@ -1,18 +1,22 @@
 import { useState, useEffect, useMemo } from "react";
-import { Search, Plus, Upload, Eye, Edit, X } from "lucide-react";
+import { Search, Plus, Upload, Eye, Edit, X, Download, Loader2, Calendar as CalendarIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDispatch, useSelector } from "react-redux";
-import { listScellcareLeads } from "@/redux/Action/action";
+import { listScellcareLeads, downloadScellcareLeadsCsv } from "@/redux/Action/action";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
 import type { ScellcareLead } from "@/services/types";
 import { toast } from "sonner";
 import { DataTablePagination } from "@/components/DataTablePagination";
+import { format } from "date-fns";
+import type { DateRange } from "react-day-picker";
 
 // Helper function to format lead type
 const formatLeadType = (leadType?: string) => {
@@ -62,6 +66,9 @@ export default function ScellCare() {
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const dispatch = useDispatch<AppDispatch>();
   const leads = useSelector((state: RootState) => state.scellcare.list) as ScellcareLead[];
   const isLoading = useSelector((state: RootState) => state.scellcare.loading);
@@ -106,43 +113,53 @@ export default function ScellCare() {
     }
   }, []);
 
-  // Fetch leads on mount and when search, stage, status, page, or perPage changes
+  const buildBaseFilters = () => {
+    let status: string | undefined;
+    let call_outcome: string | undefined;
+
+    if (selectedStatus === "new") {
+      status = "new";
+    } else if (selectedStatus === "follow-up") {
+      call_outcome = "follow-up";
+    } else if (selectedStatus === "rejected") {
+      status = "Rejected";
+    }
+
+    const finalStatus =
+      status ?? (selectedStage === "all" ? undefined : selectedStage);
+
+    const filters: any = {
+      search: searchQuery.trim() || undefined,
+      status: finalStatus,
+      call_outcome,
+    };
+
+    if (dateRange?.from && dateRange?.to) {
+      filters.from_date = format(dateRange.from, "yyyy-MM-dd");
+      filters.to_date = format(dateRange.to, "yyyy-MM-dd");
+    }
+
+    return filters;
+  };
+
+  // Fetch leads on mount and when filters/page change
   useEffect(() => {
     const timer = setTimeout(() => {
-      // Determine status and call_outcome based on selectedStatus
-      let status: string | undefined;
-      let call_outcome: string | undefined;
-
-      if (selectedStatus === "new") {
-        status = "new";
-      } else if (selectedStatus === "follow-up") {
-        call_outcome = "follow-up";
-      } else if (selectedStatus === "rejected") {
-        // For rejected, send only status (no call_outcome)
-        status = "Rejected";
-      }
-
-      // If status not set from selectedStatus, fall back to selectedStage (except "all")
-      const finalStatus =
-        status ?? (selectedStage === "all" ? undefined : selectedStage);
-
       dispatch(
         listScellcareLeads({
-          search: searchQuery.trim() || undefined,
-          status: finalStatus,
-          call_outcome: call_outcome,
+          ...buildBaseFilters(),
           page_no: currentPage,
           per_page: perPage,
         } as any)
       );
     }, 300);
     return () => clearTimeout(timer);
-  }, [dispatch, searchQuery, selectedStage, selectedStatus, currentPage, perPage]);
+  }, [dispatch, searchQuery, selectedStage, selectedStatus, currentPage, perPage, dateRange]);
 
   // Reset to page 1 when search, stage, or status changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedStage, selectedStatus]);
+  }, [searchQuery, selectedStage, selectedStatus, dateRange]);
 
   useEffect(() => {
     if (error) {
@@ -237,6 +254,98 @@ export default function ScellCare() {
               ))}
             </SelectContent>
           </Select>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
+          <div className="relative w-full sm:w-[250px]">
+            <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="w-full justify-start text-left font-normal pr-8"
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {dateRange?.from ? (
+                    dateRange.to ? (
+                      <>
+                        {format(dateRange.from, "LLL dd, y")} -{" "}
+                        {format(dateRange.to, "LLL dd, y")}
+                      </>
+                    ) : (
+                      format(dateRange.from, "LLL dd, y")
+                    )
+                  ) : (
+                    <span>Pick a date range</span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  initialFocus
+                  mode="range"
+                  defaultMonth={dateRange?.from}
+                  selected={dateRange}
+                  onSelect={setDateRange}
+                  numberOfMonths={1}
+                  disabled={(date) => date > new Date()}
+                />
+              </PopoverContent>
+            </Popover>
+            {dateRange?.from && dateRange?.to && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDateRange(undefined);
+                  setCurrentPage(1);
+                }}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-9 sm:h-10 text-xs sm:text-sm"
+            disabled={downloading}
+            onClick={async () => {
+              try {
+                setDownloading(true);
+                const filters = buildBaseFilters();
+                const res: any = await (dispatch(
+                  downloadScellcareLeadsCsv(filters) as any
+                ) as Promise<any>);
+
+                const url = res?.data?.url;
+                if (!url) {
+                  toast.error(res?.meta?.message || "CSV URL not found in response.");
+                  return;
+                }
+
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "";
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+              } catch (err: any) {
+                toast.error(err?.message || "Failed to download CSV");
+              } finally {
+                setDownloading(false);
+              }
+            }}
+          >
+            {downloading ? (
+              <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 animate-spin" />
+            ) : (
+              <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+            )}
+            Download CSV
+          </Button>
         </div>
       </div>
 

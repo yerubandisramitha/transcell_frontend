@@ -766,6 +766,7 @@ export function transvidanReducer(state: TransvidanState = initialTransvidanStat
     }
     case TRANSVIDAN_CREATE_FAIL:
     case TRANSVIDAN_UPDATE_FAIL:
+      
     case TRANSVIDAN_DELETE_FAIL:
       return { ...state, error: action.payload };
     default:

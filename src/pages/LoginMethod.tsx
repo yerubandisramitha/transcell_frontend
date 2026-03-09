@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import { Mail, KeyRound, User, Lock } from "lucide-react"; // Imported User icon for fallback
 import { useDispatch, useSelector } from "react-redux";
 import { sendOTP, verifyOTP, login } from "@/redux/Action/action";
@@ -42,6 +43,9 @@ const LoginMethod = () => {
   const departments: Array<{ label: string; value: string }> = [
     { label: "Master", value: "MASTER" },
     { label: "Admin", value: "ADMIN" },
+    { label:"Pregen Admin", value: "PREGEN_ADMIN"},
+    { label: "Client-Scellcare", value: "SCELLCARE_LEAD" },
+    { label: "Pregen", value: "PREGEN" },
     { label: "Sales head", value: "SALES_HEAD" },
     { label: "Accounts", value: "ACCOUNTS" },
     { label: "Counsellor", value: "COUNSELLOR" },
@@ -52,8 +56,6 @@ const LoginMethod = () => {
     { label: "Pregen Technical", value: "PREGEN_TECHNICAL" },
     { label: "Transvidan Technical", value: "TRANSVIDAN_TECHNICAL" },
     { label: "Relationship Manager", value: "RELATIONSHIP_MANAGER" },
-    { label: "Client-Scellcare", value: "SCELLCARE_LEAD" },
-    { label: "Pregen", value: "PREGEN" },
   ];
 
   const handleSendOTP = async () => {
@@ -302,14 +304,18 @@ const LoginMethod = () => {
           {/* Action Buttons and Keep Logged In Checkbox */}
           <div className="flex items-center justify-between pt-4">
             <div className="flex items-center space-x-2">
-              <Checkbox 
-                id="keep-logged-in" 
+              <Checkbox
+                id="keep-logged-in"
                 checked={keepLoggedIn}
                 onCheckedChange={(checked) => setKeepLoggedIn(checked as boolean)}
+                disabled={loginMethod === "otp" && otpSent}
               />
               <label
                 htmlFor="keep-logged-in"
-                className="text-sm text-muted-foreground cursor-pointer"
+                className={cn(
+                  "text-sm text-muted-foreground",
+                  loginMethod === "otp" && otpSent ? "cursor-not-allowed opacity-70" : "cursor-pointer"
+                )}
               >
                 Keep me logged in
               </label>

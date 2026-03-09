@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, Plus, User, Eye, Edit, Loader2 } from "lucide-react";
+import { Search, Plus, User, Eye, Edit, Loader2, Upload } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "@/redux/store";
 import { listMesenCollection } from "@/redux/Action/action";
@@ -72,12 +72,20 @@ export default function MesenList() {
               Mesenchymal cell therapy records
             </p>
           </div>
-          <Link to="/transvidhan/mesen/create" className="w-full sm:w-auto">
-            <Button className="w-full sm:w-auto text-sm">
-              <Plus className="h-4 w-4 mr-2" />
-              Create
-            </Button>
-          </Link>
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+            <Link to="/transvidhan/mesen/bulk-upload" className="w-full sm:w-auto">
+              <Button variant="outline" className="w-full sm:w-auto text-sm">
+                <Upload className="h-4 w-4 mr-2" />
+                Bulk Upload
+              </Button>
+            </Link>
+            <Link to="/transvidhan/mesen/create" className="w-full sm:w-auto">
+              <Button className="w-full sm:w-auto text-sm">
+                <Plus className="h-4 w-4 mr-2" />
+                Create
+              </Button>
+            </Link>
+          </div>
         </div>
       </div>
 

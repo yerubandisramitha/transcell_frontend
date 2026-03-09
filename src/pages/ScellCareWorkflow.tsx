@@ -153,8 +153,8 @@ const ScellCareWorkflow = () => {
   const isSalesHead = userRole === "SALES_HEAD";
   // Check if user is SCELLCARE_TECHNICAL
   const isScellcareTechnical = userRole === "SCELLCARE_TECHNICAL";
-  // Check if user is ADMIN
-  const isAdmin = userRole === "ADMIN";
+  // Check if user is ADMIN or MASTER
+  const isAdmin = userRole === "ADMIN" || userRole === "MASTER";
 
   // Check if lead status is Rejected
   const isLeadRejected = useMemo(() => {
@@ -365,6 +365,7 @@ const ScellCareWorkflow = () => {
         setDeliveryDate(currentLead.paramedic_details.delivery_date ? new Date(currentLead.paramedic_details.delivery_date) : undefined );
         setHospitalName(currentLead.paramedic_details.hospital_name || (currentLead.hospital_info as any)?.name || "");
         setParamedicName(currentLead.paramedic_details.paramedic_name || "");
+        setParamedicEmail(currentLead.paramedic_details.email || "");
         setContactNumber1(currentLead.paramedic_details.contact_number_1 || "");
         setContactNumber2(currentLead.paramedic_details.contact_number_2 || "");
         setSmsSent(currentLead.paramedic_details.sms_sent || false);
@@ -431,6 +432,11 @@ const ScellCareWorkflow = () => {
         setReceivedBy(currentLead.technical_processing.received_by || "");
         setSourceReceivedBy(currentLead.technical_processing.source_received_by || "");
         setKitboxTemperature(currentLead.technical_processing.kitbox_temperature || "");
+        setKitboxNumber(
+          currentLead.technical_processing.kitbox_number ||
+          currentLead.paramedic_details?.kitbox_number ||
+          ""
+        );
         // Contents fields
         setBloodBag(currentLead.technical_processing.blood_bag || false);
         setGelPacks(currentLead.technical_processing.gel_packs || false);
@@ -438,6 +444,8 @@ const ScellCareWorkflow = () => {
         setMaternalBlood(currentLead.technical_processing.maternal_blood || false);
         setChecklistDulyFilled(currentLead.technical_processing.checklist_duly_filled || false);
         setSampleStatus(currentLead.technical_processing.sample_status || 'accepted');
+        setEdta(!!currentLead.technical_processing.edta);
+        setSerumVial(!!currentLead.technical_processing.serum_vial);
       }
 
       // Documents
@@ -794,6 +802,7 @@ const ScellCareWorkflow = () => {
   );
   const [hospitalName, setHospitalName] = useState(currentLead?.paramedic_details?.hospital_name || (currentLead?.hospital_info as any)?.name || "");
   const [paramedicName, setParamedicName] = useState(currentLead?.paramedic_details?.paramedic_name || "");
+  const [paramedicEmail, setParamedicEmail] = useState(currentLead?.paramedic_details?.email || "");
   const [contactNumber1, setContactNumber1] = useState(currentLead?.paramedic_details?.contact_number_1 || "");
   const [contactNumber2, setContactNumber2] = useState(currentLead?.paramedic_details?.contact_number_2 || "");
   const [smsSent, setSmsSent] = useState(currentLead?.paramedic_details?.sms_sent || false);
@@ -882,6 +891,8 @@ const ScellCareWorkflow = () => {
   const [cordTissue, setCordTissue] = useState(currentLead?.technical_processing?.cord_tissue || false);
   const [maternalBlood, setMaternalBlood] = useState(currentLead?.technical_processing?.maternal_blood || false);
   const [checklistDulyFilled, setChecklistDulyFilled] = useState(currentLead?.technical_processing?.checklist_duly_filled || false);
+  const [edta, setEdta] = useState(currentLead?.technical_processing?.edta || false);
+  const [serumVial, setSerumVial] = useState(currentLead?.technical_processing?.serum_vial || false);
   const [sampleStatus, setSampleStatus] = useState<'accepted' | 'rejected'>(currentLead?.technical_processing?.sample_status || 'accepted');
   const [receivedVolume, setReceivedVolume] = useState(currentLead?.technical_processing?.received_volume || "");
 
@@ -907,6 +918,10 @@ const ScellCareWorkflow = () => {
   const validatePhone = (phone: string) => {
     // Check if exactly 10 digits and all are numbers
     return /^\d{10}$/.test(phone);
+  };
+
+  const validateEmail = (email: string) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   };
 
   // Clears a specific error
@@ -1407,6 +1422,11 @@ const ScellCareWorkflow = () => {
     if (!paramedicName.trim()) {
       newErrors.paramedicName = "Paramedic name is required";
     }
+    if (!paramedicEmail.trim()) {
+      newErrors.paramedicEmail = "Paramedic email is required";
+    } else if (!validateEmail(paramedicEmail)) {
+      newErrors.paramedicEmail = "Enter a valid email address";
+    }
     if (!contactNumber1.trim()) {
       newErrors.contactNumber1 = "Paramedic contact number is required";
     }
@@ -1451,6 +1471,7 @@ const ScellCareWorkflow = () => {
           delivery_date: deliveryDate?.toISOString().split('T')[0],
           hospital_name: hospitalName,
           paramedic_name: paramedicName,
+          email: paramedicEmail,
           contact_number_1: contactNumber1,
           contact_number_2: contactNumber2,
           doctor_name: doctorName,
@@ -1686,11 +1707,14 @@ const ScellCareWorkflow = () => {
     if (!kitboxTemperature.trim()) {
       newErrors.kitboxTemperature = "Kitbox temperature is required";
     }
+    if (!kitboxNumber.trim()) {
+      newErrors.kitboxNumber = "Kitbox number is required";
+    }
     if (!sampleStatus) {
       newErrors.sampleStatus = "Sample status (Accepted/Rejected) is required";
     }
     // Contents section mandatory
-    const hasAnyContent = bloodBag || gelPacks || cordTissue || maternalBlood || checklistDulyFilled;
+    const hasAnyContent = bloodBag || gelPacks || cordTissue || maternalBlood || checklistDulyFilled || edta || serumVial;
     if (!hasAnyContent) {
       newErrors.contents = "At least one content item must be selected";
     }
@@ -1742,12 +1766,15 @@ const ScellCareWorkflow = () => {
           received_by: receivedBy,
           source_received_by: sourceReceivedBy,
           kitbox_temperature: kitboxTemperature,
+          kitbox_number: kitboxNumber || undefined,
           // Contents fields
           blood_bag: bloodBag,
           gel_packs: gelPacks,
           cord_tissue: cordTissue,
           maternal_blood: maternalBlood,
           checklist_duly_filled: checklistDulyFilled,
+          edta,
+          serum_vial: serumVial,
           sample_status: sampleStatus,
           received_volume: receivedVolume || undefined,
           report_generated: false,
@@ -4111,6 +4138,24 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
+                  <Label className="font-semibold text-sm sm:text-base">Paramedic Email <span className="text-red-500">*</span></Label>
+                  <Input
+                    type="email"
+                    value={paramedicEmail}
+                    onChange={(e) => {
+                      setParamedicEmail(e.target.value);
+                      clearError("paramedicEmail");
+                    }}
+                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    placeholder="paramedic@example.com"
+                    className={`h-9 ${errors.paramedicEmail ? "border-red-500" : ""}`}
+                  />
+                  {errors.paramedicEmail && (
+                    <p className="text-sm text-red-500 mt-1">{errors.paramedicEmail}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
                   <Label className="font-semibold text-sm sm:text-base">Paramedic Contact Number <span className="text-red-500">*</span></Label>
                   <div className="flex items-center">
                     <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm h-9">
@@ -4710,6 +4755,22 @@ const ScellCareWorkflow = () => {
                       <p className="text-sm text-red-500 mt-1">{errors.kitboxTemperature}</p>
                     )}
                   </div>
+                  <div className="space-y-2">
+                    <Label className="font-semibold text-sm sm:text-base">Kitbox Number <span className="text-red-500">*</span></Label>
+                    <Input
+                      value={kitboxNumber}
+                      onChange={(e) => {
+                        setKitboxNumber(e.target.value);
+                        clearError("kitboxNumber");
+                      }}
+                      disabled={isTechnicalViewMode}
+                      placeholder="Enter kitbox number"
+                      className={`h-9 ${errors.kitboxNumber ? "border-red-500" : ""}`}
+                    />
+                    {errors.kitboxNumber && (
+                      <p className="text-sm text-red-500 mt-1">{errors.kitboxNumber}</p>
+                    )}
+                  </div>
                 </div>
 
                 <div className={`space-y-3 sm:space-y-4 ${(errors.contents || errors.receivedVolume) ? "rounded-lg border border-red-500 p-3" : ""}`}>
@@ -4789,6 +4850,34 @@ const ScellCareWorkflow = () => {
                       />
                       <Label htmlFor="checklistDulyFilled" className="cursor-pointer">Checklist duly filled</Label>
                     </div>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        id="edta"
+                        checked={edta}
+                        onChange={(e) => {
+                          setEdta(e.target.checked);
+                          clearError("contents");
+                        }}
+                        disabled={isTechnicalViewMode}
+                        className="h-4 w-4"
+                      />
+                      <Label htmlFor="edta" className="cursor-pointer">EDTA</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="checkbox"
+                        id="serumVial"
+                        checked={serumVial}
+                        onChange={(e) => {
+                          setSerumVial(e.target.checked);
+                          clearError("contents");
+                        }}
+                        disabled={isTechnicalViewMode}
+                        className="h-4 w-4"
+                      />
+                      <Label htmlFor="serumVial" className="cursor-pointer">Serum Vial</Label>
+                    </div>
                   </div>
 
                   <div className="space-y-2">
@@ -4798,7 +4887,7 @@ const ScellCareWorkflow = () => {
                       onChange={(e) => {
                         setReceivedVolume(e.target.value);
                         clearError("receivedVolume");
-                        if (bloodBag || gelPacks || cordTissue || maternalBlood || checklistDulyFilled) clearError("contents");
+                        if (bloodBag || gelPacks || cordTissue || maternalBlood || checklistDulyFilled || edta || serumVial) clearError("contents");
                       }}
                       disabled={isTechnicalViewMode}
                       placeholder="Enter received volume"

@@ -740,17 +740,22 @@ export default function PatientEditForm({
       };
 
       if (externalOnSave) {
-        // External save handler (for embedded usage)
+        // External save handler (for embedded usage) - delegate success/error to parent
         await externalOnSave(payload);
-        toast.success("Patient updated successfully!");
       } else if (existingCase?.id) {
         // Standard edit mode - call API
         try {
-          const response = await dispatch(
+          const response: any = await dispatch(
             updateTransvidanCase(existingCase.id, payload as any)
           );
-          
-          toast.success("Patient updated successfully!");
+
+          if (response?.meta?.status === false) {
+            // Backend returned a logical error (e.g. "User Already Exists")
+            toast.error(response.meta.message || "Failed to update patient");
+            return;
+          }
+
+          toast.success(response?.meta?.message || "Patient updated successfully!");
         } catch (error) {
           const errorMsg = error instanceof Error ? error.message : "Failed to update patient";
           toast.error(errorMsg);

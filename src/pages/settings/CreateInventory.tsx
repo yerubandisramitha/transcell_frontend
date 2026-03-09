@@ -37,7 +37,7 @@ export default function CreateInventory() {
     return (user.role as any).code || "";
   })();
 
-  const isAdmin = userRole === "ADMIN";
+  const isAdmin = userRole === "ADMIN" || userRole === "MASTER";
 
   // Redirect Admin users away from this page
   useEffect(() => {

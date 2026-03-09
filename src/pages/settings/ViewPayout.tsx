@@ -1,36 +1,112 @@
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { ArrowLeft, Calendar, CreditCard, User, FileText, Building2 } from "lucide-react";
+import { ArrowLeft, Calendar, CreditCard, User, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { useDispatch } from "react-redux";
+import type { AppDispatch } from "@/redux/store";
+import { getPayoutDetails } from "@/redux/Action/action";
 
 export default function ViewPayout() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const dispatch = useDispatch<AppDispatch>();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [payout, setPayout] = useState<any | null>(null);
 
-  // Mock data - replace with actual data fetching
-  const payoutData = {
-    id: id,
-    transactionId: "TXN-2024-001",
-    date: "2024-01-15",
-    time: "14:30:00",
-    paymentStatus: "Completed",
-    paidBy: "John Doe",
-    paymentType: "UPI",
-    category: "ScellCare",
-    amount: "₹50,000",
-    referenceNo: "REF-SC-001",
-    upiId: "john.doe@paytm",
-    description: "Payment for ScellCare consultation and treatment plan",
-    clientId: "CL-2024-0125",
-    invoiceNo: "INV-SC-001",
-    paymentGateway: "Razorpay",
-    transactionFee: "₹500"
+  useEffect(() => {
+    if (!id) return;
+    const load = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const res: any = await (dispatch(getPayoutDetails(id) as any) as Promise<any>);
+        setPayout(res?.data ?? null);
+      } catch (e: any) {
+        setError(e?.message || "Failed to load payout");
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, [dispatch, id]);
+
+  const category = useMemo(
+    () => String(payout?.category || "").toUpperCase() || "-",
+    [payout]
+  );
+
+  const toTitle = (key: string) =>
+    key
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase())
+      .trim();
+
+  const formatAmount = (amount?: number) => {
+    if (typeof amount !== "number") return "-";
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 2,
+    }).format(amount);
+  };
+
+  // Only for main "Amount" display (API returns paise here)
+  const formatPayoutAmount = (amount?: number) => {
+    if (typeof amount !== "number") return "-";
+    return formatAmount(amount / 100);
+  };
+
+  const formatDate = (iso?: string) => {
+    if (!iso) return "-";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "-";
+    return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  };
+
+  const formatTime = (iso?: string) => {
+    if (!iso) return "-";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "-";
+    return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  };
+
+  const formatValue = (key: string, value: any) => {
+    if (value === null || typeof value === "undefined" || value === "") return "—";
+
+    if (typeof value === "number") {
+      const k = key.toLowerCase();
+      if (k.includes("amount") || k.includes("fee")) return formatAmount(value);
+      return String(value);
+    }
+
+    if (typeof value === "boolean") return value ? "Yes" : "No";
+
+    if (typeof value === "string") {
+      const k = key.toLowerCase();
+      if (k.endsWith("at") || k.includes("date") || k.includes("time")) {
+        // keep raw ISO display friendly if possible
+        const d = new Date(value);
+        if (!Number.isNaN(d.getTime()) && value.includes("T")) {
+          return `${formatDate(value)} ${formatTime(value)}`.trim();
+        }
+      }
+      return value;
+    }
+
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
   };
 
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
+      case "paid":
       case "completed":
         return "bg-success/10 text-success hover:bg-success/20";
       case "pending":
@@ -41,6 +117,87 @@ export default function ViewPayout() {
         return "bg-muted text-muted-foreground";
     }
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen p-4 lg:p-8 flex items-center justify-center">
+        <p className="text-sm text-muted-foreground">Loading payout...</p>
+      </div>
+    );
+  }
+
+  if (error || !payout) {
+    return (
+      <div className="min-h-screen p-4 lg:p-8 space-y-4">
+        <div className="text-sm text-muted-foreground">
+          <Link to="/settings" className="hover:text-foreground">Settings</Link> &gt;{" "}
+          <Link to="/settings/payouts" className="hover:text-foreground">Payouts</Link> &gt;{" "}
+          <span className="text-foreground font-medium">View Transaction</span>
+        </div>
+        <div className="space-y-3">
+          <p className="text-destructive text-sm">{error || "Payout not found"}</p>
+          <Button variant="outline" onClick={() => navigate("/settings/payouts")}>
+            Back to Payouts
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const transactionId = payout.payment_transaction_id || (payout.id ? `#${payout.id}` : "-");
+  const paymentStatus = payout.payment_status || "-";
+  const amount = payout.amount;
+  const paymentType = payout.payment_type || payout.payment_mode || "-";
+  const clientId = payout.client_unique_id || "-";
+  const createdAt = payout.createdAt;
+  const paidBy = payout.created_by_name || "-";
+  const createdByEmail = payout.created_by_email || "-";
+  const createdByMobile = payout.created_by_mobile || "-";
+  const paymentPackage = payout.payment_package || "-";
+  const packageAmount = payout.package_amount;
+  const paymentPackageDuration = payout.payment_package_duration;
+
+  const salesExecutiveName = payout.sales_executive_full_name;
+  const salesExecutivePhone = payout.sales_executive_primary_phone;
+  const salesExecutiveEmail = payout.sales_executive_email_address;
+
+  const transAdditionalPackageAmount = payout.additional_package_amount;
+  const transPaymentAdditionalPackageAmount = payout.payment_additional_package_amount;
+  const transFinalPaymentAmount = payout.final_payment_amount;
+  const transPaymentActualFinalAmount = payout.payment_actual_final_amount;
+
+  const shownKeys = new Set<string>([
+    "payment_transaction_id",
+    "id",
+    "createdAt",
+    "payment_status",
+    "amount",
+    "payment_type",
+    "payment_mode",
+    "client_unique_id",
+    "category",
+    "created_by_name",
+    "created_by_email",
+    "created_by_mobile",
+    "payment_package",
+    "package_amount",
+    "upi_id",
+    // category-specific keys shown below
+    "payment_package_duration",
+    "sales_executive_full_name",
+    "sales_executive_primary_phone",
+    "sales_executive_email_address",
+    "additional_package_amount",
+    "payment_additional_package_amount",
+    "final_payment_amount",
+    "payment_actual_final_amount",
+  ]);
+
+  const additionalEntries = Object.entries(
+    payout && typeof payout === "object" ? payout : {}
+  )
+    .filter(([k]) => !shownKeys.has(k))
+    .sort(([a], [b]) => a.localeCompare(b));
 
   return (
     <div className="min-h-screen p-4 lg:p-8 space-y-6 animate-fade-in">
@@ -58,7 +215,7 @@ export default function ViewPayout() {
         </Button>
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Transaction Details</h1>
-          <p className="text-sm text-muted-foreground mt-1">Transaction ID: {payoutData.transactionId}</p>
+          <p className="text-sm text-muted-foreground mt-1">Transaction ID: {transactionId}</p>
         </div>
       </div>
 
@@ -76,11 +233,7 @@ export default function ViewPayout() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-sm text-muted-foreground">Transaction ID</p>
-                <p className="font-medium text-foreground">{payoutData.transactionId}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Reference No</p>
-                <p className="font-medium text-foreground">{payoutData.referenceNo}</p>
+                <p className="font-medium text-foreground">{transactionId}</p>
               </div>
             </div>
 
@@ -92,11 +245,11 @@ export default function ViewPayout() {
                   <Calendar className="h-4 w-4" />
                   Date
                 </p>
-                <p className="font-medium">{payoutData.date}</p>
+                <p className="font-medium">{formatDate(createdAt)}</p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Time</p>
-                <p className="font-medium">{payoutData.time}</p>
+                <p className="font-medium">{formatTime(createdAt)}</p>
               </div>
             </div>
 
@@ -104,8 +257,8 @@ export default function ViewPayout() {
 
             <div>
               <p className="text-sm text-muted-foreground">Payment Status</p>
-              <Badge className={`${getStatusColor(payoutData.paymentStatus)} mt-1`}>
-                {payoutData.paymentStatus}
+              <Badge className={`${getStatusColor(paymentStatus)} mt-1`}>
+                {paymentStatus}
               </Badge>
             </div>
 
@@ -114,11 +267,7 @@ export default function ViewPayout() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-sm text-muted-foreground">Amount</p>
-                <p className="text-2xl font-bold text-foreground">{payoutData.amount}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Transaction Fee</p>
-                <p className="font-medium text-muted-foreground">{payoutData.transactionFee}</p>
+                <p className="text-2xl font-bold text-foreground">{formatPayoutAmount(amount)}</p>
               </div>
             </div>
 
@@ -127,20 +276,16 @@ export default function ViewPayout() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-sm text-muted-foreground">Payment Type</p>
-                <p className="font-medium">{payoutData.paymentType}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Payment Gateway</p>
-                <p className="font-medium">{payoutData.paymentGateway}</p>
+                <p className="font-medium">{paymentType}</p>
               </div>
             </div>
 
-            {payoutData.upiId && (
+            {payout?.upi_id && (
               <>
                 <Separator />
                 <div>
                   <p className="text-sm text-muted-foreground">UPI ID</p>
-                  <p className="font-medium">{payoutData.upiId}</p>
+                  <p className="font-medium">{String(payout.upi_id)}</p>
                 </div>
               </>
             )}
@@ -158,28 +303,21 @@ export default function ViewPayout() {
           <CardContent className="space-y-4">
             <div>
               <p className="text-sm text-muted-foreground">Paid By</p>
-              <p className="font-medium text-foreground">{payoutData.paidBy}</p>
+              <p className="font-medium text-foreground">{paidBy}</p>
             </div>
 
             <Separator />
 
             <div>
               <p className="text-sm text-muted-foreground">Client ID</p>
-              <p className="font-medium">{payoutData.clientId}</p>
+              <p className="font-medium">{clientId}</p>
             </div>
 
             <Separator />
 
             <div>
               <p className="text-sm text-muted-foreground">Category</p>
-              <Badge variant="outline" className="mt-1">{payoutData.category}</Badge>
-            </div>
-
-            <Separator />
-
-            <div>
-              <p className="text-sm text-muted-foreground">Invoice Number</p>
-              <p className="font-medium">{payoutData.invoiceNo}</p>
+              <Badge variant="outline" className="mt-1">{category}</Badge>
             </div>
 
             <Separator />
@@ -187,19 +325,103 @@ export default function ViewPayout() {
             <div>
               <p className="text-sm text-muted-foreground flex items-center gap-2 mb-2">
                 <FileText className="h-4 w-4" />
-                Description
+                Package
               </p>
-              <p className="font-medium text-sm">{payoutData.description}</p>
+              <p className="font-medium text-sm">
+                {paymentPackage}{" "}
+                {typeof packageAmount === "number" && `(${formatAmount(packageAmount)})`}
+              </p>
+              {paymentPackageDuration && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  Duration: {String(paymentPackageDuration)}
+                </p>
+              )}
+            </div>
+
+            <Separator />
+
+            <div className="space-y-1 text-sm">
+              <p className="text-muted-foreground">Created By</p>
+              <p className="font-medium">{paidBy}</p>
+              <p className="text-muted-foreground text-xs">{createdByEmail}</p>
+              <p className="text-muted-foreground text-xs">{createdByMobile}</p>
             </div>
           </CardContent>
         </Card>
       </div>
 
+      {/* Category-specific details */}
+      {category === "SCELLCARE" && (salesExecutiveName || salesExecutivePhone || salesExecutiveEmail) && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Sales Executive Details</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Name</p>
+              <p className="font-medium">{salesExecutiveName || "—"}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Phone</p>
+              <p className="font-medium">{salesExecutivePhone || "—"}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Email</p>
+              <p className="font-medium">{salesExecutiveEmail || "—"}</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {category === "TRANSVIDHAN" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">TransVidhan Payment Breakdown</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Package Amount</p>
+              <p className="font-medium">{formatValue("package_amount", packageAmount)}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Additional Package Amount</p>
+              <p className="font-medium">{formatValue("additional_package_amount", transAdditionalPackageAmount)}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Payment Additional Package Amount</p>
+              <p className="font-medium">{formatValue("payment_additional_package_amount", transPaymentAdditionalPackageAmount)}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Final Payment Amount</p>
+              <p className="font-medium">{formatValue("final_payment_amount", transFinalPaymentAmount)}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Actual Final Amount</p>
+              <p className="font-medium">{formatValue("payment_actual_final_amount", transPaymentActualFinalAmount)}</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Show all remaining fields */}
+      {/* {additionalEntries.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Additional Details</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {additionalEntries.map(([k, v]) => (
+              <div key={k} className="min-w-0">
+                <p className="text-sm text-muted-foreground">{toTitle(k)}</p>
+                <p className="font-medium break-words">{formatValue(k, v)}</p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )} */}
+
       {/* Action Buttons */}
       <div className="flex gap-3">
-        <Button onClick={() => window.print()}>
-          Download Receipt
-        </Button>
         <Button variant="outline" onClick={() => navigate("/settings/payouts")}>
           Back to Payouts
         </Button>

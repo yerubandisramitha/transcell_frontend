@@ -185,6 +185,8 @@ export interface TransvidanListParams {
   per_page?: number;
   status?: string;
   search?: string;
+  from_date?: string;
+  to_date?: string;
 }
 
 export interface CreateTransvidanPayload extends Omit<TransvidanCase, 'id' | 'createdAt' | 'updatedAt'> {}

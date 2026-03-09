@@ -181,8 +181,8 @@ export default function HealthCheck() {
     }
   }, []);
 
-  // Check if user is ADMIN
-  const isAdmin = userRole === "ADMIN";
+  // Check if user is ADMIN or MASTER or PREGEN_ADMIN
+  const isAdmin = userRole === "ADMIN" || userRole === "MASTER" || userRole === "PREGEN_ADMIN" ;
 
   const isPregenUser = userRole === "PREGEN";
 

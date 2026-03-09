@@ -97,6 +97,7 @@ export interface ParamedicDetails {
   delivery_date?: string;
   hospital_name?: string;
   paramedic_name?: string;
+  email?: string;
   contact_number_1?: string;
   contact_number_2?: string;
   sms_sent?: boolean;
@@ -160,6 +161,9 @@ export interface TechnicalProcessing {
   sample_status?: 'accepted' | 'rejected';
   received_volume?: string;
   interpretation_remarks?:string;
+  kitbox_number?: string;
+  edta?: boolean;
+  serum_vial?: boolean;
 }
 
 export interface ScellcareLead {
@@ -236,6 +240,8 @@ export interface ScellcareLeadListParams {
   search?: string;
   status?: string;
   call_outcome?: string;
+  from_date?: string;
+  to_date?: string;
 }
 
 export interface CreateLeadPayload {
