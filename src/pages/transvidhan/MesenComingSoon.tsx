@@ -19,7 +19,7 @@ export default function MesenComingSoon() {
         </Button>
         <div className="flex-1 min-w-0">
           <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-foreground">
-            TransVidhan – Mesen
+            TransVidhan – Cell
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1">
             Specialized Mesenchymal Cell Workflow
@@ -38,9 +38,9 @@ export default function MesenComingSoon() {
         </CardHeader>
         <CardContent className="space-y-3 text-center">
           <p className="text-xs sm:text-sm text-muted-foreground">
-            The dedicated workflow for Mesenchymal (Mesen) TransVidhan cases is under
+            The dedicated workflow for Mesenchymal (Cell) TransVidhan cases is under
             active development. You&apos;ll be able to manage enrollment, processing, and
-            follow-up for Mesen cases from this module soon.
+            follow-up for Cell cases from this module soon.
           </p>
           <Button
             variant="outline"

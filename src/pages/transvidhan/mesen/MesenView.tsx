@@ -57,7 +57,7 @@ export default function MesenView() {
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbLink asChild><Link to="/transvidhan/mesen" className="text-xs sm:text-sm">Mesen</Link></BreadcrumbLink>
+            <BreadcrumbLink asChild><Link to="/transvidhan/mesen" className="text-xs sm:text-sm">Cell</Link></BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
@@ -70,7 +70,7 @@ export default function MesenView() {
         <Button variant="ghost" size="icon" onClick={() => navigate("/transvidhan/mesen")} className="h-8 w-8 sm:h-10 sm:w-10">
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <h1 className="text-lg sm:text-2xl font-bold flex-1">Mesen Record</h1>
+        <h1 className="text-lg sm:text-2xl font-bold flex-1">Cell Record</h1>
         <Button variant="outline" size="sm" onClick={() => navigate(`/transvidhan/mesen/edit/${id}`)}>
           <Edit className="h-4 w-4 mr-1" /> Edit
         </Button>

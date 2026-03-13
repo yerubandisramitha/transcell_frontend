@@ -1513,7 +1513,7 @@ const ScellCareWorkflow = () => {
       newErrors.natureOfCollection = "Nature of collection is required";
     }
     if (!sexOfBaby) {
-      newErrors.sexOfBaby = "Sex of baby is required";
+      newErrors.sexOfBaby = "Gender of baby is required";
     }
     if (!babyWeight.trim()) {
       newErrors.babyWeight = "Baby weight is required";
@@ -4500,7 +4500,7 @@ const ScellCareWorkflow = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="font-semibold text-sm sm:text-base">Sex of Baby <span className="text-red-500">*</span></Label>
+                  <Label className="font-semibold text-sm sm:text-base">Gender of Baby <span className="text-red-500">*</span></Label>
                   <RadioGroup 
                     value={sexOfBaby} 
                     onValueChange={(value) => {

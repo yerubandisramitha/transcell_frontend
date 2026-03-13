@@ -26,7 +26,7 @@ export default function BulkUploadMesen() {
   const [uploadHistory, setUploadHistory] = useState<UploadHistoryItem[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
-  const moduleName = "Mesen Upload";
+  const moduleName = "Cell Upload";
 
   useEffect(() => {
     const loadUploadHistory = async () => {
@@ -120,7 +120,7 @@ export default function BulkUploadMesen() {
     <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
       <div className="text-sm text-muted-foreground">
         <Link to="/transvidhan" className="hover:text-foreground">TransVidhan</Link> &gt;{" "}
-        <Link to="/transvidhan/mesen" className="hover:text-foreground">Mesen</Link> &gt;{" "}
+        <Link to="/transvidhan/mesen" className="hover:text-foreground">Cell</Link> &gt;{" "}
         <span className="text-foreground font-medium">Bulk Upload</span>
       </div>
 
@@ -131,7 +131,7 @@ export default function BulkUploadMesen() {
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Bulk Upload (Mesen)</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Bulk Upload (Cell)</h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1">
             Upload multiple mesen collection records at once using CSV or Excel
           </p>

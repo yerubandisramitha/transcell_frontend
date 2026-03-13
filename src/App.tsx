@@ -26,6 +26,7 @@ import OmicsData from "./pages/pregen/OmicsData";
 import ReportGeneration from "./pages/pregen/ReportGeneration";
 import TransVidhan from "./pages/TransVidhan";
 import BulkUploadTransvidhan from "./pages/transvidhan/BulkUploadTransvidhan";
+import TransvidhanProcedure from "./pages/transvidhan/TransvidhanProcedure";
 import PatientEnrollment from "./pages/transvidhan/PatientEnrollment";
 import DonorSelection from "./pages/transvidhan/DonorSelection";
 import WorkOrdersPayment from "./pages/transvidhan/WorkOrdersPayment";
@@ -299,6 +300,14 @@ const App = () => (
                   element={
                     <ModuleGuard moduleName="TransVidhan">
                       <MesenList />
+                    </ModuleGuard>
+                  }
+                />
+                <Route
+                  path="/transvidhan/procedure"
+                  element={
+                    <ModuleGuard moduleName="TransVidhan">
+                      <TransvidhanProcedure />
                     </ModuleGuard>
                   }
                 />

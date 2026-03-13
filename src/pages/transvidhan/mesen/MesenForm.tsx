@@ -299,7 +299,7 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbLink asChild><Link to="/transvidhan/mesen" className="text-xs sm:text-sm">Mesen</Link></BreadcrumbLink>
+            <BreadcrumbLink asChild><Link to="/transvidhan/mesen" className="text-xs sm:text-sm">Cell</Link></BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
@@ -312,7 +312,7 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
         <Button variant="ghost" size="icon" onClick={() => navigate("/transvidhan/mesen")} className="h-8 w-8 sm:h-10 sm:w-10">
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <h1 className="text-lg sm:text-2xl font-bold">{isEdit ? "Edit Mesen Record" : "Create Mesen Record"}</h1>
+        <h1 className="text-lg sm:text-2xl font-bold">{isEdit ? "Edit Cell Record" : "Create Cell Record"}</h1>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">

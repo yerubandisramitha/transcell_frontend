@@ -611,7 +611,7 @@ export default function ViewLead() {
 
                     {/* Sex of Baby */}
                     <div className="space-y-2">
-                      <Label>Sex of the baby</Label>
+                      <Label>Gender of the baby</Label>
                       <RadioGroup value={babySex} onValueChange={setBabySex} className="flex gap-4">
                         <div className="flex items-center space-x-2">
                           <RadioGroupItem value="male" id="male" />

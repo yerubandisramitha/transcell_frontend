@@ -59,7 +59,7 @@ export default function MesenList() {
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage className="text-xs sm:text-sm">Mesen</BreadcrumbPage>
+            <BreadcrumbPage className="text-xs sm:text-sm">Cell</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
@@ -67,7 +67,7 @@ export default function MesenList() {
       <div className="flex flex-col gap-3 sm:gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
           <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground">Mesen Collection</h1>
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground">Cell Collection</h1>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">
               Mesenchymal cell therapy records
             </p>

@@ -48,11 +48,18 @@ const allNavItems = [
     icon: Stethoscope,
     label: "TransVidhan",
     moduleName: "TransVidhan",
-    // Subtabs under TransVidhan
     children: [
       {
+        path: "/transvidhan",
+        label: "Cryo",
+      },
+      {
         path: "/transvidhan/mesen",
-        label: "Mesen",
+        label: "Cell",
+      },
+      {
+        path: "/transvidhan/procedure",
+        label: "Procedure",
       },
     ],
   },

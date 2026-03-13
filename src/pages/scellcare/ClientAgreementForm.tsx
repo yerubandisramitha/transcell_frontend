@@ -2154,9 +2154,9 @@ export default function ClientAgreementForm() {
             </div> {/* End of scrolling wrapper */}
 
 
-            {/* Complete Scellcare Memorandum */}
+            {/* Complete Scell Care Memorandum */}
             <div className="pt-4 sm:pt-6 md:pt-8 mt-4 sm:mt-6 md:mt-8">
-              <h3 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-4 sm:mb-6 text-primary text-center break-words">Scellcare - Memorandum</h3>
+              <h3 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-4 sm:mb-6 text-primary text-center break-words">Scell Care - Memorandum</h3>
 
               <div className="prose prose-sm max-w-none space-y-4 sm:space-y-6">
                 <div className="bg-muted/30 p-3 sm:p-4 md:p-6 rounded-lg">
@@ -2557,11 +2557,11 @@ export default function ClientAgreementForm() {
                   <ol className="list-decimal pl-4 sm:pl-6 space-y-1 sm:space-y-2 text-xs sm:text-sm md:text-base">
                     <li>
                       Transcell assures that if the sample stored at its facility is not retrieved for any Client
-                      specific requirement, Scellcare will use its best efforts to find a suitable HLA match or pay up
+                      specific requirement, Scell Care will use its best efforts to find a suitable HLA match or pay up
                       to Rs.20,00,000 (Twenty Lakh only) subject to justification of the requirement.
                     </li>
                     <li>
-                      In the event that the child's stem cell unit is required for any application, Scellcare supports
+                      In the event that the child's stem cell unit is required for any application, Scell Care supports
                       with free of cost treatment at accredited and approved transplant centers in India/ worldwide to
                       child and his/her immediate family.
                     </li>
@@ -2906,7 +2906,7 @@ export default function ClientAgreementForm() {
                 <div className="space-y-3 sm:space-y-4 pl-2 sm:pl-4">
                   <div className="mb-3 sm:mb-4">
                     <p className="font-normal text-xs sm:text-sm md:text-base break-words">
-                      <strong>A:</strong> That the Scellcare offers storage for stem cells contained in my child's Cord.
+                      <strong>A:</strong> That the Scell Care offers storage for stem cells contained in my child's Cord.
                       The Cord sample will be uniquely identified and stored at a cryogenic storage facility. Transcell
                       will retrieve these cells at my request in accordance with the Client Service Agreement.
                     </p>
@@ -2986,7 +2986,7 @@ export default function ClientAgreementForm() {
                 <h4 className="text-base sm:text-lg md:text-xl font-bold mt-4 sm:mt-6 md:mt-8 mb-3 sm:mb-4 text-primary break-words">3) USE OF STORED UNIT</h4>
                 <div className="mb-3 sm:mb-4">
                   <p className="font-normal text-xs sm:text-sm md:text-base break-words">
-                    I UNDERSTAND that the decision to use or not to use the stem cells stored under the ScellCare
+                    I UNDERSTAND that the decision to use or not to use the stem cells stored under the Scell Care
                     service is strictly between me and my physician.
                   </p>
                 </div>
@@ -3012,7 +3012,7 @@ export default function ClientAgreementForm() {
                 <h4 className="text-base sm:text-lg md:text-xl font-bold mt-4 sm:mt-6 md:mt-8 mb-3 sm:mb-4 text-primary break-words">5) TRANSCELL SERVICE AGREEMENT</h4>
                 <div className="mb-3 sm:mb-4">
                   <p className="font-normal text-xs sm:text-sm md:text-base break-words">
-                    I agree to pay Transcell all fees required for the ScellCare service as outlined in the service
+                    I agree to pay Transcell all fees required for the Scell Care service as outlined in the service
                     agreement between Transcell and the Client (the "Service Agreement"). In the event I default on any
                     on any payments, Transcell will mail a letter to my last address on file providing me with a 14 days
                     period to make the payment. If I do not make the payment within the 14 days period from the date of
@@ -3057,7 +3057,7 @@ export default function ClientAgreementForm() {
                   <p className="font-semibold mb-3 sm:mb-4 text-sm sm:text-base break-words">Final Certification:</p>
                   <p className="text-xs sm:text-sm md:text-base break-words">
                     By completing this form and providing all signatures, I certify that I have read, understood, and
-                    agree to all the terms and conditions outlined in this Client Agreement, the Scellcare Memorandum,
+                    agree to all the terms and conditions outlined in this Client Agreement, the Scell Care Memorandum,
                     and the Informed Consent.
                   </p>
                 </div>
