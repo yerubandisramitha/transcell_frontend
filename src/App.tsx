@@ -67,6 +67,7 @@ import RoleManagement from "./pages/settings/RoleManagement";
 import EditRole from "./pages/settings/EditRole";
 import EditUser from "./pages/settings/EditUser";
 import ViewUser from "./pages/settings/ViewUser";
+import CreateUser from "./pages/settings/CreateUser";
 import Inventory from "./pages/settings/Inventory";
 import CreateInventory from "./pages/settings/CreateInventory";
 import EditInventory from "./pages/settings/EditInventory";
@@ -468,6 +469,10 @@ const App = () => (
                 <Route path="/payments" element={<Payouts />} />
                 <Route path="/settings/role-management" element={<RoleManagement />} />
                 <Route path="/settings/role-management/edit/:id" element={<EditRole />} />
+                <Route
+                  path="/settings/role-management/users/create"
+                  element={<CreateUser />}
+                />
                 <Route
                   path="/settings/role-management/users/edit/:id"
                   element={<EditUser />}

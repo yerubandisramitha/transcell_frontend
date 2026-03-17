@@ -1706,6 +1706,27 @@ export const listUsers = (params?: UserListParams) => async (dispatch: Dispatch)
   }
 };
 
+// Backend roles for user creation
+// Create user
+export const createUser = (payload: {
+  first_name: string;
+  last_name: string;
+  email: string;
+  user_name: string;
+  mobile_number?: string;
+  password: string;
+  role: { id: string; code: string; name: string };
+}) => async () => {
+  const response = await apiCall<{
+    meta: { status: boolean; message: string };
+    data: any;
+  }>(`/user/create`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return response;
+};
+
 export type UserActions =
   | { type: typeof USER_LIST_REQUEST }
   | { type: typeof USER_LIST_SUCCESS; payload: any }

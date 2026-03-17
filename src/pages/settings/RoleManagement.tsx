@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { Search, Edit, Loader2, Users2, User, X, Eye } from "lucide-react";
+import { Search, Edit, Loader2, Users2, User, X, Eye, Plus } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -124,7 +124,7 @@ export default function RoleManagement() {
     }
   }, [usersError, toast]);
 
-  // Server-side search is handled by API, so we use roles directly
+  // Use roles from API directly for Roles tab (no hiding)
   const filteredRoles = roles;
 
   const formatPermissions = (role: Role): string[] => {
@@ -406,23 +406,39 @@ export default function RoleManagement() {
 
         {/* Users Tab */}
         <TabsContent value="users" className="space-y-3 sm:space-y-4 mt-4 sm:mt-6">
-          {/* Search */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by name, email, username, or role..."
-              value={userSearchQuery}
-              onChange={(e) => setUserSearchQuery(e.target.value)}
-              className="pl-10 pr-10 h-9 sm:h-10 text-sm"
-            />
-            {userSearchQuery && (
-              <button
+          {/* Search + Add User */}
+          <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by name, email, username, or role..."
+                value={userSearchQuery}
+                onChange={(e) => setUserSearchQuery(e.target.value)}
+                className="pl-10 pr-10 h-9 sm:h-10 text-sm"
+              />
+              {userSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setUserSearchQuery("")}
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-red-500 hover:text-red-600 transition-colors"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+            {canEditUsers && (
+              <Button
                 type="button"
-                onClick={() => setUserSearchQuery("")}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-red-500 hover:text-red-600 transition-colors"
+                className="w-full sm:w-auto"
+                onClick={() =>
+                  navigate("/settings/role-management/users/create", {
+                    state: { fromUsersTab: true },
+                  })
+                }
               >
-                <X className="h-4 w-4" />
-              </button>
+                <Plus className="h-4 w-4 mr-2" />
+                Add User
+              </Button>
             )}
           </div>
 
@@ -623,6 +639,7 @@ export default function RoleManagement() {
           )}
         </TabsContent>
       </Tabs>
+
     </div>
   );
 }
