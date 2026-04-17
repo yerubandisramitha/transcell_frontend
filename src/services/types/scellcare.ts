@@ -220,6 +220,30 @@ export interface ScellcareLead {
   package_amount?: number;
   package_amount_requested?: number;
   amount_approval_status?: string;
+  /** Optional: initial payment (package stage), not required. */
+  initial_payment_mode?: "CASH" | "ONLINE";
+  initial_payment_details?: {
+    payment_mode?: "CASH" | "ONLINE";
+    payment_amount?: number;
+    payment_transaction_id?: string;
+    payment_transaction_datetime?: string;
+    payment_receipt_link?: string;
+  };
+  /** Optional: doctor collection charges (package stage), not required. */
+  doctor_collection_charge_mode?: "CASH" | "ONLINE";
+  doctor_collection_charge_payment_details?: {
+    payment_mode?: "CASH" | "ONLINE";
+    payment_amount?: number;
+    payment_transaction_id?: string;
+    payment_transaction_datetime?: string;
+    payment_receipt_link?: string;
+  };
+  // Backward-compatible flat fields (legacy API shape)
+  doctor_collection_payment_mode?: "CASH" | "ONLINE";
+  doctor_collection_payment_amount?: number;
+  doctor_collection_payment_transaction_id?: string;
+  doctor_collection_payment_transaction_datetime?: string;
+  doctor_collection_payment_receipt_link?: string;
   payment_status?: string;
   payment_type?: string;
   remaining_amount?: number;

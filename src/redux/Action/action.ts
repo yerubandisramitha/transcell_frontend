@@ -44,6 +44,9 @@ import {
   ROLE_UPDATE_REQUEST,
   ROLE_UPDATE_SUCCESS,
   ROLE_UPDATE_FAIL,
+  ROLE_STATUS_UPDATE_REQUEST,
+  ROLE_STATUS_UPDATE_SUCCESS,
+  ROLE_STATUS_UPDATE_FAIL,
   USER_LIST_REQUEST,
   USER_LIST_SUCCESS,
   USER_LIST_FAIL,
@@ -1673,13 +1676,33 @@ export const updateRolePermissions = (payload: RolePermissionUpdate[]) => async 
   }
 };
 
+export const updateRoleStatus = (roleId: string, isActive: boolean) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: ROLE_STATUS_UPDATE_REQUEST });
+    const response = await apiCall(`/access_module/role/${roleId}/update`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_active: isActive }),
+    });
+    dispatch({ type: ROLE_STATUS_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to update role status";
+    dispatch({ type: ROLE_STATUS_UPDATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
 export type RoleActions =
   | { type: typeof ROLE_LIST_REQUEST }
   | { type: typeof ROLE_LIST_SUCCESS; payload: any }
   | { type: typeof ROLE_LIST_FAIL; payload: string }
   | { type: typeof ROLE_UPDATE_REQUEST }
   | { type: typeof ROLE_UPDATE_SUCCESS; payload: any }
-  | { type: typeof ROLE_UPDATE_FAIL; payload: string };
+  | { type: typeof ROLE_UPDATE_FAIL; payload: string }
+  | { type: typeof ROLE_STATUS_UPDATE_REQUEST }
+  | { type: typeof ROLE_STATUS_UPDATE_SUCCESS; payload: any }
+  | { type: typeof ROLE_STATUS_UPDATE_FAIL; payload: string };
 
 // User Management actions
 export interface UserListParams {

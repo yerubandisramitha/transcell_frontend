@@ -4,6 +4,7 @@ import { ArrowLeft, Edit, Loader2 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "@/redux/store";
 import { getMesenCollection } from "@/redux/Action/action";
+import type { MesenCollection } from "@/services/types/mesen";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -19,6 +20,18 @@ function formatAddress(a: any) {
   if (!a) return "—";
   const parts = [a.street_no, a.block, a.area, a.city, a.state, a.pincode].filter(Boolean);
   return parts.length ? parts.join(", ") : "—";
+}
+
+function isMinus80Chain(s: MesenCollection): boolean {
+  if (s.cell_condition === "minus_80_celsius") return true;
+  if (s.cell_condition === "2_8_celsius") return false;
+  return !!(s.recipient_name?.trim() || s.recipient_contact?.trim());
+}
+
+function cellConditionLabel(s: MesenCollection): string {
+  if (s.cell_condition === "minus_80_celsius") return "−80 °C";
+  if (s.cell_condition === "2_8_celsius") return "2–8 °C";
+  return isMinus80Chain(s) ? "−80 °C" : "2–8 °C";
 }
 
 export default function MesenView() {
@@ -78,30 +91,71 @@ export default function MesenView() {
 
       <Card>
         <CardHeader className="border-b">
-          <CardTitle className="text-base">Patient Demographics</CardTitle>
+          <CardTitle className="text-base">Cell condition & dispatch</CardTitle>
         </CardHeader>
         <CardContent className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div><p className="text-xs text-muted-foreground">Patient Name</p><p className="font-medium">{selected.patient_name ?? "—"}</p></div>
-          <div><p className="text-xs text-muted-foreground">Attender Name</p><p className="font-medium">{selected.attender_name ?? "—"}</p></div>
-          <div><p className="text-xs text-muted-foreground">Age</p><p className="font-medium">{selected.age != null ? String(selected.age) : "—"}</p></div>
-          <div><p className="text-xs text-muted-foreground">Gender</p><p className="font-medium">{selected.gender ?? "—"}</p></div>
-          <div><p className="text-xs text-muted-foreground">Contact Number</p><p className="font-medium">{selected.contact_number ?? "—"}</p></div>
-          <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">Address</p><p className="font-medium">{formatAddress(selected.address)}</p></div>
+          <div>
+            <p className="text-xs text-muted-foreground">Cell condition</p>
+            <p className="font-medium">{cellConditionLabel(selected)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Mode of dispatch</p>
+            <p className="font-medium">{selected.mode_of_dispatch ?? "—"}</p>
+          </div>
         </CardContent>
       </Card>
 
+      {!isMinus80Chain(selected) && (
+        <>
+          <Card>
+            <CardHeader className="border-b">
+              <CardTitle className="text-base">Patient Demographics</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><p className="text-xs text-muted-foreground">Patient Name</p><p className="font-medium">{selected.patient_name ?? "—"}</p></div>
+              <div><p className="text-xs text-muted-foreground">Attender Name</p><p className="font-medium">{selected.attender_name ?? "—"}</p></div>
+              <div><p className="text-xs text-muted-foreground">Age</p><p className="font-medium">{selected.age != null ? String(selected.age) : "—"}</p></div>
+              <div><p className="text-xs text-muted-foreground">Gender</p><p className="font-medium">{selected.gender ?? "—"}</p></div>
+              <div><p className="text-xs text-muted-foreground">Contact Number</p><p className="font-medium">{selected.contact_number ?? "—"}</p></div>
+              <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">Address</p><p className="font-medium">{formatAddress(selected.address)}</p></div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="border-b">
+              <CardTitle className="text-base">Hospital Details</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-4 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div><p className="text-xs text-muted-foreground">Doctor Name</p><p className="font-medium">{selected.doctor_name ?? "—"}</p></div>
+                <div><p className="text-xs text-muted-foreground">Hospital Name</p><p className="font-medium">{selected.hospital_name ?? "—"}</p></div>
+                <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">Hospital Address</p><p className="font-medium">{formatAddress(selected.hospital_address)}</p></div>
+                <div><p className="text-xs text-muted-foreground">Contact No</p><p className="font-medium">{selected.hospital_contact_no ?? "—"}</p></div>
+              </div>
+              <div><p className="text-xs text-muted-foreground">Diagnosis</p><p className="font-medium whitespace-pre-wrap">{selected.diagnosis ?? "—"}</p></div>
+            </CardContent>
+          </Card>
+        </>
+      )}
+
+      {isMinus80Chain(selected) && (
+        <Card>
+          <CardHeader className="border-b">
+            <CardTitle className="text-base">Recipient details</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div><p className="text-xs text-muted-foreground">Recipient name</p><p className="font-medium">{selected.recipient_name ?? "—"}</p></div>
+            <div><p className="text-xs text-muted-foreground">Recipient contact</p><p className="font-medium">{selected.recipient_contact ?? "—"}</p></div>
+            <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">Recipient address</p><p className="font-medium">{formatAddress(selected.recipient_address)}</p></div>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader className="border-b">
-          <CardTitle className="text-base">Hospital Details</CardTitle>
+          <CardTitle className="text-base">Cells, billing & dispatch</CardTitle>
         </CardHeader>
         <CardContent className="pt-4 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div><p className="text-xs text-muted-foreground">Doctor Name</p><p className="font-medium">{selected.doctor_name ?? "—"}</p></div>
-            <div><p className="text-xs text-muted-foreground">Hospital Name</p><p className="font-medium">{selected.hospital_name ?? "—"}</p></div>
-            <div className="sm:col-span-2"><p className="text-xs text-muted-foreground">Hospital Address</p><p className="font-medium">{formatAddress(selected.hospital_address)}</p></div>
-            <div><p className="text-xs text-muted-foreground">Contact No</p><p className="font-medium">{selected.hospital_contact_no ?? "—"}</p></div>
-          </div>
-          <div><p className="text-xs text-muted-foreground">Diagnosis</p><p className="font-medium whitespace-pre-wrap">{selected.diagnosis ?? "—"}</p></div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div><p className="text-xs text-muted-foreground">Source of Cells</p><p className="font-medium">{selected.source_of_cells ?? "—"}</p></div>
             <div><p className="text-xs text-muted-foreground">Type of Cells</p><p className="font-medium">{selected.type_of_cells ?? "—"}</p></div>

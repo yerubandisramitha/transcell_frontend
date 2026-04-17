@@ -12,6 +12,7 @@ import {
   Calendar,
   Loader2,
   AlertCircle,
+  LifeBuoy,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -251,13 +252,32 @@ export default function PregenDashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20 p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="space-y-1">
-        <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-foreground tracking-tight">
-          My Dashboard
-        </h1>
-        <p className="text-xs sm:text-sm md:text-base text-muted-foreground">
-          Track your Pregen / TransGENID journey progress
-        </p>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-foreground tracking-tight">
+            My Dashboard
+          </h1>
+          <p className="text-xs sm:text-sm md:text-base text-muted-foreground">
+            Track your Pregen / TransGENID journey progress
+          </p>
+        </div>
+        <div className="w-full lg:w-auto lg:min-w-[360px] rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 shadow-sm">
+          <div className="flex items-start gap-3">
+            <div className="rounded-full bg-primary/15 p-2">
+              <LifeBuoy className="h-4 w-4 text-primary" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-foreground">Need Help?</p>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                For any further queries please contact{" "}
+                <a href="mailto:bank@tran-scell.com" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                  <Mail className="h-3.5 w-3.5" />
+                  bank@tran-scell.com
+                </a>
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Client Information Card */}

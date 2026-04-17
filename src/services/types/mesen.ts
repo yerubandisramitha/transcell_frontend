@@ -1,8 +1,12 @@
 import type { Address } from "./transvidan";
 
+export type MesenCellCondition = "2_8_celsius" | "minus_80_celsius";
+
 export interface MesenCollection {
   id?: number;
   _id?: string;
+  /** 2–8 °C chain vs −80 °C chain (affects which demographics are collected). */
+  cell_condition?: MesenCellCondition;
   patient_name?: string;
   attender_name?: string;
   age?: number;
@@ -21,7 +25,13 @@ export interface MesenCollection {
   no_of_million_cells_required?: number;
   total_cells?: number;
   cost?: number;
+  payment_status?: "PAID" | "UNPAID" | "PARTIALLY_PAID" | string;
   mode_of_payment?: "CASH" | "ONLINE";
+  /** When `cell_condition` is −80 °C: recipient instead of patient/hospital block. */
+  recipient_name?: string;
+  recipient_contact?: string;
+  recipient_address?: Address;
+  mode_of_dispatch?: string;
   date_of_dispatch?: string;
   // Online payment fields (when mode_of_payment === "ONLINE")
   payment_transaction_id?: string;

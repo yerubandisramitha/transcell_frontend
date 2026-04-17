@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DataTablePagination, type PaginationInfo } from "@/components/DataTablePagination";
 import { useToast } from "@/hooks/use-toast";
 import { useDispatch, useSelector } from "react-redux";
-import { listRoles, listUsers } from "@/redux/Action/action";
+import { listRoles, listUsers, updateRoleStatus } from "@/redux/Action/action";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
 import type { Role, UserListItem } from "@/redux/Reducer/initialReducerState";
@@ -27,6 +28,7 @@ export default function RoleManagement() {
   const [rolesPerPage, setRolesPerPage] = useState(10);
   const [usersPage, setUsersPage] = useState(1);
   const [usersPerPage, setUsersPerPage] = useState(10);
+  const [updatingRoleId, setUpdatingRoleId] = useState<string | null>(null);
   const roleSearchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const userSearchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const navigate = useNavigate();
@@ -47,6 +49,34 @@ export default function RoleManagement() {
     if (role.includes("SCELLCARE") || role.includes("PREGEN")) return false;
     return role === "ADMIN" || role === "MASTER";
   }, [authUser?.role]);
+  const canManageRoles = canEditUsers;
+
+  const handleRoleStatusToggle = async (roleId: string, nextActive: boolean) => {
+    if (!canManageRoles || updatingRoleId) return;
+    try {
+      setUpdatingRoleId(roleId);
+      await dispatch(updateRoleStatus(roleId, nextActive) as any);
+      toast({
+        title: "Success",
+        description: `Role ${nextActive ? "activated" : "deactivated"} successfully`,
+      });
+      await dispatch(
+        listRoles({
+          page_no: rolesPage,
+          per_page: rolesPerPage,
+          search: debouncedRoleSearch || undefined,
+        }) as any
+      );
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to update role status",
+        variant: "destructive",
+      });
+    } finally {
+      setUpdatingRoleId(null);
+    }
+  };
 
   // Debounce role search query
   useEffect(() => {
@@ -258,6 +288,7 @@ export default function RoleManagement() {
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">ROLE PERMISSIONS</th>
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">MODULES ALLOWED</th>
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">USERS USING</th>
+                            <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">STATUS</th>
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">ACTIONS</th>
                           </tr>
                         </thead>
@@ -295,6 +326,18 @@ export default function RoleManagement() {
                                   <Badge variant="outline" className="font-medium text-xs">
                                     {role.user_count}
                                   </Badge>
+                                </td>
+                                <td className="px-4 lg:px-6 py-3 lg:py-4 text-center">
+                                  <div className="flex items-center justify-center gap-2">
+                                    <Switch
+                                      checked={!!role.is_active}
+                                      onCheckedChange={(checked) => handleRoleStatusToggle(role.id, checked)}
+                                      disabled={!canManageRoles || updatingRoleId === role.id}
+                                    />
+                                    <span className="text-xs text-muted-foreground min-w-[56px] text-left">
+                                      {role.is_active ? "Active" : "Inactive"}
+                                    </span>
+                                  </div>
                                 </td>
                                 <td className="px-4 lg:px-6 py-3 lg:py-4">
                                   <div className="flex items-center justify-center">
@@ -377,6 +420,19 @@ export default function RoleManagement() {
                               <Badge variant="outline" className="font-medium text-xs">
                                 {role.user_count}
                               </Badge>
+                            </div>
+                            <div>
+                              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground mb-1">STATUS</p>
+                              <div className="flex items-center gap-2">
+                                <Switch
+                                  checked={!!role.is_active}
+                                  onCheckedChange={(checked) => handleRoleStatusToggle(role.id, checked)}
+                                  disabled={!canManageRoles || updatingRoleId === role.id}
+                                />
+                                <span className="text-xs text-muted-foreground">
+                                  {role.is_active ? "Active" : "Inactive"}
+                                </span>
+                              </div>
                             </div>
                           </div>
                         </div>

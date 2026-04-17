@@ -4,7 +4,7 @@ import { ArrowLeft, Save, Loader2, Upload } from "lucide-react";
 import { useDispatch } from "react-redux";
 import type { AppDispatch } from "@/redux/store";
 import { createMesenCollection, updateMesenCollection } from "@/redux/Action/action";
-import type { MesenCollection, CreateMesenPayload } from "@/services/types/mesen";
+import type { MesenCollection, CreateMesenPayload, MesenCellCondition } from "@/services/types/mesen";
 import type { Address } from "@/services/types/transvidan";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,6 +40,7 @@ function isAddressFilled(a: Address): boolean {
 }
 
 type FormState = {
+  cell_condition: MesenCellCondition;
   patient_name: string;
   attender_name: string;
   age: string;
@@ -58,7 +59,11 @@ type FormState = {
   total_cells: string;
   cost: string;
   mode_of_payment: "CASH" | "ONLINE" | "";
+  mode_of_dispatch: string;
   date_of_dispatch: string;
+  recipient_name: string;
+  recipient_contact: string;
+  recipient_address: Address;
   transactionId: string;
   transactionDate: string;
   transactionTime: string;
@@ -66,6 +71,7 @@ type FormState = {
 };
 
 const initialForm: FormState = {
+  cell_condition: "2_8_celsius",
   patient_name: "",
   attender_name: "",
   age: "",
@@ -84,15 +90,35 @@ const initialForm: FormState = {
   total_cells: "",
   cost: "",
   mode_of_payment: "",
+  mode_of_dispatch: "",
   date_of_dispatch: "",
+  recipient_name: "",
+  recipient_contact: "",
+  recipient_address: { ...emptyAddress },
   transactionId: "",
   transactionDate: "",
   transactionTime: "",
   receiptLink: "",
 };
 
+function inferCellCondition(r: MesenCollection): MesenCellCondition {
+  const c = r.cell_condition as MesenCellCondition | undefined;
+  if (c === "minus_80_celsius" || c === "2_8_celsius") return c;
+  const hasRecipient =
+    !!(r.recipient_name?.trim() || r.recipient_contact?.trim()) ||
+    !!(r.recipient_address && isAddressFilled(r.recipient_address));
+  return hasRecipient ? "minus_80_celsius" : "2_8_celsius";
+}
+
 function fillFormFromRecord(r: MesenCollection | null): FormState {
-  if (!r) return { ...initialForm, address: { ...emptyAddress }, hospital_address: { ...emptyAddress } };
+  if (!r) {
+    return {
+      ...initialForm,
+      address: { ...emptyAddress },
+      hospital_address: { ...emptyAddress },
+      recipient_address: { ...emptyAddress },
+    };
+  }
 
   const parseLegacyAgeSex = (value?: string | null): { age: string; gender: FormState["gender"] } => {
     const raw = (value || "").trim();
@@ -115,6 +141,7 @@ function fillFormFromRecord(r: MesenCollection | null): FormState {
   const legacy = parseLegacyAgeSex((r as any).age_sex);
 
   return {
+    cell_condition: inferCellCondition(r),
     patient_name: r.patient_name ?? "",
     attender_name: r.attender_name ?? "",
     age: r.age != null ? String(r.age) : legacy.age,
@@ -133,7 +160,11 @@ function fillFormFromRecord(r: MesenCollection | null): FormState {
     total_cells: r.total_cells != null ? String(r.total_cells) : "",
     cost: r.cost != null ? String(r.cost) : "",
     mode_of_payment: (r.mode_of_payment as "CASH" | "ONLINE") ?? "",
+    mode_of_dispatch: r.mode_of_dispatch ?? "",
     date_of_dispatch: r.date_of_dispatch ?? "",
+    recipient_name: r.recipient_name ?? "",
+    recipient_contact: (r.recipient_contact ?? "").replace(/\D/g, "").slice(0, 10),
+    recipient_address: r.recipient_address ? { ...emptyAddress, ...r.recipient_address } : { ...emptyAddress },
     transactionId: r.payment_transaction_id ?? "",
     transactionDate: r.payment_transaction_datetime ? new Date(r.payment_transaction_datetime).toISOString().slice(0, 10) : "",
     transactionTime: r.payment_transaction_datetime ? new Date(r.payment_transaction_datetime).toISOString().slice(11, 16) : "",
@@ -175,28 +206,52 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
     update("hospital_contact_no", value);
   };
 
+  const handleRecipientContactChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, "").slice(0, 10);
+    update("recipient_contact", value);
+  };
+
   const validate = (): boolean => {
     const e: Record<string, string> = {};
-    if (!form.patient_name?.trim()) e.patient_name = "Patient name is required";
-    if (!form.attender_name?.trim()) e.attender_name = "Attender name is required";
-    if (form.age?.trim()) {
-      const ageNum = Number(form.age);
-      if (!Number.isFinite(ageNum) || ageNum <= 0) {
-        e.age = "Age must be greater than 0";
+    const isWarm = form.cell_condition === "2_8_celsius";
+    const isCold = form.cell_condition === "minus_80_celsius";
+
+    if (isWarm) {
+      if (!form.patient_name?.trim()) e.patient_name = "Patient name is required";
+      if (form.attender_name && form.attender_name.length > 100) {
+        e.attender_name = "Attender name cannot exceed 100 characters";
       }
+      if (form.age?.trim()) {
+        const ageNum = Number(form.age);
+        if (!Number.isFinite(ageNum) || ageNum <= 0) {
+          e.age = "Age must be greater than 0";
+        }
+      }
+      if (form.gender && !["male", "female", "other"].includes(form.gender)) {
+        e.gender = "Select a valid gender";
+      }
+      if (!form.contact_number?.trim()) e.contact_number = "Contact number is required";
+      else if (!/^\d{10}$/.test(form.contact_number)) e.contact_number = "Contact number must be 10 digits";
+      if (!isAddressFilled(form.address)) e.address = "Complete address is required (all fields)";
+      if (!form.doctor_name?.trim()) e.doctor_name = "Doctor name is required";
+      if (!form.hospital_name?.trim()) e.hospital_name = "Hospital name is required";
+      if (!isAddressFilled(form.hospital_address))
+        e.hospital_address = "Complete hospital address is required (all fields)";
+      if (!form.hospital_contact_no?.trim()) e.hospital_contact_no = "Hospital contact no is required";
+      else if (!/^\d{10}$/.test(form.hospital_contact_no))
+        e.hospital_contact_no = "Hospital contact no must be 10 digits";
+      if (!form.diagnosis?.trim()) e.diagnosis = "Diagnosis is required";
     }
-    if (form.gender && !["male", "female", "other"].includes(form.gender)) {
-      e.gender = "Select a valid gender";
+
+    if (isCold) {
+      if (!form.recipient_name?.trim()) e.recipient_name = "Recipient name is required";
+      else if (form.recipient_name.length > 100) e.recipient_name = "Recipient name cannot exceed 100 characters";
+      if (!form.recipient_contact?.trim()) e.recipient_contact = "Recipient contact is required";
+      else if (!/^\d{10}$/.test(form.recipient_contact)) e.recipient_contact = "Contact must be 10 digits";
+      if (!isAddressFilled(form.recipient_address))
+        e.recipient_address = "Complete recipient address is required (all fields)";
     }
-    if (!form.contact_number?.trim()) e.contact_number = "Contact number is required";
-    else if (!/^\d{10}$/.test(form.contact_number)) e.contact_number = "Contact number must be 10 digits";
-    if (!isAddressFilled(form.address)) e.address = "Complete address is required (all fields)";
-    if (!form.doctor_name?.trim()) e.doctor_name = "Doctor name is required";
-    if (!form.hospital_name?.trim()) e.hospital_name = "Hospital name is required";
-    if (!isAddressFilled(form.hospital_address)) e.hospital_address = "Complete hospital address is required (all fields)";
-    if (!form.hospital_contact_no?.trim()) e.hospital_contact_no = "Hospital contact no is required";
-    else if (!/^\d{10}$/.test(form.hospital_contact_no)) e.hospital_contact_no = "Hospital contact no must be 10 digits";
-    if (!form.diagnosis?.trim()) e.diagnosis = "Diagnosis is required";
+
     if (!form.source_of_cells?.trim()) e.source_of_cells = "Source of cells is required";
     if (!form.type_of_cells?.trim()) e.type_of_cells = "Type of cells is required";
     if (!form.cost_per_one_million_cells?.trim()) e.cost_per_one_million_cells = "Cost per 1 million cells is required";
@@ -206,6 +261,8 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
     if (!form.total_cells?.trim() && !calcTotal) e.total_cells = "Total cells is required (or fill No of million cells)";
     if (!form.cost?.trim() && !calcCost) e.cost = "Cost is required (or fill Cost per 1M and No of million cells)";
     if (!form.mode_of_payment) e.mode_of_payment = "Mode of payment is required";
+    if (!form.mode_of_dispatch?.trim()) e.mode_of_dispatch = "Mode of dispatch is required";
+    else if (form.mode_of_dispatch.length > 200) e.mode_of_dispatch = "Mode of dispatch cannot exceed 200 characters";
     if (!form.date_of_dispatch?.trim()) e.date_of_dispatch = "Date of dispatch is required";
     if (form.mode_of_payment === "ONLINE") {
       if (!form.transactionId?.trim()) e.transactionId = "Transaction ID is required";
@@ -223,36 +280,53 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
 
   const buildPayload = (): CreateMesenPayload => {
     const costNum = form.cost ? Number(form.cost) : (calculatedCost ?? 0);
-    const payload: CreateMesenPayload = {
-      patient_name: form.patient_name || undefined,
-      attender_name: form.attender_name || undefined,
-      age: form.age?.trim() ? Number(form.age) : undefined,
-      gender: form.gender || undefined,
-      contact_number: form.contact_number || undefined,
-      address: form.address,
-      doctor_name: form.doctor_name || undefined,
-      hospital_name: form.hospital_name || undefined,
-      hospital_address: form.hospital_address,
-      hospital_contact_no: form.hospital_contact_no || undefined,
-      diagnosis: form.diagnosis || undefined,
+    const common: CreateMesenPayload = {
+      cell_condition: form.cell_condition,
       source_of_cells: form.source_of_cells || undefined,
       type_of_cells: form.type_of_cells || undefined,
       cost_per_one_million_cells: costPerMillion || undefined,
       no_of_million_cells_required: noOfMillion || undefined,
       total_cells: form.total_cells ? Number(form.total_cells) : (calculatedTotalCells ?? undefined),
       cost: costNum || undefined,
+      payment_status: "PAID",
       mode_of_payment: form.mode_of_payment === "CASH" ? "CASH" : form.mode_of_payment === "ONLINE" ? "ONLINE" : undefined,
+      mode_of_dispatch: form.mode_of_dispatch.trim() || undefined,
       date_of_dispatch: form.date_of_dispatch || undefined,
     };
+
     if (form.mode_of_payment === "ONLINE") {
-      const txDatetime = form.transactionDate && form.transactionTime
-        ? `${form.transactionDate}T${form.transactionTime}:00.000Z`
-        : undefined;
-      payload.payment_transaction_id = form.transactionId.trim() || undefined;
-      payload.payment_transaction_datetime = txDatetime;
-      payload.payment_receipt_link = form.receiptLink || undefined;
+      const txDatetime =
+        form.transactionDate && form.transactionTime
+          ? `${form.transactionDate}T${form.transactionTime}:00.000Z`
+          : undefined;
+      common.payment_transaction_id = form.transactionId.trim() || undefined;
+      common.payment_transaction_datetime = txDatetime;
+      common.payment_receipt_link = form.receiptLink || undefined;
     }
-    return payload;
+
+    if (form.cell_condition === "2_8_celsius") {
+      return {
+        ...common,
+        patient_name: form.patient_name || undefined,
+        attender_name: form.attender_name?.trim() || undefined,
+        age: form.age?.trim() ? Number(form.age) : undefined,
+        gender: form.gender || undefined,
+        contact_number: form.contact_number || undefined,
+        address: form.address,
+        doctor_name: form.doctor_name || undefined,
+        hospital_name: form.hospital_name || undefined,
+        hospital_address: form.hospital_address,
+        hospital_contact_no: form.hospital_contact_no || undefined,
+        diagnosis: form.diagnosis || undefined,
+      };
+    }
+
+    return {
+      ...common,
+      recipient_name: form.recipient_name.trim(),
+      recipient_contact: form.recipient_contact,
+      recipient_address: form.recipient_address,
+    };
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -316,7 +390,45 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Section 1: Patient Demographics */}
+        <Card>
+          <CardHeader className="border-b">
+            <CardTitle className="text-base sm:text-lg">Cell condition</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-4 space-y-3">
+            <Label>
+              Storage / transport chain <span className="text-destructive">*</span>
+            </Label>
+            <RadioGroup
+              value={form.cell_condition}
+              onValueChange={(v) => {
+                update("cell_condition", v as MesenCellCondition);
+                if (errors.cell_condition) setErrors((prev) => ({ ...prev, cell_condition: "" }));
+              }}
+              className="flex flex-col sm:flex-row gap-4 sm:gap-8"
+            >
+              <label className="flex items-center gap-2 cursor-pointer">
+                <RadioGroupItem value="2_8_celsius" id="cc-28" />
+                <Label htmlFor="cc-28" className="font-normal cursor-pointer">
+                  2–8 °C
+                </Label>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <RadioGroupItem value="minus_80_celsius" id="cc-80" />
+                <Label htmlFor="cc-80" className="font-normal cursor-pointer">
+                  −80 °C
+                </Label>
+              </label>
+            </RadioGroup>
+            {errors.cell_condition && <p className="text-xs text-destructive">{errors.cell_condition}</p>}
+            <p className="text-xs text-muted-foreground">
+              2–8 °C: collect patient and hospital details. −80 °C: collect recipient details instead; cells, billing, and
+              dispatch stay the same below.
+            </p>
+          </CardContent>
+        </Card>
+
+        {form.cell_condition === "2_8_celsius" && (
+          <>
         <Card>
           <CardHeader className="border-b">
             <CardTitle className="text-base sm:text-lg">Patient Demographics</CardTitle>
@@ -335,11 +447,11 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
                 {errors.patient_name && <p className="text-xs text-destructive">{errors.patient_name}</p>}
               </div>
               <div className="space-y-2">
-                <Label>Attender Name <span className="text-destructive">*</span></Label>
+                <Label>Attender Name</Label>
                 <Input
                   value={form.attender_name}
                   onChange={(e) => update("attender_name", e.target.value)}
-                  placeholder="Attender / guardian"
+                  placeholder="Attender / guardian (optional)"
                   maxLength={100}
                   className={errors.attender_name ? "border-destructive" : ""}
                 />
@@ -445,6 +557,65 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
               />
               {errors.diagnosis && <p className="text-xs text-destructive">{errors.diagnosis}</p>}
             </div>
+          </CardContent>
+        </Card>
+          </>
+        )}
+
+        {form.cell_condition === "minus_80_celsius" && (
+          <Card>
+            <CardHeader className="border-b">
+              <CardTitle className="text-base sm:text-lg">Recipient details</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-4 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Recipient name <span className="text-destructive">*</span></Label>
+                  <Input
+                    value={form.recipient_name}
+                    onChange={(e) => update("recipient_name", e.target.value)}
+                    placeholder="Full name"
+                    maxLength={100}
+                    className={errors.recipient_name ? "border-destructive" : ""}
+                  />
+                  {errors.recipient_name && <p className="text-xs text-destructive">{errors.recipient_name}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label>Recipient contact <span className="text-destructive">*</span></Label>
+                  <div className="flex items-center">
+                    <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground text-xs sm:text-sm h-9 sm:h-10">
+                      +91
+                    </span>
+                    <Input
+                      value={form.recipient_contact}
+                      onChange={handleRecipientContactChange}
+                      placeholder="10-digit mobile"
+                      maxLength={10}
+                      className={`rounded-l-none h-9 sm:h-10 ${errors.recipient_contact ? "border-destructive" : ""}`}
+                    />
+                  </div>
+                  {errors.recipient_contact && <p className="text-xs text-destructive">{errors.recipient_contact}</p>}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Recipient address <span className="text-destructive">*</span></Label>
+                <AddressInput
+                  address={form.recipient_address}
+                  onChange={(a) => update("recipient_address", a as Address)}
+                  prefix="recipient"
+                  errors={errors}
+                />
+                {errors.recipient_address && <p className="text-xs text-destructive">{errors.recipient_address}</p>}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        <Card>
+          <CardHeader className="border-b">
+            <CardTitle className="text-base sm:text-lg">Cells, billing & dispatch</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-4 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Source of Cells <span className="text-destructive">*</span></Label>
@@ -541,6 +712,17 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
                 </div>
               </div>
             )}
+            <div className="space-y-2">
+              <Label>Mode of dispatch <span className="text-destructive">*</span></Label>
+              <Input
+                value={form.mode_of_dispatch}
+                onChange={(e) => update("mode_of_dispatch", e.target.value)}
+                placeholder="e.g. Cold chain vehicle, courier reference"
+                maxLength={200}
+                className={errors.mode_of_dispatch ? "border-destructive" : ""}
+              />
+              {errors.mode_of_dispatch && <p className="text-xs text-destructive">{errors.mode_of_dispatch}</p>}
+            </div>
             <div className="space-y-2">
               <Label>Date of dispatch <span className="text-destructive">*</span></Label>
               <Input type="date" value={form.date_of_dispatch} onChange={(e) => update("date_of_dispatch", e.target.value)} className={errors.date_of_dispatch ? "border-destructive" : ""} />

@@ -129,6 +129,9 @@ export const ROLE_LIST_FAIL = "ROLE_LIST_FAIL" as const;
 export const ROLE_UPDATE_REQUEST = "ROLE_UPDATE_REQUEST" as const;
 export const ROLE_UPDATE_SUCCESS = "ROLE_UPDATE_SUCCESS" as const;
 export const ROLE_UPDATE_FAIL = "ROLE_UPDATE_FAIL" as const;
+export const ROLE_STATUS_UPDATE_REQUEST = "ROLE_STATUS_UPDATE_REQUEST" as const;
+export const ROLE_STATUS_UPDATE_SUCCESS = "ROLE_STATUS_UPDATE_SUCCESS" as const;
+export const ROLE_STATUS_UPDATE_FAIL = "ROLE_STATUS_UPDATE_FAIL" as const;
 
 // User Management
 export const USER_LIST_REQUEST = "USER_LIST_REQUEST" as const;

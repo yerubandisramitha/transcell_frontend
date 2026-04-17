@@ -34,6 +34,21 @@ import { AddressInput } from "@/components/AddressInput";
 import { addressToFormFields, formFieldsToAddress, parseStringAddress } from "@/lib/addressUtils";
 import { toast } from "sonner";
 
+function hasMeaningfulDonorDetails(d: unknown): boolean {
+  if (!d || typeof d !== "object") return false;
+  const donor = d as Record<string, unknown>;
+  if (donor.first_name || donor.middle_name || donor.last_name) return true;
+  if (donor.contact_number || donor.email || donor.date_of_birth || donor.gender || donor.relationship_with_patient)
+    return true;
+  const addr = donor.address;
+  if (addr && typeof addr === "object") {
+    return Object.values(addr as Record<string, unknown>).some(
+      (v) => v !== undefined && v !== null && String(v).trim() !== "",
+    );
+  }
+  return false;
+}
+
 // Define a type for the errors
 type FormErrors = {
   [key: string]: string | undefined;
@@ -114,6 +129,9 @@ export default function PatientEnrollment({
         attendantName: externalCaseData.attendant_details?.name || "",
         attendantContact: externalCaseData.attendant_details?.contact_number || "",
         attendantRelationship: externalCaseData.attendant_details?.relationship_with_patient || "",
+        transplantType:
+          (externalCaseData.transplant_type as "autologous" | "allogenic" | undefined) ||
+          (hasMeaningfulDonorDetails(externalCaseData.donor_details) ? "allogenic" : "autologous"),
       });
       setTermsAccepted(externalCaseData.terms_accepted || false);
       
@@ -170,6 +188,9 @@ export default function PatientEnrollment({
         attendantName: existingCase.attendant_details?.name || "",
         attendantContact: existingCase.attendant_details?.contact_number || "",
         attendantRelationship: existingCase.attendant_details?.relationship_with_patient || "",
+        transplantType:
+          (existingCase.transplant_type as "autologous" | "allogenic" | undefined) ||
+          (hasMeaningfulDonorDetails(existingCase.donor_details) ? "allogenic" : "autologous"),
       });
       setTermsAccepted(existingCase.terms_accepted || false);
       
@@ -271,32 +292,16 @@ export default function PatientEnrollment({
       state: "",
       pincode: "",
     } as Address,
+    transplantType: "" as "" | "autologous" | "allogenic",
   });
 
   // State for errors
   const [errors, setErrors] = useState<FormErrors>({});
 
-  const calculateAge = (dob: string) => {
-    if (!dob) return "";
-    const birthDate = new Date(dob);
-    const today = new Date();
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-    if (
-      monthDiff < 0 ||
-      (monthDiff === 0 && today.getDate() < birthDate.getDate())
-    ) {
-      age--;
-    }
-    return age.toString();
-  };
-
   const handleDOBChange = (dob: string) => {
-    const age = calculateAge(dob);
     setFormData((prev) => ({
       ...prev,
       patientDOB: dob,
-      patientAge: age,
     }));
     clearError("patientDOB");
   };
@@ -435,7 +440,22 @@ export default function PatientEnrollment({
     checkPhone("patientContact", "Contact Number");
     checkEmail("patientEmail", "Email ID");
     checkRequired("patientGender", "Gender");
-    checkRequired("patientAddress", "Address");
+
+    const ageStr = formData.patientAge.trim();
+    if (!ageStr) {
+      newErrors.patientAge = "Age is required.";
+    } else if (!/^\d+$/.test(ageStr)) {
+      newErrors.patientAge = "Age must be a whole number.";
+    } else {
+      const ageNum = parseInt(ageStr, 10);
+      if (ageNum < 0 || ageNum > 150) {
+        newErrors.patientAge = "Age must be between 0 and 150.";
+      }
+    }
+
+    if (!formData.transplantType) {
+      newErrors.transplantType = "Please select Autologous or Allogenic.";
+    }
 
     // Hospital & Doctor (all optional)
     checkLength("doctorName", "Doctor's Name", 100);
@@ -597,6 +617,10 @@ export default function PatientEnrollment({
         terms_accepted: termsAccepted,
       };
 
+      if (formData.transplantType) {
+        payload.transplant_type = formData.transplantType;
+      }
+
       // Only include address if it's not empty
       if (!isAddressEmpty(formData.patientAddress)) {
         payload.address = formData.patientAddress;
@@ -646,23 +670,25 @@ export default function PatientEnrollment({
         payload.attendant_details = attendantDetails;
       }
 
-      // Donor details - only include if at least one field has value
+      // Donor details — only when Allogenic is selected
       const donorFirstName = formData.donorName?.trim() ? formData.donorName.split(" ")[0] : undefined;
       const donorLastName = formData.donorName?.trim() 
         ? formData.donorName.split(" ").slice(1).join(" ") || formData.donorName 
         : undefined;
-      const donorDetails = buildNestedObject({
-        first_name: donorFirstName,
-        last_name: donorLastName,
-        date_of_birth: formData.donorDOB || undefined,
-        relationship_with_patient: formData.donorRelationship?.trim() || undefined,
-        gender: formData.donorGender || undefined,
-        email: formData.donorEmail?.trim() || undefined,
-        contact_number: formData.donorContact?.trim() || undefined,
-        address: !isAddressEmpty(formData.donorAddress) ? formData.donorAddress : undefined,
-      });
-      if (donorDetails) {
-        payload.donor_details = donorDetails;
+      if (formData.transplantType === "allogenic") {
+        const donorDetails = buildNestedObject({
+          first_name: donorFirstName,
+          last_name: donorLastName,
+          date_of_birth: formData.donorDOB || undefined,
+          relationship_with_patient: formData.donorRelationship?.trim() || undefined,
+          gender: formData.donorGender || undefined,
+          email: formData.donorEmail?.trim() || undefined,
+          contact_number: formData.donorContact?.trim() || undefined,
+          address: !isAddressEmpty(formData.donorAddress) ? formData.donorAddress : undefined,
+        });
+        if (donorDetails) {
+          payload.donor_details = donorDetails;
+        }
       }
 
       // Doctor2 details - only include if at least one field has value
@@ -752,6 +778,10 @@ export default function PatientEnrollment({
         terms_accepted: termsAccepted,
       };
 
+      if (formData.transplantType) {
+        payload.transplant_type = formData.transplantType;
+      }
+
       // Only include address if it's not empty
       if (!isAddressEmpty(formData.patientAddress)) {
         payload.address = formData.patientAddress;
@@ -801,23 +831,25 @@ export default function PatientEnrollment({
         payload.attendant_details = attendantDetails;
       }
 
-      // Donor details - only include if at least one field has value
+      // Donor details — only when Allogenic is selected
       const donorFirstName = formData.donorName?.trim() ? formData.donorName.split(" ")[0] : undefined;
       const donorLastName = formData.donorName?.trim() 
         ? formData.donorName.split(" ").slice(1).join(" ") || formData.donorName 
         : undefined;
-      const donorDetails = buildNestedObject({
-        first_name: donorFirstName,
-        last_name: donorLastName,
-        date_of_birth: formData.donorDOB || undefined,
-        relationship_with_patient: formData.donorRelationship?.trim() || undefined,
-        gender: formData.donorGender || undefined,
-        email: formData.donorEmail?.trim() || undefined,
-        contact_number: formData.donorContact?.trim() || undefined,
-        address: !isAddressEmpty(formData.donorAddress) ? formData.donorAddress : undefined,
-      });
-      if (donorDetails) {
-        payload.donor_details = donorDetails;
+      if (formData.transplantType === "allogenic") {
+        const donorDetails = buildNestedObject({
+          first_name: donorFirstName,
+          last_name: donorLastName,
+          date_of_birth: formData.donorDOB || undefined,
+          relationship_with_patient: formData.donorRelationship?.trim() || undefined,
+          gender: formData.donorGender || undefined,
+          email: formData.donorEmail?.trim() || undefined,
+          contact_number: formData.donorContact?.trim() || undefined,
+          address: !isAddressEmpty(formData.donorAddress) ? formData.donorAddress : undefined,
+        });
+        if (donorDetails) {
+          payload.donor_details = donorDetails;
+        }
       }
 
       // Doctor2 details - only include if at least one field has value
@@ -993,15 +1025,23 @@ export default function PatientEnrollment({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="patientAge" className="text-sm">
-                  Age in Years
+                  Age in Years <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   id="patientAge"
-                  placeholder="Auto-calculated from DOB"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="Enter age in years"
                   value={formData.patientAge}
-                  readOnly
-                  className="bg-muted h-9 sm:h-10 text-sm"
+                  onChange={(e) =>
+                    handleChange("patientAge", e.target.value.replace(/\D/g, "").slice(0, 3))
+                  }
+                  maxLength={3}
+                  className="h-9 sm:h-10 text-sm"
                 />
+                {errors.patientAge && (
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">{errors.patientAge}</p>
+                )}
               </div>
             </div>
 
@@ -1082,13 +1122,42 @@ export default function PatientEnrollment({
 
             <div className="space-y-2">
               <Label>
-                Address <span className="text-red-500">*</span>
+                Transplant type <span className="text-red-500">*</span>
               </Label>
+              <RadioGroup
+                value={formData.transplantType || undefined}
+                onValueChange={(value) => {
+                  handleSelectChange("transplantType", value);
+                  clearError("transplantType");
+                }}
+                className="flex flex-col sm:flex-row gap-3 sm:gap-8"
+              >
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="autologous" id="transplant-autologous" />
+                  <Label htmlFor="transplant-autologous" className="font-normal cursor-pointer">
+                    Autologous
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="allogenic" id="transplant-allogenic" />
+                  <Label htmlFor="transplant-allogenic" className="font-normal cursor-pointer">
+                    Allogenic
+                  </Label>
+                </div>
+              </RadioGroup>
+              {errors.transplantType && (
+                <p className="text-sm text-red-500 mt-1">{errors.transplantType}</p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Address</Label>
               <AddressInput
                 address={formData.patientAddress}
                 onChange={(addr) => handleAddressChange("patientAddress", addr)}
                 errors={errors}
                 prefix="patientAddress"
+                required={false}
               />
               {errors.patientAddress && (
                 <p className="text-sm text-red-500 mt-1">
@@ -1414,7 +1483,8 @@ export default function PatientEnrollment({
           </CardContent>
         </Card>
 
-        {/* Donor Details */}
+        {/* Donor Details — shown only for Allogenic transplant */}
+        {formData.transplantType === "allogenic" && (
         <Card>
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
@@ -1574,6 +1644,7 @@ export default function PatientEnrollment({
             </div>
           </CardContent>
         </Card>
+        )}
 
         {/* Part B - Additional Details */}
         <Card>

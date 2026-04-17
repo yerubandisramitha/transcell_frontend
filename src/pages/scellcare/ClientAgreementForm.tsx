@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -164,6 +164,19 @@ export default function ClientAgreementForm() {
   const { state: sidebarState } = useSidebar();
   const sidebarWidth = sidebarState === 'expanded' ? '16rem' : '3rem';
 
+  const userRole = useMemo(() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (storedUser) {
+        const parsedUser = JSON.parse(storedUser);
+        return parsedUser?.role as string | undefined;
+      }
+    } catch {
+      /* ignore */
+    }
+    return undefined;
+  }, []);
+
   // Fetch and populate existing data
   useEffect(() => {
     const fetchLeadData = async () => {
@@ -172,6 +185,16 @@ export default function ClientAgreementForm() {
       try {
         const response = await (dispatch(getScellcareLead(id)) as any);
         const leadData = response.data;
+
+        const isLeadUser = userRole === "SCELLCARE_LEAD";
+        const agreementComplete =
+          !!leadData.agreement_signatures?.mother_signature &&
+          !!leadData.agreement_signatures?.father_signature;
+        if (isLeadUser && agreementComplete) {
+          toast.info("This agreement has already been submitted. Only an administrator can make changes.");
+          navigate(`/scellcare/workflow/${id}`);
+          return;
+        }
 
         // Prefill from base lead data when agreement fields are not yet saved
         // Mother basic details
@@ -359,7 +382,7 @@ export default function ClientAgreementForm() {
     };
     
     fetchLeadData();
-  }, [id, dispatch]);
+  }, [id, dispatch, navigate, userRole]);
 
   // Upload authorized signature image on mount if not already set
   useEffect(() => {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
-import { generateTransvidanAccountabilityPdf, getTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
+import { getTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
 import { ArrowLeft, Save, Upload, X, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -218,18 +218,6 @@ export default function ThreeStepProductRetrieval() {
           status: "product-shipment",
         } as any) as any
       );
-
-      // Generate the Product Accountability Record PDF and persist its link on the case.
-      try {
-        const pdfRes = (await dispatch(generateTransvidanAccountabilityPdf(caseId) as any)) as any;
-        const link = pdfRes?.data?.link as string | undefined;
-        if (link) {
-          await dispatch(updateTransvidanCase(caseId, { accountability_sheet_link: link } as any) as any);
-        }
-      } catch (e: any) {
-        // Don't block the workflow if PDF generation fails
-        toast.error(e?.message || "Failed to generate Product Accountability Record PDF");
-      }
 
       toast.success("Product retrieval details saved");
       navigate(`/transvidhan/patient-view/${caseId}`);

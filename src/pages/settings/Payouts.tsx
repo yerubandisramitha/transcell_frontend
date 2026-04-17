@@ -421,6 +421,7 @@ export default function Payouts() {
             <SelectItem value="SCELLCARE">SCELLCARE</SelectItem>
             <SelectItem value="PREGEN">PREGEN</SelectItem>
             <SelectItem value="TRANSVIDHAN">TRANSVIDHAN</SelectItem>
+            <SelectItem value="CELL">CELL</SelectItem>
             {/* {availableCategories.map((category) => (
               <SelectItem key={category} value={category}>
                 {category}

@@ -35,6 +35,9 @@ const stageOrder = [
   "Generated PDF"
 ];
 
+const DOCUMENTS_STAGE_INDEX = stageOrder.indexOf("Documents");
+const PARAMEDIC_ASSIGNMENT_STAGE_INDEX = stageOrder.indexOf("Paramedic Assignment");
+
 const ScellCareWorkflow = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -47,6 +50,14 @@ const ScellCareWorkflow = () => {
   const [leadError, setLeadError] = useState<string | null>(null);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const currentStageIndex = currentLead ? stageOrder.indexOf(currentLead.status || "Telecalling & Sales") : 0;
+
+  /** Case-insensitive stage index; aligns with completion useEffect when status is unknown. */
+  const normalizedLeadStageIndex = useMemo(() => {
+    if (!currentLead) return -1;
+    const currentStatus = (currentLead.status || "Telecalling & Sales").trim().toLowerCase();
+    const idx = stageOrder.findIndex((stage) => stage.toLowerCase() === currentStatus);
+    return idx >= 0 ? idx : 0;
+  }, [currentLead]);
   
   // Refs for scrolling to incomplete sections
   const telecallingRef = useRef<HTMLDivElement>(null);
@@ -144,11 +155,27 @@ const ScellCareWorkflow = () => {
       return null;
     }
   }, []);
+  const currentUserId = useMemo(() => {
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (!storedUser) return "";
+      const parsedUser = JSON.parse(storedUser);
+      const id = parsedUser?.id ?? parsedUser?.user_id ?? "";
+      return id != null && String(id).trim() !== "" ? String(id) : "";
+    } catch (error) {
+      console.error("Failed to parse user id from storage:", error);
+      return "";
+    }
+  }, []);
 
   // Check if user is SCELLCARE_LEAD
   const isScellcareLead = userRole === "SCELLCARE_LEAD";
   // Check if user is SALES_EXECUTIVE
   const isSalesExecutive = userRole === "SALES_EXECUTIVE";
+  const isLeadCreatedBySalesExecutive = useMemo(() => {
+    const createdByRole = String((currentLead as any)?.created_by_role || "").trim().toUpperCase();
+    return createdByRole === "SALES_EXECUTIVE";
+  }, [currentLead]);
 
   const isSalesHead = userRole === "SALES_HEAD";
   // Check if user is SCELLCARE_TECHNICAL
@@ -164,26 +191,32 @@ const ScellCareWorkflow = () => {
   // Check if telecalling section should be shown
   const shouldShowTelecalling = useMemo(() => {
     const telecallingRequiredValue = (currentLead as any)?.tele_calling_required;
-    const isAllowedRole = userRole === "ADMIN" || userRole === "TELE_CALLER";
+    const isDirectEnrollment = !!(currentLead as any)?.is_direct_enrollment;
+    const isAllowedRole =
+      userRole === "ADMIN" ||
+      userRole === "TELE_CALLER" ||
+      (isSalesExecutive && isLeadCreatedBySalesExecutive);
     
     // For SCELLCARE_LEAD, never show the telecalling section (they only see waiting message or rejected popup)
     if (isScellcareLead) {
       return false;
     }
     
-    // For ADMIN/TELE_CALLER, show section if:
+    // For ADMIN/TELE_CALLER and eligible SALES_EXECUTIVE, show section if:
     // 1. tele_calling_required is "yes" OR "no"
+    // 2. OR direct enrollment is enabled (telecalling skipped, sales engagement only)
     // 2. OR lead status is "Rejected" (to show view-only data)
     if (isAllowedRole) {
       const isRejected = currentLead?.status?.toLowerCase() === "rejected";
-      return telecallingRequiredValue === "yes" || telecallingRequiredValue === "no" || isRejected;
+      return telecallingRequiredValue === "yes" || telecallingRequiredValue === "no" || isDirectEnrollment || isRejected;
     }
     
     return false;
-  }, [currentLead, userRole, isScellcareLead]);
+  }, [currentLead, userRole, isScellcareLead, isSalesExecutive, isLeadCreatedBySalesExecutive]);
 
-  // Check if telecalling is required (for conditional rendering)
-  const telecallingRequired = (currentLead as any)?.tele_calling_required === "yes";
+  // Check if telecalling is required (direct enrollment behaves like telecalling_required = "no")
+  const telecallingRequired = (currentLead as any)?.tele_calling_required === "yes" && !(currentLead as any)?.is_direct_enrollment;
+  const isDirectEnrollmentLead = !!(currentLead as any)?.is_direct_enrollment;
 
   // Update completion states when lead loads
   useEffect(() => {
@@ -193,7 +226,7 @@ const ScellCareWorkflow = () => {
 
       const effectiveStage = stageIndex >= 0 ? stageIndex : 0;
 
-      const telecallingRequired = (currentLead as any)?.tele_calling_required === "yes";
+      const telecallingRequired = (currentLead as any)?.tele_calling_required === "yes" && !(currentLead as any)?.is_direct_enrollment;
       const isAllowedRole = userRole === "ADMIN" || userRole === "TELE_CALLER";
       
       // For SCELLCARE_LEAD: if status is "new" and tele_calling_required is "no", treat telecalling as completed
@@ -288,8 +321,12 @@ const ScellCareWorkflow = () => {
         const d = new Date((currentLead as any).follow_up_date);
         if (!isNaN(d.getTime())) setFollowUpDate(d);
       }
-      if ((currentLead as any).assigned_sales_executive) {
-        setSalesExecutive(String((currentLead as any).assigned_sales_executive));
+      const assignedSalesExecutive = (currentLead as any).assigned_sales_executive;
+      const createdByRole = String((currentLead as any)?.created_by_role || "").trim().toUpperCase();
+      if (assignedSalesExecutive) {
+        setSalesExecutive(String(assignedSalesExecutive));
+      } else if (createdByRole === "SALES_EXECUTIVE" && isSalesExecutive && currentUserId) {
+        setSalesExecutive(String(currentUserId));
       }
       if ((currentLead as any).appointment_date) {
         const d = new Date((currentLead as any).appointment_date);
@@ -333,6 +370,8 @@ const ScellCareWorkflow = () => {
       if (typeof amtStatus === "string") {
         setAmountApprovalStatus(amtStatus);
       }
+
+      hydrateOptionalPackageChargesFromLead(currentLead);
 
       // Client status remarks
       const clientStatusRemarksValue = (currentLead as any)?.client_status_remarks || "";
@@ -478,13 +517,14 @@ const ScellCareWorkflow = () => {
         });
       }
     }
-  }, [currentLead]);
+  }, [currentLead, currentUserId, isSalesExecutive]);
 
   const [technicalDataSaved, setTechnicalDataSaved] = useState(false);
 
   const adminStageVisibility = useMemo(() => ({
     package: isAdmin && packageCompleted,
     payment: isAdmin && paymentCompleted,
+    // Admin should see Document Collection only after lead has completed documents.
     documents: isAdmin && documentsCompleted,
     paramedic: isAdmin && paramedicCompleted,
     sample: isAdmin && sampleCollectionCompleted,
@@ -501,7 +541,18 @@ const ScellCareWorkflow = () => {
     reportGenerated,
   ]);
 
-  const canEditDocuments = !documentsCompleted;
+  // In Documents stage, only ScellCare Lead can edit document uploads/removals and proceed.
+  const canEditDocuments = isScellcareLead && !documentsCompleted;
+
+  const agreementFullySignedOnLead = !!(
+    currentLead?.agreement_signatures?.mother_signature &&
+    currentLead?.agreement_signatures?.father_signature
+  );
+
+  /** Open agreement editor: admin only after Documents stage; lead only until agreement is signed in Documents. */
+  const canNavigateToAgreement =
+    (isAdmin && normalizedLeadStageIndex >= PARAMEDIC_ASSIGNMENT_STAGE_INDEX) ||
+    (isScellcareLead && !agreementFullySignedOnLead && canEditDocuments);
 
   // Fetch lead data on mount and when section changes
   useEffect(() => {
@@ -613,6 +664,112 @@ const ScellCareWorkflow = () => {
   const [priceEdited, setPriceEdited] = useState(false);
   const [isEditingPackage, setIsEditingPackage] = useState(false);
 
+  /** Optional package-stage charges (not mandatory). Mirrors TransVidhan online fields when ONLINE. */
+  const [initialChargeMode, setInitialChargeMode] = useState<"" | "CASH" | "ONLINE">("");
+  const [initialChargeAmount, setInitialChargeAmount] = useState("");
+  const [initialChargeTxnId, setInitialChargeTxnId] = useState("");
+  const [initialChargeDate, setInitialChargeDate] = useState("");
+  const [initialChargeTime, setInitialChargeTime] = useState("");
+  const [initialChargeReceiptFile, setInitialChargeReceiptFile] = useState<File | null>(null);
+  const [initialChargeReceiptName, setInitialChargeReceiptName] = useState("");
+  const [initialChargeReceiptLink, setInitialChargeReceiptLink] = useState("");
+
+  const [doctorChargeMode, setDoctorChargeMode] = useState<"" | "CASH" | "ONLINE">("");
+  const [doctorChargeAmount, setDoctorChargeAmount] = useState("");
+  const [doctorChargeTxnId, setDoctorChargeTxnId] = useState("");
+  const [doctorChargeDate, setDoctorChargeDate] = useState("");
+  const [doctorChargeTime, setDoctorChargeTime] = useState("");
+  const [doctorChargeReceiptFile, setDoctorChargeReceiptFile] = useState<File | null>(null);
+  const [doctorChargeReceiptName, setDoctorChargeReceiptName] = useState("");
+  const [doctorChargeReceiptLink, setDoctorChargeReceiptLink] = useState("");
+
+  const packageSectionLocked =
+    !isSalesExecutive ||
+    packageCompleted ||
+    String(amountApprovalStatus).toUpperCase() === "PENDING" ||
+    (String(amountApprovalStatus).toUpperCase() === "APPROVED" && !isEditingPackage);
+
+  const hydrateOptionalPackageChargesFromLead = (lead: any) => {
+    if (!lead) return;
+    const initDetails = (lead.initial_payment_details || {}) as any;
+    const initMode = (lead.initial_payment_mode ||
+      initDetails.payment_mode) as "CASH" | "ONLINE" | undefined;
+    if (initMode === "CASH" || initMode === "ONLINE") {
+      setInitialChargeMode(initMode);
+    } else {
+      setInitialChargeMode("");
+    }
+    const initAmt =
+      lead.initial_payment_amount != null
+        ? lead.initial_payment_amount
+        : initDetails.payment_amount;
+    setInitialChargeAmount(
+      initAmt !== undefined && initAmt !== null && String(initAmt) !== "" ? String(initAmt) : ""
+    );
+    setInitialChargeTxnId(
+      lead.initial_payment_transaction_id || initDetails.payment_transaction_id || ""
+    );
+    const initDt =
+      lead.initial_payment_transaction_datetime || initDetails.payment_transaction_datetime;
+    if (initDt) {
+      const d = new Date(initDt);
+      if (!Number.isNaN(d.getTime())) {
+        setInitialChargeDate(d.toISOString().slice(0, 10));
+        setInitialChargeTime(d.toISOString().slice(11, 16));
+      }
+    } else {
+      setInitialChargeDate("");
+      setInitialChargeTime("");
+    }
+    setInitialChargeReceiptLink(
+      lead.initial_payment_receipt_link || initDetails.payment_receipt_link || ""
+    );
+    setInitialChargeReceiptFile(null);
+    setInitialChargeReceiptName("");
+
+    const doctorDetails = (lead.doctor_collection_charge_payment_details || {}) as any;
+    const docMode = (lead.doctor_collection_charge_mode ||
+      lead.doctor_collection_payment_mode ||
+      doctorDetails.payment_mode) as "CASH" | "ONLINE" | undefined;
+    if (docMode === "CASH" || docMode === "ONLINE") {
+      setDoctorChargeMode(docMode);
+    } else {
+      setDoctorChargeMode("");
+    }
+    const docAmt =
+      lead.doctor_collection_payment_amount != null
+        ? lead.doctor_collection_payment_amount
+        : doctorDetails.payment_amount;
+    setDoctorChargeAmount(
+      docAmt !== undefined && docAmt !== null && String(docAmt) !== "" ? String(docAmt) : ""
+    );
+    setDoctorChargeTxnId(
+      lead.doctor_collection_payment_transaction_id ||
+        doctorDetails.payment_transaction_id ||
+        ""
+    );
+    const docDt =
+      lead.doctor_collection_payment_transaction_datetime ||
+      doctorDetails.payment_transaction_datetime;
+    if (docDt) {
+      const d2 = new Date(docDt);
+      if (!Number.isNaN(d2.getTime())) {
+        setDoctorChargeDate(d2.toISOString().slice(0, 10));
+        setDoctorChargeTime(d2.toISOString().slice(11, 16));
+      }
+    } else {
+      setDoctorChargeDate("");
+      setDoctorChargeTime("");
+    }
+    setDoctorChargeReceiptLink(
+      lead.doctor_collection_payment_receipt_link ||
+        doctorDetails.payment_receipt_link ||
+        ""
+    );
+    setDoctorChargeReceiptFile(null);
+    setDoctorChargeReceiptName("");
+  };
+
   // Client Status states
   const [clientStatusRemarks, setClientStatusRemarks] = useState((currentLead as any)?.client_status_remarks || "");
   const [showRejectRemarks, setShowRejectRemarks] = useState(false);
@@ -649,24 +806,49 @@ const ScellCareWorkflow = () => {
     return undefined;
   }, [selectedExecutivePackages, packageType]);
 
-  // Prepopulate finalPrice based on package type
+  const initialChargeDeduction = useMemo(() => {
+    if (initialChargeMode !== "CASH" && initialChargeMode !== "ONLINE") return 0;
+    const amt = Number(initialChargeAmount || 0);
+    return Number.isFinite(amt) && amt > 0 ? amt : 0;
+  }, [initialChargeMode, initialChargeAmount]);
+
+  const doctorChargeDeduction = useMemo(() => {
+    if (doctorChargeMode !== "CASH" && doctorChargeMode !== "ONLINE") return 0;
+    const amt = Number(doctorChargeAmount || 0);
+    return Number.isFinite(amt) && amt > 0 ? amt : 0;
+  }, [doctorChargeMode, doctorChargeAmount]);
+
+  const wouldFinalPriceBecomeNonPositive = (nextInitialAmount: string, nextDoctorAmount: string) => {
+    const negotiatedBase =
+      finalPrice !== ""
+        ? Number(finalPrice || 0)
+        : selectedPackageAmount != null
+          ? Number(selectedPackageAmount)
+          : 0;
+    if (!Number.isFinite(negotiatedBase) || negotiatedBase <= 0) return false;
+    const parsedInitial =
+      (initialChargeMode === "CASH" || initialChargeMode === "ONLINE")
+        ? Number(nextInitialAmount || 0)
+        : 0;
+    const parsedDoctor =
+      (doctorChargeMode === "CASH" || doctorChargeMode === "ONLINE")
+        ? Number(nextDoctorAmount || 0)
+        : 0;
+    return negotiatedBase - parsedInitial - parsedDoctor <= 0;
+  };
+
+  // Auto-compute final price (negotiated price) from selected package amount when not manually edited.
   useEffect(() => {
-    // Only set default price if:
-    // 1. Package is not completed
-    // 2. finalPrice is empty
-    // 3. User has NOT manually edited the price (priceEdited is false)
-    // This prevents auto-populating when user intentionally clears the field
-    if (!packageCompleted && finalPrice === "" && !priceEdited) {
-      const pkg = selectedExecutivePackages;
-      if (packageType === "emerald" && pkg?.emerald !== undefined) {
-        setFinalPrice(String(pkg.emerald));
-      } else if (packageType === "sapphire" && pkg?.sapphire !== undefined) {
-        setFinalPrice(String(pkg.sapphire));
-      } else if (packageType === "diamond" && pkg?.diamond !== undefined) {
-        setFinalPrice(String(pkg.diamond));
+    if (selectedPackageAmount === undefined || selectedPackageAmount === null) {
+      if (!packageCompleted) {
+        setFinalPrice("");
       }
+      return;
     }
-  }, [packageType, packageCompleted, selectedExecutivePackages, finalPrice, priceEdited]);
+    if (!priceEdited) {
+      setFinalPrice(String(Number(selectedPackageAmount)));
+    }
+  }, [selectedPackageAmount, packageCompleted, priceEdited]);
 
   // Validate entered amount against selected package amount
   useEffect(() => {
@@ -689,6 +871,48 @@ const ScellCareWorkflow = () => {
       return next;
     });
   }, [finalPrice, selectedPackageAmount]);
+
+  // Keep deduction-based final-price error in sync (set when non-positive, clear when valid).
+  useEffect(() => {
+    setErrors((prev) => {
+      const next = { ...prev };
+      const deductionError = "Final amount cannot be 0 or less after deductions";
+      const hasAnyChargeMode =
+        initialChargeMode === "CASH" ||
+        initialChargeMode === "ONLINE" ||
+        doctorChargeMode === "CASH" ||
+        doctorChargeMode === "ONLINE";
+
+      const negotiatedBase =
+        finalPrice !== ""
+          ? Number(finalPrice || 0)
+          : selectedPackageAmount != null
+            ? Number(selectedPackageAmount)
+            : 0;
+
+      const computedAfterDeductions =
+        negotiatedBase - initialChargeDeduction - doctorChargeDeduction;
+
+      const shouldShowDeductionError =
+        selectedPackageAmount !== undefined &&
+        hasAnyChargeMode &&
+        computedAfterDeductions <= 0;
+
+      if (shouldShowDeductionError) {
+        next.finalPrice = deductionError;
+      } else if (next.finalPrice === deductionError) {
+        next.finalPrice = "";
+      }
+      return next;
+    });
+  }, [
+    selectedPackageAmount,
+    finalPrice,
+    initialChargeMode,
+    doctorChargeMode,
+    initialChargeDeduction,
+    doctorChargeDeduction,
+  ]);
 
   // Payment Process states - Initialize from lead data
   const [paymentMethod, setPaymentMethod] = useState("");
@@ -957,19 +1181,49 @@ const ScellCareWorkflow = () => {
     }) as Promise<boolean>;
   };
 
-  const handleRazorpayPayment = async () => {
+  const handleRazorpayPayment = async (overridePartialAmount?: number) => {
     try {
       // Check if we're in remaining payment flow
       const leadPaymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
       const leadPaymentType = (currentLead as any)?.payment_type;
+      const leadRemainingNumRaw = Number((currentLead as any)?.remaining_amount);
+      const remainingAmountBase =
+        Number.isFinite(leadRemainingNumRaw) && leadRemainingNumRaw > 0
+          ? leadRemainingNumRaw
+          : Number(finalPrice || 0);
       const isRemainingPayment = leadPaymentStatus === "PARTIALLY_PAID" && 
                                   leadPaymentType === "PARTIAL_PAYMENT" && 
                                   (currentLead as any)?.remaining_amount > 0;
+      const isPayLaterRemainingPayment =
+        !!(currentLead as any)?.is_direct_enrollment &&
+        leadPaymentType === "PAY_LATER" &&
+        (currentLead as any)?.remaining_amount > 0;
       
       // Use partialAmount if in remaining payment flow or if paymentType is partial
-      const total = (isRemainingPayment || paymentType === "partial") 
-        ? Number(partialAmount || 0) 
-        : Number(finalPrice || 0);
+      const partialAmountToUse = overridePartialAmount ?? Number(partialAmount || 0);
+      const total =
+        overridePartialAmount !== undefined
+          ? partialAmountToUse
+          : ((isRemainingPayment || isPayLaterRemainingPayment || paymentType === "partial")
+              ? partialAmountToUse
+              : remainingAmountBase);
+
+      if (paymentType === "full") {
+        if (!remainingAmountBase || remainingAmountBase <= 0) {
+          toast.error("No remaining amount available for full payment.");
+          return;
+        }
+      }
+      if ((isRemainingPayment || isPayLaterRemainingPayment || paymentType === "partial")) {
+        if (!partialAmountToUse || partialAmountToUse <= 0) {
+          toast.error("Enter a valid partial amount.");
+          return;
+        }
+        if (partialAmountToUse > remainingAmountBase) {
+          toast.error("Partial amount cannot be greater than remaining amount.");
+          return;
+        }
+      }
       const toastId = toast.loading("Please wait...");
 
       // Create Razorpay order via Redux
@@ -1006,8 +1260,12 @@ const ScellCareWorkflow = () => {
                 toast.success("Payment Successful!", { duration: 2000 });
                 try {
                   // Determine payment_type and payment_status
-                  const paymentTypeValue = paymentType === "full" ? "FULL_PAYMENT" : "PARTIAL_PAYMENT";
-                  const currentPaymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
+                  const leadPaymentType = (currentLead as any)?.payment_type;
+                  const isPayLaterDirectEnrollmentFlow =
+                    isDirectEnrollmentLead && leadPaymentType === "PAY_LATER";
+                  const paymentTypeValue = isPayLaterDirectEnrollmentFlow
+                    ? "PAY_LATER"
+                    : (paymentType === "full" ? "FULL_PAYMENT" : "PARTIAL_PAYMENT");
                   
                   const updatePayload: any = {
                     payment_type: paymentTypeValue,
@@ -1021,17 +1279,20 @@ const ScellCareWorkflow = () => {
                   if (paymentType === "full") {
                     // Full payment - set status to PAID and move to Documents
                     updatePayload.payment_status = "PAID";
-                    updatePayload.status = "Documents";
+                    updatePayload.remaining_amount = 0;
+                    if (!isPayLaterDirectEnrollmentFlow) {
+                      updatePayload.status = "Documents";
+                    }
                   } else {
                     // Partial payment - calculate remaining_amount and move to Documents
-                    const partialAmountValue = Number(partialAmount || 0);
+                    const partialAmountValue = overridePartialAmount ?? Number(partialAmount || 0);
                     const currentRemaining = (currentLead as any)?.remaining_amount;
                     
                     // If there's already a remaining_amount, subtract from it (subsequent payment)
                     // Otherwise, subtract from finalPrice (first partial payment)
                     const baseAmount = (currentRemaining !== undefined && currentRemaining !== null && currentRemaining > 0) 
                       ? Number(currentRemaining) 
-                      : Number(finalPrice || 0);
+                      : remainingAmountBase;
                     
                     const newRemainingAmount = baseAmount - partialAmountValue;
                     updatePayload.remaining_amount = Math.max(0, newRemainingAmount);
@@ -1044,7 +1305,7 @@ const ScellCareWorkflow = () => {
                       updatePayload.payment_status = "PARTIALLY_PAID";
                     }
                     // Move to Documents only if lead isn't already in later stages.
-                    if (canMoveToDocuments) updatePayload.status = "Documents";
+                    if (!isPayLaterDirectEnrollmentFlow && canMoveToDocuments) updatePayload.status = "Documents";
                   }
 
                   await (dispatch(updateScellcareLead(id!, updatePayload)) as any);
@@ -1096,9 +1357,47 @@ const ScellCareWorkflow = () => {
     }
   };
 
+  const handlePayLater = async () => {
+    try {
+      if (!id) return;
+
+      const leadStatus = (currentLead as any)?.status;
+      const leadStageIndex = stageOrder.indexOf(leadStatus);
+      const documentsStageIndex = stageOrder.indexOf("Documents");
+      const canMoveToDocuments =
+        documentsStageIndex !== -1 && (leadStageIndex === -1 || leadStageIndex < documentsStageIndex);
+
+      const totalAmount = Number(finalPrice || 0);
+      const updatePayload: any = {
+        payment_type: "PAY_LATER",
+        payment_status: "NOT-PAID",
+        paid_amount: 0,
+        remaining_amount: totalAmount,
+      };
+
+      if (canMoveToDocuments) {
+        updatePayload.status = "Documents";
+      }
+
+      await (dispatch(updateScellcareLead(id, updatePayload)) as any);
+      setPaymentCompleted(true);
+      setCurrentLead((prev) => (prev ? ({ ...prev, ...updatePayload } as any) : prev));
+      setRemainingAmount(String(totalAmount));
+
+      setTimeout(() => {
+        documentsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 500);
+
+      toast.success("Moved to Documents. Payment marked as Pay Later with paid amount ₹0.");
+    } catch (error: any) {
+      console.error("Failed to update pay later status:", error);
+      toast.error(error?.message || "Failed to proceed with Pay Later. Please try again.");
+    }
+  };
+
   const handleMarkTelecallingDone = async () => {
     const newErrors: Record<string, string> = {};
-    const telecallingRequiredValue = (currentLead as any)?.tele_calling_required === "yes";
+    const telecallingRequiredValue = (currentLead as any)?.tele_calling_required === "yes" && !(currentLead as any)?.is_direct_enrollment;
 
     // Validation
     if (telecallingRequiredValue) {
@@ -1833,11 +2132,144 @@ const ScellCareWorkflow = () => {
     }
   };
 
+  /** Optional package-stage charges for BE; validates ONLINE like TransVidhan payment step. */
+  const buildOptionalPackageChargePayload = async (): Promise<{ partial: Record<string, unknown>; error: string | null }> => {
+    const partial: Record<string, unknown> = {};
+
+    const validateOnline = (
+      label: string,
+      mode: "" | "CASH" | "ONLINE",
+      amount: string,
+      txn: string,
+      date: string,
+      time: string,
+    ): string | null => {
+      if (mode !== "ONLINE") return null;
+      if (!txn.trim()) return `${label}: transaction ID is required for online payment.`;
+      if (!date || !time) return `${label}: transaction date and time are required for online payment.`;
+      if (!amount.trim() || Number(amount) <= 0) return `${label}: amount is required for online payment.`;
+      return null;
+    };
+    const validateCash = (
+      label: string,
+      mode: "" | "CASH" | "ONLINE",
+      amount: string,
+    ): string | null => {
+      if (mode !== "CASH") return null;
+      if (!amount.trim() || Number(amount) <= 0) return `${label}: amount is required for cash payment.`;
+      return null;
+    };
+
+    let err = validateOnline(
+      "Initial payment",
+      initialChargeMode,
+      initialChargeAmount,
+      initialChargeTxnId,
+      initialChargeDate,
+      initialChargeTime,
+    );
+    if (err) return { partial: {}, error: err };
+    err = validateCash("Initial payment", initialChargeMode, initialChargeAmount);
+    if (err) return { partial: {}, error: err };
+    err = validateOnline(
+      "Doctor collection charges",
+      doctorChargeMode,
+      doctorChargeAmount,
+      doctorChargeTxnId,
+      doctorChargeDate,
+      doctorChargeTime,
+    );
+    if (err) return { partial: {}, error: err };
+    err = validateCash("Doctor collection charges", doctorChargeMode, doctorChargeAmount);
+    if (err) return { partial: {}, error: err };
+
+    let initReceipt = initialChargeReceiptLink;
+    if (initialChargeMode === "ONLINE" && initialChargeReceiptFile) {
+      try {
+        initReceipt = await uploadFile(initialChargeReceiptFile, "documents");
+        setInitialChargeReceiptLink(initReceipt);
+        setInitialChargeReceiptFile(null);
+        setInitialChargeReceiptName("");
+      } catch (e: any) {
+        return { partial: {}, error: e?.message || "Failed to upload initial payment receipt" };
+      }
+    }
+
+    let docReceipt = doctorChargeReceiptLink;
+    if (doctorChargeMode === "ONLINE" && doctorChargeReceiptFile) {
+      try {
+        docReceipt = await uploadFile(doctorChargeReceiptFile, "documents");
+        setDoctorChargeReceiptLink(docReceipt);
+        setDoctorChargeReceiptFile(null);
+        setDoctorChargeReceiptName("");
+      } catch (e: any) {
+        return { partial: {}, error: e?.message || "Failed to upload doctor collection receipt" };
+      }
+    }
+
+    if (initialChargeMode === "CASH") {
+      const paymentAmount =
+        initialChargeAmount.trim() && Number(initialChargeAmount) > 0
+          ? Number(initialChargeAmount)
+          : undefined;
+      partial.initial_payment_mode = "CASH";
+      partial.initial_payment_details = {
+        payment_mode: "CASH",
+        ...(paymentAmount != null ? { payment_amount: paymentAmount } : {}),
+      };
+    } else if (initialChargeMode === "ONLINE") {
+      partial.initial_payment_mode = "ONLINE";
+      partial.initial_payment_details = {
+        payment_mode: "ONLINE",
+        payment_amount: Number(initialChargeAmount),
+        payment_transaction_id: initialChargeTxnId.trim(),
+        payment_transaction_datetime: `${initialChargeDate}T${initialChargeTime}:00.000Z`,
+        ...(initReceipt ? { payment_receipt_link: initReceipt } : {}),
+      };
+    }
+
+    if (doctorChargeMode === "CASH") {
+      const paymentAmount =
+        doctorChargeAmount.trim() && Number(doctorChargeAmount) > 0
+          ? Number(doctorChargeAmount)
+          : undefined;
+      partial.doctor_collection_charge_mode = "CASH";
+      partial.doctor_collection_charge_payment_details = {
+        payment_mode: "CASH",
+        ...(paymentAmount != null ? { payment_amount: paymentAmount } : {}),
+      };
+    } else if (doctorChargeMode === "ONLINE") {
+      partial.doctor_collection_charge_mode = "ONLINE";
+      partial.doctor_collection_charge_payment_details = {
+        payment_mode: "ONLINE",
+        payment_amount: Number(doctorChargeAmount),
+        payment_transaction_id: doctorChargeTxnId.trim(),
+        payment_transaction_datetime: `${doctorChargeDate}T${doctorChargeTime}:00.000Z`,
+        ...(docReceipt ? { payment_receipt_link: docReceipt } : {}),
+      };
+    }
+
+    return { partial, error: null };
+  };
+
   const handleSendForApproval = async () => {
+    if (!isSalesExecutive) {
+      toast.error("Only Sales Executive can update package approval.");
+      return;
+    }
     const newErrors: Record<string, string> = {};
 
     if (!packageType) {
       newErrors.packageType = "Package type is required";
+    }
+    const effectiveFinalFromDeductions =
+      Number(selectedPackageAmount ?? 0) - initialChargeDeduction - doctorChargeDeduction;
+    if (
+      selectedPackageAmount !== undefined &&
+      (initialChargeMode === "CASH" || initialChargeMode === "ONLINE" || doctorChargeMode === "CASH" || doctorChargeMode === "ONLINE") &&
+      effectiveFinalFromDeductions <= 0
+    ) {
+      newErrors.finalPrice = "Final amount cannot be 0 or less after deductions";
     }
     if (!finalPrice || Number(finalPrice) <= 0) {
       newErrors.finalPrice = "Valid final price is required";
@@ -1851,6 +2283,12 @@ const ScellCareWorkflow = () => {
     }
 
     try {
+      const { partial: optionalCharges, error: optErr } = await buildOptionalPackageChargePayload();
+      if (optErr) {
+        toast.error(optErr);
+        return;
+      }
+
       const pkgAmount = Number(selectedPackageAmount ?? 0);
       const requested = Number(finalPrice || pkgAmount);
       const approvalPayload: any = {
@@ -1858,8 +2296,10 @@ const ScellCareWorkflow = () => {
         package_amount: pkgAmount,
         package_amount_requested: requested,
         amount_approval_status: "PENDING",
+        ...optionalCharges,
       };
       await (dispatch(updateScellcareLead(id!, approvalPayload) as any) as any);
+      setCurrentLead((prev) => (prev ? ({ ...prev, ...optionalCharges } as any) : prev));
       setAmountApprovalStatus("PENDING");
       setIsEditingPackage(false); // Exit edit mode when sending for approval
       toast.success("Package details sent to Sales Head for approval");
@@ -1869,13 +2309,29 @@ const ScellCareWorkflow = () => {
   };
 
   const handleApprove = async () => {
+    if (!isSalesExecutive) {
+      toast.error("Only Sales Executive can finalize package details.");
+      return;
+    }
     const newErrors: Record<string, string> = {};
 
     if (!packageType) {
       newErrors.packageType = "Package type is required";
     }
-    if (!finalPrice || Number(finalPrice) <= 0) {
+    const effectiveFinalFromDeductions =
+      Number(selectedPackageAmount ?? 0) - initialChargeDeduction - doctorChargeDeduction;
+    if (
+      selectedPackageAmount !== undefined &&
+      (initialChargeMode === "CASH" || initialChargeMode === "ONLINE" || doctorChargeMode === "CASH" || doctorChargeMode === "ONLINE") &&
+      effectiveFinalFromDeductions <= 0
+    ) {
+      newErrors.finalPrice = "Final amount cannot be 0 or less after deductions";
+    }
+    const finalPriceNum = Number(finalPrice || 0);
+    if (!finalPrice || finalPriceNum <= 0) {
       newErrors.finalPrice = "Valid final price is required";
+    } else if (selectedPackageAmount !== undefined && finalPriceNum > Number(selectedPackageAmount)) {
+      newErrors.finalPrice = "Amount cannot be greater than the package amount";
     }
 
     setErrors(newErrors);
@@ -1886,13 +2342,27 @@ const ScellCareWorkflow = () => {
     }
     
     try {
+      const { partial: optionalCharges, error: optErr } = await buildOptionalPackageChargePayload();
+      if (optErr) {
+        toast.error(optErr);
+        return;
+      }
+
       // Check if package fields are missing from current lead
       const hasPackageAmount = (currentLead as any)?.package_amount !== undefined && (currentLead as any)?.package_amount !== null;
       const hasPackageAmountRequested = (currentLead as any)?.package_amount_requested !== undefined && (currentLead as any)?.package_amount_requested !== null;
       const hasPaymentPackage = (currentLead as any)?.payment_package !== undefined && (currentLead as any)?.payment_package !== null && (currentLead as any)?.payment_package !== "";
 
+      const negotiatedBase = finalPriceNum;
+      const remainingAfterCharges = Math.max(
+        0,
+        negotiatedBase - initialChargeDeduction - doctorChargeDeduction
+      );
+
       const updatePayload: any = {
         status: "Payment",
+        remaining_amount: remainingAfterCharges,
+        ...optionalCharges,
       };
 
       // Only include fields if they're missing from the current lead
@@ -1907,7 +2377,8 @@ const ScellCareWorkflow = () => {
       }
 
       await (dispatch(updateScellcareLead(id!, updatePayload)) as any);
-      
+
+      setCurrentLead((prev) => (prev ? ({ ...prev, ...updatePayload } as any) : prev));
       setApprovalStatus("approved");
       setAmountApprovalStatus("APPROVED");
       setPackageCompleted(true);
@@ -2267,7 +2738,7 @@ const ScellCareWorkflow = () => {
       )}
 
       {/* Status Cards for SALES_EXECUTIVE - Show only after telecalling is completed and client is accepted */}
-      {isSalesExecutive && currentLead && telecallingCompleted && (currentLead as any)?.client_status === "accepted" && (!packageCompleted || !paymentCompleted || !documentsCompleted) && (
+      {false && isSalesExecutive && currentLead && telecallingCompleted && (currentLead as any)?.client_status === "accepted" && (!packageCompleted || !paymentCompleted || !documentsCompleted) && (
         <div className="mb-6">
           <Card className="border-2 max-w-2xl mx-auto">
             <CardContent className="p-6 text-center space-y-4">
@@ -2418,7 +2889,7 @@ const ScellCareWorkflow = () => {
         </div>
       )}
 
-      {/* Telecalling Section - Show only if tele_calling_required is "yes" and user role is ADMIN or TELE_CALLER */}
+      {/* Telecalling Section - Show for ADMIN/TELE_CALLER and SALES_EXECUTIVE when lead was created by SALES_EXECUTIVE */}
       {shouldShowTelecalling && (
       <Card ref={telecallingRef} className={
         isLeadRejected 
@@ -2630,7 +3101,11 @@ const ScellCareWorkflow = () => {
                     setSelectedExecutiveName(se?.full_name || "");
                     clearError("salesExecutive");
                   }} 
-                  disabled={telecallingCompleted || isLeadRejected}
+                  disabled={
+                    telecallingCompleted ||
+                    isLeadRejected ||
+                    (isLeadCreatedBySalesExecutive && isSalesExecutive)
+                  }
                 >
                   <SelectTrigger className={`h-9 ${errors.salesExecutive ? "border-red-500" : ""}`}>
                     <SelectValue placeholder="Select executive" />
@@ -2904,7 +3379,7 @@ const ScellCareWorkflow = () => {
         <Card className="border-yellow-200 bg-yellow-50/30 dark:bg-yellow-950/10">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              {((currentLead as any)?.tele_calling_required === "no") 
+              {((currentLead as any)?.tele_calling_required === "no" || (currentLead as any)?.is_direct_enrollment) 
                 ? "Waiting for Sales Engagement" 
                 : "Waiting for Telecalling & Sales Engagement"}
             </CardTitle>
@@ -2941,8 +3416,27 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
+      {/* For SCELLCARE_LEAD: package is handled by SALES_EXECUTIVE */}
+      {isScellcareLead && currentLead?.status === "Package Approval" && (
+        <Card className="border-yellow-200 bg-yellow-50/30 dark:bg-yellow-950/10">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              Waiting for Package Setup
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-4 md:p-6">
+            <div className="flex items-center gap-3 text-yellow-800 dark:text-yellow-400">
+              <Loader2 className="h-5 w-5 animate-spin" />
+              <p className="text-sm sm:text-base">
+                Sales Executive is setting up the payment package. You can view it here once it is finalized.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* For SALES_EXECUTIVE: Show waiting message if status is "new" and telecalling is not completed */}
-      {isSalesExecutive && currentLead?.status === "new" && !telecallingCompleted && (
+      {isSalesExecutive && currentLead?.status === "new" && !telecallingCompleted && !isLeadCreatedBySalesExecutive && (
         <Card className="border-yellow-200 bg-yellow-50/30 dark:bg-yellow-950/10">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -2964,26 +3458,23 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
-      {/* Payment Package Selection & Approval - Show if telecalling completed OR if SCELLCARE_LEAD and status is Package Approval and tele_calling_required is no */}
-      {/* For roles other than SCELLCARE_LEAD: if completed, only ADMIN can view */}
-      {/* Do not show if status is "Sales Engagement" */}
+      {/* Payment Package Selection & Approval
+         - Editable only for SALES_EXECUTIVE
+         - Read-only for SCELLCARE_LEAD once package step is completed
+      */}
       {(() => {
-        // Don't show if status is "Sales Engagement"
         if (currentLead?.status === "Sales Engagement") {
           return false;
         }
-        if (isAdmin) {
-          return adminStageVisibility.package;
+        if (isSalesExecutive) {
+          return telecallingCompleted && (currentLead as any)?.client_status === "accepted";
         }
         if (isScellcareLead) {
-          const currentStatus = currentLead?.status;
-          const telecallingRequired = (currentLead as any)?.tele_calling_required === "yes";
-          // If telecalling is not required, only show when status is "Package Approval"
-          // Otherwise, show if telecalling is completed
-          if (!telecallingRequired) {
-            return currentStatus === "Package Approval";
-          }
-          return telecallingCompleted;
+          const currentStatus = String(currentLead?.status || "").trim().toLowerCase();
+          return currentStatus !== "package approval" && packageCompleted;
+        }
+        if (isAdmin) {
+          return adminStageVisibility.package;
         }
         return false;
       })() && (
@@ -2999,10 +3490,11 @@ const ScellCareWorkflow = () => {
                   </>
                 )}
               </CardTitle>
-              {!isAdmin && (
+              {isSalesExecutive && (
                 <div className="flex items-center gap-2">
                   {String(amountApprovalStatus).toUpperCase() === "APPROVED" && 
                    !isEditingPackage && 
+                   !packageCompleted &&
                    currentLead?.status === "Package Approval" && (
                     <Button
                       onClick={() => setIsEditingPackage(true)}
@@ -3030,6 +3522,7 @@ const ScellCareWorkflow = () => {
                           setFinalPrice(String(leadAmount));
                         }
                         setPriceEdited(false);
+                        hydrateOptionalPackageChargesFromLead(currentLead);
                       }}
                       variant="outline"
                       size="sm"
@@ -3045,163 +3538,507 @@ const ScellCareWorkflow = () => {
           <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
             <div className="space-y-3 md:space-y-4">
               <Label className="font-semibold text-base sm:text-lg">Payment Package Type <span className="text-red-500">*</span></Label>
-              <RadioGroup 
-                value={packageType} 
-                onValueChange={(value) => {
-                  setPackageType(value);
-                  // Set default price immediately to avoid UI flicker and reset edited flag
-                  const pkg = selectedExecutivePackages;
-                  if (value === "emerald" && pkg?.emerald !== undefined) {
-                    setFinalPrice(String(pkg.emerald));
+              {packageCompleted && !isEditingPackage ? (
+                <div className="rounded-lg border border-primary/40 bg-primary/5 p-3">
+                  <p className="text-xs text-muted-foreground mb-1">Selected Payment Package</p>
+                  <p className="font-medium text-sm">
+                    {packageType === "emerald" && "💎 Emerald"}
+                    {packageType === "sapphire" && "💠 Sapphire"}
+                    {packageType === "diamond" && "💎 Diamond"}
+                    {(() => {
+                      const amt =
+                        packageType === "emerald"
+                          ? selectedExecutivePackages?.emerald
+                          : packageType === "sapphire"
+                            ? selectedExecutivePackages?.sapphire
+                            : selectedExecutivePackages?.diamond;
+                      return amt !== undefined
+                        ? ` — ₹${Number(amt).toLocaleString("en-IN")}`
+                        : "";
+                    })()}
+                  </p>
+                </div>
+              ) : (
+                <RadioGroup 
+                  value={packageType} 
+                  onValueChange={(value) => {
+                    setPackageType(value);
                     setPriceEdited(false);
-                  } else if (value === "sapphire" && pkg?.sapphire !== undefined) {
-                    setFinalPrice(String(pkg.sapphire));
-                    setPriceEdited(false);
-                  } else if (value === "diamond" && pkg?.diamond !== undefined) {
-                    setFinalPrice(String(pkg.diamond));
-                    setPriceEdited(false);
+                    clearError("packageType");
+                  }} 
+                  disabled={
+                    packageCompleted || 
+                    String(amountApprovalStatus).toUpperCase() === "PENDING" ||
+                    (String(amountApprovalStatus).toUpperCase() === "APPROVED" && !isEditingPackage)
                   }
-                  clearError("packageType");
-                }} 
-                disabled={
-                  packageCompleted || 
-                  String(amountApprovalStatus).toUpperCase() === "PENDING" ||
-                  (String(amountApprovalStatus).toUpperCase() === "APPROVED" && !isEditingPackage)
-                }
-                className={errors.packageType ? "rounded-lg border border-red-500 p-2" : ""}
-              >
-                <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border-2 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
-                  <RadioGroupItem value="emerald" id="emerald" />
-                  <Label htmlFor="emerald" className="cursor-pointer flex-1 font-medium text-sm">
-                    💎 Emerald (21 Years){selectedExecutivePackages?.emerald !== undefined ? ` — ₹${Number(selectedExecutivePackages.emerald).toLocaleString("en-IN")}` : ""}
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border-2 border-blue-500/30 hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors">
-                  <RadioGroupItem value="sapphire" id="sapphire" />
-                  <Label htmlFor="sapphire" className="cursor-pointer flex-1 font-medium text-sm">
-                    💠 Sapphire (Life Time){selectedExecutivePackages?.sapphire !== undefined ? ` — ₹${Number(selectedExecutivePackages.sapphire).toLocaleString("en-IN")}` : ""}
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border-2 border-purple-500/30 hover:bg-purple-50 dark:hover:bg-purple-950/20 transition-colors">
-                  <RadioGroupItem value="diamond" id="diamond" />
-                  <Label htmlFor="diamond" className="cursor-pointer flex-1 font-medium text-sm">
-                    💎 Diamond (Life Time and Genomics){selectedExecutivePackages?.diamond !== undefined ? ` — ₹${Number(selectedExecutivePackages.diamond).toLocaleString("en-IN")}` : ""}
-                  </Label>
-                </div>
-              </RadioGroup>
+                  className={errors.packageType ? "rounded-lg border border-red-500 p-2" : ""}
+                >
+                  <>
+                    <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border-2 border-emerald-500/30 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
+                      <RadioGroupItem value="emerald" id="emerald" />
+                      <Label htmlFor="emerald" className="cursor-pointer flex-1 font-medium text-sm">
+                        💎 Emerald
+                        {selectedExecutivePackages?.emerald !== undefined
+                          ? ` — ₹${Number(selectedExecutivePackages.emerald).toLocaleString("en-IN")}`
+                          : ""}
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border-2 border-blue-500/30 hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors">
+                      <RadioGroupItem value="sapphire" id="sapphire" />
+                      <Label htmlFor="sapphire" className="cursor-pointer flex-1 font-medium text-sm">
+                        💠 Sapphire
+                        {selectedExecutivePackages?.sapphire !== undefined
+                          ? ` — ₹${Number(selectedExecutivePackages.sapphire).toLocaleString("en-IN")}`
+                          : ""}
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2 p-2 sm:p-3 rounded-lg border-2 border-purple-500/30 hover:bg-purple-50 dark:hover:bg-purple-950/20 transition-colors">
+                      <RadioGroupItem value="diamond" id="diamond" />
+                      <Label htmlFor="diamond" className="cursor-pointer flex-1 font-medium text-sm">
+                        💎 Diamond
+                        {selectedExecutivePackages?.diamond !== undefined
+                          ? ` — ₹${Number(selectedExecutivePackages.diamond).toLocaleString("en-IN")}`
+                          : ""}
+                      </Label>
+                    </div>
+                  </>
+                </RadioGroup>
+              )}
               {errors.packageType && (
                 <p className="text-sm text-red-500 mt-1">{errors.packageType}</p>
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div className="space-y-6 border-t pt-4 md:pt-6">
+              {/* Selected package amount (negotiable) */}
               <div className="space-y-2">
-                <Label className="font-semibold text-sm sm:text-base">Final Price <span className="text-red-500">*</span></Label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
-                  <Input
-                    type="number"
-                    value={finalPrice}
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      // Mark as edited first so the useEffect doesn't auto-repopulate
-                      setPriceEdited(true);
-                      // Allow empty string for clearing the field
-                      if (value === "") {
-                        setFinalPrice("");
+                <Label className="font-semibold text-sm sm:text-base">Selected Package Amount <span className="text-red-500">*</span></Label>
+                <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+                  <div className="relative flex-1">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
+                    <Input
+                      type="number"
+                      value={finalPrice}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setPriceEdited(true);
+                        if (value === "") {
+                          setFinalPrice("");
+                          clearError("finalPrice");
+                          return;
+                        }
+                        const digitsOnly = value.replace(/\D/g, "");
+                        const trimmed = digitsOnly.slice(0, 10);
+                        setFinalPrice(trimmed);
                         clearError("finalPrice");
-                        return;
+                      }}
+                      inputMode="numeric"
+                      pattern="\d*"
+                      disabled={
+                        packageCompleted || 
+                        String(amountApprovalStatus).toUpperCase() === "PENDING" ||
+                        (String(amountApprovalStatus).toUpperCase() === "APPROVED" && !isEditingPackage)
                       }
-                      // Only allow digits, limit to 10 characters
-                      const digitsOnly = value.replace(/\D/g, "");
-                      const trimmed = digitsOnly.slice(0, 10);
-                      setFinalPrice(trimmed);
-                      clearError("finalPrice");
-                    }}
-                    inputMode="numeric"
-                    pattern="\d*"
-                    disabled={
-                      packageCompleted || 
-                      String(amountApprovalStatus).toUpperCase() === "PENDING" ||
-                      (String(amountApprovalStatus).toUpperCase() === "APPROVED" && !isEditingPackage)
-                    }
-                    placeholder="Enter final price"
-                    className={`pl-8 h-9 text-sm sm:text-base ${errors.finalPrice ? "border-red-500" : ""}`}
-                  />
+                      placeholder="Enter selected package amount"
+                      className={`pl-8 h-9 text-sm sm:text-base ${errors.finalPrice ? "border-red-500" : ""}`}
+                    />
+                  </div>
+                  {(() => {
+                    const upperAmtStatus = String(amountApprovalStatus || "").toUpperCase();
+                    const hasAmtStatus = upperAmtStatus !== "";
+                    const isRejected = upperAmtStatus === "REJECTED";
+                    const isApproved = upperAmtStatus === "APPROVED";
+                    const allowEditFlow = isApproved && isEditingPackage;
+                    const finalPriceNum = Number(finalPrice || 0);
+                    const packageAmountNum = Number(selectedPackageAmount || 0);
+
+                    const canSendForApproval =
+                      isSalesExecutive &&
+                      !packageCompleted &&
+                      approvalStatus === "pending" &&
+                      selectedPackageAmount !== undefined &&
+                      finalPrice !== "" &&
+                      finalPriceNum > 0 &&
+                      priceEdited &&
+                      finalPriceNum < packageAmountNum &&
+                      finalPriceNum < 10000 &&
+                      (!hasAmtStatus || isRejected || allowEditFlow);
+
+                    if (!canSendForApproval) return null;
+                    return (
+                      <Button
+                        onClick={handleSendForApproval}
+                        size="sm"
+                        className="w-full sm:w-auto h-9"
+                      >
+                        Send for Approval
+                      </Button>
+                    );
+                  })()}
                 </div>
                 {errors.finalPrice && (
                   <p className="text-xs sm:text-sm text-red-500 mt-1">{errors.finalPrice}</p>
                 )}
               </div>
 
-              <div className="flex items-end">
-                {(() => {
-                  const upperAmtStatus = String(amountApprovalStatus || "").toUpperCase();
-                  const hasAmtStatus = upperAmtStatus !== "";
-                  const isRejected = upperAmtStatus === "REJECTED";
-                  const isApproved = upperAmtStatus === "APPROVED";
-                  // When editing approved package, allow same flow as starting
-                  const allowEditFlow = isApproved && isEditingPackage;
-                  const finalPriceNum = Number(finalPrice || 0);
-                  const packageAmountNum = Number(selectedPackageAmount || 0);
-                  
-                  // Send for approval: price is edited, below package amount, AND below 10,000
-                  const canSendForApproval =
-                    !packageCompleted &&
-                    approvalStatus === "pending" &&
-                    selectedPackageAmount !== undefined &&
-                    finalPrice !== "" &&
-                    priceEdited &&
-                    finalPriceNum < packageAmountNum &&
-                    finalPriceNum < 10000 &&
-                    (!hasAmtStatus || isRejected || allowEditFlow);
-                  
-                  // Proceed directly: no approval needed when:
-                  // 1. Price not edited (default package price)
-                  // 2. Price edited but >= 10,000 (no approval required for amounts >= 10,000)
-                  // 3. Price equals package amount
-                  const canProceedDirect =
-                    !packageCompleted &&
-                    selectedPackageAmount !== undefined &&
-                    finalPrice !== "" &&
-                    (
-                      // Default price (not edited)
-                      (!hasAmtStatus && !priceEdited) ||
-                      // Price edited but >= 10,000 OR equals package amount (no approval needed)
-                      (!hasAmtStatus && priceEdited && (finalPriceNum >= 10000 || finalPriceNum === packageAmountNum)) ||
-                      // Edit flow scenarios
-                      (allowEditFlow && !priceEdited) ||
-                      (allowEditFlow && finalPriceNum === packageAmountNum) ||
-                      (allowEditFlow && finalPriceNum >= 10000)
-                    );
-                  if (canSendForApproval) {
-                    return (
-                      <Button 
-                        onClick={handleSendForApproval} 
-                        disabled={false}
-                        size="sm"
-                        className="w-auto h-9"
-                      >
-                        Send for Approval
-                      </Button>
-                    );
-                  }
-                  if (canProceedDirect) {
-                    return (
-                      <Button 
-                        onClick={handleApprove} 
-                        disabled={false}
-                        size="sm"
-                        className="w-auto h-9"
-                      >
-                        Proceed to Payment
-                      </Button>
-                    );
-                  }
-                  return null;
-                })()}
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+              <div className="rounded-xl border border-primary/20 bg-card p-3 md:p-4 space-y-3 shadow-sm h-fit">
+                <Label className="font-semibold text-sm sm:text-base flex items-center justify-between pb-2 border-b">
+                  Initial payment <span className="text-muted-foreground font-normal">(optional)</span>
+                </Label>
+                <RadioGroup
+                  value={initialChargeMode || "__none__"}
+                  onValueChange={(v) => {
+                    const m = v === "__none__" ? "" : (v as "CASH" | "ONLINE");
+                    setInitialChargeMode(m);
+                    if (m !== "ONLINE") {
+                      setInitialChargeTxnId("");
+                      setInitialChargeDate("");
+                      setInitialChargeTime("");
+                      setInitialChargeReceiptFile(null);
+                      setInitialChargeReceiptName("");
+                    }
+                    if (m === "") {
+                      setInitialChargeAmount("");
+                    }
+                  }}
+                  disabled={packageSectionLocked}
+                  className="space-y-2"
+                >
+                  <label className="flex items-center gap-2 cursor-pointer rounded-md border bg-background px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
+                    <RadioGroupItem value="__none__" id="initial-charge-none" />
+                    <span className="text-sm">Not recorded</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer rounded-md border border-emerald-200/70 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/10 px-3 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
+                    <RadioGroupItem value="CASH" id="initial-charge-cash" />
+                    <span className="text-sm">Cash</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer rounded-md border border-blue-200/70 dark:border-blue-800/70 bg-blue-50/40 dark:bg-blue-950/10 px-3 py-2 hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors">
+                    <RadioGroupItem value="ONLINE" id="initial-charge-online" />
+                    <span className="text-sm">Online transaction</span>
+                  </label>
+                </RadioGroup>
+
+                {initialChargeMode === "CASH" || initialChargeMode === "ONLINE" ? (
+                  <div className="space-y-1 max-w-md rounded-lg border bg-muted/20 p-3">
+                    <Label className="text-xs sm:text-sm">
+                      Amount <span className="text-red-500">*</span>
+                    </Label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">₹</span>
+                      <Input
+                        type="number"
+                        value={initialChargeAmount}
+                        onChange={(e) => {
+                          const nextValue = e.target.value.replace(/\D/g, "").slice(0, 12);
+                          if (wouldFinalPriceBecomeNonPositive(nextValue, doctorChargeAmount)) {
+                            toast.error("Final price cannot become 0 or less.");
+                            setErrors((prev) => ({ ...prev, finalPrice: "Final amount cannot be 0 or less after deductions" }));
+                            return;
+                          }
+                          setInitialChargeAmount(nextValue);
+                          clearError("finalPrice");
+                        }}
+                        disabled={packageSectionLocked}
+                        placeholder="0"
+                        className="pl-8 h-9 text-sm"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+
+                {initialChargeMode === "ONLINE" ? (
+                  <div className="rounded-lg border border-blue-200/50 dark:border-blue-800/40 bg-blue-50/30 dark:bg-blue-950/10 p-3 space-y-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs sm:text-sm">
+                        Transaction ID <span className="text-red-500">*</span>
+                      </Label>
+                      <Input
+                        value={initialChargeTxnId}
+                        onChange={(e) => setInitialChargeTxnId(e.target.value)}
+                        placeholder="Transaction ID / UTR / Ref No."
+                        disabled={packageSectionLocked}
+                        className="h-9 text-sm"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs sm:text-sm">Date <span className="text-red-500">*</span></Label>
+                        <Input
+                          type="date"
+                          value={initialChargeDate}
+                          onChange={(e) => setInitialChargeDate(e.target.value)}
+                          max={new Date().toISOString().split("T")[0]}
+                          disabled={packageSectionLocked}
+                          className="h-9 text-sm"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs sm:text-sm">Time <span className="text-red-500">*</span></Label>
+                        <Input
+                          type="time"
+                          value={initialChargeTime}
+                          onChange={(e) => setInitialChargeTime(e.target.value)}
+                          disabled={packageSectionLocked}
+                          className="h-9 text-sm"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs sm:text-sm">Transaction receipt</Label>
+                      <input
+                        type="file"
+                        id="scellcareInitialReceipt"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        className="hidden"
+                        disabled={packageSectionLocked}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0] || null;
+                          setInitialChargeReceiptFile(f);
+                          setInitialChargeReceiptName(f?.name || "");
+                        }}
+                      />
+                      <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-xs"
+                          disabled={packageSectionLocked}
+                          onClick={() => document.getElementById("scellcareInitialReceipt")?.click()}
+                        >
+                          <Upload className="h-3.5 w-3.5 mr-1.5" />
+                          Choose file
+                        </Button>
+                        <span className="text-xs text-muted-foreground truncate max-w-full">
+                          {initialChargeReceiptName || (initialChargeReceiptLink ? "Receipt already on file" : "No file selected")}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="rounded-xl border border-primary/20 bg-card p-3 md:p-4 space-y-3 shadow-sm h-fit">
+                <Label className="font-semibold text-sm sm:text-base flex items-center justify-between pb-2 border-b">
+                  Doctor collection charges <span className="text-muted-foreground font-normal">(optional)</span>
+                </Label>
+                <RadioGroup
+                  value={doctorChargeMode || "__none__"}
+                  onValueChange={(v) => {
+                    const m = v === "__none__" ? "" : (v as "CASH" | "ONLINE");
+                    setDoctorChargeMode(m);
+                    if (m !== "ONLINE") {
+                      setDoctorChargeTxnId("");
+                      setDoctorChargeDate("");
+                      setDoctorChargeTime("");
+                      setDoctorChargeReceiptFile(null);
+                      setDoctorChargeReceiptName("");
+                    }
+                    if (m === "") {
+                      setDoctorChargeAmount("");
+                    }
+                  }}
+                  disabled={packageSectionLocked}
+                  className="space-y-2"
+                >
+                  <label className="flex items-center gap-2 cursor-pointer rounded-md border bg-background px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
+                    <RadioGroupItem value="__none__" id="doctor-charge-none" />
+                    <span className="text-sm">Not recorded</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer rounded-md border border-emerald-200/70 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/10 px-3 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
+                    <RadioGroupItem value="CASH" id="doctor-charge-cash" />
+                    <span className="text-sm">Cash</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer rounded-md border border-blue-200/70 dark:border-blue-800/70 bg-blue-50/40 dark:bg-blue-950/10 px-3 py-2 hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors">
+                    <RadioGroupItem value="ONLINE" id="doctor-charge-online" />
+                    <span className="text-sm">Online transaction</span>
+                  </label>
+                </RadioGroup>
+
+                {doctorChargeMode === "CASH" || doctorChargeMode === "ONLINE" ? (
+                  <div className="space-y-1 max-w-md rounded-lg border bg-muted/20 p-3">
+                    <Label className="text-xs sm:text-sm">
+                      Amount <span className="text-red-500">*</span>
+                    </Label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">₹</span>
+                      <Input
+                        type="number"
+                        value={doctorChargeAmount}
+                        onChange={(e) => {
+                          const nextValue = e.target.value.replace(/\D/g, "").slice(0, 12);
+                          if (wouldFinalPriceBecomeNonPositive(initialChargeAmount, nextValue)) {
+                            toast.error("Final price cannot become 0 or less.");
+                            setErrors((prev) => ({ ...prev, finalPrice: "Final amount cannot be 0 or less after deductions" }));
+                            return;
+                          }
+                          setDoctorChargeAmount(nextValue);
+                          clearError("finalPrice");
+                        }}
+                        disabled={packageSectionLocked}
+                        placeholder="0"
+                        className="pl-8 h-9 text-sm"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+
+                {doctorChargeMode === "ONLINE" ? (
+                  <div className="rounded-lg border border-blue-200/50 dark:border-blue-800/40 bg-blue-50/30 dark:bg-blue-950/10 p-3 space-y-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs sm:text-sm">
+                        Transaction ID <span className="text-red-500">*</span>
+                      </Label>
+                      <Input
+                        value={doctorChargeTxnId}
+                        onChange={(e) => setDoctorChargeTxnId(e.target.value)}
+                        placeholder="Transaction ID / UTR / Ref No."
+                        disabled={packageSectionLocked}
+                        className="h-9 text-sm"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <Label className="text-xs sm:text-sm">Date <span className="text-red-500">*</span></Label>
+                        <Input
+                          type="date"
+                          value={doctorChargeDate}
+                          onChange={(e) => setDoctorChargeDate(e.target.value)}
+                          max={new Date().toISOString().split("T")[0]}
+                          disabled={packageSectionLocked}
+                          className="h-9 text-sm"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs sm:text-sm">Time <span className="text-red-500">*</span></Label>
+                        <Input
+                          type="time"
+                          value={doctorChargeTime}
+                          onChange={(e) => setDoctorChargeTime(e.target.value)}
+                          disabled={packageSectionLocked}
+                          className="h-9 text-sm"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs sm:text-sm">Transaction receipt</Label>
+                      <input
+                        type="file"
+                        id="scellcareDoctorReceipt"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        className="hidden"
+                        disabled={packageSectionLocked}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0] || null;
+                          setDoctorChargeReceiptFile(f);
+                          setDoctorChargeReceiptName(f?.name || "");
+                        }}
+                      />
+                      <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-xs"
+                          disabled={packageSectionLocked}
+                          onClick={() => document.getElementById("scellcareDoctorReceipt")?.click()}
+                        >
+                          <Upload className="h-3.5 w-3.5 mr-1.5" />
+                          Choose file
+                        </Button>
+                        <span className="text-xs text-muted-foreground truncate max-w-full">
+                          {doctorChargeReceiptName || (doctorChargeReceiptLink ? "Receipt already on file" : "No file selected")}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
               </div>
             </div>
+
+            {packageType && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 border-t pt-4">
+                <div className="space-y-3">
+                  {(() => {
+                    const negotiatedBase =
+                      finalPrice !== ""
+                        ? Number(finalPrice || 0)
+                        : selectedPackageAmount != null
+                          ? Number(selectedPackageAmount)
+                          : 0;
+                    const remainingAfterCharges = Math.max(
+                      0,
+                      negotiatedBase - initialChargeDeduction - doctorChargeDeduction
+                    );
+                    return (
+                      <div className="space-y-1">
+                        <Label className="font-semibold text-xs sm:text-sm">Remaining Amount</Label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
+                          <Input
+                            type="text"
+                            readOnly
+                            value={
+                              remainingAfterCharges
+                                ? remainingAfterCharges.toLocaleString("en-IN")
+                                : "0"
+                            }
+                            className="pl-8 h-9 text-sm sm:text-base bg-muted cursor-not-allowed"
+                          />
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          Remaining Amount = Package Amount − Initial Payment − Doctor Collection Charges
+                        </p>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                <div className="flex items-end">
+                  {(() => {
+                    const upperAmtStatus = String(amountApprovalStatus || "").toUpperCase();
+                    const hasAmtStatus = upperAmtStatus !== "";
+                    const isRejected = upperAmtStatus === "REJECTED";
+                    const isApproved = upperAmtStatus === "APPROVED";
+                    // When editing approved package, allow same flow as starting
+                    const allowEditFlow = isApproved && isEditingPackage;
+                    const finalPriceNum = Number(finalPrice || 0);
+                    const packageAmountNum = Number(selectedPackageAmount || 0);
+                    
+                    const canProceedDirect =
+                      isSalesExecutive &&
+                      !packageCompleted &&
+                      selectedPackageAmount !== undefined &&
+                      finalPrice !== "" &&
+                      finalPriceNum > 0 &&
+                      finalPriceNum <= packageAmountNum &&
+                      !errors.finalPrice &&
+                      (
+                        (!hasAmtStatus && !priceEdited) ||
+                        (!hasAmtStatus && priceEdited && (finalPriceNum >= 10000 || finalPriceNum === packageAmountNum)) ||
+                        (allowEditFlow && !priceEdited) ||
+                        (allowEditFlow && finalPriceNum === packageAmountNum) ||
+                        (allowEditFlow && finalPriceNum >= 10000)
+                      );
+                    if (canProceedDirect) {
+                      return (
+                        <Button 
+                          onClick={handleApprove} 
+                          disabled={false}
+                          size="sm"
+                          className="w-auto h-9"
+                        >
+                          Assign Payment Package
+                        </Button>
+                      );
+                    }
+                    return null;
+                  })()}
+                </div>
+              </div>
+            )}
 
             {amountApprovalStatus !== "" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
@@ -3233,34 +4070,36 @@ const ScellCareWorkflow = () => {
                   </div>
                 </div>
                 <div className="flex flex-col items-end gap-2">
-                  <Button 
-                    onClick={handleApprove} 
-                    disabled={
-                      packageCompleted ||
-                      (
-                        !packageCompleted &&
-                        approvalStatus === "pending" &&
-                        selectedPackageAmount !== undefined &&
-                        finalPrice !== "" &&
-                        priceEdited &&
-                        Number(finalPrice) < Number(selectedPackageAmount)
-                      ) ||
-                      (String(amountApprovalStatus).toUpperCase() === "PENDING") ||
-                      (
-                        String(amountApprovalStatus).toUpperCase() === "REJECTED" &&
+                  {false && isSalesExecutive ? (
+                    <Button 
+                      onClick={handleApprove} 
+                      disabled={
+                        packageCompleted ||
                         (
-                          selectedPackageAmount === undefined ||
-                          finalPrice === "" ||
-                          Number(finalPrice) !== Number(selectedPackageAmount)
-                        )
-                      ) ||
-                      (String(amountApprovalStatus).toUpperCase() === "APPROVED" && isEditingPackage)
-                    }
-                    size="sm"
-                    className="w-auto"
-                  >
-                    Proceed to Payment
-                  </Button>
+                          !packageCompleted &&
+                          approvalStatus === "pending" &&
+                          selectedPackageAmount !== undefined &&
+                          finalPrice !== "" &&
+                          priceEdited &&
+                          Number(finalPrice) < Number(selectedPackageAmount)
+                        ) ||
+                        (String(amountApprovalStatus).toUpperCase() === "PENDING") ||
+                        (
+                          String(amountApprovalStatus).toUpperCase() === "REJECTED" &&
+                          (
+                            selectedPackageAmount === undefined ||
+                            finalPrice === "" ||
+                            Number(finalPrice) !== Number(selectedPackageAmount)
+                          )
+                        ) ||
+                        (String(amountApprovalStatus).toUpperCase() === "APPROVED" && isEditingPackage)
+                      }
+                      size="sm"
+                      className="w-auto"
+                    >
+                      Assign Payment Package
+                    </Button>
+                  ) : null}
                   {String(amountApprovalStatus).toUpperCase() === "PENDING" && (
                     <p className="text-xs text-muted-foreground flex items-center gap-1">
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd"/></svg>
@@ -3280,6 +4119,72 @@ const ScellCareWorkflow = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* SALES_EXECUTIVE stage status card below package section */}
+      {isSalesExecutive &&
+        currentLead &&
+        telecallingCompleted &&
+        (currentLead as any)?.client_status === "accepted" &&
+        (String(currentLead?.status || "").trim().toLowerCase() === "payment" ||
+          String(currentLead?.status || "").trim().toLowerCase() === "documents") && (
+          <div className="mb-6">
+            <Card className="border-2 max-w-2xl mx-auto">
+              <CardContent className="p-6 text-center space-y-4">
+                <div className="flex justify-center">
+                  <div className="w-16 h-16 rounded-full flex items-center justify-center bg-yellow-100 dark:bg-yellow-900/30">
+                    <Clock className="h-8 w-8 text-yellow-600 dark:text-yellow-400" />
+                  </div>
+                </div>
+                {String(currentLead?.status || "").trim().toLowerCase() === "payment" ? (
+                  <>
+                    <h3 className="text-lg font-bold text-foreground mb-2">Payment Pending</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Payment and document collection are currently pending. Please wait for these steps to be completed.
+                    </p>
+                    <div className="space-y-2 text-left max-w-md mx-auto">
+                      <div className="flex items-center gap-2">
+                        <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+                        <span className="text-sm">Package Approval (Completed)</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                        <span className="text-sm">Payment</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                        <span className="text-sm">Documents</span>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="text-lg font-bold text-foreground mb-2">Documents Pending</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      Document collection is currently pending. Please wait for the documents to be completed.
+                    </p>
+                    <div className="space-y-2 text-left max-w-md mx-auto">
+                      {/* <div className="flex items-center gap-2">
+                        <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+                        <span className="text-sm">Package Approval (Completed)</span>
+                      </div> */}
+                      <div className="flex items-center gap-2">
+                        <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
+                        <span className="text-sm">Payment (Completed)</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                        <span className="text-sm">Documents</span>
+                      </div>
+                    </div>
+                  </>
+                )}
+                <Button variant="outline" onClick={() => navigate("/scellcare")} className="w-full mt-4">
+                  Back to List
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
       {/* Sales Executive Approval Section - Show only for SALES_EXECUTIVE */}
       {isSalesHead && (currentLead as any)?.package_amount && (currentLead as any)?.package_amount_requested && (currentLead as any)?.payment_package && (
@@ -3437,9 +4342,9 @@ const ScellCareWorkflow = () => {
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-primary">Approved Package:</span>
                     <span className="font-medium">
-                      {packageType === "emerald" ? "💎 Emerald (21 Years)" :
-                       packageType === "sapphire" ? "💠 Sapphire (Life Time)" :
-                       "💎 Diamond (Life Time and Genomics)"}
+                      {packageType === "emerald" ? "💎 Emerald" :
+                       packageType === "sapphire" ? "💠 Sapphire" :
+                       "💎 Diamond"}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -3448,12 +4353,26 @@ const ScellCareWorkflow = () => {
                   </div>
                   {(() => {
                     const leadPaymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
+                    const leadPaymentType = (currentLead as any)?.payment_type;
                     const leadRemainingAmount = (currentLead as any)?.remaining_amount;
-                    const finalPriceNum = Number(finalPrice || 0);
-                    const remainingAmountNum = leadRemainingAmount !== undefined && leadRemainingAmount !== null ? Number(leadRemainingAmount) : 0;
+                    const finalPriceNum = Number(
+                      (currentLead as any)?.package_amount_requested ?? finalPrice ?? 0
+                    );
+                    const remainingAmountNum =
+                      leadRemainingAmount !== undefined && leadRemainingAmount !== null
+                        ? Number(leadRemainingAmount)
+                        : (leadPaymentType === "PAY_LATER" ? finalPriceNum : 0);
+                    const isPaymentStage =
+                      String(currentLead?.status || "").trim().toLowerCase() === "payment";
+                    const hasRemaining = Number.isFinite(remainingAmountNum) && remainingAmountNum > 0;
                     
-                    if (leadPaymentStatus === "PAID" || leadPaymentStatus === "PARTIALLY_PAID") {
-                      const paidAmount = finalPriceNum - remainingAmountNum;
+                    if (
+                      (isPaymentStage && hasRemaining) ||
+                      leadPaymentStatus === "PAID" ||
+                      leadPaymentStatus === "PARTIALLY_PAID" ||
+                      leadPaymentType === "PAY_LATER"
+                    ) {
+                      const paidAmount = Math.max(0, finalPriceNum - remainingAmountNum);
                       return (
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-primary">Paid Amount:</span>
@@ -3465,10 +4384,24 @@ const ScellCareWorkflow = () => {
                   })()}
                   {(() => {
                     const leadPaymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
+                    const leadPaymentType = (currentLead as any)?.payment_type;
                     const leadRemainingAmount = (currentLead as any)?.remaining_amount;
-                    const remainingAmountNum = leadRemainingAmount !== undefined && leadRemainingAmount !== null ? Number(leadRemainingAmount) : 0;
+                    const finalPriceNum = Number(
+                      (currentLead as any)?.package_amount_requested ?? finalPrice ?? 0
+                    );
+                    const remainingAmountNum =
+                      leadRemainingAmount !== undefined && leadRemainingAmount !== null
+                        ? Number(leadRemainingAmount)
+                        : (leadPaymentType === "PAY_LATER" ? finalPriceNum : 0);
+                    const isPaymentStage =
+                      String(currentLead?.status || "").trim().toLowerCase() === "payment";
                     
-                    if (leadPaymentStatus === "PARTIALLY_PAID" && remainingAmountNum > 0) {
+                    if (
+                      ((isPaymentStage && remainingAmountNum > 0) ||
+                        leadPaymentStatus === "PARTIALLY_PAID" ||
+                        leadPaymentType === "PAY_LATER") &&
+                      remainingAmountNum > 0
+                    ) {
                       return (
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-primary">Remaining Amount:</span>
@@ -3487,6 +4420,10 @@ const ScellCareWorkflow = () => {
               const leadPaymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
               const leadRemainingAmount = (currentLead as any)?.remaining_amount;
               const hasRemainingAmount = leadRemainingAmount !== undefined && leadRemainingAmount !== null && Number(leadRemainingAmount) > 0;
+              const isPayLaterDirectEnrollmentRemaining =
+                !!(currentLead as any)?.is_direct_enrollment &&
+                leadPaymentType === "PAY_LATER" &&
+                hasRemainingAmount;
               
               // Skip payment selection if FULL_PAYMENT + PAID
               if (leadPaymentType === "FULL_PAYMENT" && leadPaymentStatus === "PAID") {
@@ -3494,9 +4431,23 @@ const ScellCareWorkflow = () => {
               }
               
               // Show remaining payment section if PARTIALLY_PAID + PARTIAL_PAYMENT + remaining_amount > 0
-              if (leadPaymentStatus === "PARTIALLY_PAID" && 
-                  leadPaymentType === "PARTIAL_PAYMENT" && 
-                  hasRemainingAmount) {
+              if (
+                (leadPaymentStatus === "PARTIALLY_PAID" &&
+                  leadPaymentType === "PARTIAL_PAYMENT" &&
+                  hasRemainingAmount) ||
+                isPayLaterDirectEnrollmentRemaining
+              ) {
+                // Only ScellCare Lead can act on remaining payment here.
+                // Admin and other roles should only see payment summary.
+                if (!isScellcareLead) {
+                  return null;
+                }
+                const finalPriceNum = Number(finalPrice || 0);
+                const remainingNum = Number(leadRemainingAmount || 0);
+                const paidAmountNum = Math.max(0, finalPriceNum - remainingNum);
+                const isFirstPayLaterPayment =
+                  isPayLaterDirectEnrollmentRemaining && paidAmountNum === 0;
+                const effectivePartialAmount = isFirstPayLaterPayment ? "10000" : partialAmount;
                 return (
                   <div className="space-y-3 md:space-y-4">
                     <h3 className="text-base sm:text-lg font-semibold border-b pb-2 text-primary">Pay Remaining Amount</h3>
@@ -3523,8 +4474,9 @@ const ScellCareWorkflow = () => {
                         <Label className="text-sm sm:text-base">Partial Amount <span className="text-red-500">*</span></Label>
                         <Input
                           type="number"
-                          value={partialAmount}
+                          value={effectivePartialAmount}
                           onChange={(e) => {
+                            if (isFirstPayLaterPayment) return;
                             const value = e.target.value;
                             if (Number(value) > 0 || value === "") {
                               setPartialAmount(value);
@@ -3547,7 +4499,7 @@ const ScellCareWorkflow = () => {
                               }
                             }
                           }}
-                          disabled={false}
+                          disabled={isFirstPayLaterPayment}
                           placeholder="Enter partial amount"
                           min={1}
                           className={`h-9 ${errors.partialAmount ? "border-red-500" : ""}`}
@@ -3558,7 +4510,7 @@ const ScellCareWorkflow = () => {
                       </div>
                     </div>
                     {(() => {
-                      const partialNum = Number(partialAmount || 0);
+                      const partialNum = Number(effectivePartialAmount || 0);
                       const remainingNum = Number(remainingAmount || 0);
                       const isPartialGreaterThanRemaining = partialNum > remainingNum;
                       
@@ -3575,20 +4527,20 @@ const ScellCareWorkflow = () => {
                           <Button 
                             onClick={() => {
                               // Validate before payment
-                              if (!partialAmount || Number(partialAmount) <= 0) {
+                              if (!effectivePartialAmount || Number(effectivePartialAmount) <= 0) {
                                 setErrors((prev) => ({ ...prev, partialAmount: "Partial amount must be greater than 0" }));
                                 toast.error("Partial amount must be greater than 0");
                                 return;
                               }
-                              if (Number(partialAmount) > Number(remainingAmount)) {
+                              if (Number(effectivePartialAmount) > Number(remainingAmount)) {
                                 setErrors((prev) => ({ ...prev, partialAmount: "Partial amount cannot be greater than remaining amount" }));
                                 toast.error("Partial amount cannot be greater than remaining amount");
                                 return;
                               }
                               setPaymentType("partial");
-                              handleRazorpayPayment();
+                              handleRazorpayPayment(isFirstPayLaterPayment ? 10000 : undefined);
                             }}
-                            disabled={!partialAmount || Number(partialAmount) <= 0 || Number(partialAmount) > Number(remainingAmount)}
+                            disabled={!effectivePartialAmount || Number(effectivePartialAmount) <= 0 || Number(effectivePartialAmount) > Number(remainingAmount)}
                             size="sm"
                             className="w-auto"
                           >
@@ -3630,6 +4582,12 @@ const ScellCareWorkflow = () => {
                             <RadioGroupItem value="full" id="full" />
                             <Label htmlFor="full" className="cursor-pointer flex-1 text-sm">✅ Full Payment</Label>
                           </div>
+                          {isDirectEnrollmentLead && (
+                            <div className="flex items-center space-x-2 p-2 rounded-lg border hover:bg-accent/50 transition-colors">
+                              <RadioGroupItem value="pay_later" id="pay_later" />
+                              <Label htmlFor="pay_later" className="cursor-pointer flex-1 text-sm">🕒 Pay Later</Label>
+                            </div>
+                          )}
                         </RadioGroup>
                         {errors.paymentType && (
                           <p className="text-sm text-red-500 mt-1">{errors.paymentType}</p>
@@ -3639,12 +4597,24 @@ const ScellCareWorkflow = () => {
                       <div className="space-y-3 flex items-end">
                         {!paymentCompleted && paymentType === "full" && (
                           <Button
-                            onClick={handleRazorpayPayment}
+                            onClick={() => handleRazorpayPayment()}
                             size="sm"
                             className="w-full sm:w-auto text-xs sm:text-sm"
-                            disabled={!paymentType}
+                            disabled={
+                              !paymentType ||
+                              Number((currentLead as any)?.remaining_amount ?? finalPrice ?? 0) <= 0
+                            }
                           >
                             Pay Now
+                          </Button>
+                        )}
+                        {!paymentCompleted && paymentType === "pay_later" && (
+                          <Button
+                            onClick={handlePayLater}
+                            size="sm"
+                            className="w-full sm:w-auto text-xs sm:text-sm"
+                          >
+                            Continue to Documents
                           </Button>
                         )}
                       </div>
@@ -3658,7 +4628,7 @@ const ScellCareWorkflow = () => {
                           <Label className="text-sm sm:text-base">Actual Amount</Label>
                           <Input
                             type="number"
-                            value={finalPrice}
+                            value={String(Number((currentLead as any)?.remaining_amount ?? finalPrice ?? 0))}
                             disabled
                             placeholder="Actual amount"
                             className="h-9 bg-muted"
@@ -3688,7 +4658,7 @@ const ScellCareWorkflow = () => {
                       </div>
                       <div className="flex justify-end">
                         <Button 
-                          onClick={handleRazorpayPayment}
+                          onClick={() => handleRazorpayPayment()}
                           disabled={paymentCompleted || !partialAmount || Number(partialAmount) <= 0}
                           size="sm"
                           className="w-auto"
@@ -3981,20 +4951,19 @@ const ScellCareWorkflow = () => {
                     }`}>
                       <div className="flex-1 space-y-1">
                         <div className="flex items-center gap-2">
-                          <Button
-                            variant="link"
-                            className="p-0 h-auto font-semibold text-primary hover:text-primary/80"
-                            onClick={(e) => {
-                              if (!canEditDocuments) {
-                                e.preventDefault();
-                                return;
-                              }
-                              navigate(`/scellcare/workflow/${id}/agreement`);
-                            }}
-                            disabled={!canEditDocuments}
-                          >
-                            {doc.label} <span className="text-red-500">*</span>
-                          </Button>
+                          {canNavigateToAgreement ? (
+                            <Button
+                              variant="link"
+                              className="p-0 h-auto font-semibold text-primary hover:text-primary/80"
+                              onClick={() => navigate(`/scellcare/workflow/${id}/agreement`)}
+                            >
+                              {doc.label} <span className="text-red-500">*</span>
+                            </Button>
+                          ) : (
+                            <span className="font-semibold text-sm">
+                              {doc.label} <span className="text-red-500">*</span>
+                            </span>
+                          )}
                           {docData.uploaded ? (
                             <FileCheck className="w-5 h-5 text-green-600 dark:text-green-400" />
                           ) : (
@@ -4008,24 +4977,22 @@ const ScellCareWorkflow = () => {
                         )}
                         {hasError && <p className="text-sm text-red-500 mt-1">{errors[doc.key]}</p>}
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          if (!canEditDocuments) return;
-                          navigate(`/scellcare/workflow/${id}/agreement`);
-                        }}
-                        className="gap-2 w-full sm:w-auto"
-                        disabled={!canEditDocuments}
-                      >
-                        {docData.uploaded ? 'Edit Agreement' : 'Sign Now'}
-                      </Button>
+                      {canNavigateToAgreement && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate(`/scellcare/workflow/${id}/agreement`)}
+                          className="gap-2 w-full sm:w-auto"
+                        >
+                          {docData.uploaded ? 'Edit Agreement' : 'Sign Now'}
+                        </Button>
+                      )}
                     </div>
                   );
                 })}
               </div>
 
-              {!documentsCompleted && (
+              {canEditDocuments && (
                 <div className="flex justify-end mt-6">
                   <Button 
                     onClick={handleProceedToParamedic}

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -85,6 +86,7 @@ export default function CreateLead() {
     },
     leadType: "",
     teleCallingRequired: "",
+    isDirectEnrollment: false,
     enrollmentDate: "",
     remarks: "",
   });
@@ -296,6 +298,7 @@ export default function CreateLead() {
             },
             leadType: leadData.lead_type || "",
             teleCallingRequired: leadData.tele_calling_required || "",
+            isDirectEnrollment: !!leadData.is_direct_enrollment,
             enrollmentDate: leadData.enrollment_date || "",
             remarks: leadData.remarks || "",
           });
@@ -458,6 +461,10 @@ export default function CreateLead() {
       newErrors.teleCallingRequired = "Tele calling status is required";
     }
 
+    if (typeof formData.isDirectEnrollment !== "boolean") {
+      newErrors.isDirectEnrollment = "Direct enrollment selection is required";
+    }
+
     // if (formData.teleCallingRequired === "no" && !formData.enrollmentDate) {
     //   newErrors.enrollmentDate =
     //     "Enrollment date is required when tele calling is not required";
@@ -500,6 +507,7 @@ export default function CreateLead() {
         hospital_info: selectedHospital || showNewHospitalForm ? formData.hospitalInfo : undefined,
         lead_type: formData.leadType as 'in-person' | 'social-media' | 'referral' | 'other',
         tele_calling_required: formData.teleCallingRequired as 'yes' | 'no',
+        is_direct_enrollment: formData.isDirectEnrollment,
         enrollment_date: formData.enrollmentDate || undefined,
         remarks: formData.remarks || undefined,
       };
@@ -1415,6 +1423,39 @@ export default function CreateLead() {
                     <p className="text-sm text-red-500 mt-1">
                       {errors.teleCallingRequired}
                     </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label>
+                    Direct Enrollment <span className="text-red-500">*</span>
+                  </Label>
+                  <RadioGroup
+                    value={formData.isDirectEnrollment ? "yes" : "no"}
+                    onValueChange={(value) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        isDirectEnrollment: value === "yes",
+                      }))
+                    }
+                    disabled={!!id}
+                    className="flex items-center gap-6 pt-2"
+                  >
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="yes" id="isDirectEnrollmentYes" />
+                      <Label htmlFor="isDirectEnrollmentYes">Yes</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="no" id="isDirectEnrollmentNo" />
+                      <Label htmlFor="isDirectEnrollmentNo">No</Label>
+                    </div>
+                  </RadioGroup>
+                  {!!id && (
+                    <p className="text-xs text-muted-foreground">
+                      Direct enrollment cannot be edited after lead creation.
+                    </p>
+                  )}
+                  {errors.isDirectEnrollment && (
+                    <p className="text-sm text-red-500 mt-1">{errors.isDirectEnrollment}</p>
                   )}
                 </div>
                 {/* {formData.teleCallingRequired === "no" && (

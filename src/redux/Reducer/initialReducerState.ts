@@ -130,6 +130,7 @@ export interface Role {
   name: string;
   code: string;
   description: string;
+  is_active?: boolean;
   createdAt: string;
   updatedAt: string;
   role_assign_module: RoleAssignModule[];

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, Plus, User, Eye, Edit, Loader2, Upload } from "lucide-react";
+import { Search, Plus, Eye, Edit, Loader2, Upload } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "@/redux/store";
 import { listMesenCollection } from "@/redux/Action/action";
@@ -130,8 +130,8 @@ export default function MesenList() {
                   <thead>
                     <tr className="border-b bg-muted/50">
                       <th className="text-left p-3 text-xs font-medium text-muted-foreground">Patient</th>
-                      <th className="text-left p-3 text-xs font-medium text-muted-foreground">Attender</th>
-                      <th className="text-left p-3 text-xs font-medium text-muted-foreground">Hospital</th>
+                      <th className="text-left p-3 text-xs font-medium text-muted-foreground">Contact</th>
+                      <th className="text-left p-3 text-xs font-medium text-muted-foreground">Cell Condition</th>
                       <th className="text-left p-3 text-xs font-medium text-muted-foreground">Cost</th>
                       <th className="text-left p-3 text-xs font-medium text-muted-foreground">Payment</th>
                       <th className="text-right p-3 text-xs font-medium text-muted-foreground">Actions</th>
@@ -140,9 +140,9 @@ export default function MesenList() {
                   <tbody>
                     {list.map((row) => (
                       <tr key={idOf(row)} className="border-b hover:bg-muted/30">
-                        <td className="p-3 text-sm">{row.patient_name ?? "—"}</td>
-                        <td className="p-3 text-sm">{row.attender_name ?? "—"}</td>
-                        <td className="p-3 text-sm">{row.hospital_name ?? "—"}</td>
+                        <td className="p-3 text-sm">{(row as any).patient_name ?? (row as any).recipient_name ?? "—"}</td>
+                        <td className="p-3 text-sm">{(row as any).contact_number ?? (row as any).recipient_contact ?? "—"}</td>
+                        <td className="p-3 text-sm">{(row as any).cell_condition ?? "—"}</td>
                         <td className="p-3 text-sm">{row.cost != null ? `₹${Number(row.cost).toLocaleString()}` : "—"}</td>
                         <td className="p-3 text-sm">{row.mode_of_payment ?? "—"}</td>
                         <td className="p-3 text-right">

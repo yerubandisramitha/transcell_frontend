@@ -62,6 +62,7 @@ export default function ThreeStepPayment() {
   const [receiptLink, setReceiptLink] = useState<string>("");
   const [transactionNotes, setTransactionNotes] = useState<string>("");
   const [totalBoxes, setTotalBoxes] = useState<number>(1);
+  const [bagPackageIds, setBagPackageIds] = useState<Array<number | null>>([null]);
   const [showDurationDialog, setShowDurationDialog] = useState(false);
   const [durationEdits, setDurationEdits] = useState<Record<number, string>>({});
   const [durationErrors, setDurationErrors] = useState<Record<number, string>>({});
@@ -192,48 +193,89 @@ export default function ThreeStepPayment() {
     return selectedRow && (selectedRow as any)?.bag_type === "100ml";
   }, [selectedRow]);
 
-  // Calculate final amount based on box count for 100ml packages
   const calculatedFinalAmount = useMemo(() => {
-    if (!isSelected100mlPackage || !selectedRow || additional100mlPackages.length === 0) {
-      return selectedPrice;
-    }
+    const usageCount = new Map<number, number>();
+    let total = 0;
+    for (let i = 0; i < totalBoxes; i++) {
+      const pkgId = bagPackageIds[i];
+      if (!pkgId) continue;
+      const pkg = selectablePaymentTypes.find((p) => p.id === pkgId);
+      if (!pkg) continue;
+      const base = Number(pkg.amount || 0);
+      const used = (usageCount.get(pkgId) || 0) + 1;
+      usageCount.set(pkgId, used);
 
-    const baseAmount = Number(selectedRow.amount || 0);
-    
-    if (totalBoxes <= 1) {
-      return baseAmount;
+      let amount = base;
+      if (used > 1 && (pkg as any)?.bag_type === "100ml") {
+        const additional = additional100mlPackages.find(
+          (a) => a.payment_type_name === pkg.payment_type_name
+        );
+        if (additional) {
+          amount = Number(additional.amount || 0);
+        }
+      }
+      total += amount;
     }
+    return total;
+  }, [totalBoxes, bagPackageIds, selectablePaymentTypes, additional100mlPackages]);
 
-    // Get the Additional 100ml package amount for the corresponding service
-    const correspondingAdditional = additional100mlPackages.find(
-      (pkg) => pkg.payment_type_name === selectedService
-    );
-    
-    if (!correspondingAdditional) {
-      return baseAmount;
-    }
-    
-    const additionalAmount = Number(correspondingAdditional.amount || 0);
-    
-    // Final amount = base amount + (additional amount × (boxes - 1))
-    return baseAmount + (additionalAmount * (totalBoxes - 1));
-  }, [isSelected100mlPackage, selectedRow, selectedPrice, totalBoxes, additional100mlPackages, selectedService]);
+  const bagPricingBreakdown = useMemo(() => {
+    const usageCount = new Map<number, number>();
+    return Array.from({ length: totalBoxes }).map((_, idx) => {
+      const pkgId = bagPackageIds[idx];
+      if (!pkgId) return { bagNo: idx + 1, packageId: null, packageLabel: "Not selected", amount: 0 };
+      const pkg = selectablePaymentTypes.find((p) => p.id === pkgId);
+      if (!pkg) return { bagNo: idx + 1, packageId: pkgId, packageLabel: "Unknown package", amount: 0 };
+      const base = Number(pkg.amount || 0);
+      const used = (usageCount.get(pkgId) || 0) + 1;
+      usageCount.set(pkgId, used);
+      let amount = base;
+      if (used > 1 && (pkg as any)?.bag_type === "100ml") {
+        const additional = additional100mlPackages.find(
+          (a) => a.payment_type_name === pkg.payment_type_name
+        );
+        if (additional) amount = Number(additional.amount || 0);
+      }
+      return {
+        bagNo: idx + 1,
+        packageId: pkgId,
+        packageLabel: `${pkg.payment_type_name} - ${pkg.description || "-"}`,
+        amount,
+      };
+    });
+  }, [totalBoxes, bagPackageIds, selectablePaymentTypes, additional100mlPackages]);
 
   // Update finalAmount when calculatedFinalAmount changes for 100ml packages
   useEffect(() => {
-    if (isSelected100mlPackage && calculatedFinalAmount !== null) {
+    if (calculatedFinalAmount !== null) {
       setFinalAmount(calculatedFinalAmount);
     }
-  }, [isSelected100mlPackage, calculatedFinalAmount]);
+  }, [calculatedFinalAmount]);
 
   const handleSelectRow = (row: (typeof activePaymentTypes)[number]) => {
     setSelectedPackageId(row.id);
+    setBagPackageIds((prev) => {
+      const next = [...prev];
+      next[0] = row.id;
+      return next;
+    });
     // default final amount to package price when selecting a package
     setFinalAmount(Number(row.amount || 0));
     // UX: once selected, hide packages list (can be re-opened via "Change package")
     setShowPackages(false);
     if (row.payment_type_name && !expandedServices.includes(row.payment_type_name)) {
       setExpandedServices((prev) => [...prev, row.payment_type_name as string]);
+    }
+  };
+
+  const handleBagPackageChange = (bagIndex: number, packageId: number) => {
+    setBagPackageIds((prev) => {
+      const next = [...prev];
+      next[bagIndex] = packageId;
+      return next;
+    });
+    if (bagIndex === 0) {
+      setSelectedPackageId(packageId);
     }
   };
 
@@ -281,8 +323,18 @@ export default function ThreeStepPayment() {
       setTransactionNotes((caseData as any).payment_transaction_notes);
     }
 
-    if ((caseData as any).total_boxes != null && totalBoxes === 1) {
-      setTotalBoxes(Number((caseData as any).total_boxes));
+    if ((caseData as any).total_bags != null && totalBoxes === 1) {
+      setTotalBoxes(Number((caseData as any).total_bags));
+    }
+
+    const bagAlloc = (caseData as any).bag_package_allocations as
+      | Array<{ bag_no?: number; package_id?: number }>
+      | undefined;
+    if (Array.isArray(bagAlloc) && bagAlloc.length > 0) {
+      const sorted = [...bagAlloc].sort((a, b) => Number(a.bag_no || 0) - Number(b.bag_no || 0));
+      const ids = sorted.map((x) => (x.package_id ? Number(x.package_id) : null));
+      setBagPackageIds(ids);
+      if (!selectedPackageId && ids[0]) setSelectedPackageId(ids[0]);
     }
 
     const dt = (caseData as any).payment_transaction_datetime;
@@ -306,7 +358,21 @@ export default function ThreeStepPayment() {
     receiptLink,
     transactionNotes,
     totalBoxes,
+    selectedPackageId,
   ]);
+
+  useEffect(() => {
+    setBagPackageIds((prev) => {
+      const next = [...prev];
+      if (next.length < totalBoxes) {
+        // For newly added bags, keep package unselected by default.
+        while (next.length < totalBoxes) next.push(null);
+      } else if (next.length > totalBoxes) {
+        next.length = totalBoxes;
+      }
+      return next;
+    });
+  }, [totalBoxes, selectedPackageId]);
 
   // Default behavior: if package is selected, keep the packages list hidden by default.
   useEffect(() => {
@@ -443,12 +509,12 @@ export default function ThreeStepPayment() {
   }, [caseData]);
 
   const isFormComplete = useMemo(() => {
-    if (!selectedPackageId) return false;
+    if (!bagPackageIds.slice(0, totalBoxes).every((id) => !!id)) return false;
     if (!paymentMode) return false;
     if (paymentMode === "CASH") return true;
     // ONLINE: required fields that are currently shown in UI
     return Boolean(transactionId.trim() && transactionDate && transactionTime);
-  }, [paymentMode, selectedPackageId, transactionDate, transactionId, transactionTime]);
+  }, [paymentMode, bagPackageIds, totalBoxes, transactionDate, transactionId, transactionTime]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -464,8 +530,8 @@ export default function ThreeStepPayment() {
       return;
     }
 
-    if (!selectedPackageId || !selectedService || !selectedPrice) {
-      toast.error("Please select a payment package and amount.");
+    if (!bagPackageIds.slice(0, totalBoxes).every((id) => !!id)) {
+      toast.error("Please select package for all bags.");
       return;
     }
 
@@ -478,14 +544,14 @@ export default function ThreeStepPayment() {
     const resolvedFinalAmount =
       canOverrideAmount && typeof finalAmount === "number"
         ? finalAmount
-        : (calculatedFinalAmount ?? selectedPrice);
+        : calculatedFinalAmount;
 
     if (!Number.isFinite(resolvedFinalAmount) || resolvedFinalAmount <= 0) {
       toast.error("Final amount must be greater than 0.");
       return;
     }
 
-    const maxAmount = calculatedFinalAmount ?? selectedPrice;
+    const maxAmount = calculatedFinalAmount;
     if (resolvedFinalAmount > maxAmount) {
       toast.error(`Final amount cannot exceed ${calculatedFinalAmount ? 'calculated' : 'package'} amount (₹${maxAmount.toLocaleString()})`);
       return;
@@ -518,20 +584,21 @@ export default function ThreeStepPayment() {
           ? `${transactionDate}T${transactionTime}:00.000Z`
           : undefined;
 
-      // Calculate additional package amount for 100ml packages when box count > 1
-      let paymentAdditionalPackageAmount: number | undefined = undefined;
-      let additionalPackageAmount: number | undefined = undefined;
-      if (isSelected100mlPackage && totalBoxes > 1 && additional100mlPackages.length > 0) {
-        const correspondingAdditional = additional100mlPackages.find(
-          (pkg) => pkg.payment_type_name === selectedService
-        );
-        if (correspondingAdditional) {
-          const additionalAmount = Number(correspondingAdditional.amount || 0);
-          const additionalTotal = additionalAmount * (totalBoxes - 1);
-          paymentAdditionalPackageAmount = additionalTotal;
-          additionalPackageAmount = additionalAmount;
-        }
-      }
+      const firstPkgId = bagPackageIds[0] || selectedPackageId;
+      const firstPkg = firstPkgId
+        ? selectablePaymentTypes.find((p) => p.id === firstPkgId) || null
+        : null;
+      const bagAllocations = bagPricingBreakdown
+        .filter((b) => b.packageId)
+        .map((b) => {
+          const pkg = selectablePaymentTypes.find((p) => p.id === b.packageId);
+          return {
+            bag_no: b.bagNo,
+            package_id: b.packageId,
+            amount_applied: b.amount,
+            package_name: pkg?.payment_type_name || undefined,
+          };
+        });
 
       // Move to the next step in the existing backend stage model.
       await dispatch(
@@ -540,13 +607,16 @@ export default function ThreeStepPayment() {
           status: "payment-completed",
           payment_status:"PAID",
           // Persist selected package + payment info if backend supports; safe as optional.
-          payment_package_id: selectedPackageId,
-          payment_package_type: selectedService,
-          payment_package_name: selectedDescription || undefined,
-          payment_package_duration: selectedDuration || undefined,
-          payment_package_amount: selectedPrice,
+          payment_package_id: firstPkg?.id,
+          payment_package_type: firstPkg?.payment_type_name || undefined,
+          payment_package_name: firstPkg?.description || undefined,
+          payment_package_duration:
+            firstPkg?.duration ||
+            (typeof (firstPkg as any)?.duration_days === "number"
+              ? formatDuration((firstPkg as any).duration_days)
+              : undefined),
+          payment_package_amount: firstPkg ? Number(firstPkg.amount || 0) : undefined,
           payment_final_amount: resolvedFinalAmount,
-          additional_package_amount: additionalPackageAmount,
           payment_mode: paymentMode,
           payment_online_mode: paymentMode === "ONLINE" && onlineMode ? (onlineMode as any) : undefined,
           payment_transaction_id: paymentMode === "ONLINE" ? transactionId.trim() : undefined,
@@ -557,9 +627,9 @@ export default function ThreeStepPayment() {
             paymentMode === "ONLINE" && uploadedReceiptLink ? uploadedReceiptLink : undefined,
           payment_transaction_notes: paymentMode === "ONLINE" ? transactionNotes.trim() || undefined : undefined,
           // Save total boxes for 100ml bag_type packages
-          total_bags: isSelected100mlPackage ? totalBoxes : undefined,
-          payment_additional_package_amount: paymentAdditionalPackageAmount,
-          payment_actual_final_amount: selectedPrice + (paymentAdditionalPackageAmount ?? 0),
+          total_bags: totalBoxes,
+          bag_package_allocations: bagAllocations,
+          payment_actual_final_amount: calculatedFinalAmount,
         } as any) as any
       );
       toast.success("Payment selection saved");
@@ -639,27 +709,65 @@ export default function ThreeStepPayment() {
         <CardContent className="p-3 sm:p-4 lg:p-6 pt-4 sm:pt-6">
           <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
             {/* Total Bags field - shown before package selection */}
-            <div className="space-y-1">
-              <Label className="text-xs sm:text-sm">
-                Total Bags <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                type="number"
-                min="1"
-                value={isPaymentStepDone ? ((caseData as any)?.total_bags ?? totalBoxes) : totalBoxes}
-                onChange={(e) => {
-                  const value = Math.max(1, Number(e.target.value) || 1);
-                  setTotalBoxes(value);
-                }}
-                disabled={isPaymentStepDone}
-                className={`h-8 sm:h-9 text-xs sm:text-sm max-w-[200px] ${isPaymentStepDone ? "bg-muted" : ""}`}
-                placeholder="Enter number of boxes"
-              />
-              <p className="text-[10px] sm:text-xs text-muted-foreground">
-                {isPaymentStepDone 
-                  ? "Payment completed - boxes cannot be edited"
-                  : "Enter the total number of boxes before selecting a package"}
-              </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs sm:text-sm">
+                  Total Bags <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  type="number"
+                  min="1"
+                  value={isPaymentStepDone ? ((caseData as any)?.total_bags ?? totalBoxes) : totalBoxes}
+                  onChange={(e) => {
+                    const value = Math.max(1, Number(e.target.value) || 1);
+                    setTotalBoxes(value);
+                  }}
+                  disabled={isPaymentStepDone}
+                  className={`h-8 sm:h-9 text-xs sm:text-sm max-w-[200px] ${isPaymentStepDone ? "bg-muted" : ""}`}
+                  placeholder="Enter number of boxes"
+                />
+                <p className="text-[10px] sm:text-xs text-muted-foreground">
+                  {isPaymentStepDone
+                    ? "Payment completed - boxes cannot be edited"
+                    : "Enter the total number of boxes before selecting a package"}
+                </p>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs sm:text-sm">Final Amount</Label>
+                <Input
+                  type="number"
+                  value={
+                    isPaymentStepDone
+                      ? String((caseData as any)?.payment_final_amount ?? "")
+                      : canOverrideAmount
+                        ? String(finalAmount ?? calculatedFinalAmount ?? selectedPrice ?? "")
+                        : String(calculatedFinalAmount ?? selectedPrice ?? "")
+                  }
+                  onChange={(e) => {
+                    if (isPaymentStepDone || !canOverrideAmount) return;
+                    const newValue = Number(e.target.value);
+                    const maxAmount = calculatedFinalAmount ?? selectedPrice;
+                    if (newValue > maxAmount) {
+                      toast.error(
+                        `Final amount cannot exceed ${calculatedFinalAmount ? "calculated" : "package"} amount (₹${maxAmount.toLocaleString()})`
+                      );
+                      return;
+                    }
+                    setFinalAmount(newValue);
+                  }}
+                  max={calculatedFinalAmount ?? selectedPrice}
+                  disabled={isPaymentStepDone || !canOverrideAmount}
+                  className={`h-8 sm:h-9 text-xs sm:text-sm ${(isPaymentStepDone || !canOverrideAmount) ? "bg-muted" : ""}`}
+                  placeholder="Enter final amount"
+                />
+                <p className="text-[10px] sm:text-xs text-muted-foreground">
+                  {isPaymentStepDone
+                    ? "Saved final amount"
+                    : canOverrideAmount
+                      ? `Max: ₹${(calculatedFinalAmount ?? selectedPrice).toLocaleString()}`
+                      : "Only ADMIN/MASTER can override."}
+                </p>
+              </div>
             </div>
 
             {isPaymentStepDone ? (
@@ -668,33 +776,6 @@ export default function ThreeStepPayment() {
                   <CardTitle className="text-sm sm:text-base">Payment Completed</CardTitle>
                 </CardHeader>
                 <CardContent className="p-3 sm:p-4 space-y-3 sm:space-y-4">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-sm">
-                    <div className="rounded-md border bg-background p-2 sm:p-3">
-                      <p className="text-[10px] sm:text-xs text-muted-foreground">Service</p>
-                      <p className="font-medium text-xs sm:text-sm">{(caseData as any)?.payment_package_type || "—"}</p>
-                    </div>
-                    <div className="rounded-md border bg-background p-2 sm:p-3">
-                      <p className="text-[10px] sm:text-xs text-muted-foreground">Duration</p>
-                      <p className="font-medium text-xs sm:text-sm">{(caseData as any)?.payment_package_duration || "—"}</p>
-                    </div>
-                    <div className="rounded-md border bg-background p-2 sm:p-3">
-                      <p className="text-[10px] sm:text-xs text-muted-foreground">Amount</p>
-                      <p className="font-semibold text-xs sm:text-sm">
-                        {(caseData as any)?.payment_package_amount != null
-                          ? `₹${Number((caseData as any).payment_package_amount).toLocaleString()}`
-                          : "—"}
-                      </p>
-                    </div>
-                    <div className="rounded-md border bg-background p-2 sm:p-3">
-                      <p className="text-[10px] sm:text-xs text-muted-foreground">Final Amount</p>
-                      <p className="font-semibold text-xs sm:text-sm">
-                        {(caseData as any)?.payment_final_amount != null
-                          ? `₹${Number((caseData as any).payment_final_amount).toLocaleString()}`
-                          : "—"}
-                      </p>
-                    </div>
-                  </div>
-
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 text-sm">
                     <div className="rounded-md border bg-background p-2 sm:p-3">
                       <p className="text-[10px] sm:text-xs text-muted-foreground">Payment Mode</p>
@@ -757,271 +838,128 @@ export default function ThreeStepPayment() {
                       </div>
                     </div>
                   ) : null}
-                </CardContent>
-              </Card>
-            ) : selectedPackageId ? (
-              <Card className="overflow-hidden border-primary/20 shadow-sm">
-                <CardHeader className="bg-primary/5 border-b p-3 sm:p-4">
-                  <CardTitle className="text-sm sm:text-base">Selected Package</CardTitle>
-                </CardHeader>
-                <CardContent className="p-3 sm:p-4">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-sm">
-                    <div className="rounded-md border bg-background p-2 sm:p-3 transition-shadow hover:shadow-sm">
-                      <p className="text-[10px] sm:text-xs text-muted-foreground">Service</p>
-                      <p className="font-medium text-xs sm:text-sm">{selectedService || "—"}</p>
-                    </div>
-                    <div className="rounded-md border bg-background p-2 sm:p-3 transition-shadow hover:shadow-sm">
-                      <p className="text-[10px] sm:text-xs text-muted-foreground">Duration</p>
-                      <p className="font-medium text-xs sm:text-sm">
-                        {selectedDuration ? selectedDuration : "—"}
-                      </p>
-                    </div>
-                    <div className="rounded-md border bg-background p-2 sm:p-3 transition-shadow hover:shadow-sm">
-                      <p className="text-[10px] sm:text-xs text-muted-foreground">Amount</p>
-                      <p className="font-semibold text-xs sm:text-sm">
-                        {selectedPrice ? `₹${selectedPrice.toLocaleString()}` : "—"}
-                      </p>
-                    </div>
-                    <div className="rounded-md border bg-background p-2 sm:p-3">
-                      <p className="text-[10px] sm:text-xs text-muted-foreground">Final Amount</p>
-                      <Input
-                        type="number"
-                        value={
-                          canOverrideAmount
-                            ? String(finalAmount ?? calculatedFinalAmount ?? selectedPrice ?? "")
-                            : String(calculatedFinalAmount ?? selectedPrice ?? "")
-                        }
-                        onChange={(e) => {
-                          const newValue = Number(e.target.value);
-                          const maxAmount = calculatedFinalAmount ?? selectedPrice;
-                          // Final amount cannot exceed calculated/package amount
-                          if (newValue > maxAmount) {
-                            toast.error(`Final amount cannot exceed ${calculatedFinalAmount ? 'calculated' : 'package'} amount (₹${maxAmount.toLocaleString()})`);
-                            return;
-                          }
-                          setFinalAmount(newValue);
-                        }}
-                        max={calculatedFinalAmount ?? selectedPrice}
-                        disabled={!canOverrideAmount}
-                        className={`h-8 sm:h-9 text-xs sm:text-sm ${!canOverrideAmount ? "bg-muted" : ""}`}
-                        placeholder="Enter final amount"
-                      />
-                      {canOverrideAmount ? (
-                        <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground">
-                          {isSelected100mlPackage && calculatedFinalAmount !== null 
-                            ? `Auto-calculated: ₹${calculatedFinalAmount.toLocaleString()}. You can override.`
-                            : `Max: ₹${(calculatedFinalAmount ?? selectedPrice).toLocaleString()}`}
-                        </p>
-                      ) : (
-                        <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground">
-                          {isSelected100mlPackage && calculatedFinalAmount !== null
-                            ? `Auto-calculated: ₹${calculatedFinalAmount.toLocaleString()}`
-                            : "Only ADMIN/MASTER can override."}
-                        </p>
-                      )}
-                    </div>
-                    
-                  </div>
-                  
-                  {selectedDescription ? (
-                      <p className="text-xs sm:text-sm text-muted-foreground mt-2">
-                        <span className="font-medium text-foreground">Qty:</span>{" "}
-                        {selectedDescription}
-                      </p>
-                    ) : null}
 
-                  {/* Show Additional 100ml cost details when box count > 1 */}
-                  {isSelected100mlPackage && totalBoxes > 1 && additional100mlPackages.length > 0 ? (
-                    <div className="mt-3 sm:mt-4 space-y-2 sm:space-y-3">
-                      {/* Find corresponding Additional 100ml package */}
-                      {(() => {
-                        const correspondingAdditional = additional100mlPackages.find(
-                          (pkg) => pkg.payment_type_name === selectedService
-                        );
-                        if (!correspondingAdditional) return null;
-                        
-                        const additionalAmount = Number(correspondingAdditional.amount || 0);
-                        const additionalTotal = additionalAmount * (totalBoxes - 1);
-                        
-                        return (
-                          <div className="rounded-md border border-muted/50 bg-muted/20 p-2 sm:p-3">
-                            <div className="flex items-start gap-2 sm:gap-3">
-                              {/* <div className="mt-0.5 w-4 h-4 flex items-center justify-center">
-                                <span className="text-[10px] text-muted-foreground">—</span>
-                              </div> */}
-                              <div className="flex-1">
-                                <p className="text-xs sm:text-sm font-medium text-foreground mb-1">
-                                  {correspondingAdditional.description || "Every additional 100ml (Additional CRYO Bag)"}
-                                </p>
-                                <div className="space-y-1">
-                                  <p className="text-[10px] sm:text-xs text-muted-foreground">
-                                    Additional Cost: ₹{additionalAmount.toLocaleString()} × {totalBoxes - 1} boxes = ₹{additionalTotal.toLocaleString()}
-                                  </p>
-                                  <p className="text-[10px] sm:text-xs text-muted-foreground">
-                                    Total Calculation: Base ₹{selectedPrice.toLocaleString()} + Additional ₹{additionalTotal.toLocaleString()} = ₹{calculatedFinalAmount?.toLocaleString() || "0"}
-                                  </p>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })()}
-                    </div>
-                  ) : null}
-
-                  {/* Package list stays inside the card once a package is selected */}
-                  <div className="mt-4 sm:mt-6 space-y-2 sm:space-y-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <p className="text-xs sm:text-sm font-semibold text-foreground">Payment Packages <span className="text-destructive">*</span></p>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {selectedPackageId ? (
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-7 sm:h-8 text-xs sm:text-sm"
-                            onClick={() => setShowPackages((v) => !v)}
-                          >
-                            {showPackages ? "Hide packages" : "Change package"}
-                          </Button>
-                        ) : null}
-
-                        {!paymentTypesLoading && groupedByService.length > 0 && showPackages ? (
-                          <Button type="button" variant="outline" size="sm" className="h-7 sm:h-8 text-xs sm:text-sm" onClick={toggleAll}>
-                            {allOpen ? "Collapse all" : "Open all"}
-                          </Button>
-                        ) : null}
-                        {paymentTypesLoading ? (
-                          <span className="text-[10px] sm:text-xs text-muted-foreground">
-                            <Loader2 className="inline-block h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1 sm:mr-2 animate-spin" />
-                            Loading...
-                          </span>
-                        ) : null}
+                  {Array.isArray((caseData as any)?.bag_package_allocations) &&
+                  (caseData as any).bag_package_allocations.length > 0 ? (
+                    <div className="space-y-2">
+                      <p className="text-xs sm:text-sm font-semibold text-foreground border-b pb-1">
+                        Bag Package Allocations
+                      </p>
+                      <div className="rounded-md border overflow-x-auto">
+                        <table className="w-full min-w-[420px] text-xs sm:text-sm">
+                          <thead className="bg-muted/50">
+                            <tr>
+                              <th className="text-left p-2 sm:p-3 font-medium">Bag No</th>
+                              <th className="text-left p-2 sm:p-3 font-medium">Package</th>
+                              <th className="text-left p-2 sm:p-3 font-medium">Amount Applied</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {((caseData as any).bag_package_allocations as Array<any>)
+                              .slice()
+                              .sort((a, b) => Number(a?.bag_no || 0) - Number(b?.bag_no || 0))
+                              .map((row, idx) => (
+                                <tr key={row?._id || `${row?.bag_no || "bag"}-${idx}`} className="border-t">
+                                  <td className="p-2 sm:p-3">{row?.bag_no ?? "-"}</td>
+                                  <td className="p-2 sm:p-3">{row?.package_name || "-"}</td>
+                                  <td className="p-2 sm:p-3 font-medium">
+                                    ₹{Number(row?.amount_applied || 0).toLocaleString("en-IN")}
+                                  </td>
+                                </tr>
+                              ))}
+                          </tbody>
+                        </table>
                       </div>
                     </div>
-
-                    {showPackages ? (
-                      !paymentTypesLoading && filteredPaymentTypes.length === 0 ? (
-                        <div className="rounded-md border p-4 sm:p-6 text-center text-xs sm:text-sm text-muted-foreground">
-                          No payment packages found.
-                        </div>
-                      ) : (
-                        <RadioGroup
-                          value={selectedPackageId ? String(selectedPackageId) : ""}
-                          onValueChange={(val) => {
-                            const id = Number(val);
-                            const row = selectablePaymentTypes.find((r) => r.id === id);
-                            if (!row) return;
-                            setSelectedPackageId(id);
-                            setFinalAmount(Number(row.amount || 0));
-                            // Hide after selection; user can re-open if needed.
-                            setShowPackages(false);
-                            if (row.payment_type_name && !expandedServices.includes(row.payment_type_name)) {
-                              setExpandedServices((prev) => [...prev, row.payment_type_name as string]);
-                            }
-                          }}
-                          className="w-full"
-                        >
-                          <Accordion
-                            type="multiple"
-                            className="w-full space-y-2"
-                            value={expandedServices}
-                            onValueChange={(v) => setExpandedServices(v)}
-                          >
-                          {groupedByService.map(({ service, rows }) => (
-                            <AccordionItem key={service} value={service} className="rounded-lg border bg-background shadow-sm">
-                              <AccordionTrigger className="px-3 sm:px-4 py-2 sm:py-3 hover:no-underline">
-                                <div className="flex w-full items-center justify-between gap-2 sm:gap-3">
-                                  <span className="font-medium text-xs sm:text-sm text-left">{service}</span>
-                                  <div className="text-right shrink-0">
-                                    <span className="block text-[10px] sm:text-xs text-muted-foreground">
-                                      Duration: {getDurationSummary(rows)}
-                                    </span>
-                                  </div>
-                                </div>
-                              </AccordionTrigger>
-                              <AccordionContent className="px-3 sm:px-4 pb-3 sm:pb-4">
-                                <div className="space-y-2 sm:space-y-3">
-                                  {rows.map((row) => {
-                                    const isSelected = selectedPackageId === row.id;
-                                    const isAdditional100ml = (row as any)?.bag_type === "Additional 100ml";
-                                    const is100ml = (row as any)?.bag_type === "100ml";
-                                    
-                                    // Skip rendering Additional 100ml as separate cards - they'll be shown inline with 100ml packages
-                                    if (isAdditional100ml) return null;
-                                    
-                                    // Find corresponding Additional 100ml package for this 100ml package
-                                    const correspondingAdditional = is100ml 
+                  ) : null}
+                </CardContent>
+              </Card>
+            ) : (
+              <Card className="overflow-hidden border-primary/20 shadow-sm">
+                <CardHeader className="bg-primary/5 border-b p-3 sm:p-4">
+                  <CardTitle className="text-sm sm:text-base">Bag-wise Package Allocation</CardTitle>
+                </CardHeader>
+                <CardContent className="p-3 sm:p-4">
+                  <div className="mt-4 sm:mt-6 space-y-3 rounded-md border bg-muted/20 p-3 sm:p-4">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs sm:text-sm font-semibold text-foreground">
+                        Per-Bag Package Allocation <span className="text-destructive">*</span>
+                      </p>
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">
+                        Select package for each bag separately
+                      </p>
+                    </div>
+                    {Array.from({ length: totalBoxes }).map((_, idx) => {
+                      const pkgId = bagPackageIds[idx];
+                      const selectedPkg = selectablePaymentTypes.find((p) => p.id === pkgId) || null;
+                      const pricing = bagPricingBreakdown[idx];
+                      const showDiscountTag =
+                        selectedPkg &&
+                        (selectedPkg as any).bag_type === "100ml" &&
+                        pricing &&
+                        Number(pricing.amount || 0) < Number(selectedPkg.amount || 0);
+                      return (
+                        <div key={`bag-${idx}`} className="rounded-md border bg-background p-2 sm:p-3 shadow-sm">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 items-end">
+                            <div className="space-y-1">
+                              <Label className="text-xs sm:text-sm">Bag {idx + 1}</Label>
+                              <Select
+                                value={pkgId ? String(pkgId) : ""}
+                                onValueChange={(v) => handleBagPackageChange(idx, Number(v))}
+                              >
+                                <SelectTrigger className="h-8 sm:h-9 text-xs sm:text-sm">
+                                  <SelectValue placeholder="Select package">
+                                    {selectedPkg?.payment_type_name || ""}
+                                  </SelectValue>
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {selectablePaymentTypes.map((row) => {
+                                    const baseAmount = Number(row.amount || 0);
+                                    const additional = (row as any)?.bag_type === "100ml"
                                       ? additional100mlPackages.find(
                                           (pkg) => pkg.payment_type_name === row.payment_type_name
                                         )
                                       : null;
-                                    
+                                    const additionalAmount = additional ? Number(additional.amount || 0) : null;
                                     return (
-                                      <div
-                                        key={row.id}
-                                        className={`rounded-md border p-3 sm:p-4 transition-colors ${
-                                          isSelected
-                                            ? "border-primary bg-primary/5"
-                                            : "bg-background hover:bg-muted/20 hover:border-primary/30"
+                                      <SelectItem key={row.id} value={String(row.id)}>
+                                        {`${row.payment_type_name || "Package"} - ₹${baseAmount.toLocaleString()}${
+                                          additionalAmount != null
+                                            ? `, Additional bag - ₹${additionalAmount.toLocaleString()}`
+                                            : ""
                                         }`}
-                                      >
-                                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
-                                          <label className="flex items-start gap-2 sm:gap-3 cursor-pointer">
-                                            <RadioGroupItem value={String(row.id)} id={`pkg-${row.id}`} className="mt-0.5" />
-                                            <div className="space-y-0.5 sm:space-y-1">
-                                              <p className="text-xs sm:text-sm font-medium text-foreground">
-                                                {row.description || "—"}
-                                              </p>
-                                            </div>
-                                          </label>
-                                          <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pl-5 sm:pl-0">
-                                            <p className="text-xs sm:text-sm font-semibold">
-                                              ₹{Number(row.amount || 0).toLocaleString()}
-                                            </p>
-                                            {isSelected ? (
-                                              <span className="text-[10px] sm:text-xs font-medium text-primary">Selected</span>
-                                            ) : null}
-                                          </div>
-                                        </div>
-                                        {/* Show Additional 100ml info inline within the 100ml package card */}
-                                        {is100ml && correspondingAdditional && (
-                                          <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-muted/50">
-                                            <div className="flex items-start gap-2 sm:gap-3">
-                                              <div className="mt-0.5 w-4 h-4 flex items-center justify-center">
-                                                <span className="text-[10px] text-muted-foreground">—</span>
-                                              </div>
-                                              <div className="flex-1 flex items-center justify-between">
-                                                <p className="text-xs sm:text-sm font-medium text-foreground">
-                                                  {correspondingAdditional.description || "Every additional 100ml (Additional CRYO Bag)"}
-                                                </p>
-                                                <p className="text-xs sm:text-sm font-semibold ml-2 sm:ml-4">
-                                                  ₹{Number(correspondingAdditional.amount || 0).toLocaleString()}
-                                                </p>
-                                              </div>
-                                            </div>
-                                          </div>
-                                        )}
-                                      </div>
+                                      </SelectItem>
                                     );
                                   })}
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          ))}
-                          </Accordion>
-                        </RadioGroup>
-                      )
-                    ) : (
-                      selectedPackageId ? (
-                        <div className="rounded-md border bg-muted/20 p-3 sm:p-4 text-xs sm:text-sm text-muted-foreground">
-                          Packages are hidden. Click <span className="font-medium text-foreground">Change package</span> to reselect.
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-[10px] sm:text-xs text-muted-foreground">Applied amount</p>
+                              <p className="text-sm sm:text-base font-semibold">
+                                ₹{Number(pricing?.amount || 0).toLocaleString()}
+                              </p>
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-[10px] sm:text-xs text-muted-foreground">Rule</p>
+                              <p className="text-xs sm:text-sm">
+                                {showDiscountTag ? "Additional bag price applied" : "Full package price"}
+                              </p>
+                            </div>
+                          </div>
                         </div>
-                      ) : null
-                    )}
-
-                  
+                      );
+                    })}
+                    <div className="rounded-md border border-primary/20 bg-primary/5 p-2 sm:p-3">
+                      <p className="text-[10px] sm:text-xs text-muted-foreground">Calculated total</p>
+                      <p className="text-base sm:text-lg font-semibold">₹{Number(calculatedFinalAmount || 0).toLocaleString()}</p>
+                    </div>
                   </div>
+
+                  {/*
+                    Legacy single-package selector UI intentionally kept (commented),
+                    as requested, for reference and rollback.
+                  */}
 
                   <div className="mt-3 sm:mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
                     <div className="rounded-md border bg-background p-2 sm:p-3">
@@ -1171,139 +1109,8 @@ export default function ThreeStepPayment() {
                   ) : null}
                 </CardContent>
               </Card>
-            ) : null}
-
-            {!isPaymentStepDone && !selectedPackageId ? (
-              <div className="space-y-2 sm:space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <p className="text-xs sm:text-sm font-semibold text-foreground">Payment Packages <span className="text-destructive">*</span></p>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {!paymentTypesLoading && groupedByService.length > 0 && showPackages ? (
-                      <Button type="button" variant="outline" size="sm" className="h-7 sm:h-8 text-xs sm:text-sm" onClick={toggleAll}>
-                        {allOpen ? "Collapse all" : "Open all"}
-                      </Button>
-                    ) : null}
-                    {paymentTypesLoading ? (
-                      <span className="text-[10px] sm:text-xs text-muted-foreground">
-                        <Loader2 className="inline-block h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1 sm:mr-2 animate-spin" />
-                        Loading...
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-
-                {showPackages ? (
-                  !paymentTypesLoading && filteredPaymentTypes.length === 0 ? (
-                    <div className="rounded-md border p-4 sm:p-6 text-center text-xs sm:text-sm text-muted-foreground">
-                      No payment packages found.
-                    </div>
-                  ) : (
-                    <RadioGroup
-                      value={selectedPackageId ? String(selectedPackageId) : ""}
-                      onValueChange={(val) => {
-                        const id = Number(val);
-                        const row = selectablePaymentTypes.find((r) => r.id === id);
-                        if (!row) return;
-                        setSelectedPackageId(id);
-                        setFinalAmount(Number(row.amount || 0));
-                        // Hide after selection; user can re-open if needed.
-                        setShowPackages(false);
-                        if (row.payment_type_name && !expandedServices.includes(row.payment_type_name)) {
-                          setExpandedServices((prev) => [...prev, row.payment_type_name as string]);
-                        }
-                      }}
-                      className="w-full"
-                    >
-                      <Accordion
-                        type="multiple"
-                        className="w-full space-y-2"
-                        value={expandedServices}
-                        onValueChange={(v) => setExpandedServices(v)}
-                      >
-                      {groupedByService.map(({ service, rows }) => (
-                        <AccordionItem key={service} value={service} className="rounded-lg border bg-background shadow-sm">
-                          <AccordionTrigger className="px-3 sm:px-4 py-2 sm:py-3 hover:no-underline">
-                            <div className="flex w-full items-center justify-between gap-2 sm:gap-3">
-                              <span className="font-medium text-xs sm:text-sm text-left">{service}</span>
-                              <div className="text-right shrink-0">
-                                <span className="block text-[10px] sm:text-xs text-muted-foreground">
-                                  Duration: {getDurationSummary(rows)}
-                                </span>
-                              </div>
-                            </div>
-                          </AccordionTrigger>
-                          <AccordionContent className="px-3 sm:px-4 pb-3 sm:pb-4">
-                            <div className="space-y-2 sm:space-y-3">
-                              {rows.map((row) => {
-                                const isSelected = selectedPackageId === row.id;
-                                const isAdditional100ml = (row as any)?.bag_type === "Additional 100ml";
-                                const is100ml = (row as any)?.bag_type === "100ml";
-                                
-                                // Skip rendering Additional 100ml as separate cards - they'll be shown inline with 100ml packages
-                                if (isAdditional100ml) return null;
-                                
-                                // Find corresponding Additional 100ml package for this 100ml package
-                                const correspondingAdditional = is100ml 
-                                  ? additional100mlPackages.find(
-                                      (pkg) => pkg.payment_type_name === row.payment_type_name
-                                    )
-                                  : null;
-                                
-                                return (
-                                  <div
-                                    key={row.id}
-                                    className={`rounded-md border p-3 sm:p-4 transition-colors ${
-                                      isSelected
-                                        ? "border-primary bg-primary/5"
-                                        : "bg-background hover:bg-muted/20 hover:border-primary/30"
-                                    }`}
-                                  >
-                                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
-                                      <label className="flex items-start gap-2 sm:gap-3 cursor-pointer">
-                                        <RadioGroupItem value={String(row.id)} id={`pkg-${row.id}`} className="mt-0.5" />
-                                        <div className="space-y-0.5 sm:space-y-1">
-                                          <p className="text-xs sm:text-sm font-medium text-foreground">
-                                            {row.description || "—"}
-                                          </p>
-                                        </div>
-                                      </label>
-                                      <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 pl-5 sm:pl-0">
-                                        <p className="text-xs sm:text-sm font-semibold">
-                                          ₹{Number(row.amount || 0).toLocaleString()}
-                                        </p>
-                                        {isSelected ? (
-                                          <span className="text-[10px] sm:text-xs font-medium text-primary">Selected</span>
-                                        ) : null}
-                                      </div>
-                                    </div>
-                                    {/* Show Additional 100ml info inline within the 100ml package card */}
-                                    {is100ml && correspondingAdditional && (
-                                      <div className="mt-2 sm:mt-3 pt-2 sm:pt-3 border-t border-muted/50">
-                                        <div className="flex items-start gap-2 sm:gap-3">
-                                          <div className="flex-1 flex items-center justify-between">
-                                            <p className="text-xs sm:text-sm font-medium text-foreground">
-                                              {correspondingAdditional.description || "Every additional 100ml (Additional CRYO Bag)"}
-                                            </p>
-                                            <p className="text-xs sm:text-sm font-semibold ml-2 sm:ml-4">
-                                              ₹{Number(correspondingAdditional.amount || 0).toLocaleString()}
-                                            </p>
-                                          </div>
-                                        </div>
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </AccordionContent>
-                        </AccordionItem>
-                      ))}
-                      </Accordion>
-                    </RadioGroup>
-                  )
-                ) : null}
-              </div>
-            ) : null}
+            )}
+            
 
             {!isPaymentStepDone ? (
               <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">

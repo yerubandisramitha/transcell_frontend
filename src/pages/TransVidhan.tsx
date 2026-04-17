@@ -346,6 +346,12 @@ export default function TransVidhan() {
                                 {case_.attendant_details?.name || "No attendant"}
                               </span>
                             </div>
+                            <div className="grid grid-cols-[24px_1fr] gap-2 text-sm items-center">
+                              <UserCheck className="h-4 w-4 text-muted-foreground" />
+                              <span className="font-medium truncate">
+                                {((case_ as any).created_by_name as string) || "N/A"}
+                              </span>
+                            </div>
                           </div>
 
                           {/* Actions */}
@@ -380,6 +386,7 @@ export default function TransVidhan() {
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Contact</th>
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm hidden lg:table-cell">Email</th>
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm hidden lg:table-cell">Attendant Name</th>
+                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm hidden lg:table-cell">Created By</th>
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Status</th>
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Actions</th>
                       </tr>
@@ -404,6 +411,9 @@ export default function TransVidhan() {
                             </td>
                             <td className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
                               {case_.attendant_details?.name || "-"}
+                            </td>
+                            <td className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
+                              {((case_ as any).created_by_name as string) || "-"}
                             </td>
                             <td className="p-3 lg:p-4">
                               <div className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-medium ${statusInfo.bgColor} ${statusInfo.color}`}>

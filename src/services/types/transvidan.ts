@@ -99,6 +99,9 @@ export interface TransvidanCase {
   // Medical Information
   medical_information?: MedicalInformation;
 
+  /** Patient enrollment: autologous vs allogenic (optional for older records). */
+  transplant_type?: "autologous" | "allogenic";
+
   // Donor Details
   donor_details?: DonorDetails;
 

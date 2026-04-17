@@ -136,6 +136,9 @@ import {
   ROLE_UPDATE_REQUEST,
   ROLE_UPDATE_SUCCESS,
   ROLE_UPDATE_FAIL,
+  ROLE_STATUS_UPDATE_REQUEST,
+  ROLE_STATUS_UPDATE_SUCCESS,
+  ROLE_STATUS_UPDATE_FAIL,
   PREGEN_LIST_REQUEST,
   PREGEN_LIST_SUCCESS,
   PREGEN_LIST_FAIL,
@@ -864,6 +867,12 @@ export function roleReducer(state: RoleState = initialRoleState, action: RoleAct
     }
     case ROLE_LIST_FAIL:
       return { ...state, loading: false, error: action.payload };
+    case ROLE_STATUS_UPDATE_REQUEST:
+      return { ...state, error: null };
+    case ROLE_STATUS_UPDATE_SUCCESS:
+      return state;
+    case ROLE_STATUS_UPDATE_FAIL:
+      return { ...state, error: action.payload };
     default:
       return state;
   }
