@@ -168,8 +168,9 @@ const LoginMethod = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md p-8 space-y-6 shadow-lg">
+    <div className="min-h-screen flex flex-col bg-background p-4">
+      <div className="flex flex-1 items-center justify-center">
+        <Card className="w-full max-w-md p-8 space-y-6 shadow-lg">
         <div className="text-center space-y-2">
           <img
             src="./transcellLogo.png"
@@ -350,7 +351,20 @@ const LoginMethod = () => {
             )}
           </div>
         </div>
-      </Card>
+        </Card>
+      </div>
+
+      <p className="pt-4 text-center text-xs text-muted-foreground">
+        By accessing or using this website, you agree to our Terms &amp; Conditions. For complete details, please visit our main website:{" "}
+        <a
+          href="https://www.transcell.in"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline hover:text-foreground"
+        >
+          www.transcell.in
+        </a>
+      </p>
 
       <Dialog open={showHospitalDialog} onOpenChange={setShowHospitalDialog}>
         <DialogContent className="max-w-md">
