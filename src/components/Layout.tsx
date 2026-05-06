@@ -33,7 +33,7 @@ export default function Layout() {
       <div className="flex min-h-screen w-full">
         <AppSidebar />
 
-        <div className="flex-1 flex flex-col w-full">
+        <div className="flex-1 flex flex-col min-w-0">
           {/* Top Bar */}
           <header className="h-16 border-b bg-background flex items-center justify-between px-4 sticky top-0 z-10">
             <div className="flex items-center gap-2">

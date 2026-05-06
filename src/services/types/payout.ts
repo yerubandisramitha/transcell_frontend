@@ -6,10 +6,12 @@ export interface Payout {
   client_unique_id?: string;
   amount?: number;
   payment_type?: string;
+  payment_stage?: string;
   category?: string;
   payment_status?: string;
   created_by_id?: number | null;
   created_by_name?: string | null;
+  created_by_role?: string | null;
   createdAt?: string;
   updatedAt?: string;
 

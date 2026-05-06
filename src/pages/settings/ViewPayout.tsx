@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useDispatch } from "react-redux";
 import type { AppDispatch } from "@/redux/store";
 import { getPayoutDetails } from "@/redux/Action/action";
@@ -16,6 +17,8 @@ export default function ViewPayout() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [payout, setPayout] = useState<any | null>(null);
+  const [showImagePreview, setShowImagePreview] = useState(false);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -148,6 +151,7 @@ export default function ViewPayout() {
   const paymentStatus = payout.payment_status || "-";
   const amount = payout.amount;
   const paymentType = payout.payment_type || payout.payment_mode || "-";
+  const paymentStage = payout.payment_stage || "-";
   const clientId = payout.client_unique_id || "-";
   const createdAt = payout.createdAt;
   const paidBy = payout.created_by_name || "-";
@@ -156,6 +160,12 @@ export default function ViewPayout() {
   const paymentPackage = payout.payment_package || "-";
   const packageAmount = payout.package_amount;
   const paymentPackageDuration = payout.payment_package_duration;
+  const paymentReceiptLink =
+    payout.payment_receipt_link ||
+    payout.payment_details?.payment_receipt_link ||
+    payout.initial_payment_details?.payment_receipt_link ||
+    payout.doctor_collection_charge_payment_details?.payment_receipt_link ||
+    "";
 
   const salesExecutiveName = payout.sales_executive_full_name;
   const salesExecutivePhone = payout.sales_executive_primary_phone;
@@ -278,6 +288,16 @@ export default function ViewPayout() {
                 <p className="text-sm text-muted-foreground">Payment Type</p>
                 <p className="font-medium">{paymentType}</p>
               </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Payment Stage</p>
+                <p className="font-medium">
+                  {String(paymentStage)
+                    .split("_")
+                    .filter(Boolean)
+                    .map((part: string) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+                    .join(" ") || "-"}
+                </p>
+              </div>
             </div>
 
             {payout?.upi_id && (
@@ -286,6 +306,30 @@ export default function ViewPayout() {
                 <div>
                   <p className="text-sm text-muted-foreground">UPI ID</p>
                   <p className="font-medium">{String(payout.upi_id)}</p>
+                </div>
+              </>
+            )}
+
+            {paymentReceiptLink && (
+              <>
+                <Separator />
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">Payment Receipt</p>
+                  <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full sm:w-auto"
+                      onClick={() => {
+                        setImagePreviewUrl(paymentReceiptLink);
+                        setShowImagePreview(true);
+                      }}
+                    >
+                      View Receipt
+                    </Button>
+                    {/* <span className="text-xs text-muted-foreground break-all">{paymentReceiptLink}</span> */}
+                  </div>
                 </div>
               </>
             )}
@@ -426,6 +470,39 @@ export default function ViewPayout() {
           Back to Payouts
         </Button>
       </div>
+
+      <Dialog open={showImagePreview} onOpenChange={setShowImagePreview}>
+        <DialogContent className="w-[95vw] sm:w-full max-w-2xl p-0 bg-white rounded-lg flex flex-col items-center justify-center" style={{ maxHeight: '95vh', height: 'auto', overflow: 'visible' }}>
+          <div className="w-full flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 px-3 sm:px-4 pt-3 sm:pt-4">
+            <DialogTitle className="text-base sm:text-lg">Document Preview</DialogTitle>
+            <div className="flex gap-2 items-start w-full sm:w-auto">
+              <Button
+                onClick={() => window.open(imagePreviewUrl || "", "_blank")}
+                disabled={!imagePreviewUrl}
+                variant="secondary"
+                size="sm"
+                className="flex-1 sm:flex-none text-xs sm:text-sm sm:ml-2"
+                style={{ marginRight: 30 }}
+              >
+                Open in New Tab
+              </Button>
+            </div>
+          </div>
+          <div className="flex justify-center items-center w-full p-3 sm:p-4" style={{ minHeight: "200px", maxHeight: "70vh" }}>
+            {imagePreviewUrl && (
+              <img
+                src={imagePreviewUrl}
+                alt="Document preview"
+                className="max-h-[50vh] sm:max-h-[65vh] max-w-full h-auto w-auto rounded-lg shadow-lg object-contain"
+                style={{ display: "block", margin: "0 auto", background: "#f8f8f8" }}
+                onError={(e) => {
+                  e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23f0f0f0' width='400' height='300'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23999' font-family='sans-serif' font-size='18'%3EImage not available%3C/text%3E%3C/svg%3E";
+                }}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

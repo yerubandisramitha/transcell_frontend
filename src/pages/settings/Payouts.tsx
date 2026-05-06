@@ -71,6 +71,15 @@ const formatTime = (isoString: string) => {
   });
 };
 
+const formatPaymentStage = (stage?: string) => {
+  if (!stage) return "-";
+  return stage
+    .split("_")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+    .join(" ");
+};
+
 export default function Payouts() {
   const dispatch = useDispatch<AppDispatch>();
   const { toast } = useToast();
@@ -103,6 +112,10 @@ export default function Payouts() {
     return mode || "-";
   };
 
+  const getPaymentStage = (payout: { payment_stage?: string }) => {
+    return formatPaymentStage(payout.payment_stage);
+  };
+
   const getChildren = (payout: Payout) => {
     const p: any = payout as any;
     const candidates = [p.children, p.records, p.payouts, p.items, p.details, p.transactions, p.list, p.resp, p.data];
@@ -130,8 +143,10 @@ export default function Payouts() {
       amount,
       payment_status: payout.payment_status ?? first?.payment_status ?? "-",
       created_by_name: payout.created_by_name ?? first?.created_by_name ?? "-",
+      created_by_role: (payout as any).created_by_role ?? first?.created_by_role ?? "-",
       category: payout.category ?? "SCELLCARE",
       payment_type: payout.payment_type ?? first?.payment_type ?? "ONLINE",
+      payment_stage: (payout as any).payment_stage ?? first?.payment_stage ?? "-",
     };
   };
 
@@ -476,9 +491,11 @@ export default function Payouts() {
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Date</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Amount</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Payment Mode</th>
+                      <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Payment Stage</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Category</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Status</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Created By</th>
+                      <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Created Role</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-right text-xs sm:text-sm font-semibold text-foreground">Actions</th>
                     </tr>
                   </thead>
@@ -524,6 +541,9 @@ export default function Payouts() {
                               <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
                                 {getPaymentMode(summary)}
                               </td>
+                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
+                                {getPaymentStage(summary as any)}
+                              </td>
                               <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm">
                                 <Badge variant="outline" className="text-xs">{summary.category}</Badge>
                               </td>
@@ -535,6 +555,9 @@ export default function Payouts() {
                               <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
                                 {summary.created_by_name ?? "-"}
                               </td>
+                              <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
+                                {(summary as any).created_by_role ?? "-"}
+                              </td>
                               <td className="px-4 lg:px-6 py-3 lg:py-4 text-right text-xs sm:text-sm">
                                 <Link to={`/settings/payouts/view/${getViewPayoutId(payout)}`}>
                                   <Button variant="outline" size="sm">
@@ -545,18 +568,20 @@ export default function Payouts() {
                             </tr>
                             {isOpen && (
                               <tr key={`scellcare-${groupKey}-children`} className="bg-muted/10">
-                                <td colSpan={7} className="px-4 lg:px-6 py-3 lg:py-4">
-                                  <div className="rounded-md border bg-background overflow-x-auto">
-                                    <table className="w-full">
-                                      <thead className="bg-muted/40 border-b">
+                                <td colSpan={10} className="px-4 lg:px-6 py-3 lg:py-4">
+                                  <div className="rounded-lg border bg-background p-2 lg:p-3 shadow-sm">
+                                    <div className="overflow-x-auto">
+                                      <table className="w-full min-w-[900px]">
+                                        <thead className="bg-muted/40 border-b">
                                         <tr>
                                           <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Transaction ID</th>
-                                          <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Client ID</th>
                                           <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Date</th>
                                           <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Amount</th>
                                           <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Payment Mode</th>
+                                          <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Payment Stage</th>
                                           <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Status</th>
                                           <th className="px-4 py-2 text-left text-xs font-semibold text-foreground">Created By</th>
+                                          <th className="px-4 py-2 text-right text-xs font-semibold text-foreground">Actions</th>
                                         </tr>
                                       </thead>
                                       <tbody className="divide-y">
@@ -565,7 +590,6 @@ export default function Payouts() {
                                             <td className="px-4 py-2 text-xs font-medium text-foreground">
                                               {child?.payment_transaction_id || (child?.id ? `#${child.id}` : "-")}
                                             </td>
-                                            <td className="px-4 py-2 text-xs text-muted-foreground">{child?.client_unique_id || "-"}</td>
                                             <td className="px-4 py-2 text-xs text-muted-foreground">
                                               <div className="flex items-center gap-2">
                                                 <CalendarIcon className="h-3.5 w-3.5 shrink-0" />
@@ -579,16 +603,30 @@ export default function Payouts() {
                                             <td className="px-4 py-2 text-xs text-muted-foreground">
                                               {getPaymentMode(child)}
                                             </td>
+                                            <td className="px-4 py-2 text-xs text-muted-foreground">
+                                              {getPaymentStage(child)}
+                                            </td>
                                             <td className="px-4 py-2 text-xs">
                                               <Badge className={`text-xs ${getStatusColor(String(child?.payment_status || ""))}`}>
                                                 {child?.payment_status || "-"}
                                               </Badge>
                                             </td>
-                                            <td className="px-4 py-2 text-xs text-muted-foreground">{child?.created_by_name ?? "-"}</td>
+                                            <td className="px-4 py-2 text-xs text-muted-foreground">
+                                              {child?.created_by_name ?? "-"}
+                                              {child?.created_by_role ? ` (${child?.created_by_role})` : ""}
+                                            </td>
+                                            <td className="px-4 py-2 text-right">
+                                              <Link to={`/settings/payouts/view/${child?.id ?? getViewPayoutId(payout)}`}>
+                                                <Button variant="outline" size="sm" className="h-7 text-xs">
+                                                  View
+                                                </Button>
+                                              </Link>
+                                            </td>
                                           </tr>
                                         ))}
                                       </tbody>
-                                    </table>
+                                      </table>
+                                    </div>
                                   </div>
                                 </td>
                               </tr>
@@ -618,6 +656,9 @@ export default function Payouts() {
                           <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
                             {getPaymentMode(payout)}
                           </td>
+                          <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
+                            {getPaymentStage(payout)}
+                          </td>
                           <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm">
                             <Badge variant="outline" className="text-xs">{payout.category || "-"}</Badge>
                           </td>
@@ -627,6 +668,7 @@ export default function Payouts() {
                             </Badge>
                           </td>
                           <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">{payout.created_by_name ?? "-"}</td>
+                          <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">{(payout as any).created_by_role ?? "-"}</td>
                           <td className="px-4 lg:px-6 py-3 lg:py-4 text-right text-xs sm:text-sm">
                             <Link to={`/settings/payouts/view/${getViewPayoutId(payout)}`}>
                               <Button variant="outline" size="sm">
@@ -714,8 +756,16 @@ export default function Payouts() {
                             <span className="font-medium">{getPaymentMode(summary)}</span>
                           </div>
                           <div className="flex justify-between items-center">
+                            <span className="text-muted-foreground">Payment Stage:</span>
+                            <span className="font-medium">{getPaymentStage(summary as any)}</span>
+                          </div>
+                          <div className="flex justify-between items-center">
                             <span className="text-muted-foreground">Created By:</span>
                             <span className="font-medium">{summary.created_by_name ?? "-"}</span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-muted-foreground">Created Role:</span>
+                            <span className="font-medium">{(summary as any).created_by_role ?? "-"}</span>
                           </div>
                           <div className="flex justify-end pt-1">
                             <Link to={`/settings/payouts/view/${getViewPayoutId(payout)}`}>
@@ -758,8 +808,23 @@ export default function Payouts() {
                                     <span className="font-medium">{getPaymentMode(child)}</span>
                                   </div>
                                   <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Payment Stage:</span>
+                                    <span className="font-medium">{getPaymentStage(child)}</span>
+                                  </div>
+                                  <div className="flex justify-between">
                                     <span className="text-muted-foreground">Created By:</span>
                                     <span className="font-medium">{child?.created_by_name ?? "-"}</span>
+                                  </div>
+                                  <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Created Role:</span>
+                                    <span className="font-medium">{child?.created_by_role ?? "-"}</span>
+                                  </div>
+                                  <div className="flex justify-end pt-1">
+                                    <Link to={`/settings/payouts/view/${child?.id ?? getViewPayoutId(payout)}`}>
+                                      <Button variant="outline" size="sm" className="text-xs h-7">
+                                        View
+                                      </Button>
+                                    </Link>
                                   </div>
                                 </div>
                               </div>
@@ -804,8 +869,16 @@ export default function Payouts() {
                           <span className="font-medium">{getPaymentMode(payout)}</span>
                         </div>
                         <div className="flex justify-between items-center">
+                          <span className="text-muted-foreground">Payment Stage:</span>
+                          <span className="font-medium">{getPaymentStage(payout)}</span>
+                        </div>
+                        <div className="flex justify-between items-center">
                           <span className="text-muted-foreground">Created By:</span>
                           <span className="font-medium">{payout.created_by_name ?? "-"}</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-muted-foreground">Created Role:</span>
+                          <span className="font-medium">{(payout as any).created_by_role ?? "-"}</span>
                         </div>
                         <div className="flex justify-end pt-1">
                           <Link to={`/settings/payouts/view/${getViewPayoutId(payout)}`}>

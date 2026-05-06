@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, Save, Eye } from "lucide-react";
+import { ArrowLeft, Save, Eye, Mail, LifeBuoy } from "lucide-react";
 import { useSidebar } from "@/components/ui/sidebar";
 import { SignaturePad } from "@/components/SignaturePad";
 import { toast } from "sonner";
@@ -154,12 +154,16 @@ export default function ClientAgreementForm() {
   const authorizedPersonName = "Dr.Syeda Saba Hashmiya, MD";
   const authorizedPersonDesignation = "Medical Director";
   const [authorizedPersonSignature, setAuthorizedPersonSignature] = useState<string>("");
-  const authorizedPersonSignatureDate = getTodayYMD();
+  // Earlier behavior (always auto-set to current date):
+  // const authorizedPersonSignatureDate = getTodayYMD();
+  const [authorizedPersonSignatureDate, setAuthorizedPersonSignatureDate] = useState(getTodayYMD());
 
   // Client party signature (mother or father, whichever is uploaded)
   const [clientPartyName, setClientPartyName] = useState<string>("");
   const [clientPartySignature, setClientPartySignature] = useState<string>("");
-  const clientPartySignatureDate = getTodayYMD();
+  // Earlier behavior (always auto-set to current date):
+  // const clientPartySignatureDate = getTodayYMD();
+  const [clientPartySignatureDate, setClientPartySignatureDate] = useState(getTodayYMD());
 
   const { state: sidebarState } = useSidebar();
   const sidebarWidth = sidebarState === 'expanded' ? '16rem' : '3rem';
@@ -176,6 +180,12 @@ export default function ClientAgreementForm() {
     }
     return undefined;
   }, []);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, [id]);
 
   // Fetch and populate existing data
   useEffect(() => {
@@ -362,6 +372,8 @@ export default function ClientAgreementForm() {
           setFatherName(leadData.agreement_signatures.father_name || leadData.father_name || "");
           setFatherSignature(leadData.agreement_signatures.father_signature || "");
           setFatherSignatureDate(leadData.agreement_signatures.father_signature_date || getTodayYMD());
+          setAuthorizedPersonSignatureDate(leadData.agreement_signatures.authorized_person_signature_date || getTodayYMD());
+          setClientPartySignatureDate(leadData.agreement_signatures.client_party_signature_date || getTodayYMD());
           if (leadData.agreement_signatures.authorized_person_signature) {
             setAuthorizedPersonSignature(leadData.agreement_signatures.authorized_person_signature);
           }
@@ -507,10 +519,14 @@ export default function ClientAgreementForm() {
         authorized_person_name: authorizedPersonName || undefined,
         authorized_person_designation: authorizedPersonDesignation || undefined,
         authorized_person_signature: authorizedSignatureValue || undefined,
-        authorized_person_signature_date: getTodayYMD(),
+        // Earlier behavior (always auto-set to current date):
+        // authorized_person_signature_date: getTodayYMD(),
+        authorized_person_signature_date: authorizedPersonSignatureDate || undefined,
         client_party_name: displayClientName || undefined,
         client_party_signature: clientPartySig || undefined,
-        client_party_signature_date: getTodayYMD(),
+        // Earlier behavior (always auto-set to current date):
+        // client_party_signature_date: getTodayYMD(),
+        client_party_signature_date: clientPartySignatureDate || undefined,
       },
     };
   };
@@ -1014,38 +1030,67 @@ export default function ClientAgreementForm() {
               </Button>
             </div>
           </div>
+          {userRole === "SCELLCARE_LEAD" && (
+            <div className="mt-2 flex justify-end">
+              <div className="w-full lg:w-auto lg:min-w-[360px] rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 shadow-sm">
+                <div className="flex items-start gap-3">
+                  <div className="rounded-full bg-primary/15 p-2">
+                    <LifeBuoy className="h-4 w-4 text-primary" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-foreground">Need Help?</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground">
+                      For any further queries please contact{" "}
+                      <a href="mailto:bank@tran-scell.com" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                        <Mail className="h-3.5 w-3.5" />
+                        bank@tran-scell.com
+                      </a>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Main Content */}
       <div 
-        className="mx-auto px-2 sm:px-3 md:px-4 lg:px-6 pt-[100px] sm:pt-[120px] md:pt-[140px] pb-20 sm:pb-8 transition-all duration-200 ease-in-out max-w-full"
+        className="mx-auto w-full min-w-0 max-w-full px-2 sm:px-3 md:px-4 lg:px-6 pt-[122px] sm:pt-[138px] md:pt-[154px] pb-20 sm:pb-8 transition-all duration-200 ease-in-out"
       >
-        {/* Header Card with Background */}
-        <Card className="mb-3 sm:mb-4 md:mb-6 overflow-hidden">
-          <div
-            className="h-24 sm:h-32 md:h-40 lg:h-48 bg-cover bg-center relative"
-            style={{ backgroundImage: `url(${consentBg})` }}
-          >
-            <div className="absolute inset-0 bg-gradient-to-b from-black/60 to-black/40" />
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-white px-2 sm:px-4">
-              <h2 className="text-base sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold mb-0.5 sm:mb-1 md:mb-2 text-center">
-                TRANSCELL BIOSCIENCES
-              </h2>
-              <p className="text-xs sm:text-sm md:text-base lg:text-xl font-semibold">Happy Family</p>
-              <p className="text-[10px] sm:text-xs md:text-sm italic">health is happiness</p>
-              <p className="text-[10px] sm:text-xs md:text-sm mt-1 sm:mt-2 md:mt-4">Your 'Trusted' Partner</p>
-              <p className="text-[10px] sm:text-xs mt-0.5 sm:mt-1 md:mt-2">www.transcell.in</p>
+        {/* Header Brand Card */}
+        <Card className="mb-4 sm:mb-5 md:mb-7 overflow-hidden border-0 shadow-[0_12px_36px_-20px_rgba(15,23,42,0.55)]">
+          <div className="relative overflow-hidden bg-gradient-to-r from-[#0b1730] via-[#14264b] to-[#1a305a] px-3 py-3 sm:px-5 sm:py-4">
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,rgba(255,255,255,0.14),transparent_42%),radial-gradient(circle_at_88%_85%,rgba(96,165,250,0.16),transparent_38%)]" />
+            <div className="relative flex flex-col items-center gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="w-full sm:w-auto">
+                <div className="mx-auto w-fit rounded-xl border border-white/40 bg-white/95 p-2 shadow-[0_8px_22px_-14px_rgba(15,23,42,0.65)] backdrop-blur-sm">
+                  <img
+                    src={consentBg}
+                    alt="Transcell Biosciences"
+                    className="h-12 w-auto sm:h-16 md:h-20 object-contain"
+                  />
+                </div>
+              </div>
+              <div className="w-full text-center text-white sm:flex-1 sm:text-left sm:pl-4 md:pl-6">
+                <h2 className="text-base sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl font-extrabold tracking-wide leading-tight break-words">
+                  TRANSCELL BIOSCIENCES
+                </h2>
+                <p className="mt-1 text-xs sm:text-sm md:text-base lg:text-lg font-semibold leading-tight text-blue-100">Happy Family</p>
+                <p className="text-[10px] sm:text-xs md:text-sm italic leading-tight text-slate-200">health is happiness</p>
+                <p className="mt-1 sm:mt-2 text-[10px] sm:text-xs md:text-sm leading-tight text-slate-100">Your 'Trusted' Partner</p>
+                <p className="mt-1 inline-flex rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] sm:text-xs font-medium leading-tight text-blue-50">www.transcell.in</p>
+              </div>
             </div>
           </div>
         </Card>
 
         {/* Individual Account Section */}
-        <Card className="mb-3 sm:mb-4 md:mb-6 shadow-lg">
+        <Card className="mb-3 sm:mb-4 md:mb-6 border border-slate-200/70 shadow-[0_10px_30px_-22px_rgba(15,23,42,0.55)]">
           <CardContent className="p-3 sm:p-4 md:p-6 lg:p-8">
-            <div className="text-center mb-4 sm:mb-6 md:mb-8">
-              <h2 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-1 sm:mb-2">INDIVIDUAL ACCOUNT</h2>
-              <h3 className="text-sm sm:text-base md:text-lg lg:text-xl font-semibold mb-1 sm:mb-2">
+            <div className="text-center mb-5 sm:mb-7 md:mb-9">
+              <h2 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold mb-1 sm:mb-2 tracking-tight">INDIVIDUAL ACCOUNT</h2>
+              <h3 className="text-sm sm:text-base md:text-lg lg:text-xl font-semibold mb-1 sm:mb-2 text-slate-800">
                 CLIENT INFORMATION & HEALTH QUESTIONNAIRE
               </h3>
               <p className="text-[10px] sm:text-xs md:text-sm text-muted-foreground">(ALL INFORMATION IS STRICTLY CONFIDENTIAL)</p>
@@ -2073,7 +2118,13 @@ export default function ClientAgreementForm() {
                             id="motherSignatureDate"
                             type="date"
                             value={motherSignatureDate}
-                            disabled
+                            onChange={(e) => {
+                              setMotherSignatureDate(e.target.value);
+                              if (errors.motherSignatureDate) setErrors({ ...errors, motherSignatureDate: "" });
+                            }}
+                            // Earlier behavior (auto-set current date only, not editable):
+                            // disabled
+                            max={getTodayYMD()}
                             className={errors.motherSignatureDate ? "border-red-500" : ""}
                           />
                           {errors.motherSignatureDate && <p className="text-sm text-red-600 mt-1">{errors.motherSignatureDate}</p>}
@@ -2135,7 +2186,13 @@ export default function ClientAgreementForm() {
                             id="fatherSignatureDate"
                             type="date"
                             value={fatherSignatureDate}
-                            disabled
+                            onChange={(e) => {
+                              setFatherSignatureDate(e.target.value);
+                              if (errors.fatherSignatureDate) setErrors({ ...errors, fatherSignatureDate: "" });
+                            }}
+                            // Earlier behavior (auto-set current date only, not editable):
+                            // disabled
+                            max={getTodayYMD()}
                             className={errors.fatherSignatureDate ? "border-red-500" : ""}
                           />
                           {errors.fatherSignatureDate && <p className="text-sm text-red-600 mt-1">{errors.fatherSignatureDate}</p>}
@@ -2191,7 +2248,13 @@ export default function ClientAgreementForm() {
                       id="agreementDate"
                       type="date"
                       value={agreementDate}
-                      disabled
+                      onChange={(e) => {
+                        setAgreementDate(e.target.value);
+                        if (errors.agreementDate) setErrors({ ...errors, agreementDate: "" });
+                      }}
+                      // Earlier behavior (auto-set current date only, not editable):
+                      // disabled
+                      max={getTodayYMD()}
                       className={`w-full sm:max-w-xs text-sm sm:text-base ${errors.agreementDate ? "border-red-500" : ""}`}
                     />
                     {errors.agreementDate && <p className="text-xs sm:text-sm text-red-600 mt-1">{errors.agreementDate}</p>}
@@ -2859,7 +2922,18 @@ export default function ClientAgreementForm() {
                         <div className="border-t border-foreground mt-4 sm:mt-6 md:mt-8 pt-2">
                           <p className="text-xs sm:text-sm text-muted-foreground">Name: {authorizedPersonName}</p>
                           <p className="text-xs sm:text-sm text-muted-foreground">Designation: {authorizedPersonDesignation}</p>
-                          <p className="text-xs sm:text-sm text-muted-foreground">Date: {getTodayYMD()}</p>
+                          <div className="space-y-1 mt-2">
+                            <p className="text-xs sm:text-sm text-muted-foreground">Date:</p>
+                            <Input
+                              type="date"
+                              value={authorizedPersonSignatureDate}
+                              onChange={(e) => setAuthorizedPersonSignatureDate(e.target.value)}
+                              max={getTodayYMD()}
+                              className="h-8 text-xs sm:text-sm max-w-[220px]"
+                            />
+                            {/* Earlier behavior (always auto current date): */}
+                            {/* <p className="text-xs sm:text-sm text-muted-foreground">Date: {getTodayYMD()}</p> */}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -2893,9 +2967,18 @@ export default function ClientAgreementForm() {
                           <p className="text-xs sm:text-sm text-muted-foreground">
                             Name: {clientPartyName || "—"}
                           </p>
-                          <p className="text-xs sm:text-sm text-muted-foreground">
-                            Date: {getTodayYMD()}
-                          </p>
+                          <div className="space-y-1 mt-2">
+                            <p className="text-xs sm:text-sm text-muted-foreground">Date:</p>
+                            <Input
+                              type="date"
+                              value={clientPartySignatureDate}
+                              onChange={(e) => setClientPartySignatureDate(e.target.value)}
+                              max={getTodayYMD()}
+                              className="h-8 text-xs sm:text-sm max-w-[220px]"
+                            />
+                            {/* Earlier behavior (always auto current date): */}
+                            {/* <p className="text-xs sm:text-sm text-muted-foreground">Date: {getTodayYMD()}</p> */}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -3273,13 +3356,15 @@ export default function ClientAgreementForm() {
         </Card>
 
         {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-4 sticky bottom-0 sm:bottom-4 bg-white/95 backdrop-blur-sm border-t sm:border-0 p-3 sm:p-0 -mx-2 sm:mx-0 z-20">
+        <div className="sticky bottom-0 z-20 mt-4 w-full min-w-0 border-t bg-white/95 p-3 backdrop-blur-sm sm:bottom-4 sm:rounded-lg sm:border sm:p-4">
+          <div className="flex w-full min-w-0 flex-col justify-end gap-2 sm:flex-row sm:gap-4">
           <Button variant="outline" onClick={() => navigate(`/scellcare/workflow/${id}`)} size="lg" className="w-full sm:w-auto text-sm sm:text-base">
             Cancel
           </Button>
           <Button onClick={handleSubmit} size="lg" className="w-full sm:w-auto sm:min-w-[150px] text-sm sm:text-base">
             Save Agreement
           </Button>
+          </div>
         </div>
       </div>
 

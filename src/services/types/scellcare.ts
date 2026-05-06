@@ -188,6 +188,7 @@ export interface ScellcareLead {
   hospital_info?: any;
   lead_type?: 'in-person' | 'social-media' | 'referral' | 'other';
   tele_calling_required?: 'yes' | 'no';
+  is_direct_enrollment?: boolean;
   enrollment_date?: string;
   follow_up_date?: string;
   follow_up_details?: any;
@@ -296,6 +297,7 @@ export interface CreateLeadPayload {
   };
   lead_type: 'in-person' | 'social-media' | 'referral' | 'other';
   tele_calling_required: 'yes' | 'no';
+  is_direct_enrollment?: boolean;
   enrollment_date?: string;
   remarks?: string;
 }

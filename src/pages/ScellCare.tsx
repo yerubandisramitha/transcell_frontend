@@ -170,14 +170,14 @@ export default function ScellCare() {
   const filteredLeads = leads;
 
   return (
-    <div className="p-4 lg:p-8 space-y-6 animate-fade-in">
+    <div className="p-4 lg:p-8 space-y-6 animate-fade-in min-w-0 w-full overflow-x-hidden">
       {/* Breadcrumb */}
       <div className="text-sm text-muted-foreground">
         ScellCare &gt; <span className="text-foreground font-medium">Lead List</span>
       </div>
 
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Lead Management</h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1">Manage and track all your leads</p>
@@ -203,8 +203,8 @@ export default function ScellCare() {
       </div>
 
       {/* Search and Filters */}
-      <div className="flex flex-col lg:flex-row gap-4">
-        <div className="relative flex-1">
+      <div className="flex flex-col lg:flex-row gap-4 min-w-0">
+        <div className="relative flex-1 min-w-0">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search by mother name, mobile, or email..."
@@ -381,7 +381,7 @@ export default function ScellCare() {
 
       {/* Desktop Table View */}
       {!isLoading && !error && filteredLeads.length > 0 && (
-      <Card className="hidden lg:block">
+      <Card className="hidden lg:block min-w-0 overflow-hidden">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1200px]">
@@ -396,8 +396,10 @@ export default function ScellCare() {
                   {/* <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Address</th> */}
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Hospital Name</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead Created By</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Created By Role</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead Follow-up Date</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead Type</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Direct Enrollment</th>
                   <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Stage</th>
                   <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">Actions</th>
                 </tr>
@@ -415,9 +417,17 @@ export default function ScellCare() {
                     {/* <td className="px-6 py-4 text-sm text-muted-foreground">{lead.mother_age || "N/A"}</td> */}
                     {/* <td className="px-6 py-4 text-sm text-muted-foreground">{lead.address?.full_address || lead.address?.city || "N/A"}</td> */}
                     <td className="px-6 py-4 text-sm text-muted-foreground">{(lead.hospital_info as any)?.name || "N/A"}</td>
-                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead.created_by_name || "N/A"}</td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground">
+                      {lead.created_by_name || "N/A"}
+                    </td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground">
+                      {(lead as any).created_by_role || "N/A"}
+                    </td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{lead.follow_up_date || "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">{formatLeadType(lead.lead_type)}</td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground">
+                      {(lead as any).is_direct_enrollment ? "Yes" : "No"}
+                    </td>
                     <td className="px-6 py-4">
                       <Badge variant="outline" className={`text-xs font-semibold ${getStatusBadgeClasses(lead.status)}`}>
                         {lead.status || "New"}
@@ -486,7 +496,10 @@ export default function ScellCare() {
                     <p>{lead.email || "N/A"}</p>
                     <p>{lead.address?.city || "N/A"}</p>
                     <p className="font-medium text-foreground">Hospital: {(lead.hospital_info as any)?.name || "N/A"}</p>
+                    <p>Lead Created By: {lead.created_by_name || "N/A"}</p>
+                    <p>Created By Role: {(lead as any).created_by_role || "N/A"}</p>
                     <p>Lead Type: {formatLeadType(lead.lead_type)}</p>
+                    <p>Direct Enrollment: {(lead as any).is_direct_enrollment ? "Yes" : "No"}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className={`text-xs font-semibold ${getStatusBadgeClasses(lead.status)}`}>

@@ -1397,45 +1397,20 @@ export default function CreateLead() {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="teleCallingRequired">
-                    Tele Calling Required <span className="text-red-500">*</span>
-                  </Label>
-                  <Select
-                    value={formData.teleCallingRequired}
-                    onValueChange={(value) =>
-                      handleSelectChange("teleCallingRequired", value)
-                    }
-                    disabled={!!id && !isAdmin} // Disabled in edit mode for non-admin users
-                  >
-                    <SelectTrigger
-                      className={
-                        errors.teleCallingRequired ? "border-red-500" : ""
-                      }
-                    >
-                      <SelectValue placeholder="Select option" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="yes">Yes</SelectItem>
-                      <SelectItem value="no">No</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {errors.teleCallingRequired && (
-                    <p className="text-sm text-red-500 mt-1">
-                      {errors.teleCallingRequired}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
                   <Label>
                     Direct Enrollment <span className="text-red-500">*</span>
                   </Label>
                   <RadioGroup
                     value={formData.isDirectEnrollment ? "yes" : "no"}
                     onValueChange={(value) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        isDirectEnrollment: value === "yes",
-                      }))
+                      setFormData((prev) => {
+                        const isDirectEnrollment = value === "yes";
+                        return {
+                          ...prev,
+                          isDirectEnrollment,
+                          teleCallingRequired: isDirectEnrollment ? "no" : prev.teleCallingRequired,
+                        };
+                      })
                     }
                     disabled={!!id}
                     className="flex items-center gap-6 pt-2"
@@ -1456,6 +1431,40 @@ export default function CreateLead() {
                   )}
                   {errors.isDirectEnrollment && (
                     <p className="text-sm text-red-500 mt-1">{errors.isDirectEnrollment}</p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="teleCallingRequired">
+                    Tele Calling Required <span className="text-red-500">*</span>
+                  </Label>
+                  <Select
+                    value={formData.teleCallingRequired}
+                    onValueChange={(value) =>
+                      handleSelectChange("teleCallingRequired", value)
+                    }
+                    disabled={!!id && !isAdmin} // Disabled in edit mode for non-admin users
+                  >
+                    <SelectTrigger
+                      className={
+                        errors.teleCallingRequired ? "border-red-500" : ""
+                      }
+                    >
+                      <SelectValue placeholder="Select option" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="yes" disabled={formData.isDirectEnrollment}>Yes</SelectItem>
+                      <SelectItem value="no">No</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {formData.isDirectEnrollment && (
+                    <p className="text-xs text-muted-foreground">
+                      Tele calling is locked to "No" when direct enrollment is selected.
+                    </p>
+                  )}
+                  {errors.teleCallingRequired && (
+                    <p className="text-sm text-red-500 mt-1">
+                      {errors.teleCallingRequired}
+                    </p>
                   )}
                 </div>
                 {/* {formData.teleCallingRequired === "no" && (

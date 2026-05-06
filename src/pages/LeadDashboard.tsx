@@ -147,6 +147,9 @@ export default function LeadDashboard() {
                 <span className="text-sm text-muted-foreground">
                   Client ID: {leadDashboardData?.leadData?.client_unique_id}
                 </span>
+                <span className="text-sm text-muted-foreground">
+                  Direct Enrollment: {(leadDashboardData?.leadData as any)?.is_direct_enrollment ? "Yes" : "No"}
+                </span>
               </div>
             </CardContent>
           </Card>
