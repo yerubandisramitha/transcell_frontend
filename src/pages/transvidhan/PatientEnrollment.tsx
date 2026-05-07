@@ -1168,6 +1168,169 @@ export default function PatientEnrollment({
           </CardContent>
         </Card>
 
+        {/* Donor Details — shown only for Allogenic transplant */}
+        {formData.transplantType === "allogenic" && (
+        <Card>
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <Users className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+              Donor Details
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
+            <div className="space-y-2">
+              <Label htmlFor="donorName">
+                Donor Name
+              </Label>
+              <Input
+                id="donorName"
+                placeholder="Enter donor's full name"
+                value={formData.donorName}
+                onChange={(e) => handleChange("donorName", e.target.value)}
+                maxLength={100}
+              />
+              {errors.donorName && (
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.donorName}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="donorDOB" className="text-sm">
+                  Date of Birth
+                </Label>
+                <Input
+                  id="donorDOB"
+                  type="date"
+                  value={formData.donorDOB}
+                  onChange={(e) => handleChange("donorDOB", e.target.value)}
+                  className="h-9 sm:h-10 text-sm"
+                  max={new Date().toISOString().split('T')[0]}
+                />
+                {errors.donorDOB && (
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">
+                    {errors.donorDOB}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="donorRelationship" className="text-sm">
+                  Relationship with Patient
+                </Label>
+                <Input
+                  id="donorRelationship"
+                  placeholder="e.g., Sibling, Parent, Unrelated"
+                  value={formData.donorRelationship}
+                  onChange={(e) =>
+                    handleChange("donorRelationship", e.target.value)
+                  }
+                  maxLength={100}
+                />
+                {errors.donorRelationship && (
+                  <p className="text-sm text-red-500 mt-1">
+                    {errors.donorRelationship}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="donorGender">
+                Gender
+              </Label>
+              <Select
+                value={formData.donorGender}
+                onValueChange={(value) =>
+                  handleSelectChange("donorGender", value)
+                }
+              >
+                <SelectTrigger id="donorGender">
+                  <SelectValue placeholder="Select gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="male">Male</SelectItem>
+                  <SelectItem value="female">Female</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.donorGender && (
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.donorGender}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="donorEmail" className="text-sm">
+                  Email ID
+                </Label>
+                <Input
+                  id="donorEmail"
+                  type="email"
+                  placeholder="donor@example.com"
+                  value={formData.donorEmail}
+                  onChange={(e) => handleChange("donorEmail", e.target.value)}
+                  maxLength={100}
+                  className="h-9 sm:h-10 text-sm"
+                />
+                {errors.donorEmail && (
+                  <p className="text-xs sm:text-sm text-red-500 mt-1">
+                    {errors.donorEmail}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="donorContact" className="text-sm">
+                  Contact Number
+                </Label>
+                <div className="flex items-center">
+                  <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm h-9 sm:h-10">
+                    +91
+                  </span>
+                  <Input
+                    id="donorContact"
+                    type="tel"
+                    placeholder="9876543210"
+                    value={formData.donorContact}
+                    onChange={(e) =>
+                      handleChange("donorContact", e.target.value)
+                    }
+                    maxLength={10}
+                    className="rounded-l-none"
+                  />
+                </div>
+                {errors.donorContact && (
+                  <p className="text-sm text-red-500 mt-1">
+                    {errors.donorContact}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>
+                Address
+              </Label>
+              <AddressInput
+                address={formData.donorAddress}
+                onChange={(addr) => handleAddressChange("donorAddress", addr)}
+                errors={errors}
+                prefix="donorAddress"
+                required={false}
+              />
+              {errors.donorAddress && (
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.donorAddress}
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+        )}
+
         {/* Hospital & Doctor Details */}
         <Card>
           <CardHeader className="p-4 sm:p-6">
@@ -1482,169 +1645,6 @@ export default function PatientEnrollment({
             </div>
           </CardContent>
         </Card>
-
-        {/* Donor Details — shown only for Allogenic transplant */}
-        {formData.transplantType === "allogenic" && (
-        <Card>
-          <CardHeader className="p-4 sm:p-6">
-            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <Users className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
-              Donor Details
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6 pt-0 sm:pt-0">
-            <div className="space-y-2">
-              <Label htmlFor="donorName">
-                Donor Name
-              </Label>
-              <Input
-                id="donorName"
-                placeholder="Enter donor's full name"
-                value={formData.donorName}
-                onChange={(e) => handleChange("donorName", e.target.value)}
-                maxLength={100}
-              />
-              {errors.donorName && (
-                <p className="text-sm text-red-500 mt-1">
-                  {errors.donorName}
-                </p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="donorDOB" className="text-sm">
-                  Date of Birth
-                </Label>
-                <Input
-                  id="donorDOB"
-                  type="date"
-                  value={formData.donorDOB}
-                  onChange={(e) => handleChange("donorDOB", e.target.value)}
-                  className="h-9 sm:h-10 text-sm"
-                  max={new Date().toISOString().split('T')[0]}
-                />
-                {errors.donorDOB && (
-                  <p className="text-xs sm:text-sm text-red-500 mt-1">
-                    {errors.donorDOB}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="donorRelationship" className="text-sm">
-                  Relationship with Patient
-                </Label>
-                <Input
-                  id="donorRelationship"
-                  placeholder="e.g., Sibling, Parent, Unrelated"
-                  value={formData.donorRelationship}
-                  onChange={(e) =>
-                    handleChange("donorRelationship", e.target.value)
-                  }
-                  maxLength={100}
-                />
-                {errors.donorRelationship && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {errors.donorRelationship}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="donorGender">
-                Gender
-              </Label>
-              <Select
-                value={formData.donorGender}
-                onValueChange={(value) =>
-                  handleSelectChange("donorGender", value)
-                }
-              >
-                <SelectTrigger id="donorGender">
-                  <SelectValue placeholder="Select gender" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="female">Female</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-              {errors.donorGender && (
-                <p className="text-sm text-red-500 mt-1">
-                  {errors.donorGender}
-                </p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="donorEmail" className="text-sm">
-                  Email ID
-                </Label>
-                <Input
-                  id="donorEmail"
-                  type="email"
-                  placeholder="donor@example.com"
-                  value={formData.donorEmail}
-                  onChange={(e) => handleChange("donorEmail", e.target.value)}
-                  maxLength={100}
-                  className="h-9 sm:h-10 text-sm"
-                />
-                {errors.donorEmail && (
-                  <p className="text-xs sm:text-sm text-red-500 mt-1">
-                    {errors.donorEmail}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="donorContact" className="text-sm">
-                  Contact Number
-                </Label>
-                <div className="flex items-center">
-                  <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-xs sm:text-sm h-9 sm:h-10">
-                    +91
-                  </span>
-                  <Input
-                    id="donorContact"
-                    type="tel"
-                    placeholder="9876543210"
-                    value={formData.donorContact}
-                    onChange={(e) =>
-                      handleChange("donorContact", e.target.value)
-                    }
-                    maxLength={10}
-                    className="rounded-l-none"
-                  />
-                </div>
-                {errors.donorContact && (
-                  <p className="text-sm text-red-500 mt-1">
-                    {errors.donorContact}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>
-                Address
-              </Label>
-              <AddressInput
-                address={formData.donorAddress}
-                onChange={(addr) => handleAddressChange("donorAddress", addr)}
-                errors={errors}
-                prefix="donorAddress"
-                required={false}
-              />
-              {errors.donorAddress && (
-                <p className="text-sm text-red-500 mt-1">
-                  {errors.donorAddress}
-                </p>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-        )}
 
         {/* Part B - Additional Details */}
         <Card>

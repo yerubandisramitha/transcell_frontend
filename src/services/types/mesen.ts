@@ -26,7 +26,7 @@ export interface MesenCollection {
   total_cells?: number;
   cost?: number;
   payment_status?: "PAID" | "UNPAID" | "PARTIALLY_PAID" | string;
-  mode_of_payment?: "CASH" | "ONLINE";
+  mode_of_payment?: "CASH" | "ONLINE" | "PAY_LATER" | string;
   /** When `cell_condition` is −80 °C: recipient instead of patient/hospital block. */
   recipient_name?: string;
   recipient_contact?: string;

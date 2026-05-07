@@ -144,6 +144,26 @@ export interface TransvidanCase {
   payment_receipt_link?: string;
   payment_transaction_notes?: string;
   payment_actual_final_amount?: number;
+  payment_type?: "FULL_PAYMENT" | "PARTIAL_PAYMENT" | "PAY_LATER";
+  fully_paid?: boolean;
+  pending_amount?: number;
+  bag_package_allocations?: Array<{
+    bag_no?: number;
+    package_id?: number;
+    amount_applied?: number;
+    package_name?: string;
+  }>;
+  payment_history?: Array<{
+    amount?: number;
+    payment_mode?: "CASH" | "ONLINE" | string;
+    payment_type?: "FULL_PAYMENT" | "PARTIAL_PAYMENT" | "PAY_LATER" | string;
+    payment_online_mode?: string;
+    transaction_id?: string;
+    transaction_datetime?: string;
+    transaction_status?: string;
+    receipt_link?: string;
+    transaction_notes?: string;
+  }>;
 
   sample_collection_datetime?: string; // ISO string
   sample_received_datetime?: string; // ISO string

@@ -58,7 +58,7 @@ type FormState = {
   no_of_million_cells_required: string;
   total_cells: string;
   cost: string;
-  mode_of_payment: "CASH" | "ONLINE" | "";
+  mode_of_payment: "CASH" | "ONLINE" | "PAY_LATER" | "";
   mode_of_dispatch: string;
   date_of_dispatch: string;
   recipient_name: string;
@@ -159,7 +159,7 @@ function fillFormFromRecord(r: MesenCollection | null): FormState {
     no_of_million_cells_required: r.no_of_million_cells_required != null ? String(r.no_of_million_cells_required) : "",
     total_cells: r.total_cells != null ? String(r.total_cells) : "",
     cost: r.cost != null ? String(r.cost) : "",
-    mode_of_payment: (r.mode_of_payment as "CASH" | "ONLINE") ?? "",
+    mode_of_payment: (r.mode_of_payment as "CASH" | "ONLINE" | "PAY_LATER") ?? "",
     mode_of_dispatch: r.mode_of_dispatch ?? "",
     date_of_dispatch: r.date_of_dispatch ?? "",
     recipient_name: r.recipient_name ?? "",
@@ -186,6 +186,8 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [receiptName, setReceiptName] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const isPaymentLocked = isEdit && initialData?.mode_of_payment && initialData.mode_of_payment !== "PAY_LATER";
 
   useEffect(() => {
     setForm(fillFormFromRecord(initialData ?? null));
@@ -230,9 +232,9 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
       if (form.gender && !["male", "female", "other"].includes(form.gender)) {
         e.gender = "Select a valid gender";
       }
-      if (!form.contact_number?.trim()) e.contact_number = "Contact number is required";
-      else if (!/^\d{10}$/.test(form.contact_number)) e.contact_number = "Contact number must be 10 digits";
-      if (!isAddressFilled(form.address)) e.address = "Complete address is required (all fields)";
+      if (form.contact_number?.trim()) {
+        if (!/^\d{10}$/.test(form.contact_number)) e.contact_number = "Contact number must be 10 digits";
+      }
       if (!form.doctor_name?.trim()) e.doctor_name = "Doctor name is required";
       if (!form.hospital_name?.trim()) e.hospital_name = "Hospital name is required";
       if (!isAddressFilled(form.hospital_address))
@@ -288,8 +290,8 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
       no_of_million_cells_required: noOfMillion || undefined,
       total_cells: form.total_cells ? Number(form.total_cells) : (calculatedTotalCells ?? undefined),
       cost: costNum || undefined,
-      payment_status: "PAID",
-      mode_of_payment: form.mode_of_payment === "CASH" ? "CASH" : form.mode_of_payment === "ONLINE" ? "ONLINE" : undefined,
+      payment_status: form.mode_of_payment === "PAY_LATER" ? "PAY_LATER" : "PAID",
+      mode_of_payment: form.mode_of_payment || undefined,
       mode_of_dispatch: form.mode_of_dispatch.trim() || undefined,
       date_of_dispatch: form.date_of_dispatch || undefined,
     };
@@ -405,6 +407,7 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
                 if (errors.cell_condition) setErrors((prev) => ({ ...prev, cell_condition: "" }));
               }}
               className="flex flex-col sm:flex-row gap-4 sm:gap-8"
+              disabled={isEdit}
             >
               <label className="flex items-center gap-2 cursor-pointer">
                 <RadioGroupItem value="2_8_celsius" id="cc-28" />
@@ -429,136 +432,136 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
 
         {form.cell_condition === "2_8_celsius" && (
           <>
-        <Card>
-          <CardHeader className="border-b">
-            <CardTitle className="text-base sm:text-lg">Patient Demographics</CardTitle>
-          </CardHeader>
-          <CardContent className="pt-4 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Patient Name <span className="text-destructive">*</span></Label>
-                <Input
-                  value={form.patient_name}
-                  onChange={(e) => update("patient_name", e.target.value)}
-                  placeholder="Full name"
-                  maxLength={100}
-                  className={errors.patient_name ? "border-destructive" : ""}
-                />
-                {errors.patient_name && <p className="text-xs text-destructive">{errors.patient_name}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label>Attender Name</Label>
-                <Input
-                  value={form.attender_name}
-                  onChange={(e) => update("attender_name", e.target.value)}
-                  placeholder="Attender / guardian (optional)"
-                  maxLength={100}
-                  className={errors.attender_name ? "border-destructive" : ""}
-                />
-                {errors.attender_name && <p className="text-xs text-destructive">{errors.attender_name}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label>Age</Label>
-                <Input
-                  value={form.age}
-                  onChange={(e) => update("age", e.target.value.replace(/\D/g, "").slice(0, 3))}
-                  placeholder="e.g. 45"
-                  inputMode="numeric"
-                  className={errors.age ? "border-destructive" : ""}
-                />
-                {errors.age && <p className="text-xs text-destructive">{errors.age}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label>Gender</Label>
-                <Select value={form.gender} onValueChange={(v) => update("gender", v)}>
-                  <SelectTrigger className={errors.gender ? "border-destructive" : ""}>
-                    <SelectValue placeholder="Select gender" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="male">Male</SelectItem>
-                    <SelectItem value="female">Female</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
-                  </SelectContent>
-                </Select>
-                {errors.gender && <p className="text-xs text-destructive">{errors.gender}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label>Contact Number <span className="text-destructive">*</span></Label>
-                <Input
-                  value={form.contact_number}
-                  onChange={handleContactNumberChange}
-                  placeholder="Phone"
-                  maxLength={10}
-                  className={errors.contact_number ? "border-destructive" : ""}
-                />
-                {errors.contact_number && <p className="text-xs text-destructive">{errors.contact_number}</p>}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Address <span className="text-destructive">*</span></Label>
-              <AddressInput address={form.address} onChange={(a) => update("address", a as Address)} prefix="patient" />
-              {errors.address && <p className="text-xs text-destructive">{errors.address}</p>}
-            </div>
-          </CardContent>
-        </Card>
+            <Card>
+              <CardHeader className="border-b">
+                <CardTitle className="text-base sm:text-lg">Patient Demographics</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-4 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Patient Name <span className="text-destructive">*</span></Label>
+                    <Input
+                      value={form.patient_name}
+                      onChange={(e) => update("patient_name", e.target.value)}
+                      placeholder="Full name"
+                      maxLength={100}
+                      className={errors.patient_name ? "border-destructive" : ""}
+                    />
+                    {errors.patient_name && <p className="text-xs text-destructive">{errors.patient_name}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Attender Name</Label>
+                    <Input
+                      value={form.attender_name}
+                      onChange={(e) => update("attender_name", e.target.value)}
+                      placeholder="Attender / guardian (optional)"
+                      maxLength={100}
+                      className={errors.attender_name ? "border-destructive" : ""}
+                    />
+                    {errors.attender_name && <p className="text-xs text-destructive">{errors.attender_name}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Age</Label>
+                    <Input
+                      value={form.age}
+                      onChange={(e) => update("age", e.target.value.replace(/\D/g, "").slice(0, 3))}
+                      placeholder="e.g. 45"
+                      inputMode="numeric"
+                      className={errors.age ? "border-destructive" : ""}
+                    />
+                    {errors.age && <p className="text-xs text-destructive">{errors.age}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Gender</Label>
+                    <Select value={form.gender} onValueChange={(v) => update("gender", v)}>
+                      <SelectTrigger className={errors.gender ? "border-destructive" : ""}>
+                        <SelectValue placeholder="Select gender" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="male">Male</SelectItem>
+                        <SelectItem value="female">Female</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.gender && <p className="text-xs text-destructive">{errors.gender}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Contact Number</Label>
+                    <Input
+                      value={form.contact_number}
+                      onChange={handleContactNumberChange}
+                      placeholder="Phone"
+                      maxLength={10}
+                      className={errors.contact_number ? "border-destructive" : ""}
+                    />
+                    {errors.contact_number && <p className="text-xs text-destructive">{errors.contact_number}</p>}
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Address</Label>
+                  <AddressInput address={form.address} onChange={(a) => update("address", a as Address)} prefix="patient" required={false} />
+                  {errors.address && <p className="text-xs text-destructive">{errors.address}</p>}
+                </div>
+              </CardContent>
+            </Card>
 
-        {/* Section 2: Hospital Details */}
-        <Card>
-          <CardHeader className="border-b">
-            <CardTitle className="text-base sm:text-lg">Hospital Details</CardTitle>
-          </CardHeader>
-          <CardContent className="pt-4 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Doctor Name <span className="text-destructive">*</span></Label>
-                <Input
-                  value={form.doctor_name}
-                  onChange={(e) => update("doctor_name", e.target.value)}
-                  maxLength={100}
-                  className={errors.doctor_name ? "border-destructive" : ""}
-                />
-                {errors.doctor_name && <p className="text-xs text-destructive">{errors.doctor_name}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label>Hospital Name <span className="text-destructive">*</span></Label>
-                <Input
-                  value={form.hospital_name}
-                  onChange={(e) => update("hospital_name", e.target.value)}
-                  maxLength={100}
-                  className={errors.hospital_name ? "border-destructive" : ""}
-                />
-                {errors.hospital_name && <p className="text-xs text-destructive">{errors.hospital_name}</p>}
-              </div>
-              <div className="space-y-2 sm:col-span-2">
-                <Label>Hospital Address <span className="text-destructive">*</span></Label>
-                <AddressInput address={form.hospital_address} onChange={(a) => update("hospital_address", a as Address)} prefix="hospital" />
-                {errors.hospital_address && <p className="text-xs text-destructive">{errors.hospital_address}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label>Contact No <span className="text-destructive">*</span></Label>
-                <Input
-                  value={form.hospital_contact_no}
-                  onChange={handleHospitalContactChange}
-                  maxLength={10}
-                  className={errors.hospital_contact_no ? "border-destructive" : ""}
-                />
-                {errors.hospital_contact_no && <p className="text-xs text-destructive">{errors.hospital_contact_no}</p>}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Diagnosis (Text Box) <span className="text-destructive">*</span></Label>
-              <Textarea
-                value={form.diagnosis}
-                onChange={(e) => update("diagnosis", e.target.value)}
-                rows={4}
-                placeholder="Diagnosis details"
-                maxLength={500}
-                className={errors.diagnosis ? "border-destructive" : ""}
-              />
-              {errors.diagnosis && <p className="text-xs text-destructive">{errors.diagnosis}</p>}
-            </div>
-          </CardContent>
-        </Card>
+            {/* Section 2: Hospital Details */}
+            <Card>
+              <CardHeader className="border-b">
+                <CardTitle className="text-base sm:text-lg">Hospital Details</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-4 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Doctor Name <span className="text-destructive">*</span></Label>
+                    <Input
+                      value={form.doctor_name}
+                      onChange={(e) => update("doctor_name", e.target.value)}
+                      maxLength={100}
+                      className={errors.doctor_name ? "border-destructive" : ""}
+                    />
+                    {errors.doctor_name && <p className="text-xs text-destructive">{errors.doctor_name}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Hospital Name <span className="text-destructive">*</span></Label>
+                    <Input
+                      value={form.hospital_name}
+                      onChange={(e) => update("hospital_name", e.target.value)}
+                      maxLength={100}
+                      className={errors.hospital_name ? "border-destructive" : ""}
+                    />
+                    {errors.hospital_name && <p className="text-xs text-destructive">{errors.hospital_name}</p>}
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label>Hospital Address <span className="text-destructive">*</span></Label>
+                    <AddressInput address={form.hospital_address} onChange={(a) => update("hospital_address", a as Address)} prefix="hospital" />
+                    {errors.hospital_address && <p className="text-xs text-destructive">{errors.hospital_address}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Contact No <span className="text-destructive">*</span></Label>
+                    <Input
+                      value={form.hospital_contact_no}
+                      onChange={handleHospitalContactChange}
+                      maxLength={10}
+                      className={errors.hospital_contact_no ? "border-destructive" : ""}
+                    />
+                    {errors.hospital_contact_no && <p className="text-xs text-destructive">{errors.hospital_contact_no}</p>}
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>Diagnosis (Text Box) <span className="text-destructive">*</span></Label>
+                  <Textarea
+                    value={form.diagnosis}
+                    onChange={(e) => update("diagnosis", e.target.value)}
+                    rows={4}
+                    placeholder="Diagnosis details"
+                    maxLength={500}
+                    className={errors.diagnosis ? "border-destructive" : ""}
+                  />
+                  {errors.diagnosis && <p className="text-xs text-destructive">{errors.diagnosis}</p>}
+                </div>
+              </CardContent>
+            </Card>
           </>
         )}
 
@@ -662,7 +665,7 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
             </div>
             <div className="space-y-2">
               <Label>Mode of payment <span className="text-destructive">*</span></Label>
-              <RadioGroup value={form.mode_of_payment} onValueChange={(v) => update("mode_of_payment", v as any)} className="flex gap-4">
+              <RadioGroup value={form.mode_of_payment} onValueChange={(v) => update("mode_of_payment", v as any)} className="flex gap-4" disabled={Boolean(isPaymentLocked)}>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <RadioGroupItem value="CASH" />
                   <span>Cash</span>
@@ -670,6 +673,10 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
                 <label className="flex items-center gap-2 cursor-pointer">
                   <RadioGroupItem value="ONLINE" />
                   <span>Online</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <RadioGroupItem value="PAY_LATER" />
+                  <span>Pay Later</span>
                 </label>
               </RadioGroup>
               {errors.mode_of_payment && <p className="text-xs text-destructive">{errors.mode_of_payment}</p>}
@@ -685,26 +692,27 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
                     placeholder="Transaction ID / UTR"
                     maxLength={100}
                     className={errors.transactionId ? "border-destructive" : ""}
+                    disabled={Boolean(isPaymentLocked)}
                   />
                   {errors.transactionId && <p className="text-xs text-destructive">{errors.transactionId}</p>}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-2">
                     <Label className="text-xs">Date <span className="text-destructive">*</span></Label>
-                    <Input type="date" value={form.transactionDate} onChange={(e) => update("transactionDate", e.target.value)} className={errors.transactionDate ? "border-destructive" : ""} />
+                    <Input type="date" value={form.transactionDate} onChange={(e) => update("transactionDate", e.target.value)} className={errors.transactionDate ? "border-destructive" : ""} disabled={Boolean(isPaymentLocked)} />
                     {errors.transactionDate && <p className="text-xs text-destructive">{errors.transactionDate}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label className="text-xs">Time <span className="text-destructive">*</span></Label>
-                    <Input type="time" value={form.transactionTime} onChange={(e) => update("transactionTime", e.target.value)} className={errors.transactionTime ? "border-destructive" : ""} />
+                    <Input type="time" value={form.transactionTime} onChange={(e) => update("transactionTime", e.target.value)} className={errors.transactionTime ? "border-destructive" : ""} disabled={Boolean(isPaymentLocked)} />
                     {errors.transactionTime && <p className="text-xs text-destructive">{errors.transactionTime}</p>}
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label className="text-xs">Transaction Receipt</Label>
-                  <input type="file" id="mesen-receipt" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; setReceiptFile(f ?? null); setReceiptName(f?.name ?? ""); }} />
+                  <input type="file" id="mesen-receipt" accept=".pdf,.jpg,.jpeg,.png" className="hidden" disabled={Boolean(isPaymentLocked)} onChange={(e) => { const f = e.target.files?.[0]; setReceiptFile(f ?? null); setReceiptName(f?.name ?? ""); }} />
                   <div className="flex items-center gap-2">
-                    <Button type="button" variant="outline" size="sm" onClick={() => document.getElementById("mesen-receipt")?.click()}>
+                    <Button type="button" variant="outline" size="sm" onClick={() => document.getElementById("mesen-receipt")?.click()} disabled={Boolean(isPaymentLocked)}>
                       <Upload className="h-4 w-4 mr-1" /> Choose File
                     </Button>
                     <span className="text-sm text-muted-foreground truncate">{receiptName || (form.receiptLink ? "Receipt uploaded" : "No file")}</span>

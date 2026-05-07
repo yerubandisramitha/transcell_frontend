@@ -9,6 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { DataTablePagination } from "@/components/DataTablePagination";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -125,50 +134,70 @@ export default function MesenList() {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b bg-muted/50">
-                      <th className="text-left p-3 text-xs font-medium text-muted-foreground">Patient</th>
-                      <th className="text-left p-3 text-xs font-medium text-muted-foreground">Contact</th>
-                      <th className="text-left p-3 text-xs font-medium text-muted-foreground">Cell Condition</th>
-                      <th className="text-left p-3 text-xs font-medium text-muted-foreground">Cost</th>
-                      <th className="text-left p-3 text-xs font-medium text-muted-foreground">Payment</th>
-                      <th className="text-right p-3 text-xs font-medium text-muted-foreground">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+              <div className="rounded-md border overflow-x-auto">
+                <Table className="w-full">
+                  <TableHeader className="bg-primary/10">
+                    <TableRow className="border-b hover:bg-transparent">
+                      <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Patient</TableHead>
+                      <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Contact</TableHead>
+                      <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Cell Condition</TableHead>
+                      <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Cost</TableHead>
+                      <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Payment</TableHead>
+                      <TableHead className="text-right font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {list.map((row) => (
-                      <tr key={idOf(row)} className="border-b hover:bg-muted/30">
-                        <td className="p-3 text-sm">{(row as any).patient_name ?? (row as any).recipient_name ?? "—"}</td>
-                        <td className="p-3 text-sm">{(row as any).contact_number ?? (row as any).recipient_contact ?? "—"}</td>
-                        <td className="p-3 text-sm">{(row as any).cell_condition ?? "—"}</td>
-                        <td className="p-3 text-sm">{row.cost != null ? `₹${Number(row.cost).toLocaleString()}` : "—"}</td>
-                        <td className="p-3 text-sm">{row.mode_of_payment ?? "—"}</td>
-                        <td className="p-3 text-right">
-                          <div className="flex justify-end gap-1">
+                      <TableRow key={idOf(row)} className="border-b hover:bg-muted/30 transition-colors">
+                        <TableCell className="p-3 lg:p-4 font-medium text-xs lg:text-sm">
+                          {(row as any).patient_name ?? (row as any).recipient_name ?? "—"}
+                        </TableCell>
+                        <TableCell className="p-3 lg:p-4 text-xs lg:text-sm">
+                          {(row as any).contact_number ?? (row as any).recipient_contact ?? "—"}
+                        </TableCell>
+                        <TableCell className="p-3 lg:p-4 text-xs lg:text-sm">
+                          {(row as any).cell_condition ? (
+                            <Badge variant="secondary" className="font-normal text-[10px] lg:text-xs">
+                              {(row as any).cell_condition}
+                            </Badge>
+                          ) : "—"}
+                        </TableCell>
+                        <TableCell className="p-3 lg:p-4 font-medium text-xs lg:text-sm">
+                          {row.cost != null ? `₹${Number(row.cost).toLocaleString()}` : "—"}
+                        </TableCell>
+                        <TableCell className="p-3 lg:p-4 text-xs lg:text-sm">
+                          {(row as any).mode_of_payment ? (
+                            <Badge variant="outline" className="font-normal bg-green-50 text-green-700 hover:bg-green-50 dark:bg-green-950 dark:text-green-300 border-green-200 dark:border-green-800 text-[10px] lg:text-xs">
+                              {(row as any).mode_of_payment}
+                            </Badge>
+                          ) : "—"}
+                        </TableCell>
+                        <TableCell className="p-3 lg:p-4 text-right">
+                          <div className="flex justify-end gap-1.5 lg:gap-2">
                             <Button
-                              variant="ghost"
+                              variant="outline"
                               size="sm"
-                              className="h-8"
+                              className="h-7 lg:h-8 text-xs gap-1.5"
                               onClick={() => navigate(`/transvidhan/mesen/view/${idOf(row)}`)}
                             >
-                              <Eye className="h-4 w-4" />
+                              <Eye className="h-3.5 w-3.5" />
+                              <span className="hidden lg:inline">View</span>
                             </Button>
                             <Button
-                              variant="ghost"
+                              variant="outline"
                               size="sm"
-                              className="h-8"
+                              className="h-7 lg:h-8 text-xs gap-1.5"
                               onClick={() => navigate(`/transvidhan/mesen/edit/${idOf(row)}`)}
                             >
-                              <Edit className="h-4 w-4" />
+                              <Edit className="h-3.5 w-3.5" />
+                              <span className="hidden lg:inline">Edit</span>
                             </Button>
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
               {pagination && (
                 <DataTablePagination
