@@ -423,7 +423,7 @@ export default function ViewPayout() {
             <CardTitle className="text-base">TransVidhan Payment Breakdown</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div>
+            {/* <div>
               <p className="text-sm text-muted-foreground">Package Amount</p>
               <p className="font-medium">{formatValue("package_amount", packageAmount)}</p>
             </div>
@@ -434,14 +434,15 @@ export default function ViewPayout() {
             <div>
               <p className="text-sm text-muted-foreground">Payment Additional Package Amount</p>
               <p className="font-medium">{formatValue("payment_additional_package_amount", transPaymentAdditionalPackageAmount)}</p>
+            </div> */}
+
+            <div>
+              <p className="text-sm text-muted-foreground">Actual Final Amount</p>
+              <p className="font-medium">{formatValue("payment_actual_final_amount", transPaymentActualFinalAmount)}</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Final Payment Amount</p>
               <p className="font-medium">{formatValue("final_payment_amount", transFinalPaymentAmount)}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Actual Final Amount</p>
-              <p className="font-medium">{formatValue("payment_actual_final_amount", transPaymentActualFinalAmount)}</p>
             </div>
           </CardContent>
         </Card>

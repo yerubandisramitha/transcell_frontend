@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { toast } from "sonner";
 import { createRazorpayOrder, razorpayCallback } from "@/redux/Action/action";
 import { format, startOfDay } from "date-fns";
-import { CalendarIcon, Check, Phone, Upload, FileCheck, X, Eye, Loader2, Download, Clock } from "lucide-react";
+import { CalendarIcon, Check, Phone, Upload, FileCheck, X, Eye, Loader2, Download, Clock, MapPin, Info } from "lucide-react";
 import "../index.css";
 import type { ScellcareLead } from "@/services/types";
 import type { RootState } from "@/redux/Reducer/root-reducer";
@@ -1187,13 +1187,45 @@ const ScellCareWorkflow = () => {
     navigate(`/scellcare/call/${id}`);
   };
 
-  const handleScheduleAppointment = () => {
+  const handleScheduleAppointment = async () => {
     if (!appointmentDate || !appointmentTime || !appointmentPlace || !appointmentType) {
       toast.error("Please fill all appointment details");
       return;
     }
-    toast.success("Appointment scheduled successfully");
-    setShowScheduleModal(false);
+    try {
+      const payload: any = {
+        appointment_date: format(appointmentDate, "yyyy-MM-dd"),
+        appointment_time: appointmentTime,
+        appointment_type: appointmentType,
+        appointment_address: {
+          street_no: appointmentPlace,
+        }
+      };
+
+      const existingHistory = Array.isArray((currentLead as any)?.appointment_history)
+        ? [...(currentLead as any).appointment_history]
+        : [];
+      
+      const newHistoryEntry = {
+        appointment_date: payload.appointment_date,
+        appointment_time: payload.appointment_time,
+        appointment_type: payload.appointment_type,
+        appointment_place: appointmentPlace,
+        created_at: new Date().toISOString()
+      };
+      
+      payload.appointment_history = [...existingHistory, newHistoryEntry];
+
+      await (dispatch(updateScellcareLead(id!, payload)) as any);
+      const refreshedLead: any = await (dispatch(getScellcareLead(id!)) as any);
+      if (refreshedLead?.data) {
+        setCurrentLead(refreshedLead.data);
+      }
+      toast.success("Appointment scheduled successfully");
+      setShowScheduleModal(false);
+    } catch(err: any) {
+      toast.error(err?.message || "Failed to schedule appointment");
+    }
   };
 
   const handleReceiptUpload = async (file: File, type: "initial" | "doctor") => {
@@ -1825,6 +1857,37 @@ const ScellCareWorkflow = () => {
       toast.success("Proceeding to Paramedic Assignment");
     } catch (error: any) {
       toast.error(error?.message || "Failed to save documents");
+    }
+  };
+
+  const handleRegenerateAgreement = async () => {
+    if (!id) return;
+    
+    try {
+      toast.info("Regenerating Client Agreement PDF...");
+      setIsGeneratingPDF(true);
+      
+      const pdfResult = await fileUploadApi.generateClientAgreementPDF(id);
+      console.log("PDF regenerated successfully:", pdfResult);
+      
+      const updatePayload = { 
+        client_agreement_pdf_link: pdfResult.link,
+        is_client_downloaded_agreement_pdf: false
+      };
+      
+      await (dispatch(updateScellcareLead(id, updatePayload)) as any);
+      
+      toast.success("Client Agreement PDF regenerated successfully. Scroll to top to download agreement.");
+      
+      setCurrentLead(prev => (prev ? {
+        ...prev,
+        ...updatePayload
+      } : prev));
+    } catch (error: any) {
+      console.error("PDF regeneration error:", error);
+      toast.error("Failed to regenerate agreement PDF");
+    } finally {
+      setIsGeneratingPDF(false);
     }
   };
 
@@ -3160,6 +3223,7 @@ const ScellCareWorkflow = () => {
             </div>
           )}
 
+
           {/* Section 2: Received Client Data Follow-up */}
           {callOutcome === "follow-up" && (
             <div className="space-y-4 p-4 bg-accent/20 rounded-lg border">
@@ -3260,9 +3324,17 @@ const ScellCareWorkflow = () => {
 
               {!isDirectEnrollmentLead && (
                 <div className="flex items-end">
-                  <Button onClick={() => setShowScheduleModal(true)} disabled={telecallingCompleted || isLeadRejected} size="sm" className="w-full h-9">
-                    Schedule Appointment
-                  </Button>
+                  {!telecallingCompleted ? (
+                    <Button onClick={() => setShowScheduleModal(true)} disabled={isLeadRejected} size="sm" className="w-full h-9">
+                      Schedule Appointment
+                    </Button>
+                  ) : (
+                    (isAdmin || isSalesExecutive || userRole === "TELE_CALLER") && (
+                      <Button onClick={() => setShowScheduleModal(true)} disabled={isLeadRejected} variant="outline" size="sm" className="w-full h-9">
+                        Reschedule Appointment
+                      </Button>
+                    )
+                  )}
                 </div>
               )}
             </div>
@@ -3291,6 +3363,42 @@ const ScellCareWorkflow = () => {
                     <span className="font-semibold text-primary">Time:</span>
                     <span>{appointmentTime}</span>
                   </div>
+
+                  {/* Appointment History (Compact) */}
+                  {Array.isArray((currentLead as any)?.appointment_history) && (currentLead as any)?.appointment_history?.length > 0 && (
+                    <div className="mt-4 pt-4 border-t border-primary/20">
+                      <p className="text-sm font-semibold text-primary mb-2 flex items-center gap-2">
+                        <Clock className="w-3.5 h-3.5" />
+                        Appointment History
+                      </p>
+                      <div className="space-y-2 max-h-40 overflow-y-auto pr-2 custom-scrollbar">
+                        {[...(currentLead as any).appointment_history].reverse().map((appointment: any, idx: number) => (
+                          <div key={idx} className="text-[11px] sm:text-xs bg-white/50 dark:bg-black/20 p-2 rounded border border-primary/10">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-0.5">
+                              <div className="flex gap-1.5 flex-wrap">
+                                <span className="font-semibold text-primary shrink-0">Schedule:</span>
+                                <span className="text-muted-foreground">{format(new Date(appointment.appointment_date), "MMM d, yyyy")} at {appointment.appointment_time}</span>
+                              </div>
+                              <div className="flex gap-1.5 flex-wrap md:justify-end">
+                                <span className="font-semibold text-primary shrink-0">Created:</span>
+                                <span className="text-muted-foreground">
+                                  {appointment.created_at ? format(new Date(appointment.created_at), "MMM d, yyyy 'at' p") : "N/A"}
+                                </span>
+                              </div>
+                              <div className="flex gap-1.5 flex-wrap">
+                                <span className="font-semibold text-primary shrink-0">Type:</span>
+                                <span className="text-muted-foreground capitalize">{appointment.appointment_type?.replace('-', ' ')}</span>
+                              </div>
+                              <div className="flex gap-1.5 flex-wrap md:justify-end">
+                                <span className="font-semibold text-primary shrink-0">Place:</span>
+                                <span className="text-muted-foreground truncate max-w-[150px]">{appointment.appointment_place}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </div>
@@ -3876,321 +3984,323 @@ const ScellCareWorkflow = () => {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
-              <div className="rounded-xl border border-primary/20 bg-card p-3 md:p-4 space-y-3 shadow-sm h-fit">
-                <Label className="font-semibold text-sm sm:text-base flex items-center justify-between pb-2 border-b">
-                  Initial payment <span className="text-muted-foreground font-normal">(optional)</span>
-                </Label>
-                <RadioGroup
-                  value={initialChargeMode || "__none__"}
-                  onValueChange={(v) => {
-                    const m = v === "__none__" ? "" : (v as "CASH" | "ONLINE");
-                    setInitialChargeMode(m);
-                    if (m !== "ONLINE") {
-                      setInitialChargeTxnId("");
-                      setInitialChargeDate("");
-                      setInitialChargeTime("");
-                      setInitialChargeReceiptFile(null);
-                      setInitialChargeReceiptName("");
-                    }
-                    if (m === "") {
-                      setInitialChargeAmount("");
-                    }
-                  }}
-                  disabled={packageSectionLocked}
-                  className="space-y-2"
-                >
-                  <label className="flex items-center gap-2 cursor-pointer rounded-md border bg-background px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
-                    <RadioGroupItem value="__none__" id="initial-charge-none" />
-                    <span className="text-sm">Not recorded</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer rounded-md border border-emerald-200/70 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/10 px-3 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
-                    <RadioGroupItem value="CASH" id="initial-charge-cash" />
-                    <span className="text-sm">Cash</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer rounded-md border border-blue-200/70 dark:border-blue-800/70 bg-blue-50/40 dark:bg-blue-950/10 px-3 py-2 hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors">
-                    <RadioGroupItem value="ONLINE" id="initial-charge-online" />
-                    <span className="text-sm">Online transaction</span>
-                  </label>
-                </RadioGroup>
-
-                {initialChargeMode === "CASH" || initialChargeMode === "ONLINE" ? (
-                  <div className="space-y-1 max-w-md rounded-lg border bg-muted/20 p-3">
-                    <Label className="text-xs sm:text-sm">
-                      Amount <span className="text-red-500">*</span>
+              {packageType && (
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+                  <div className="rounded-xl border border-primary/20 bg-card p-3 md:p-4 space-y-3 shadow-sm h-fit">
+                    <Label className="font-semibold text-sm sm:text-base flex items-center justify-between pb-2 border-b">
+                      Initial payment <span className="text-muted-foreground font-normal">(optional)</span>
                     </Label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">₹</span>
-                      <Input
-                        type="number"
-                        value={initialChargeAmount}
-                        onChange={(e) => {
-                          const nextValue = e.target.value.replace(/\D/g, "").slice(0, 12);
-                          if (wouldFinalPriceBecomeNonPositive(nextValue, doctorChargeAmount)) {
-                            toast.error("Final price cannot become 0 or less.");
-                            setErrors((prev) => ({ ...prev, finalPrice: "Final amount cannot be 0 or less after deductions" }));
-                            return;
-                          }
-                          setInitialChargeAmount(nextValue);
-                          clearError("finalPrice");
-                        }}
-                        disabled={packageSectionLocked}
-                        placeholder="0"
-                        className="pl-8 h-9 text-sm"
-                      />
-                    </div>
-                  </div>
-                ) : null}
+                    <RadioGroup
+                      value={initialChargeMode || "__none__"}
+                      onValueChange={(v) => {
+                        const m = v === "__none__" ? "" : (v as "CASH" | "ONLINE");
+                        setInitialChargeMode(m);
+                        if (m !== "ONLINE") {
+                          setInitialChargeTxnId("");
+                          setInitialChargeDate("");
+                          setInitialChargeTime("");
+                          setInitialChargeReceiptFile(null);
+                          setInitialChargeReceiptName("");
+                        }
+                        if (m === "") {
+                          setInitialChargeAmount("");
+                        }
+                      }}
+                      disabled={packageSectionLocked}
+                      className="space-y-2"
+                    >
+                      <label className="flex items-center gap-2 cursor-pointer rounded-md border bg-background px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
+                        <RadioGroupItem value="__none__" id="initial-charge-none" />
+                        <span className="text-sm">Not recorded</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer rounded-md border border-emerald-200/70 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/10 px-3 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
+                        <RadioGroupItem value="CASH" id="initial-charge-cash" />
+                        <span className="text-sm">Cash</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer rounded-md border border-blue-200/70 dark:border-blue-800/70 bg-blue-50/40 dark:bg-blue-950/10 px-3 py-2 hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors">
+                        <RadioGroupItem value="ONLINE" id="initial-charge-online" />
+                        <span className="text-sm">Online transaction</span>
+                      </label>
+                    </RadioGroup>
 
-                {initialChargeMode === "ONLINE" ? (
-                  <div className="rounded-lg border border-blue-200/50 dark:border-blue-800/40 bg-blue-50/30 dark:bg-blue-950/10 p-3 space-y-3">
-                    <div className="space-y-1">
-                      <Label className="text-xs sm:text-sm">
-                        Transaction ID <span className="text-red-500">*</span>
-                      </Label>
-                      <Input
-                        value={initialChargeTxnId}
-                        onChange={(e) => setInitialChargeTxnId(e.target.value)}
-                        placeholder="Transaction ID / UTR / Ref No."
-                        disabled={packageSectionLocked}
-                        className="h-9 text-sm"
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <Label className="text-xs sm:text-sm">Date <span className="text-red-500">*</span></Label>
-                        <Input
-                          type="date"
-                          value={initialChargeDate}
-                          onChange={(e) => setInitialChargeDate(e.target.value)}
-                          max={new Date().toISOString().split("T")[0]}
-                          disabled={packageSectionLocked}
-                          className="h-9 text-sm"
-                        />
+                    {initialChargeMode === "CASH" || initialChargeMode === "ONLINE" ? (
+                      <div className="space-y-1 max-w-md rounded-lg border bg-muted/20 p-3">
+                        <Label className="text-xs sm:text-sm">
+                          Amount <span className="text-red-500">*</span>
+                        </Label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">₹</span>
+                          <Input
+                            type="number"
+                            value={initialChargeAmount}
+                            onChange={(e) => {
+                              const nextValue = e.target.value.replace(/\D/g, "").slice(0, 12);
+                              if (wouldFinalPriceBecomeNonPositive(nextValue, doctorChargeAmount)) {
+                                toast.error("Final price cannot become 0 or less.");
+                                setErrors((prev) => ({ ...prev, finalPrice: "Final amount cannot be 0 or less after deductions" }));
+                                return;
+                              }
+                              setInitialChargeAmount(nextValue);
+                              clearError("finalPrice");
+                            }}
+                            disabled={packageSectionLocked}
+                            placeholder="0"
+                            className="pl-8 h-9 text-sm"
+                          />
+                        </div>
                       </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs sm:text-sm">Time <span className="text-red-500">*</span></Label>
-                        <Input
-                          type="time"
-                          value={initialChargeTime}
-                          onChange={(e) => setInitialChargeTime(e.target.value)}
-                          disabled={packageSectionLocked}
-                          className="h-9 text-sm"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs sm:text-sm">Transaction receipt</Label>
-                      <input
-                        type="file"
-                        id="scellcareInitialReceipt"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        className="hidden"
-                        disabled={packageSectionLocked}
-                        onChange={async (e) => {
-                          const f = e.target.files?.[0] || null;
-                          setInitialChargeReceiptFile(f);
-                          setInitialChargeReceiptName(f?.name || "");
-                          if (f) {
-                            await handleReceiptUpload(f, "initial");
-                          }
-                        }}
-                      />
-                      <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-8 text-xs"
-                          disabled={packageSectionLocked}
-                          onClick={() => document.getElementById("scellcareInitialReceipt")?.click()}
-                        >
-                          <Upload className="h-3.5 w-3.5 mr-1.5" />
-                          Choose file
-                        </Button>
-                        <div className="flex items-center gap-2 max-w-full">
-                          <span className="text-xs text-muted-foreground truncate max-w-full">
-                            {initialChargeReceiptName || (initialChargeReceiptLink ? "Receipt already on file" : "No file selected")}
-                          </span>
-                          {initialChargeMode === "ONLINE" && initialChargeReceiptLink && (
+                    ) : null}
+
+                    {initialChargeMode === "ONLINE" ? (
+                      <div className="rounded-lg border border-blue-200/50 dark:border-blue-800/40 bg-blue-50/30 dark:bg-blue-950/10 p-3 space-y-3">
+                        <div className="space-y-1">
+                          <Label className="text-xs sm:text-sm">
+                            Transaction ID <span className="text-red-500">*</span>
+                          </Label>
+                          <Input
+                            value={initialChargeTxnId}
+                            onChange={(e) => setInitialChargeTxnId(e.target.value)}
+                            placeholder="Transaction ID / UTR / Ref No."
+                            disabled={packageSectionLocked}
+                            className="h-9 text-sm"
+                          />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs sm:text-sm">Date <span className="text-red-500">*</span></Label>
+                            <Input
+                              type="date"
+                              value={initialChargeDate}
+                              onChange={(e) => setInitialChargeDate(e.target.value)}
+                              max={new Date().toISOString().split("T")[0]}
+                              disabled={packageSectionLocked}
+                              className="h-9 text-sm"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs sm:text-sm">Time <span className="text-red-500">*</span></Label>
+                            <Input
+                              type="time"
+                              value={initialChargeTime}
+                              onChange={(e) => setInitialChargeTime(e.target.value)}
+                              disabled={packageSectionLocked}
+                              className="h-9 text-sm"
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs sm:text-sm">Transaction receipt</Label>
+                          <input
+                            type="file"
+                            id="scellcareInitialReceipt"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            className="hidden"
+                            disabled={packageSectionLocked}
+                            onChange={async (e) => {
+                              const f = e.target.files?.[0] || null;
+                              setInitialChargeReceiptFile(f);
+                              setInitialChargeReceiptName(f?.name || "");
+                              if (f) {
+                                await handleReceiptUpload(f, "initial");
+                              }
+                            }}
+                          />
+                          <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="h-8 w-8 p-0"
-                              onClick={() => {
-                                setImagePreviewUrl(initialChargeReceiptLink);
-                                setShowImagePreview(true);
-                              }}
-                              title="View initial payment receipt"
+                              className="h-8 text-xs"
+                              disabled={packageSectionLocked}
+                              onClick={() => document.getElementById("scellcareInitialReceipt")?.click()}
                             >
-                              <Eye className="h-4 w-4" />
+                              <Upload className="h-3.5 w-3.5 mr-1.5" />
+                              Choose file
                             </Button>
-                          )}
+                            <div className="flex items-center gap-2 max-w-full">
+                              <span className="text-xs text-muted-foreground truncate max-w-full">
+                                {initialChargeReceiptName || (initialChargeReceiptLink ? "Receipt already on file" : "No file selected")}
+                              </span>
+                              {initialChargeMode === "ONLINE" && initialChargeReceiptLink && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 w-8 p-0"
+                                  onClick={() => {
+                                    setImagePreviewUrl(initialChargeReceiptLink);
+                                    setShowImagePreview(true);
+                                  }}
+                                  title="View initial payment receipt"
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    ) : null}
                   </div>
-                ) : null}
-              </div>
 
-              <div className="rounded-xl border border-primary/20 bg-card p-3 md:p-4 space-y-3 shadow-sm h-fit">
-                <Label className="font-semibold text-sm sm:text-base flex items-center justify-between pb-2 border-b">
-                  Doctor collection charges <span className="text-muted-foreground font-normal">(optional)</span>
-                </Label>
-                <RadioGroup
-                  value={doctorChargeMode || "__none__"}
-                  onValueChange={(v) => {
-                    const m = v === "__none__" ? "" : (v as "CASH" | "ONLINE");
-                    setDoctorChargeMode(m);
-                    if (m !== "ONLINE") {
-                      setDoctorChargeTxnId("");
-                      setDoctorChargeDate("");
-                      setDoctorChargeTime("");
-                      setDoctorChargeReceiptFile(null);
-                      setDoctorChargeReceiptName("");
-                    }
-                    if (m === "") {
-                      setDoctorChargeAmount("");
-                    }
-                  }}
-                  disabled={packageSectionLocked}
-                  className="space-y-2"
-                >
-                  <label className="flex items-center gap-2 cursor-pointer rounded-md border bg-background px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
-                    <RadioGroupItem value="__none__" id="doctor-charge-none" />
-                    <span className="text-sm">Not recorded</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer rounded-md border border-emerald-200/70 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/10 px-3 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
-                    <RadioGroupItem value="CASH" id="doctor-charge-cash" />
-                    <span className="text-sm">Cash</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer rounded-md border border-blue-200/70 dark:border-blue-800/70 bg-blue-50/40 dark:bg-blue-950/10 px-3 py-2 hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors">
-                    <RadioGroupItem value="ONLINE" id="doctor-charge-online" />
-                    <span className="text-sm">Online transaction</span>
-                  </label>
-                </RadioGroup>
-
-                {doctorChargeMode === "CASH" || doctorChargeMode === "ONLINE" ? (
-                  <div className="space-y-1 max-w-md rounded-lg border bg-muted/20 p-3">
-                    <Label className="text-xs sm:text-sm">
-                      Amount <span className="text-red-500">*</span>
+                  <div className="rounded-xl border border-primary/20 bg-card p-3 md:p-4 space-y-3 shadow-sm h-fit">
+                    <Label className="font-semibold text-sm sm:text-base flex items-center justify-between pb-2 border-b">
+                      Doctor collection charges <span className="text-muted-foreground font-normal">(optional)</span>
                     </Label>
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">₹</span>
-                      <Input
-                        type="number"
-                        value={doctorChargeAmount}
-                        onChange={(e) => {
-                          const nextValue = e.target.value.replace(/\D/g, "").slice(0, 12);
-                          if (wouldFinalPriceBecomeNonPositive(initialChargeAmount, nextValue)) {
-                            toast.error("Final price cannot become 0 or less.");
-                            setErrors((prev) => ({ ...prev, finalPrice: "Final amount cannot be 0 or less after deductions" }));
-                            return;
-                          }
-                          setDoctorChargeAmount(nextValue);
-                          clearError("finalPrice");
-                        }}
-                        disabled={packageSectionLocked}
-                        placeholder="0"
-                        className="pl-8 h-9 text-sm"
-                      />
-                    </div>
-                  </div>
-                ) : null}
+                    <RadioGroup
+                      value={doctorChargeMode || "__none__"}
+                      onValueChange={(v) => {
+                        const m = v === "__none__" ? "" : (v as "CASH" | "ONLINE");
+                        setDoctorChargeMode(m);
+                        if (m !== "ONLINE") {
+                          setDoctorChargeTxnId("");
+                          setDoctorChargeDate("");
+                          setDoctorChargeTime("");
+                          setDoctorChargeReceiptFile(null);
+                          setDoctorChargeReceiptName("");
+                        }
+                        if (m === "") {
+                          setDoctorChargeAmount("");
+                        }
+                      }}
+                      disabled={packageSectionLocked}
+                      className="space-y-2"
+                    >
+                      <label className="flex items-center gap-2 cursor-pointer rounded-md border bg-background px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors">
+                        <RadioGroupItem value="__none__" id="doctor-charge-none" />
+                        <span className="text-sm">Not recorded</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer rounded-md border border-emerald-200/70 dark:border-emerald-800/70 bg-emerald-50/40 dark:bg-emerald-950/10 px-3 py-2 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 transition-colors">
+                        <RadioGroupItem value="CASH" id="doctor-charge-cash" />
+                        <span className="text-sm">Cash</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer rounded-md border border-blue-200/70 dark:border-blue-800/70 bg-blue-50/40 dark:bg-blue-950/10 px-3 py-2 hover:bg-blue-50 dark:hover:bg-blue-950/20 transition-colors">
+                        <RadioGroupItem value="ONLINE" id="doctor-charge-online" />
+                        <span className="text-sm">Online transaction</span>
+                      </label>
+                    </RadioGroup>
 
-                {doctorChargeMode === "ONLINE" ? (
-                  <div className="rounded-lg border border-blue-200/50 dark:border-blue-800/40 bg-blue-50/30 dark:bg-blue-950/10 p-3 space-y-3">
-                    <div className="space-y-1">
-                      <Label className="text-xs sm:text-sm">
-                        Transaction ID <span className="text-red-500">*</span>
-                      </Label>
-                      <Input
-                        value={doctorChargeTxnId}
-                        onChange={(e) => setDoctorChargeTxnId(e.target.value)}
-                        placeholder="Transaction ID / UTR / Ref No."
-                        disabled={packageSectionLocked}
-                        className="h-9 text-sm"
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div className="space-y-1">
-                        <Label className="text-xs sm:text-sm">Date <span className="text-red-500">*</span></Label>
-                        <Input
-                          type="date"
-                          value={doctorChargeDate}
-                          onChange={(e) => setDoctorChargeDate(e.target.value)}
-                          max={new Date().toISOString().split("T")[0]}
-                          disabled={packageSectionLocked}
-                          className="h-9 text-sm"
-                        />
+                    {doctorChargeMode === "CASH" || doctorChargeMode === "ONLINE" ? (
+                      <div className="space-y-1 max-w-md rounded-lg border bg-muted/20 p-3">
+                        <Label className="text-xs sm:text-sm">
+                          Amount <span className="text-red-500">*</span>
+                        </Label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">₹</span>
+                          <Input
+                            type="number"
+                            value={doctorChargeAmount}
+                            onChange={(e) => {
+                              const nextValue = e.target.value.replace(/\D/g, "").slice(0, 12);
+                              if (wouldFinalPriceBecomeNonPositive(initialChargeAmount, nextValue)) {
+                                toast.error("Final price cannot become 0 or less.");
+                                setErrors((prev) => ({ ...prev, finalPrice: "Final amount cannot be 0 or less after deductions" }));
+                                return;
+                              }
+                              setDoctorChargeAmount(nextValue);
+                              clearError("finalPrice");
+                            }}
+                            disabled={packageSectionLocked}
+                            placeholder="0"
+                            className="pl-8 h-9 text-sm"
+                          />
+                        </div>
                       </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs sm:text-sm">Time <span className="text-red-500">*</span></Label>
-                        <Input
-                          type="time"
-                          value={doctorChargeTime}
-                          onChange={(e) => setDoctorChargeTime(e.target.value)}
-                          disabled={packageSectionLocked}
-                          className="h-9 text-sm"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs sm:text-sm">Transaction receipt</Label>
-                      <input
-                        type="file"
-                        id="scellcareDoctorReceipt"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        className="hidden"
-                        disabled={packageSectionLocked}
-                        onChange={async (e) => {
-                          const f = e.target.files?.[0] || null;
-                          setDoctorChargeReceiptFile(f);
-                          setDoctorChargeReceiptName(f?.name || "");
-                          if (f) {
-                            await handleReceiptUpload(f, "doctor");
-                          }
-                        }}
-                      />
-                      <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-8 text-xs"
-                          disabled={packageSectionLocked}
-                          onClick={() => document.getElementById("scellcareDoctorReceipt")?.click()}
-                        >
-                          <Upload className="h-3.5 w-3.5 mr-1.5" />
-                          Choose file
-                        </Button>
-                        <div className="flex items-center gap-2 max-w-full">
-                          <span className="text-xs text-muted-foreground truncate max-w-full">
-                            {doctorChargeReceiptName || (doctorChargeReceiptLink ? "Receipt already on file" : "No file selected")}
-                          </span>
-                          {doctorChargeMode === "ONLINE" && doctorChargeReceiptLink && (
+                    ) : null}
+
+                    {doctorChargeMode === "ONLINE" ? (
+                      <div className="rounded-lg border border-blue-200/50 dark:border-blue-800/40 bg-blue-50/30 dark:bg-blue-950/10 p-3 space-y-3">
+                        <div className="space-y-1">
+                          <Label className="text-xs sm:text-sm">
+                            Transaction ID <span className="text-red-500">*</span>
+                          </Label>
+                          <Input
+                            value={doctorChargeTxnId}
+                            onChange={(e) => setDoctorChargeTxnId(e.target.value)}
+                            placeholder="Transaction ID / UTR / Ref No."
+                            disabled={packageSectionLocked}
+                            className="h-9 text-sm"
+                          />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs sm:text-sm">Date <span className="text-red-500">*</span></Label>
+                            <Input
+                              type="date"
+                              value={doctorChargeDate}
+                              onChange={(e) => setDoctorChargeDate(e.target.value)}
+                              max={new Date().toISOString().split("T")[0]}
+                              disabled={packageSectionLocked}
+                              className="h-9 text-sm"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs sm:text-sm">Time <span className="text-red-500">*</span></Label>
+                            <Input
+                              type="time"
+                              value={doctorChargeTime}
+                              onChange={(e) => setDoctorChargeTime(e.target.value)}
+                              disabled={packageSectionLocked}
+                              className="h-9 text-sm"
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs sm:text-sm">Transaction receipt</Label>
+                          <input
+                            type="file"
+                            id="scellcareDoctorReceipt"
+                            accept=".pdf,.jpg,.jpeg,.png"
+                            className="hidden"
+                            disabled={packageSectionLocked}
+                            onChange={async (e) => {
+                              const f = e.target.files?.[0] || null;
+                              setDoctorChargeReceiptFile(f);
+                              setDoctorChargeReceiptName(f?.name || "");
+                              if (f) {
+                                await handleReceiptUpload(f, "doctor");
+                              }
+                            }}
+                          />
+                          <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
                             <Button
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="h-8 w-8 p-0"
-                              onClick={() => {
-                                setImagePreviewUrl(doctorChargeReceiptLink);
-                                setShowImagePreview(true);
-                              }}
-                              title="View doctor charge receipt"
+                              className="h-8 text-xs"
+                              disabled={packageSectionLocked}
+                              onClick={() => document.getElementById("scellcareDoctorReceipt")?.click()}
                             >
-                              <Eye className="h-4 w-4" />
+                              <Upload className="h-3.5 w-3.5 mr-1.5" />
+                              Choose file
                             </Button>
-                          )}
+                            <div className="flex items-center gap-2 max-w-full">
+                              <span className="text-xs text-muted-foreground truncate max-w-full">
+                                {doctorChargeReceiptName || (doctorChargeReceiptLink ? "Receipt already on file" : "No file selected")}
+                              </span>
+                              {doctorChargeMode === "ONLINE" && doctorChargeReceiptLink && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="h-8 w-8 p-0"
+                                  onClick={() => {
+                                    setImagePreviewUrl(doctorChargeReceiptLink);
+                                    setShowImagePreview(true);
+                                  }}
+                                  title="View doctor charge receipt"
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                              )}
+                            </div>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    ) : null}
                   </div>
-                ) : null}
-              </div>
-              </div>
+                </div>
+              )}
             </div>
 
             {packageType && (
@@ -4594,6 +4704,33 @@ const ScellCareWorkflow = () => {
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-primary">Remaining Amount:</span>
                           <span className="font-bold text-lg text-orange-600 dark:text-orange-400">₹{remainingAmountNum.toLocaleString("en-IN")}</span>
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
+                  {(() => {
+                    const leadPaymentType = (currentLead as any)?.payment_type;
+                    const emiDetails = (currentLead as any)?.emi_payment_details;
+                    
+                    if (leadPaymentType === "PAID_VIA_EMI" && emiDetails) {
+                      return (
+                        <div className="pt-3 mt-3 border-t border-primary/20 space-y-2">
+                          <p className="font-semibold text-sm text-primary">EMI Details:</p>
+                          <div className="grid grid-cols-2 gap-2 text-sm">
+                            <div>
+                              <span className="text-muted-foreground">Amount:</span>
+                              <span className="font-medium ml-2">₹{Number(emiDetails.amount || 0).toLocaleString("en-IN")}</span>
+                            </div>
+                            <div>
+                              <span className="text-muted-foreground">Loan ID:</span>
+                              <span className="font-medium ml-2">{emiDetails.loan_id}</span>
+                            </div>
+                            <div className="col-span-2">
+                              <span className="text-muted-foreground">Date:</span>
+                              <span className="font-medium ml-2">{emiDetails.date}</span>
+                            </div>
+                          </div>
                         </div>
                       );
                     }
@@ -5288,14 +5425,31 @@ const ScellCareWorkflow = () => {
                         {hasError && <p className="text-sm text-red-500 mt-1">{errors[doc.key]}</p>}
                       </div>
                       {canNavigateToAgreement && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => navigate(`/scellcare/workflow/${id}/agreement`)}
-                          className="gap-2 w-full sm:w-auto"
-                        >
-                          {docData.uploaded ? 'Edit Agreement' : 'Sign Now'}
-                        </Button>
+                        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => navigate(`/scellcare/workflow/${id}/agreement`)}
+                            className="gap-2 w-full sm:w-auto"
+                          >
+                            {docData.uploaded ? 'Edit Agreement' : 'Sign Now'}
+                          </Button>
+                          {isAdmin && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={handleRegenerateAgreement}
+                              disabled={isGeneratingPDF}
+                              className="gap-2 w-full sm:w-auto text-amber-600 border-amber-600 hover:bg-amber-50"
+                            >
+                              {isGeneratingPDF ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                              ) : (
+                                "Regenerate Agreement"
+                              )}
+                            </Button>
+                          )}
+                        </div>
                       )}
                     </div>
                   );

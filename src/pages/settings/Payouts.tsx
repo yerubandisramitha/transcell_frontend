@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
@@ -90,16 +91,19 @@ export default function Payouts() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("SCELLCARE");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
-  const [openScellcareGroups, setOpenScellcareGroups] = useState<Record<string, boolean>>({});
+  const [openPayoutGroups, setOpenPayoutGroups] = useState<Record<string, boolean>>({});
   const [downloading, setDownloading] = useState(false);
 
-  const isScellcare = (category?: string) => String(category ?? "").toLowerCase() === "scellcare";
+  const isGroupedCategory = (category?: string) => {
+    const cat = String(category ?? "").toLowerCase();
+    return cat === "scellcare" || cat === "transvidhan";
+  };
   const getPaymentMode = (payout: { category?: string; payment_type?: string }) => {
     const category = String(payout.category ?? "").toUpperCase();
     const mode = payout.payment_type;
@@ -125,13 +129,19 @@ export default function Payouts() {
     return [] as Payout[];
   };
 
-  const getGroupKey = (payout: Payout) => String(payout.id ?? payout.payment_transaction_id ?? Math.random());
+  const getGroupKey = (payout: Payout) => {
+    const p: any = payout;
+    return String(p.id ?? p.payment_transaction_id ?? p.client_unique_id ?? Math.random());
+  };
 
   const getGroupSummary = (payout: Payout) => {
+    const p: any = payout;
     const children = getChildren(payout);
     const first: any = children[0] ?? {};
     const amount =
-      typeof payout.amount === "number"
+      typeof p.total_amount === "number"
+        ? p.total_amount
+        : typeof payout.amount === "number"
         ? payout.amount
         : children.reduce((acc, c: any) => acc + (typeof c?.amount === "number" ? c.amount : 0), 0);
 
@@ -139,20 +149,20 @@ export default function Payouts() {
       children,
       payment_transaction_id: payout.payment_transaction_id ?? first?.payment_transaction_id ?? (payout.id ? `#${payout.id}` : "-"),
       client_unique_id: payout.client_unique_id ?? first?.client_unique_id ?? "-",
-      createdAt: payout.createdAt ?? first?.createdAt ?? "",
+      createdAt: p._latestCreatedAt ?? payout.createdAt ?? first?.createdAt ?? "",
       amount,
-      payment_status: payout.payment_status ?? first?.payment_status ?? "-",
+      payment_status: payout.payment_status ?? first?.payment_status ?? "PAID",
       created_by_name: payout.created_by_name ?? first?.created_by_name ?? "-",
       created_by_role: (payout as any).created_by_role ?? first?.created_by_role ?? "-",
       category: payout.category ?? "SCELLCARE",
       payment_type: payout.payment_type ?? first?.payment_type ?? "ONLINE",
-      payment_stage: (payout as any).payment_stage ?? first?.payment_stage ?? "-",
+      payment_stage: (payout as any).payment_stage ?? first?.payment_stage ?? (payout.category === "TRANSVIDHAN" ? (payout as any).payment_package : "-"),
     };
   };
 
   const getViewPayoutId = (payout: Payout) => {
-    const sc = isScellcare(payout.category);
-    if (!sc) return payout.id;
+    const isGroup = isGroupedCategory(payout.category);
+    if (!isGroup) return payout.id;
     const children = getChildren(payout);
     return (children[0]?.id ?? payout.id) as any;
   };
@@ -189,6 +199,7 @@ export default function Payouts() {
   }, []);
   
   const isAccounts = userRole === "ACCOUNTS" || userRole === "Accounts";
+  const isScellcareRole = userRole === "SCELLCARE" || userRole === "Scellcare" || userRole === "SCELLCARE_LEAD";
 
   useEffect(() => {
     // If URL already has date filters but dateRange state hasn't been initialised yet,
@@ -406,6 +417,20 @@ export default function Payouts() {
         </Card>
       </div>
 
+      {/* Category Tabs */}
+      <Tabs value={categoryFilter} onValueChange={setCategoryFilter} className="w-full">
+        <TabsList className={`grid w-full lg:w-[600px] ${isScellcareRole ? "grid-cols-1 lg:w-[150px]" : "grid-cols-4"}`}>
+          <TabsTrigger value="SCELLCARE">Scellcare</TabsTrigger>
+          {!isScellcareRole && (
+            <>
+              <TabsTrigger value="PREGEN">Pregen</TabsTrigger>
+              <TabsTrigger value="TRANSVIDHAN">Transvidan</TabsTrigger>
+              <TabsTrigger value="CELL">Cell</TabsTrigger>
+            </>
+          )}
+        </TabsList>
+      </Tabs>
+
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
         <div className="flex-1 relative">
@@ -427,23 +452,6 @@ export default function Payouts() {
             </button>
           )}
         </div>
-        <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger className="w-full sm:w-[180px] h-9 sm:h-10 text-sm">
-            <SelectValue placeholder="Category" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            <SelectItem value="SCELLCARE">SCELLCARE</SelectItem>
-            <SelectItem value="PREGEN">PREGEN</SelectItem>
-            <SelectItem value="TRANSVIDHAN">TRANSVIDHAN</SelectItem>
-            <SelectItem value="CELL">CELL</SelectItem>
-            {/* {availableCategories.map((category) => (
-              <SelectItem key={category} value={category}>
-                {category}
-              </SelectItem>
-            ))} */}
-          </SelectContent>
-        </Select>
         {/* <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-full sm:w-[180px] h-9 sm:h-10 text-sm">
             <SelectValue placeholder="Status" />
@@ -491,7 +499,9 @@ export default function Payouts() {
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Date</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Amount</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Payment Mode</th>
-                      <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Payment Stage</th>
+                      <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">
+                        {categoryFilter === "TRANSVIDHAN" ? "Package" : "Payment Stage"}
+                      </th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Category</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Status</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Created By</th>
@@ -500,28 +510,32 @@ export default function Payouts() {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {payouts.map((payout) => {
-                      const groupKey = getGroupKey(payout);
-                      const sc = isScellcare(payout.category);
-                      const summary = sc ? getGroupSummary(payout) : null;
-                      // Only show collapsible group when there are more than 1 record
-                      const hasChildren = sc && (summary?.children?.length ?? 0) > 1;
-                      const isOpen = !!openScellcareGroups[groupKey];
+                      {payouts.map((payout) => {
+                        const groupKey = getGroupKey(payout);
+                        const isGroup = isGroupedCategory(payout.category);
+                        const summary = isGroup ? getGroupSummary(payout) : null;
+                        // Only show collapsible group when there are more than 1 record
+                        const hasChildren = isGroup && (summary?.children?.length ?? 0) > 1;
+                        const isOpen = !!openPayoutGroups[groupKey];
 
-                      if (hasChildren && summary) {
+                      if (isGroup && summary) {
                         return (
                           <>
                             <tr key={`scellcare-${groupKey}`} className="hover:bg-muted/30 transition-colors">
                               <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm font-medium text-foreground">
-                                <button
-                                  type="button"
-                                  onClick={() => setOpenScellcareGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }))}
-                                  className="inline-flex items-center gap-2 hover:underline"
-                                >
-                                  {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                                  <span className="truncate">{summary.payment_transaction_id}</span>
-                                  <Badge variant="outline" className="text-[10px]">{summary.children.length} records</Badge>
-                                </button>
+                                  {hasChildren ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => setOpenPayoutGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }))}
+                                      className="inline-flex items-center gap-2 hover:underline"
+                                    >
+                                      {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                                      <span className="truncate">{summary.payment_transaction_id}</span>
+                                      <Badge variant="outline" className="text-[10px]">{summary.children.length} records</Badge>
+                                    </button>
+                                  ) : (
+                                    <span className="truncate">{summary.payment_transaction_id}</span>
+                                  )}
                               </td>
                               <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
                                 {summary.client_unique_id}
@@ -542,7 +556,7 @@ export default function Payouts() {
                                 {getPaymentMode(summary)}
                               </td>
                               <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
-                                {getPaymentStage(summary as any)}
+                                {summary.payment_stage}
                               </td>
                               <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm">
                                 <Badge variant="outline" className="text-xs">{summary.category}</Badge>
@@ -566,9 +580,9 @@ export default function Payouts() {
                                 </Link>
                               </td>
                             </tr>
-                            {isOpen && (
-                              <tr key={`scellcare-${groupKey}-children`} className="bg-muted/10">
-                                <td colSpan={10} className="px-4 lg:px-6 py-3 lg:py-4">
+                            {isOpen && hasChildren && (
+                              <tr key={`${payout.category}-${groupKey}-children`} className="bg-muted/10">
+                                <td colSpan={11} className="px-4 lg:px-6 py-3 lg:py-4">
                                   <div className="rounded-lg border bg-background p-2 lg:p-3 shadow-sm">
                                     <div className="overflow-x-auto">
                                       <table className="w-full min-w-[900px]">
@@ -657,7 +671,7 @@ export default function Payouts() {
                             {getPaymentMode(payout)}
                           </td>
                           <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm text-muted-foreground">
-                            {getPaymentStage(payout)}
+                            {categoryFilter === "TRANSVIDHAN" ? ((payout as any).payment_package || "-") : getPaymentStage(payout)}
                           </td>
                           <td className="px-4 lg:px-6 py-3 lg:py-4 text-xs sm:text-sm">
                             <Badge variant="outline" className="text-xs">{payout.category || "-"}</Badge>
@@ -704,34 +718,40 @@ export default function Payouts() {
           <div className="lg:hidden space-y-3">
             {payouts.map((payout) => {
               const groupKey = getGroupKey(payout);
-              const sc = isScellcare(payout.category);
-              const summary = sc ? getGroupSummary(payout) : null;
+              const isGroup = isGroupedCategory(payout.category);
+              const summary = isGroup ? getGroupSummary(payout) : null;
               // Only show collapsible group when there are more than 1 record
-              const hasChildren = sc && (summary?.children?.length ?? 0) > 1;
-              const isOpen = !!openScellcareGroups[groupKey];
+              const hasChildren = isGroup && (summary?.children?.length ?? 0) > 1;
+              const isOpen = !!openPayoutGroups[groupKey];
 
-              if (hasChildren && summary) {
+              if (isGroup && summary) {
                 return (
-                  <Card key={`scellcare-${groupKey}`}>
+                  <Card key={`${payout.category}-${groupKey}`}>
                     <CardContent className="p-3 sm:p-4">
                       <div className="space-y-2 sm:space-y-3">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
-                            <button
-                              type="button"
-                              onClick={() => setOpenScellcareGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }))}
-                              className="w-full text-left"
-                            >
-                              <div className="flex items-center gap-2">
-                                {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                                <h3 className="font-semibold text-sm sm:text-base text-foreground truncate">
-                                  {summary.payment_transaction_id}
-                                </h3>
-                                <Badge variant="outline" className="text-[10px] sm:text-xs shrink-0">
-                                  {summary.children.length} records
-                                </Badge>
-                              </div>
-                            </button>
+                            {hasChildren ? (
+                              <button
+                                type="button"
+                                onClick={() => setOpenPayoutGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }))}
+                                className="w-full text-left"
+                              >
+                                <div className="flex items-center gap-2">
+                                  {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                                  <h3 className="font-semibold text-sm sm:text-base text-foreground truncate">
+                                    {summary.payment_transaction_id}
+                                  </h3>
+                                  <Badge variant="outline" className="text-[10px] sm:text-xs shrink-0">
+                                    {summary.children.length} records
+                                  </Badge>
+                                </div>
+                              </button>
+                            ) : (
+                              <h3 className="font-semibold text-sm sm:text-base text-foreground truncate">
+                                {summary.payment_transaction_id}
+                              </h3>
+                            )}
                             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 sm:mt-1 flex items-center gap-1">
                               <CalendarIcon className="h-3 w-3 shrink-0" />
                               {formatDate(summary.createdAt)} • {formatTime(summary.createdAt)}
@@ -756,8 +776,10 @@ export default function Payouts() {
                             <span className="font-medium">{getPaymentMode(summary)}</span>
                           </div>
                           <div className="flex justify-between items-center">
-                            <span className="text-muted-foreground">Payment Stage:</span>
-                            <span className="font-medium">{getPaymentStage(summary as any)}</span>
+                            <span className="text-muted-foreground">
+                              {categoryFilter === "TRANSVIDHAN" ? "Package:" : "Payment Stage:"}
+                            </span>
+                            <span className="font-medium">{summary.payment_stage}</span>
                           </div>
                           <div className="flex justify-between items-center">
                             <span className="text-muted-foreground">Created By:</span>
@@ -776,7 +798,7 @@ export default function Payouts() {
                           </div>
                         </div>
 
-                        {isOpen && (
+                        {isOpen && hasChildren && (
                           <div className="pt-2 border-t space-y-2">
                             {summary.children.map((child: any, idx: number) => (
                               <div key={child?.id ?? `${groupKey}-${idx}`} className="rounded-md border p-2 bg-muted/10">

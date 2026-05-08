@@ -256,97 +256,99 @@ export default function ScellCare() {
           </Select>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
-          <div className="relative w-full sm:w-[250px]">
-            <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="w-full justify-start text-left font-normal pr-8"
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {dateRange?.from ? (
-                    dateRange.to ? (
-                      <>
-                        {format(dateRange.from, "LLL dd, y")} -{" "}
-                        {format(dateRange.to, "LLL dd, y")}
-                      </>
+        {userRole !== "SCELLCARE_LEAD" && (
+          <div className="flex flex-col sm:flex-row gap-2 w-full lg:w-auto">
+            <div className="relative w-full sm:w-[250px]">
+              <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left font-normal pr-8"
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {dateRange?.from ? (
+                      dateRange.to ? (
+                        <>
+                          {format(dateRange.from, "LLL dd, y")} -{" "}
+                          {format(dateRange.to, "LLL dd, y")}
+                        </>
+                      ) : (
+                        format(dateRange.from, "LLL dd, y")
+                      )
                     ) : (
-                      format(dateRange.from, "LLL dd, y")
-                    )
-                  ) : (
-                    <span>Pick a date range</span>
-                  )}
+                      <span>Pick a date range</span>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    initialFocus
+                    mode="range"
+                    defaultMonth={dateRange?.from}
+                    selected={dateRange}
+                    onSelect={setDateRange}
+                    numberOfMonths={1}
+                    disabled={(date) => date > new Date()}
+                  />
+                </PopoverContent>
+              </Popover>
+              {dateRange?.from && dateRange?.to && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDateRange(undefined);
+                    setCurrentPage(1);
+                  }}
+                >
+                  <X className="h-4 w-4" />
                 </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar
-                  initialFocus
-                  mode="range"
-                  defaultMonth={dateRange?.from}
-                  selected={dateRange}
-                  onSelect={setDateRange}
-                  numberOfMonths={1}
-                  disabled={(date) => date > new Date()}
-                />
-              </PopoverContent>
-            </Popover>
-            {dateRange?.from && dateRange?.to && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDateRange(undefined);
-                  setCurrentPage(1);
-                }}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-9 sm:h-10 text-xs sm:text-sm"
-            disabled={downloading}
-            onClick={async () => {
-              try {
-                setDownloading(true);
-                const filters = buildBaseFilters();
-                const res: any = await (dispatch(
-                  downloadScellcareLeadsCsv(filters) as any
-                ) as Promise<any>);
+              )}
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 sm:h-10 text-xs sm:text-sm"
+              disabled={downloading}
+              onClick={async () => {
+                try {
+                  setDownloading(true);
+                  const filters = buildBaseFilters();
+                  const res: any = await (dispatch(
+                    downloadScellcareLeadsCsv(filters) as any
+                  ) as Promise<any>);
 
-                const url = res?.data?.url;
-                if (!url) {
-                  toast.error(res?.meta?.message || "CSV URL not found in response.");
-                  return;
+                  const url = res?.data?.url;
+                  if (!url) {
+                    toast.error(res?.meta?.message || "CSV URL not found in response.");
+                    return;
+                  }
+
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "";
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                } catch (err: any) {
+                  toast.error(err?.message || "Failed to download CSV");
+                } finally {
+                  setDownloading(false);
                 }
-
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = "";
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-              } catch (err: any) {
-                toast.error(err?.message || "Failed to download CSV");
-              } finally {
-                setDownloading(false);
-              }
-            }}
-          >
-            {downloading ? (
-              <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 animate-spin" />
-            ) : (
-              <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
-            )}
-            Download CSV
-          </Button>
-        </div>
+              }}
+            >
+              {downloading ? (
+                <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+              )}
+              Download CSV
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Loading State */}
@@ -387,27 +389,27 @@ export default function ScellCare() {
             <table className="w-full min-w-[1200px]">
               <thead className="bg-primary/10 border-b">
                 <tr>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead ID</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Client ID</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Mother Name</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Email</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Mobile</th>
-                  {/* <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Age</th> */}
-                  {/* <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Address</th> */}
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Hospital Name</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead Created By</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Created By Role</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead Follow-up Date</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Lead Type</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Direct Enrollment</th>
-                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground">Stage</th>
-                  <th className="px-6 py-4 text-center text-sm font-semibold text-foreground">Actions</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Lead ID</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Client ID</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Mother Name</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Email</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Mobile</th>
+                  {/* <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Age</th> */}
+                  {/* <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Address</th> */}
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Hospital Name</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Lead Created By</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Created By Role</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Lead Follow-up Date</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Lead Type</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Direct Enrollment</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold text-foreground whitespace-nowrap">Stage</th>
+                  <th className="px-6 py-4 text-center text-sm font-semibold text-foreground whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {filteredLeads.map((lead) => (
                   <tr key={lead.id || lead._id || lead.lead_unique_id} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-6 py-4 text-sm text-muted-foreground">{lead.lead_unique_id || "N/A"}</td>
+                    <td className="px-6 py-4 text-sm text-muted-foreground whitespace-nowrap">{lead.lead_unique_id || "N/A"}</td>
                     <td className="px-6 py-4 text-sm text-muted-foreground whitespace-nowrap">
                       {lead.client_unique_id || "N/A"}
                     </td>
