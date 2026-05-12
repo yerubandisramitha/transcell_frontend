@@ -99,14 +99,27 @@ const ScellCareWorkflow = () => {
 
   const hasRemainingPaymentDue = useMemo(() => {
     const paymentType = (currentLead as any)?.payment_type;
-    return paymentType === "PARTIAL_PAYMENT" && remainingAmountValue > 0;
+    const paymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
+
+    // For Partial Payment, check the remaining_amount field
+    if (paymentType === "PARTIAL_PAYMENT") {
+      return remainingAmountValue > 0;
+    }
+
+    // For Pay Later, the remaining_amount field might be missing/0; check status
+    if (paymentType === "PAY_LATER") {
+      return paymentStatus !== "PAID";
+    }
+
+    return false;
   }, [currentLead, remainingAmountValue]);
 
   const handleViewReportClick = async () => {
     if (!reportLink) return;
+    const paymentStatus = (currentLead as any)?.payment_status || "NOT-PAID";
     // Show remaining-payment blocking popup only for ScellCare Lead.
     // Other roles can still view the report link.
-    if (isScellcareLead && hasRemainingPaymentDue) {
+    if (isScellcareLead && (hasRemainingPaymentDue || paymentStatus !== "PAID")) {
       setShowRemainingPaymentDialog(true);
       return;
     }
@@ -156,6 +169,8 @@ const ScellCareWorkflow = () => {
       return null;
     }
   }, []);
+
+  console.log("user role", userRole);
   const currentUserId = useMemo(() => {
     try {
       const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
@@ -222,8 +237,12 @@ const ScellCareWorkflow = () => {
   const isDirectEnrollmentLead = !!(currentLead as any)?.is_direct_enrollment;
   const canUseDirectEnrollmentPaymentOptions =
     isDirectEnrollmentLead && (isScellcareLead || isSalesExecutive || isAdmin);
+
+    console.log("canUseDirectEnrollmentPaymentOptions", canUseDirectEnrollmentPaymentOptions);
   const shouldShowOnlyDirectEnrollmentPaymentOptionsForRole =
     isDirectEnrollmentLead && !isScellcareLead && (isSalesExecutive || isAdmin);
+
+    console.log("shouldShowOnlyDirectEnrollmentPaymentOptionsForRole", shouldShowOnlyDirectEnrollmentPaymentOptionsForRole);
 
   // Update completion states when lead loads
   useEffect(() => {
@@ -4741,7 +4760,7 @@ const ScellCareWorkflow = () => {
             </div>
 
             {(() => {
-              if (isSalesExecutive) {
+              if (isSalesExecutive && !isDirectEnrollmentLead) {
                 return null;
               }
               const leadPaymentType = (currentLead as any)?.payment_type;
@@ -4765,9 +4784,9 @@ const ScellCareWorkflow = () => {
                   hasRemainingAmount) ||
                 isPayLaterDirectEnrollmentRemaining
               ) {
-                // Only ScellCare Lead can act on remaining payment here.
-                // Admin and other roles should only see payment summary.
-                if (!isScellcareLead) {
+                // For direct enrollment, allow Admin and Sales Executive to see/act on remaining payment.
+                // Otherwise, only ScellCare Lead can act here.
+                if (!isScellcareLead && !isDirectEnrollmentLead) {
                   return null;
                 }
                 const finalPriceNum = Number(finalPrice || 0);
