@@ -860,14 +860,14 @@ const ScellCareWorkflow = () => {
     return Number.isFinite(amt) && amt > 0 ? amt : 0;
   }, [doctorChargeMode, doctorChargeAmount]);
 
-  const wouldFinalPriceBecomeNonPositive = (nextInitialAmount: string, nextDoctorAmount: string) => {
+  const wouldRemainingBecomeNegative = (nextInitialAmount: string, nextDoctorAmount: string) => {
     const negotiatedBase =
       finalPrice !== ""
         ? Number(finalPrice || 0)
         : selectedPackageAmount != null
           ? Number(selectedPackageAmount)
           : 0;
-    if (!Number.isFinite(negotiatedBase) || negotiatedBase <= 0) return false;
+    if (!Number.isFinite(negotiatedBase) || negotiatedBase < 0) return false;
     const parsedInitial =
       (initialChargeMode === "CASH" || initialChargeMode === "ONLINE")
         ? Number(nextInitialAmount || 0)
@@ -876,7 +876,7 @@ const ScellCareWorkflow = () => {
       (doctorChargeMode === "CASH" || doctorChargeMode === "ONLINE")
         ? Number(nextDoctorAmount || 0)
         : 0;
-    return negotiatedBase - parsedInitial - parsedDoctor <= 0;
+    return negotiatedBase - parsedInitial - parsedDoctor < 0;
   };
 
   // Auto-compute final price (negotiated price) from selected package amount when not manually edited.
@@ -938,7 +938,7 @@ const ScellCareWorkflow = () => {
       const shouldShowDeductionError =
         selectedPackageAmount !== undefined &&
         hasAnyChargeMode &&
-        computedAfterDeductions <= 0;
+        computedAfterDeductions < 0;
 
       if (shouldShowDeductionError) {
         next.finalPrice = deductionError;
@@ -1287,9 +1287,10 @@ const ScellCareWorkflow = () => {
         Number.isFinite(leadRemainingNumRaw) && leadRemainingNumRaw > 0
           ? leadRemainingNumRaw
           : Number(finalPrice || 0);
-      const isRemainingPayment = leadPaymentStatus === "PARTIALLY_PAID" && 
-                                  leadPaymentType === "PARTIAL_PAYMENT" && 
-                                  (currentLead as any)?.remaining_amount > 0;
+      const isRemainingPayment = 
+        (leadPaymentStatus === "PARTIALLY_PAID" || leadPaymentStatus === "PAID") && 
+        (leadPaymentType === "PARTIAL_PAYMENT" || leadPaymentType === "PAID_VIA_EMI") && 
+        (currentLead as any)?.remaining_amount > 0;
       const isPayLaterRemainingPayment =
         !!(currentLead as any)?.is_direct_enrollment &&
         leadPaymentType === "PAY_LATER" &&
@@ -1364,7 +1365,8 @@ const ScellCareWorkflow = () => {
                     : (paymentType === "full" ? "FULL_PAYMENT" : "PARTIAL_PAYMENT");
                   
                   const updatePayload: any = {
-                    payment_type: paymentTypeValue,
+                    // Only include payment_type if it's missing from the current lead
+                    ...(!leadPaymentType ? { payment_type: paymentTypeValue } : {}),
                   };
                   const leadStatus = (currentLead as any)?.status;
                   const leadStageIndex = stageOrder.indexOf(leadStatus);
@@ -1464,8 +1466,9 @@ const ScellCareWorkflow = () => {
         documentsStageIndex !== -1 && (leadStageIndex === -1 || leadStageIndex < documentsStageIndex);
 
       const totalAmount = Number(finalPrice || 0);
+      const existingPaymentType = (currentLead as any)?.payment_type;
       const updatePayload: any = {
-        payment_type: "PAY_LATER",
+        ...(!existingPaymentType ? { payment_type: "PAY_LATER" } : {}),
         payment_status: "NOT-PAID",
         // paid_amount: 0,
         // remaining_amount: totalAmount,
@@ -1526,13 +1529,30 @@ const ScellCareWorkflow = () => {
       const canMoveToDocuments =
         documentsStageIndex !== -1 && (leadStageIndex === -1 || leadStageIndex < documentsStageIndex);
 
+      const packageAmountRequested = Number(
+        (currentLead as any)?.package_amount_requested ??
+        finalPrice ??
+        0
+      );
+      const currentRemaining = (currentLead as any)?.remaining_amount;
+      const baseAmount =
+        currentRemaining !== undefined &&
+        currentRemaining !== null &&
+        Number(currentRemaining) > 0
+          ? Number(currentRemaining)
+          : packageAmountRequested;
+
+      const emiAmtNum = Number(emiAmount);
+      const newRemainingAmount = Math.max(0, baseAmount - emiAmtNum);
+
+      const existingPaymentType = (currentLead as any)?.payment_type;
       const updatePayload: any = {
-        payment_type: "PAID_VIA_EMI",
-        payment_status: "PAID",
-        paid_amount: Number(emiAmount),
-        remaining_amount: 0,
+        ...(!existingPaymentType ? { payment_type: "PAID_VIA_EMI" } : {}),
+        payment_status: newRemainingAmount === 0 ? "PAID" : "PARTIALLY_PAID",
+        paid_amount: emiAmtNum,
+        remaining_amount: newRemainingAmount,
         emi_payment_details: {
-          amount: Number(emiAmount),
+          amount: emiAmtNum,
           loan_id: emiLoanId.trim(),
           date: emiDate,
         },
@@ -1545,7 +1565,7 @@ const ScellCareWorkflow = () => {
       await (dispatch(updateScellcareLead(id, updatePayload)) as any);
       setPaymentCompleted(true);
       setCurrentLead((prev) => (prev ? ({ ...prev, ...updatePayload } as any) : prev));
-      setRemainingAmount("0");
+      setRemainingAmount(String(newRemainingAmount));
 
       setTimeout(() => {
         documentsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -2346,7 +2366,11 @@ const ScellCareWorkflow = () => {
       if (mode !== "ONLINE") return null;
       if (!txn.trim()) return `${label}: transaction ID is required for online payment.`;
       if (!date || !time) return `${label}: transaction date and time are required for online payment.`;
-      if (!amount.trim() || Number(amount) <= 0) return `${label}: amount is required for online payment.`;
+      const amtNum = Number(amount || 0);
+      const negotiatedBase = Number(finalPrice || 0);
+      if (!amount.trim() || (amtNum <= 0 && negotiatedBase > 0)) {
+        return `${label}: amount is required and must be greater than 0 for online payment.`;
+      }
       return null;
     };
     const validateCash = (
@@ -2355,7 +2379,11 @@ const ScellCareWorkflow = () => {
       amount: string,
     ): string | null => {
       if (mode !== "CASH") return null;
-      if (!amount.trim() || Number(amount) <= 0) return `${label}: amount is required for cash payment.`;
+      const amtNum = Number(amount || 0);
+      const negotiatedBase = Number(finalPrice || 0);
+      if (!amount.trim() || (amtNum <= 0 && negotiatedBase > 0)) {
+        return `${label}: amount is required and must be greater than 0 for cash payment.`;
+      }
       return null;
     };
 
@@ -2461,16 +2489,8 @@ const ScellCareWorkflow = () => {
     if (!packageType) {
       newErrors.packageType = "Package type is required";
     }
-    const effectiveFinalFromDeductions =
-      Number(selectedPackageAmount ?? 0) - initialChargeDeduction - doctorChargeDeduction;
-    if (
-      selectedPackageAmount !== undefined &&
-      (initialChargeMode === "CASH" || initialChargeMode === "ONLINE" || doctorChargeMode === "CASH" || doctorChargeMode === "ONLINE") &&
-      effectiveFinalFromDeductions <= 0
-    ) {
-      newErrors.finalPrice = "Final amount cannot be 0 or less after deductions";
-    }
-    if (!finalPrice || Number(finalPrice) <= 0) {
+    const finalPriceNum = Number(finalPrice || 0);
+    if (finalPrice === "" || isNaN(finalPriceNum) || finalPriceNum < 0) {
       newErrors.finalPrice = "Valid final price is required";
     }
 
@@ -2517,17 +2537,8 @@ const ScellCareWorkflow = () => {
     if (!packageType) {
       newErrors.packageType = "Package type is required";
     }
-    const effectiveFinalFromDeductions =
-      Number(selectedPackageAmount ?? 0) - initialChargeDeduction - doctorChargeDeduction;
-    if (
-      selectedPackageAmount !== undefined &&
-      (initialChargeMode === "CASH" || initialChargeMode === "ONLINE" || doctorChargeMode === "CASH" || doctorChargeMode === "ONLINE") &&
-      effectiveFinalFromDeductions <= 0
-    ) {
-      newErrors.finalPrice = "Final amount cannot be 0 or less after deductions";
-    }
     const finalPriceNum = Number(finalPrice || 0);
-    if (!finalPrice || finalPriceNum <= 0) {
+    if (finalPrice === "" || isNaN(finalPriceNum) || finalPriceNum < 0) {
       newErrors.finalPrice = "Valid final price is required";
     } else if (selectedPackageAmount !== undefined && finalPriceNum > Number(selectedPackageAmount)) {
       newErrors.finalPrice = "Amount cannot be greater than the package amount";
@@ -2559,10 +2570,15 @@ const ScellCareWorkflow = () => {
       );
 
       const updatePayload: any = {
-        status: "Payment",
+        status: remainingAfterCharges === 0 ? "Documents" : "Payment",
         remaining_amount: remainingAfterCharges,
         ...optionalCharges,
       };
+
+      if (remainingAfterCharges === 0) {
+        updatePayload.payment_status = "PAID";
+        updatePayload.payment_type = "EARLY_PAYMENT";
+      }
 
       // Only include fields if they're missing from the current lead
       if (!hasPaymentPackage) {
@@ -3938,7 +3954,7 @@ const ScellCareWorkflow = () => {
                       approvalStatus === "pending" &&
                       selectedPackageAmount !== undefined &&
                       finalPrice !== "" &&
-                      finalPriceNum > 0 &&
+                      finalPriceNum >= 0 &&
                       priceEdited &&
                       finalPriceNum < packageAmountNum &&
                       finalPriceNum < 10000 &&
@@ -4054,9 +4070,9 @@ const ScellCareWorkflow = () => {
                             value={initialChargeAmount}
                             onChange={(e) => {
                               const nextValue = e.target.value.replace(/\D/g, "").slice(0, 12);
-                              if (wouldFinalPriceBecomeNonPositive(nextValue, doctorChargeAmount)) {
-                                toast.error("Final price cannot become 0 or less.");
-                                setErrors((prev) => ({ ...prev, finalPrice: "Final amount cannot be 0 or less after deductions" }));
+                              if (wouldRemainingBecomeNegative(nextValue, doctorChargeAmount)) {
+                                toast.error("Final price cannot become negative.");
+                                setErrors((prev) => ({ ...prev, finalPrice: "Final amount cannot be negative after deductions" }));
                                 return;
                               }
                               setInitialChargeAmount(nextValue);
@@ -4211,9 +4227,9 @@ const ScellCareWorkflow = () => {
                             value={doctorChargeAmount}
                             onChange={(e) => {
                               const nextValue = e.target.value.replace(/\D/g, "").slice(0, 12);
-                              if (wouldFinalPriceBecomeNonPositive(initialChargeAmount, nextValue)) {
-                                toast.error("Final price cannot become 0 or less.");
-                                setErrors((prev) => ({ ...prev, finalPrice: "Final amount cannot be 0 or less after deductions" }));
+                              if (wouldRemainingBecomeNegative(initialChargeAmount, nextValue)) {
+                                toast.error("Final price cannot become negative.");
+                                setErrors((prev) => ({ ...prev, finalPrice: "Final amount cannot be negative after deductions" }));
                                 return;
                               }
                               setDoctorChargeAmount(nextValue);
@@ -4392,7 +4408,7 @@ const ScellCareWorkflow = () => {
                       !packageCompleted &&
                       selectedPackageAmount !== undefined &&
                       finalPrice !== "" &&
-                      finalPriceNum > 0 &&
+                      finalPriceNum >= 0 &&
                       finalPriceNum <= packageAmountNum &&
                       !errors.finalPrice &&
                       (
@@ -4400,7 +4416,8 @@ const ScellCareWorkflow = () => {
                         (!hasAmtStatus && priceEdited && (finalPriceNum >= 10000 || finalPriceNum === packageAmountNum)) ||
                         (allowEditFlow && !priceEdited) ||
                         (allowEditFlow && finalPriceNum === packageAmountNum) ||
-                        (allowEditFlow && finalPriceNum >= 10000)
+                        (allowEditFlow && finalPriceNum >= 10000) ||
+                        (finalPriceNum === 0)
                       );
                     if (canProceedDirect) {
                       return (
@@ -4779,14 +4796,13 @@ const ScellCareWorkflow = () => {
               
               // Show remaining payment section if PARTIALLY_PAID + PARTIAL_PAYMENT + remaining_amount > 0
               if (
-                (leadPaymentStatus === "PARTIALLY_PAID" &&
-                  leadPaymentType === "PARTIAL_PAYMENT" &&
+                ((leadPaymentStatus === "PARTIALLY_PAID" || leadPaymentStatus === "PAID") &&
+                  (leadPaymentType === "PARTIAL_PAYMENT" || leadPaymentType === "PAID_VIA_EMI") &&
                   hasRemainingAmount) ||
                 isPayLaterDirectEnrollmentRemaining
               ) {
-                // For direct enrollment, allow Admin and Sales Executive to see/act on remaining payment.
-                // Otherwise, only ScellCare Lead can act here.
-                if (!isScellcareLead && !isDirectEnrollmentLead) {
+                // Pay Remaining Amount should show only for the scellcare_lead role
+                if (!isScellcareLead) {
                   return null;
                 }
                 const finalPriceNum = Number(finalPrice || 0);
