@@ -154,10 +154,10 @@ export default function ThreeStepProductRetrieval() {
     }
 
     // Prevent past dates for retrieval
-    if (retrievalDate < todayDate) {
-      toast.error("Retrieval date cannot be in the past.");
-      return;
-    }
+    // if (retrievalDate < todayDate) {
+    //   toast.error("Retrieval date cannot be in the past.");
+    //   return;
+    // }
 
     if (!deliveryHospitalDemographics.trim()) {
       toast.error("Delivery hospital details demographics is required.");
@@ -322,7 +322,7 @@ export default function ThreeStepProductRetrieval() {
                     value={retrievalDate}
                     onChange={(e) => setRetrievalDate(e.target.value)}
                     disabled={detailsLoading || isViewOnly}
-                    min={todayDate}
+                    /* min={todayDate} */
                     className="h-9 sm:h-10 text-sm"
                   />
                 </div>

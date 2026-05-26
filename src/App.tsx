@@ -51,6 +51,10 @@ import LoginMethod from "./pages/LoginMethod";
 import OTPVerify from "./pages/OTPVerify";
 import NotFound from "./pages/NotFound";
 import Settings from "./pages/Settings";
+import ListTerritoryManager from "./pages/settings/TerritoryManager/ListTerritoryManager";
+import CreateTerritoryManager from "./pages/settings/TerritoryManager/CreateTerritoryManager";
+import EditTerritoryManager from "./pages/settings/TerritoryManager/EditTerritoryManager";
+import ViewTerritoryManager from "./pages/settings/TerritoryManager/ViewTerritoryManager";
 import SalesExecutives from "./pages/settings/SalesExecutives";
 import CreateSalesExecutive from "./pages/settings/CreateSalesExecutive";
 import EditSalesExecutive from "./pages/settings/EditSalesExecutive";
@@ -123,7 +127,7 @@ const App = () => (
                     </ModuleGuard>
                   }
                 />
-                <Route path="/profile" element={<Profile />} />
+                <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                 <Route path="/profile/pregen" element={<ProfilePregen />} />
                 <Route path="/profile/pregen/edit" element={<ProfilePregenEdit />} />
                 <Route path="/profile/scellcare" element={<ProfileScellcare />} />
@@ -451,6 +455,10 @@ const App = () => (
                 <Route path="/transvidhan/patient-view/:id" element={<PatientView />} />
                 <Route path="/transvidhan/patient-edit/:id" element={<PatientEdit />} />
                 <Route path="/settings" element={<Settings />} />
+                <Route path="/settings/territory-managers" element={<ListTerritoryManager />} />
+                <Route path="/settings/territory-managers/create" element={<CreateTerritoryManager />} />
+                <Route path="/settings/territory-managers/:id/edit" element={<EditTerritoryManager />} />
+                <Route path="/settings/territory-managers/:id/view" element={<ViewTerritoryManager />} />
                 <Route path="/settings/sales-executives" element={<SalesExecutives />} />
                 <Route path="/settings/sales-executives/create" element={<CreateSalesExecutive />} />
                 <Route

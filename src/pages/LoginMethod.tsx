@@ -43,7 +43,7 @@ const LoginMethod = () => {
   const departments: Array<{ label: string; value: string }> = [
     { label: "Master", value: "MASTER" },
     { label: "Admin", value: "ADMIN" },
-    { label:"Pregen Admin", value: "PREGEN_ADMIN"},
+    { label: "Pregen Admin", value: "PREGEN_ADMIN" },
     { label: "Client-Scellcare", value: "SCELLCARE_LEAD" },
     { label: "Pregen", value: "PREGEN" },
     { label: "Sales head", value: "SALES_HEAD" },
@@ -56,6 +56,7 @@ const LoginMethod = () => {
     { label: "Pregen Technical", value: "PREGEN_TECHNICAL" },
     { label: "Transvidan Technical", value: "TRANSVIDAN_TECHNICAL" },
     { label: "Relationship Manager", value: "RELATIONSHIP_MANAGER" },
+    { label: "Territory Manager", value: "TERRITORY_MANAGER" },
   ];
 
   const handleSendOTP = async () => {
@@ -171,186 +172,186 @@ const LoginMethod = () => {
     <div className="min-h-screen flex flex-col bg-background p-4">
       <div className="flex flex-1 items-center justify-center">
         <Card className="w-full max-w-md p-8 space-y-6 shadow-lg">
-        <div className="text-center space-y-2">
-          <img
-            src="./transcellLogo.png"
-            alt="Transcell Biosciences"
-            className="h-10 w-auto mx-auto object-contain"
-          />
-          <p className="text-lg text-muted-foreground">Sign in to your account</p>
-        </div>
-
-        <div className="space-y-2 pt-4">
-          {/* Email Input Field */}
-          <div className="space-y-2 text-left">
-            <div className="flex justify-between items-center">
-              <Label htmlFor="email" className="text-muted-foreground">Email Address:</Label>
-              {otpSent && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOtpSent(false);
-                    setOtp("");
-                    setResendTimer(0);
-                  }}
-                  className="text-xs text-primary hover:underline"
-                >
-                  Change Email
-                </button>
-              )}
-            </div>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                id="email"
-                type="email"
-                placeholder="Enter your email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={otpSent && loginMethod === "otp"}
-                className="h-12 pl-10"
-              />
-            </div>
+          <div className="text-center space-y-2">
+            <img
+              src="./transcellLogo.png"
+              alt="Transcell Biosciences"
+              className="h-10 w-auto mx-auto object-contain"
+            />
+            <p className="text-lg text-muted-foreground">Sign in to your account</p>
           </div>
 
-          {/* Department Select Field */}
-          <div className="space-y-2 text-left">
-            <Label htmlFor="department" className="text-muted-foreground">Select Department</Label>
-            <Select value={department} onValueChange={setDepartment} disabled={otpSent && loginMethod === "otp"}>
-              <SelectTrigger className="h-12" disabled={otpSent && loginMethod === "otp"}>
-                <SelectValue placeholder="Select department" />
-              </SelectTrigger>
-              <SelectContent className="max-h-[250px] overflow-y-auto">
-                {departments.map((dept) => (
-                  <SelectItem key={dept.value} value={dept.value}>
-                    {dept.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Login Method Switch */}
-          <div className="space-y-2 text-left">
-            <div className="flex items-center justify-between">
-              <Label className="text-muted-foreground">Login Method:</Label>
-              <div className="flex items-center space-x-2">
-                <span className={`text-sm ${loginMethod === "otp" ? "text-primary" : "text-muted-foreground"}`}>OTP</span>
-                <Switch
-                  checked={loginMethod === "password"}
-                  onCheckedChange={(checked) => {
-                    setLoginMethod(checked ? "password" : "otp");
-                    setOtpSent(false);
-                    setOtp("");
-                    setPassword("");
-                    setResendTimer(0);
-                  }}
-                  disabled={isLoading}
-                />
-                <span className={`text-sm ${loginMethod === "password" ? "text-primary" : "text-muted-foreground"}`}>Password</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Password Input Field (Shows only when password method is selected) */}
-          {loginMethod === "password" && (
-            <div className="space-y-2 text-left">
-              <Label htmlFor="password" className="text-muted-foreground">Password:</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="Enter your password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handlePasswordLogin()}
-                  className="h-12 pl-10"
-                  disabled={isLoading}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* OTP Input Field (Shows only after OTP is sent and OTP method is selected) */}
-          {loginMethod === "otp" && otpSent && (
+          <div className="space-y-2 pt-4">
+            {/* Email Input Field */}
             <div className="space-y-2 text-left">
               <div className="flex justify-between items-center">
-                <Label htmlFor="otp" className="text-muted-foreground">Enter OTP:</Label>
-                <button
-                  type="button"
-                  onClick={handleResendOTP}
-                  disabled={resendTimer > 0 || isLoading}
-                  className="text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {resendTimer > 0 ? `Resend in ${resendTimer}s` : "Resend OTP"}
-                </button>
+                <Label htmlFor="email" className="text-muted-foreground">Email Address:</Label>
+                {otpSent && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpSent(false);
+                      setOtp("");
+                      setResendTimer(0);
+                    }}
+                    className="text-xs text-primary hover:underline"
+                  >
+                    Change Email
+                  </button>
+                )}
               </div>
               <div className="relative">
-                <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  id="otp"
-                  type="text"
-                  placeholder="Enter 6-digit OTP"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  onKeyDown={(e) => e.key === "Enter" && handleVerifyOTP()}
+                  id="email"
+                  type="email"
+                  placeholder="Enter your email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={otpSent && loginMethod === "otp"}
                   className="h-12 pl-10"
-                  maxLength={6}
                 />
               </div>
             </div>
-          )}
 
-          {/* Action Buttons and Keep Logged In Checkbox */}
-          <div className="flex items-center justify-between pt-4">
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="keep-logged-in"
-                checked={keepLoggedIn}
-                onCheckedChange={(checked) => setKeepLoggedIn(checked as boolean)}
-                disabled={loginMethod === "otp" && otpSent}
-              />
-              <label
-                htmlFor="keep-logged-in"
-                className={cn(
-                  "text-sm text-muted-foreground",
-                  loginMethod === "otp" && otpSent ? "cursor-not-allowed opacity-70" : "cursor-pointer"
-                )}
-              >
-                Keep me logged in
-              </label>
+            {/* Department Select Field */}
+            <div className="space-y-2 text-left">
+              <Label htmlFor="department" className="text-muted-foreground">Select Department</Label>
+              <Select value={department} onValueChange={setDepartment} disabled={otpSent && loginMethod === "otp"}>
+                <SelectTrigger className="h-12" disabled={otpSent && loginMethod === "otp"}>
+                  <SelectValue placeholder="Select department" />
+                </SelectTrigger>
+                <SelectContent className="max-h-[250px] overflow-y-auto">
+                  {departments.map((dept) => (
+                    <SelectItem key={dept.value} value={dept.value}>
+                      {dept.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
-            {loginMethod === "otp" ? (
-              !otpSent ? (
-                <Button
-                  onClick={handleSendOTP}
-                  disabled={!email || !department || isLoading}
-                  className="px-8 bg-primary hover:bg-primary/90"
+            {/* Login Method Switch */}
+            <div className="space-y-2 text-left">
+              <div className="flex items-center justify-between">
+                <Label className="text-muted-foreground">Login Method:</Label>
+                <div className="flex items-center space-x-2">
+                  <span className={`text-sm ${loginMethod === "otp" ? "text-primary" : "text-muted-foreground"}`}>OTP</span>
+                  <Switch
+                    checked={loginMethod === "password"}
+                    onCheckedChange={(checked) => {
+                      setLoginMethod(checked ? "password" : "otp");
+                      setOtpSent(false);
+                      setOtp("");
+                      setPassword("");
+                      setResendTimer(0);
+                    }}
+                    disabled={isLoading}
+                  />
+                  <span className={`text-sm ${loginMethod === "password" ? "text-primary" : "text-muted-foreground"}`}>Password</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Password Input Field (Shows only when password method is selected) */}
+            {loginMethod === "password" && (
+              <div className="space-y-2 text-left">
+                <Label htmlFor="password" className="text-muted-foreground">Password:</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handlePasswordLogin()}
+                    className="h-12 pl-10"
+                    disabled={isLoading}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* OTP Input Field (Shows only after OTP is sent and OTP method is selected) */}
+            {loginMethod === "otp" && otpSent && (
+              <div className="space-y-2 text-left">
+                <div className="flex justify-between items-center">
+                  <Label htmlFor="otp" className="text-muted-foreground">Enter OTP:</Label>
+                  <button
+                    type="button"
+                    onClick={handleResendOTP}
+                    disabled={resendTimer > 0 || isLoading}
+                    className="text-xs text-muted-foreground hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {resendTimer > 0 ? `Resend in ${resendTimer}s` : "Resend OTP"}
+                  </button>
+                </div>
+                <div className="relative">
+                  <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="otp"
+                    type="text"
+                    placeholder="Enter 6-digit OTP"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    onKeyDown={(e) => e.key === "Enter" && handleVerifyOTP()}
+                    className="h-12 pl-10"
+                    maxLength={6}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Action Buttons and Keep Logged In Checkbox */}
+            <div className="flex items-center justify-between pt-4">
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="keep-logged-in"
+                  checked={keepLoggedIn}
+                  onCheckedChange={(checked) => setKeepLoggedIn(checked as boolean)}
+                  disabled={loginMethod === "otp" && otpSent}
+                />
+                <label
+                  htmlFor="keep-logged-in"
+                  className={cn(
+                    "text-sm text-muted-foreground",
+                    loginMethod === "otp" && otpSent ? "cursor-not-allowed opacity-70" : "cursor-pointer"
+                  )}
                 >
-                  {isLoading ? "Sending OTP..." : "Send OTP"}
-                </Button>
+                  Keep me logged in
+                </label>
+              </div>
+
+              {loginMethod === "otp" ? (
+                !otpSent ? (
+                  <Button
+                    onClick={handleSendOTP}
+                    disabled={!email || !department || isLoading}
+                    className="px-8 bg-primary hover:bg-primary/90"
+                  >
+                    {isLoading ? "Sending OTP..." : "Send OTP"}
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={handleVerifyOTP}
+                    disabled={!otp || isLoading}
+                    className="px-8 bg-primary hover:bg-primary/90"
+                  >
+                    {isLoading ? "Verifying..." : "Verify & Login"}
+                  </Button>
+                )
               ) : (
                 <Button
-                  onClick={handleVerifyOTP}
-                  disabled={!otp || isLoading}
+                  onClick={handlePasswordLogin}
+                  disabled={!email || !password || !department || isLoading}
                   className="px-8 bg-primary hover:bg-primary/90"
                 >
-                  {isLoading ? "Verifying..." : "Verify & Login"}
+                  {isLoading ? "Logging in..." : "Login"}
                 </Button>
-              )
-            ) : (
-              <Button
-                onClick={handlePasswordLogin}
-                disabled={!email || !password || !department || isLoading}
-                className="px-8 bg-primary hover:bg-primary/90"
-              >
-                {isLoading ? "Logging in..." : "Login"}
-              </Button>
-            )}
+              )}
+            </div>
           </div>
-        </div>
         </Card>
       </div>
 

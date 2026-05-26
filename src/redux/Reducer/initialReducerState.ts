@@ -11,6 +11,23 @@ import type { MesenCollection } from "@/services/types/mesen";
 import type { NotificationItem } from "@/services/types";
 import type { PaginationInfo } from "@/components/DataTablePagination";
 import type { UserServerSettings } from "@/services/types/userServerSettings";
+import type { TerritoryManager } from "@/services/types";
+
+export interface TerritoryManagerState {
+  list: TerritoryManager[];
+  selected: TerritoryManager | null;
+  loading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+}
+
+export const initialTerritoryManagerState: TerritoryManagerState = {
+  list: [],
+  selected: null,
+  loading: false,
+  error: null,
+  pagination: null,
+};
 
 export interface HospitalState {
   list: Hospital[];

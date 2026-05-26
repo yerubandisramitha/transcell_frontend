@@ -33,10 +33,13 @@ import {
   type TransvidanCountSummaryState,
   initialNotificationState, 
   type NotificationState,
+  type NotificationState,
   initialUserServerSettingsState,
   type UserServerSettingsState,
   initialNotificationTemplateState,
-  type NotificationTemplateState
+  type NotificationTemplateState,
+  initialTerritoryManagerState,
+  type TerritoryManagerState
 } from "@/redux/Reducer/initialReducerState";
 import type { 
   HospitalActions, 
@@ -55,8 +58,10 @@ import type {
   PregenCountSummaryActions,
   TransvidanCountSummaryActions,
   NotificationActions,
+  NotificationActions,
   UserServerSettingsActions,
-  NotificationTemplateActions
+  NotificationTemplateActions,
+  TerritoryManagerActions
 } from "@/redux/Action/action";
 
 import {
@@ -240,7 +245,91 @@ import {
   NOTIFICATION_TEMPLATE_DELETE_REQUEST,
   NOTIFICATION_TEMPLATE_DELETE_SUCCESS,
   NOTIFICATION_TEMPLATE_DELETE_FAIL,
+  TERRITORY_MANAGER_LIST_REQUEST,
+  TERRITORY_MANAGER_LIST_SUCCESS,
+  TERRITORY_MANAGER_LIST_FAIL,
+  TERRITORY_MANAGER_DETAILS_REQUEST,
+  TERRITORY_MANAGER_DETAILS_SUCCESS,
+  TERRITORY_MANAGER_DETAILS_FAIL,
+  TERRITORY_MANAGER_CLEAR_SELECTED,
+  TERRITORY_MANAGER_CREATE_REQUEST,
+  TERRITORY_MANAGER_CREATE_SUCCESS,
+  TERRITORY_MANAGER_CREATE_FAIL,
+  TERRITORY_MANAGER_UPDATE_REQUEST,
+  TERRITORY_MANAGER_UPDATE_SUCCESS,
+  TERRITORY_MANAGER_UPDATE_FAIL,
+  TERRITORY_MANAGER_DELETE_REQUEST,
+  TERRITORY_MANAGER_DELETE_SUCCESS,
+  TERRITORY_MANAGER_DELETE_FAIL,
 } from "@/redux/Action/actionType";
+
+export function territoryManagerReducer(state: TerritoryManagerState = initialTerritoryManagerState, action: TerritoryManagerActions): TerritoryManagerState {
+  switch (action.type) {
+    case TERRITORY_MANAGER_LIST_REQUEST:
+      return { ...state, loading: true, error: null };
+    case TERRITORY_MANAGER_LIST_SUCCESS: {
+      const payload = action.payload as any;
+      const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      let normalizedPagination = null;
+      if (paginationSource) {
+        const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
+        const totalPages = paginationSource.total_pages ?? paginationSource.totalPages ?? 1;
+        const perPage = paginationSource.per_page ?? paginationSource.limit ?? 10;
+        const totalRows = paginationSource.total_rows ?? paginationSource.total ?? 0;
+        normalizedPagination = {
+          total: totalRows,
+          page: pageNo,
+          limit: perPage,
+          totalPages,
+          hasNextPage: pageNo < totalPages,
+          hasPrevPage: pageNo > 1,
+        };
+      }
+      return {
+        ...state,
+        loading: false,
+        list: Array.isArray(payload?.data) ? payload.data : [],
+        pagination: normalizedPagination,
+      };
+    }
+    case TERRITORY_MANAGER_LIST_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case TERRITORY_MANAGER_DETAILS_REQUEST:
+      return { ...state, loading: true, error: null, selected: null };
+    case TERRITORY_MANAGER_DETAILS_SUCCESS: {
+      const payload = action.payload as any;
+      return { ...state, loading: false, selected: payload.data };
+    }
+    case TERRITORY_MANAGER_DETAILS_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case TERRITORY_MANAGER_CLEAR_SELECTED:
+      return { ...state, selected: null };
+    case TERRITORY_MANAGER_CREATE_REQUEST:
+      return { ...state, error: null };
+    case TERRITORY_MANAGER_CREATE_SUCCESS: {
+      const payload = action.payload as any;
+      return { ...state, list: [payload.data, ...state.list] };
+    }
+    case TERRITORY_MANAGER_CREATE_FAIL:
+      return { ...state, error: action.payload };
+    case TERRITORY_MANAGER_UPDATE_REQUEST:
+      return { ...state, error: null };
+    case TERRITORY_MANAGER_UPDATE_SUCCESS: {
+      const updated = (action.payload as any).data;
+      return { ...state, selected: updated, list: state.list.map((e) => (e.id === updated.id ? updated : e)) };
+    }
+    case TERRITORY_MANAGER_UPDATE_FAIL:
+      return { ...state, error: action.payload };
+    case TERRITORY_MANAGER_DELETE_REQUEST:
+      return { ...state, error: null };
+    case TERRITORY_MANAGER_DELETE_SUCCESS:
+      return { ...state };
+    case TERRITORY_MANAGER_DELETE_FAIL:
+      return { ...state, error: action.payload };
+    default:
+      return state;
+  }
+}
 
 export function hospitalReducer(state: HospitalState = initialHospitalState, action: HospitalActions): HospitalState {
   switch (action.type) {

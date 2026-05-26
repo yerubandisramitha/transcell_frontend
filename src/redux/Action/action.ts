@@ -12,6 +12,8 @@ import type {
   TransvidanListParams,
   CreateTransvidanPayload,
   UpdateTransvidanPayload,
+  TerritoryManager,
+  TerritoryManagerListParams,
 } from "@/services/types";
 import type { MesenCollection, MesenListParams, CreateMesenPayload, UpdateMesenPayload } from "@/services/types/mesen";
 import type { SalesExecutive, SalesExecutiveListParams } from "@/services/types";
@@ -151,9 +153,24 @@ import {
   NOTIFICATION_TEMPLATE_UPDATE_REQUEST,
   NOTIFICATION_TEMPLATE_UPDATE_SUCCESS,
   NOTIFICATION_TEMPLATE_UPDATE_FAIL,
-  NOTIFICATION_TEMPLATE_DELETE_REQUEST,
   NOTIFICATION_TEMPLATE_DELETE_SUCCESS,
   NOTIFICATION_TEMPLATE_DELETE_FAIL,
+  TERRITORY_MANAGER_LIST_REQUEST,
+  TERRITORY_MANAGER_LIST_SUCCESS,
+  TERRITORY_MANAGER_LIST_FAIL,
+  TERRITORY_MANAGER_DETAILS_REQUEST,
+  TERRITORY_MANAGER_DETAILS_SUCCESS,
+  TERRITORY_MANAGER_DETAILS_FAIL,
+  TERRITORY_MANAGER_CLEAR_SELECTED,
+  TERRITORY_MANAGER_CREATE_REQUEST,
+  TERRITORY_MANAGER_CREATE_SUCCESS,
+  TERRITORY_MANAGER_CREATE_FAIL,
+  TERRITORY_MANAGER_UPDATE_REQUEST,
+  TERRITORY_MANAGER_UPDATE_SUCCESS,
+  TERRITORY_MANAGER_UPDATE_FAIL,
+  TERRITORY_MANAGER_DELETE_REQUEST,
+  TERRITORY_MANAGER_DELETE_SUCCESS,
+  TERRITORY_MANAGER_DELETE_FAIL,
 } from "@/redux/Action/actionType";
 
 // Auth/User constants (re-added if removed)
@@ -443,6 +460,80 @@ export const deleteSalesExecutive = (id: number) => async (dispatch: Dispatch) =
   }
 };
 
+export const listTerritoryManagers = (params?: TerritoryManagerListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TERRITORY_MANAGER_LIST_REQUEST });
+    const queryParams = new URLSearchParams();
+    if (params?.page_no) queryParams.append('page_no', String(params.page_no));
+    if (params?.per_page) queryParams.append('per_page', String(params.per_page));
+    if (params?.is_active !== undefined) queryParams.append('is_active', String(params.is_active));
+    if (params?.search) queryParams.append('search', params.search);
+    const qs = queryParams.toString();
+    const response = await apiCall(`/territory_manager${qs ? `?${qs}` : ''}`);
+    dispatch({ type: TERRITORY_MANAGER_LIST_SUCCESS, payload: response });
+  } catch (error: any) {
+    dispatch({ type: TERRITORY_MANAGER_LIST_FAIL, payload: error?.message || "Failed to fetch territory managers" });
+  }
+};
+
+export const getTerritoryManager = (id: number) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TERRITORY_MANAGER_DETAILS_REQUEST });
+    const response = await apiCall(`/territory_manager/${id}`);
+    dispatch({ type: TERRITORY_MANAGER_DETAILS_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: TERRITORY_MANAGER_DETAILS_FAIL, payload: error?.message || "Failed to fetch territory manager" });
+    throw error;
+  }
+};
+
+export const clearSelectedTerritoryManager = () => ({ type: TERRITORY_MANAGER_CLEAR_SELECTED });
+
+export const createTerritoryManager = (payload: TerritoryManager) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TERRITORY_MANAGER_CREATE_REQUEST });
+    const response = await apiCall(`/territory_manager`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    dispatch({ type: TERRITORY_MANAGER_CREATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: TERRITORY_MANAGER_CREATE_FAIL, payload: error?.message || "Failed to create territory manager" });
+    throw error;
+  }
+};
+
+export const updateTerritoryManager = (id: number, updates: Partial<TerritoryManager>) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TERRITORY_MANAGER_UPDATE_REQUEST });
+    const response = await apiCall(`/territory_manager/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
+    dispatch({ type: TERRITORY_MANAGER_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: TERRITORY_MANAGER_UPDATE_FAIL, payload: error?.message || "Failed to update territory manager" });
+    throw error;
+  }
+};
+
+export const deleteTerritoryManager = (id: number) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TERRITORY_MANAGER_DELETE_REQUEST });
+    const response = await apiCall(`/territory_manager/${id}`, {
+      method: 'DELETE',
+    });
+    dispatch({ type: TERRITORY_MANAGER_DELETE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    dispatch({ type: TERRITORY_MANAGER_DELETE_FAIL, payload: error?.message || "Failed to delete territory manager" });
+    throw error;
+  }
+};
+
 export const getSalesExecutiveProfile = () => async (dispatch: Dispatch) => {
   try {
     dispatch({ type: SALES_EXECUTIVE_PROFILE_REQUEST });
@@ -572,6 +663,24 @@ export type SalesExecutiveActions =
   | { type: typeof SALES_EXECUTIVE_PROFILE_REQUEST }
   | { type: typeof SALES_EXECUTIVE_PROFILE_SUCCESS; payload: any }
   | { type: typeof SALES_EXECUTIVE_PROFILE_FAIL; payload: string };
+
+export type TerritoryManagerActions =
+  | { type: typeof TERRITORY_MANAGER_LIST_REQUEST }
+  | { type: typeof TERRITORY_MANAGER_LIST_SUCCESS; payload: any }
+  | { type: typeof TERRITORY_MANAGER_LIST_FAIL; payload: string }
+  | { type: typeof TERRITORY_MANAGER_DETAILS_REQUEST }
+  | { type: typeof TERRITORY_MANAGER_DETAILS_SUCCESS; payload: any }
+  | { type: typeof TERRITORY_MANAGER_DETAILS_FAIL; payload: string }
+  | { type: typeof TERRITORY_MANAGER_CLEAR_SELECTED }
+  | { type: typeof TERRITORY_MANAGER_CREATE_REQUEST }
+  | { type: typeof TERRITORY_MANAGER_CREATE_SUCCESS; payload: any }
+  | { type: typeof TERRITORY_MANAGER_CREATE_FAIL; payload: string }
+  | { type: typeof TERRITORY_MANAGER_UPDATE_REQUEST }
+  | { type: typeof TERRITORY_MANAGER_UPDATE_SUCCESS; payload: any }
+  | { type: typeof TERRITORY_MANAGER_UPDATE_FAIL; payload: string }
+  | { type: typeof TERRITORY_MANAGER_DELETE_REQUEST }
+  | { type: typeof TERRITORY_MANAGER_DELETE_SUCCESS; payload: any }
+  | { type: typeof TERRITORY_MANAGER_DELETE_FAIL; payload: string };
 
 // Scellcare lead thunks
 export const listScellcareLeads = (params?: ScellcareLeadListParams) => async (dispatch: Dispatch) => {

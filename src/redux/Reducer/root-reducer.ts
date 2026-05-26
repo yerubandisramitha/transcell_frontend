@@ -1,5 +1,5 @@
 import { combineReducers } from "redux";
-import { hospitalReducer, salesExecutiveReducer, inventoryReducer, authReducer, scellcareLeadReducer, payoutReducer, pregenReducer, transvidanReducer, mesenReducer, roleReducer, userReducer, dashboardReducer, leadDashboardReducer, pregenCountSummaryReducer, transvidanCountSummaryReducer, notificationReducer, notificationTemplateReducer } from "@/redux/Reducer/reducer";
+import { hospitalReducer, salesExecutiveReducer, inventoryReducer, authReducer, scellcareLeadReducer, payoutReducer, pregenReducer, transvidanReducer, mesenReducer, roleReducer, userReducer, dashboardReducer, leadDashboardReducer, pregenCountSummaryReducer, transvidanCountSummaryReducer, notificationReducer, notificationTemplateReducer, territoryManagerReducer } from "@/redux/Reducer/reducer";
 import { userServerSettingsReducer } from "@/redux/Reducer/userServerSettingsReducer";
 
 export const rootReducer = combineReducers({
@@ -21,6 +21,7 @@ export const rootReducer = combineReducers({
   notification: notificationReducer,
   userServerSettings: userServerSettingsReducer,
   notificationTemplate: notificationTemplateReducer,
+  territoryManager: territoryManagerReducer,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;

@@ -10,3 +10,4 @@ export * from './pregen';
 export * from './transvidan';
 export * from './mesen';
 export * from './notification';
+export * from './territoryManager';

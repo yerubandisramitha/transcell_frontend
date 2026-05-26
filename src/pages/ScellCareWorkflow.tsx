@@ -21,7 +21,7 @@ import "../index.css";
 import type { ScellcareLead } from "@/services/types";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import { uploadFile, fileUploadApi } from "@/services/api/fileUpload";
-
+ 
 // Stage progression mapping
 const stageOrder = [
   "Telecalling & Sales",
@@ -195,7 +195,8 @@ const ScellCareWorkflow = () => {
 
   const isSalesHead = userRole === "SALES_HEAD";
   const isCounsellor = userRole === "COUNSELLOR";
-  const canViewCompletedStages = isSalesHead || isCounsellor;
+  const isTerritoryManager = userRole === "TERRITORY_MANAGER";
+  const canViewCompletedStages = isSalesHead || isCounsellor || isTerritoryManager;
   // Check if user is SCELLCARE_TECHNICAL
   const isScellcareTechnical = userRole === "SCELLCARE_TECHNICAL";
   // Check if user is ADMIN or MASTER
@@ -3663,7 +3664,7 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
-      {/* For SCELLCARE_LEAD: Show waiting message if status is "Telecalling & Sales" */}
+      {/* For SCELLCARE_LEAD: Show waiting message if status is "Sales Engagement" */}
       {isScellcareLead && currentLead?.status === "Sales Engagement" && (
         <Card className="border-yellow-200 bg-yellow-50/30 dark:bg-yellow-950/10">
           <CardHeader>
@@ -3724,8 +3725,8 @@ const ScellCareWorkflow = () => {
         </Card>
       )}
 
-      {/* For SALES_HEAD or COUNSELLOR: Show waiting message if status is "new" and telecalling is awaiting completion */}
-      {(isSalesHead || isCounsellor) && currentLead?.status === "new" && (
+      {/* For SALES_HEAD / COUNSELLOR / TERRITORY_MANAGER: Show waiting message if status is "new" or "Telecalling & Sales" */}
+      {canViewCompletedStages && (currentLead?.status === "new" || currentLead?.status === "Telecalling & Sales") && (
         <Card className="border-yellow-200 bg-yellow-50/30 dark:bg-yellow-950/10">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -5544,7 +5545,7 @@ const ScellCareWorkflow = () => {
                         variant="outline" 
                         size="sm" 
                         className={`w-full justify-start h-9 ${errors.deliveryDate ? "border-red-500" : ""}`} 
-                        disabled={paramedicCompleted && sampleCollectionCompleted}
+                        disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {deliveryDate ? format(deliveryDate, "PPP") : "Pick a date"}
@@ -5579,7 +5580,7 @@ const ScellCareWorkflow = () => {
                       setTimeOfDelivery(e.target.value);
                       clearError("timeOfDelivery");
                     }}
-                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}
                     className={`h-9 text-sm sm:text-base ${errors.timeOfDelivery ? "border-red-500" : ""}`}
                   />
                   {errors.timeOfDelivery && (
@@ -5595,7 +5596,7 @@ const ScellCareWorkflow = () => {
                       setParamedicName(e.target.value);
                       clearError("paramedicName");
                     }}
-                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}
                     placeholder="Enter paramedic name"
                     className={`h-9 ${errors.paramedicName ? "border-red-500" : ""}`}
                   />
@@ -5613,7 +5614,7 @@ const ScellCareWorkflow = () => {
                       setParamedicEmail(e.target.value);
                       clearError("paramedicEmail");
                     }}
-                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}
                     placeholder="paramedic@example.com"
                     className={`h-9 ${errors.paramedicEmail ? "border-red-500" : ""}`}
                   />
@@ -5636,7 +5637,7 @@ const ScellCareWorkflow = () => {
                         setContactNumber1(processedValue);
                         clearError("contactNumber1");
                       }}
-                      disabled={paramedicCompleted && sampleCollectionCompleted}
+                      disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}
                       placeholder="9876543210"
                       maxLength={10}
                       className={`h-9 rounded-l-none ${errors.contactNumber1 ? "border-red-500" : ""}`}
@@ -5655,7 +5656,7 @@ const ScellCareWorkflow = () => {
                       setDoctorName(e.target.value);
                       clearError("doctorName");
                     }}
-                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}
                     placeholder="Enter doctor name"
                     className={`h-9 ${errors.doctorName ? "border-red-500" : ""}`}
                   />
@@ -5672,7 +5673,7 @@ const ScellCareWorkflow = () => {
                       setHospitalName(e.target.value);
                       clearError("hospitalName");
                     }}
-                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}
                     placeholder="Enter hospital name"
                     className={`h-9 ${errors.hospitalName ? "border-red-500" : ""}`}
                   />
@@ -5689,7 +5690,7 @@ const ScellCareWorkflow = () => {
                       setHospitalLocation(e.target.value);
                       clearError("hospitalLocation");
                     }}
-                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}
                     placeholder="Enter hospital location"
                     className={`h-9 ${errors.hospitalLocation ? "border-red-500" : ""}`}
                   />
@@ -5706,7 +5707,7 @@ const ScellCareWorkflow = () => {
                       setKitboxNumber(e.target.value);
                       clearError("kitboxNumber");
                     }}
-                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}
                     placeholder="Enter 10-digit alphanumeric kitbox number"
                     maxLength={10}
                     className={`h-9 ${errors.kitboxNumber ? "border-red-500" : ""}`}
@@ -5724,7 +5725,7 @@ const ScellCareWorkflow = () => {
                       setObstetricianName(e.target.value);
                       clearError("obstetricianName");
                     }}
-                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}
                     placeholder="Enter obstetrician name"
                     className={`h-9 ${errors.obstetricianName ? "border-red-500" : ""}`}
                   />
@@ -5738,7 +5739,7 @@ const ScellCareWorkflow = () => {
                   <Select value={sampleDispatchMethod} onValueChange={(value) => {
                     setSampleDispatchMethod(value);
                     clearError("sampleDispatchMethod");
-                  }} disabled={paramedicCompleted && sampleCollectionCompleted}>
+                  }} disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}>
                     <SelectTrigger className={`h-9 ${errors.sampleDispatchMethod ? "border-red-500" : ""}`}>
                       <SelectValue placeholder="Select dispatch method" />
                     </SelectTrigger>
@@ -5760,7 +5761,7 @@ const ScellCareWorkflow = () => {
                       setSampleDispatchDetails(e.target.value);
                       clearError("sampleDispatchDetails");
                     }}
-                    disabled={paramedicCompleted && sampleCollectionCompleted}
+                    disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}
                     placeholder="Enter dispatch details (courier name, tracking number, etc.)"
                     rows={3}
                     className={errors.sampleDispatchDetails ? "border-red-500" : ""}
@@ -5784,7 +5785,7 @@ const ScellCareWorkflow = () => {
                         setContactNumber2(processedValue);
                         clearError("contactNumber2");
                       }}
-                      disabled={paramedicCompleted && sampleCollectionCompleted}
+                      disabled={canViewCompletedStages || (paramedicCompleted && sampleCollectionCompleted)}
                       placeholder="9876543210 (Optional)"
                       maxLength={10}
                       className={`h-9 rounded-l-none ${errors.contactNumber2 ? "border-red-500" : ""}`}
@@ -5810,9 +5811,9 @@ const ScellCareWorkflow = () => {
                 </Card>
               )}
 
-              {!(paramedicCompleted && sampleCollectionCompleted) && (
+              {!canViewCompletedStages && !(paramedicCompleted && sampleCollectionCompleted) && (
                 <div className="flex justify-end">
-                  <Button 
+                  <Button
                     onClick={handleProceedToSampleCollection}
                     size="sm"
                     className="w-auto"
@@ -5836,7 +5837,7 @@ const ScellCareWorkflow = () => {
                 <>
                   <Check className="w-5 h-5 text-green-500" />
                   <span className="text-xs font-normal text-blue-600 dark:text-blue-400 ml-auto">
-                    {technicalDataSaved || currentLead?.status === "Generated PDF" ? "(Completed - View Only)" : "(Completed - Editable)"}
+                    {canViewCompletedStages || technicalDataSaved || currentLead?.status === "Generated PDF" ? "(Completed - View Only)" : "(Completed - Editable)"}
                   </span>
                 </>
               )}
@@ -5855,7 +5856,7 @@ const ScellCareWorkflow = () => {
                         variant="outline" 
                         size="sm" 
                         className={`w-full justify-start h-9 ${errors.dateOfDelivery ? "border-red-500" : ""}`} 
-                        disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
+                        disabled={canViewCompletedStages || (sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {dateOfDelivery ? format(dateOfDelivery, "PPP") : "Pick a date"}
@@ -5889,7 +5890,7 @@ const ScellCareWorkflow = () => {
                       setTimeOfDelivery(e.target.value);
                       clearError("timeOfDelivery");
                     }}
-                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
+                    disabled={canViewCompletedStages || (sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     className={`h-9 text-sm sm:text-base ${errors.timeOfDelivery ? "border-red-500" : ""}`}
                   />
                   {errors.timeOfDelivery && (
@@ -5906,7 +5907,7 @@ const ScellCareWorkflow = () => {
                       setTimeInterval(e.target.value);
                       clearError("timeInterval");
                     }}
-                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
+                    disabled={canViewCompletedStages || (sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     placeholder="Enter time in minutes"
                     className={`h-9 ${errors.timeInterval ? "border-red-500" : ""}`}
                   />
@@ -5923,7 +5924,7 @@ const ScellCareWorkflow = () => {
                       setNatureOfDelivery(value);
                       clearError("natureOfDelivery");
                     }} 
-                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
+                    disabled={canViewCompletedStages || (sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     className={errors.natureOfDelivery ? "rounded-lg border border-red-500 p-2" : ""}
                   >
                     <div className="flex items-center space-x-2 p-2 rounded-lg border">
@@ -5949,7 +5950,7 @@ const ScellCareWorkflow = () => {
                       setNatureOfCollection(value);
                       clearError("natureOfCollection");
                     }} 
-                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
+                    disabled={canViewCompletedStages || (sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     className={errors.natureOfCollection ? "rounded-lg border border-red-500 p-2" : ""}
                   >
                     <div className="flex items-center space-x-2 p-2 rounded-lg border">
@@ -5974,7 +5975,7 @@ const ScellCareWorkflow = () => {
                       setSexOfBaby(value);
                       clearError("sexOfBaby");
                     }} 
-                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
+                    disabled={canViewCompletedStages || (sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     className={errors.sexOfBaby ? "rounded-lg border border-red-500 p-2" : ""}
                   >
                     <div className="flex items-center space-x-2 p-2 rounded-lg border">
@@ -5998,7 +5999,7 @@ const ScellCareWorkflow = () => {
                     inputMode="decimal" // Hint for mobile keyboards
                     value={babyWeight}
                     onChange={handleBabyWeightChange} // Use custom handler
-                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
+                    disabled={canViewCompletedStages || (sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     placeholder="e.g., 3.2 or 4"
                     className={`h-9 ${errors.babyWeight ? "border-red-500" : ""}`}
                   />
@@ -6015,7 +6016,7 @@ const ScellCareWorkflow = () => {
                       setDeliveryHospitalName(e.target.value);
                       clearError("deliveryHospitalName");
                     }}
-                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
+                    disabled={canViewCompletedStages || (sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     placeholder="Enter hospital name"
                     className={`h-9 ${errors.deliveryHospitalName ? "border-red-500" : ""}`}
                   />
@@ -6032,7 +6033,7 @@ const ScellCareWorkflow = () => {
                       setHospitalCity(e.target.value);
                       clearError("hospitalCity");
                     }}
-                    disabled={(sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
+                    disabled={canViewCompletedStages || (sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF"}
                     placeholder="Enter hospital city"
                     className={`h-9 ${errors.hospitalCity ? "border-red-500" : ""}`}
                   />
@@ -6043,9 +6044,9 @@ const ScellCareWorkflow = () => {
 
               </div>
 
-              {!((sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF") && (
+              {!canViewCompletedStages && !((sampleCollectionCompleted && technicalDataSaved) || currentLead?.status === "Generated PDF") && (
                 <div className="flex justify-end">
-                  <Button 
+                  <Button
                     onClick={handleProceedToTechnicalTeam}
                     size="sm"
                     className="w-auto"
@@ -6164,7 +6165,7 @@ const ScellCareWorkflow = () => {
                         setSampleReceivedDateTime(e.target.value);
                         clearError("sampleReceivedDateTime");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       className={`h-9 ${errors.sampleReceivedDateTime ? "border-red-500" : ""}`}
                     />
                     {errors.sampleReceivedDateTime && (
@@ -6180,7 +6181,7 @@ const ScellCareWorkflow = () => {
                         setReceivedBy(e.target.value);
                         clearError("receivedBy");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="Enter receiver name"
                       className={`h-9 ${errors.receivedBy ? "border-red-500" : ""}`}
                     />
@@ -6197,7 +6198,7 @@ const ScellCareWorkflow = () => {
                         setSourceReceivedBy(e.target.value);
                         clearError("sourceReceivedBy");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="Enter source name"
                       className={`h-9 ${errors.sourceReceivedBy ? "border-red-500" : ""}`}
                     />
@@ -6214,7 +6215,7 @@ const ScellCareWorkflow = () => {
                         setKitboxTemperature(e.target.value);
                         clearError("kitboxTemperature");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="e.g., 2-8°C"
                       className={`h-9 ${errors.kitboxTemperature ? "border-red-500" : ""}`}
                     />
@@ -6230,7 +6231,7 @@ const ScellCareWorkflow = () => {
                         setKitboxNumber(e.target.value);
                         clearError("kitboxNumber");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="Enter kitbox number"
                       className={`h-9 ${errors.kitboxNumber ? "border-red-500" : ""}`}
                     />
@@ -6252,7 +6253,7 @@ const ScellCareWorkflow = () => {
                           setBloodBag(e.target.checked);
                           clearError("contents");
                         }}
-                        disabled={isTechnicalViewMode}
+                        disabled={canViewCompletedStages || isTechnicalViewMode}
                         className="h-4 w-4"
                       />
                       <Label htmlFor="bloodBag" className="cursor-pointer">Blood sample</Label>
@@ -6267,7 +6268,7 @@ const ScellCareWorkflow = () => {
                           setGelPacks(e.target.checked);
                           clearError("contents");
                         }}
-                        disabled={isTechnicalViewMode}
+                        disabled={canViewCompletedStages || isTechnicalViewMode}
                         className="h-4 w-4"
                       />
                       <Label htmlFor="gelPacks" className="cursor-pointer">Gel Packs</Label>
@@ -6282,7 +6283,7 @@ const ScellCareWorkflow = () => {
                           setCordTissue(e.target.checked);
                           clearError("contents");
                         }}
-                        disabled={isTechnicalViewMode}
+                        disabled={canViewCompletedStages || isTechnicalViewMode}
                         className="h-4 w-4"
                       />
                       <Label htmlFor="cordTissue" className="cursor-pointer">Cord Tissue</Label>
@@ -6297,7 +6298,7 @@ const ScellCareWorkflow = () => {
                           setMaternalBlood(e.target.checked);
                           clearError("contents");
                         }}
-                        disabled={isTechnicalViewMode}
+                        disabled={canViewCompletedStages || isTechnicalViewMode}
                         className="h-4 w-4"
                       />
                       <Label htmlFor="maternalBlood" className="cursor-pointer">Maternal Blood</Label>
@@ -6312,7 +6313,7 @@ const ScellCareWorkflow = () => {
                           setChecklistDulyFilled(e.target.checked);
                           clearError("contents");
                         }}
-                        disabled={isTechnicalViewMode}
+                        disabled={canViewCompletedStages || isTechnicalViewMode}
                         className="h-4 w-4"
                       />
                       <Label htmlFor="checklistDulyFilled" className="cursor-pointer">Checklist duly filled</Label>
@@ -6326,7 +6327,7 @@ const ScellCareWorkflow = () => {
                           setEdta(e.target.checked);
                           clearError("contents");
                         }}
-                        disabled={isTechnicalViewMode}
+                        disabled={canViewCompletedStages || isTechnicalViewMode}
                         className="h-4 w-4"
                       />
                       <Label htmlFor="edta" className="cursor-pointer">EDTA</Label>
@@ -6340,7 +6341,7 @@ const ScellCareWorkflow = () => {
                           setSerumVial(e.target.checked);
                           clearError("contents");
                         }}
-                        disabled={isTechnicalViewMode}
+                        disabled={canViewCompletedStages || isTechnicalViewMode}
                         className="h-4 w-4"
                       />
                       <Label htmlFor="serumVial" className="cursor-pointer">Serum Vial</Label>
@@ -6356,7 +6357,7 @@ const ScellCareWorkflow = () => {
                         clearError("receivedVolume");
                         if (bloodBag || gelPacks || cordTissue || maternalBlood || checklistDulyFilled || edta || serumVial) clearError("contents");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="Enter received volume"
                       className={`h-9 max-w-xs ${errors.receivedVolume ? "border-red-500" : ""}`}
                     />
@@ -6373,7 +6374,7 @@ const ScellCareWorkflow = () => {
                         setSampleStatus(value);
                         clearError("sampleStatus");
                       }} 
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       className={`flex gap-4 ${errors.sampleStatus ? "border border-red-500 rounded-lg p-2" : ""}`}
                     >
                       <div className="flex items-center space-x-2">
@@ -6407,7 +6408,7 @@ const ScellCareWorkflow = () => {
                         setMotherName(e.target.value);
                         clearError("motherName");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="Enter mother's name"
                       className={`h-9 ${errors.motherName ? "border-red-500" : ""}`}
                     />
@@ -6424,7 +6425,7 @@ const ScellCareWorkflow = () => {
                         setFatherName(e.target.value);
                         clearError("fatherName");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="Enter father's name"
                       className={`h-9 ${errors.fatherName ? "border-red-500" : ""}`}
                     />
@@ -6441,7 +6442,7 @@ const ScellCareWorkflow = () => {
                           variant="outline" 
                           size="sm" 
                           className={`w-full justify-start h-9 ${errors.sampleProcessedDate ? "border-red-500" : ""}`} 
-                          disabled={isTechnicalViewMode}
+                          disabled={canViewCompletedStages || isTechnicalViewMode}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
                           {sampleReceivedDate ? format(sampleReceivedDate, "PPP") : "Pick a date"}
@@ -6474,7 +6475,7 @@ const ScellCareWorkflow = () => {
                           variant="outline" 
                           size="sm" 
                           className={`w-full justify-start h-9 ${errors.sampleProcessedDate ? "border-red-500" : ""}`} 
-                          disabled={isTechnicalViewMode}
+                          disabled={canViewCompletedStages || isTechnicalViewMode}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
                           {sampleProcessedDate ? format(sampleProcessedDate, "PPP") : "Pick a date"}
@@ -6508,7 +6509,7 @@ const ScellCareWorkflow = () => {
                         setCd34CellCount(e.target.value);
                         clearError("cd34CellCount");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="e.g., 33"
                       className={`h-9 ${errors.cd34CellCount ? "border-red-500" : ""}`}
                     />
@@ -6527,7 +6528,7 @@ const ScellCareWorkflow = () => {
                         setCd34Viability(e.target.value);
                         clearError("cd34Viability");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="e.g., 89.42%"
                       className={`h-9 ${errors.cd34Viability ? "border-red-500" : ""}`}
                     />
@@ -6544,7 +6545,7 @@ const ScellCareWorkflow = () => {
                           variant="outline" 
                           size="sm" 
                           className={`w-full justify-start h-9 ${errors.cryopreservationDate ? "border-red-500" : ""}`} 
-                          disabled={isTechnicalViewMode}
+                          disabled={canViewCompletedStages || isTechnicalViewMode}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
                           {cryopreservationDate ? format(cryopreservationDate, "PPP") : "Pick a date"}
@@ -6606,7 +6607,7 @@ const ScellCareWorkflow = () => {
                               setCryopreservationRemarks(e.target.value);
                               clearError("cryopreservationRemarks");
                             }}
-                            disabled={isTechnicalViewMode}
+                            disabled={canViewCompletedStages || isTechnicalViewMode}
                             placeholder="Please explain why the cryopreservation is more than 72 hours from sample collection date..."
                             rows={4}
                             maxLength={500}
@@ -6675,7 +6676,7 @@ const ScellCareWorkflow = () => {
                             setCryopreservationRemarks(e.target.value);
                             clearError("cryopreservationRemarks");
                           }}
-                          disabled={isTechnicalViewMode}
+                          disabled={canViewCompletedStages || isTechnicalViewMode}
                           placeholder="Please explain why the cryopreservation is more than 72 hours from sample collection date..."
                           rows={4}
                           maxLength={500}
@@ -6722,7 +6723,7 @@ const ScellCareWorkflow = () => {
                         setHivTest(value);
                         clearError("hivTest");
                       }} 
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                     >
                       <SelectTrigger
                         className={`h-9 ${errors.hivTest ? "border-red-500" : ""} ${
@@ -6753,7 +6754,7 @@ const ScellCareWorkflow = () => {
                         setHbsagTest(value);
                         clearError("hbsagTest");
                       }} 
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                     >
                       <SelectTrigger
                         className={`h-9 ${errors.hbsagTest ? "border-red-500" : ""} ${
@@ -6780,7 +6781,7 @@ const ScellCareWorkflow = () => {
                         setHcvTest(value);
                         clearError("hcvTest");
                       }} 
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                     >
                       <SelectTrigger
                         className={`h-9 ${errors.hcvTest ? "border-red-500" : ""} ${
@@ -6807,7 +6808,7 @@ const ScellCareWorkflow = () => {
                         setVdrlTest(value);
                         clearError("vdrlTest");
                       }} 
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                     >
                       <SelectTrigger className={`h-9 ${errors.vdrlTest ? "border-red-500" : ""} ${
                           vdrlTest === "reactive" ? "text-red-600 font-bold" : vdrlTest === "non-reactive" ? "text-emerald-600 font-bold" : ""
@@ -6832,7 +6833,7 @@ const ScellCareWorkflow = () => {
                         setCmvIgMTest(value);
                         clearError("cmvIgMTest");
                       }} 
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                     >
                       <SelectTrigger
                         className={`h-9 ${errors.cmvIgMTest ? "border-red-500" : ""} ${
@@ -6859,7 +6860,7 @@ const ScellCareWorkflow = () => {
                         setHtlvTest(value);
                         clearError("htlvTest");
                       }} 
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                     >
                       <SelectTrigger
                         className={`h-9 ${errors.htlvTest ? "border-red-500" : ""} ${
@@ -6886,7 +6887,7 @@ const ScellCareWorkflow = () => {
                         setMalariaTest(value);
                         clearError("malariaTest");
                       }} 
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                     >
                       <SelectTrigger
                         className={`h-9 ${errors.malariaTest ? "border-red-500" : ""} ${
@@ -6913,7 +6914,7 @@ const ScellCareWorkflow = () => {
                         setPreSterilityTest(value);
                         clearError("preSterilityTest");
                       }} 
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                     >
                       <SelectTrigger
                         className={`h-9 ${errors.preSterilityTest ? "border-red-500" : ""} ${
@@ -6940,7 +6941,7 @@ const ScellCareWorkflow = () => {
                         setPostSterilityTest(value);
                         clearError("postSterilityTest");
                       }} 
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                     >
                       <SelectTrigger
                         className={`h-9 ${errors.postSterilityTest ? "border-red-500" : ""} ${
@@ -6968,7 +6969,7 @@ const ScellCareWorkflow = () => {
                         setTotalCellCount(e.target.value);
                         clearError("totalCellCount");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="e.g., 22,500"
                       className={`h-9 ${errors.totalCellCount ? "border-red-500" : ""}`}
                     />
@@ -6987,7 +6988,7 @@ const ScellCareWorkflow = () => {
                       setInterpretationRemarks(e.target.value);
                       clearError("interpretationRemarks");
                     }}
-                    disabled={isTechnicalViewMode}
+                    disabled={canViewCompletedStages || isTechnicalViewMode}
                     placeholder="Enter interpretation remarks..."
                     rows={4}
                     maxLength={1000}
@@ -7012,7 +7013,7 @@ const ScellCareWorkflow = () => {
                         setCollectedVolume(e.target.value);
                         clearError("collectedVolume");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="e.g., 30ML"
                       className={`h-9 ${errors.collectedVolume ? "border-red-500" : ""}`}
                     />
@@ -7029,7 +7030,7 @@ const ScellCareWorkflow = () => {
                         setFinalStorageVolume(e.target.value);
                         clearError("finalStorageVolume");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="e.g., 30 ML"
                       className={`h-9 ${errors.finalStorageVolume ? "border-red-500" : ""}`}
                     />
@@ -7059,7 +7060,7 @@ const ScellCareWorkflow = () => {
                         setStorageTankNo(e.target.value);
                         clearError("storageTankNo");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="e.g., 2"
                       className={`h-9 ${errors.storageTankNo ? "border-red-500" : ""}`}
                     />
@@ -7076,7 +7077,7 @@ const ScellCareWorkflow = () => {
                         setStorageQuadrantNo(e.target.value);
                         clearError("storageQuadrantNo");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="e.g., A"
                       className={`h-9 ${errors.storageQuadrantNo ? "border-red-500" : ""}`}
                     />
@@ -7093,7 +7094,7 @@ const ScellCareWorkflow = () => {
                         setStorageFrameNo(e.target.value);
                         clearError("storageFrameNo");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="e.g., 3"
                       className={`h-9 ${errors.storageFrameNo ? "border-red-500" : ""}`}
                     />
@@ -7110,7 +7111,7 @@ const ScellCareWorkflow = () => {
                         setStorageSlotNo(e.target.value);
                         clearError("storageSlotNo");
                       }}
-                      disabled={isTechnicalViewMode}
+                      disabled={canViewCompletedStages || isTechnicalViewMode}
                       placeholder="e.g., 1"
                       className={`h-9 ${errors.storageSlotNo ? "border-red-500" : ""}`}
                     />
