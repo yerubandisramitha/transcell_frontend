@@ -453,8 +453,6 @@ export default function PatientEditForm({
       }
     }
     checkRequired("patientGender", "Gender");
-    checkRequired("patientAddress", "Address");
-    checkLength("patientAddress", "Address", 500);
 
     // Nominee Details removed (not mandatory / not part of edit flow)
 
@@ -969,7 +967,7 @@ export default function PatientEditForm({
 
             <div className="space-y-2">
               <Label>
-                Address <span className="text-red-500">*</span>
+                Address
               </Label>
               <AddressInput
                 address={formData.patientAddress}
