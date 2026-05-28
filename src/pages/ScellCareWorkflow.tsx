@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
-import { createRazorpayOrder, razorpayCallback } from "@/redux/Action/action";
+import { createRazorpayOrder, razorpayCallback, listUserServerSettings } from "@/redux/Action/action";
 import { format, startOfDay } from "date-fns";
 import { CalendarIcon, Check, Phone, Upload, FileCheck, X, Eye, Loader2, Download, Clock, MapPin, Info } from "lucide-react";
 import "../index.css";
@@ -426,17 +426,10 @@ const ScellCareWorkflow = () => {
         setRemainingAmount(String(remainingAmt));
       }
       
-      if (paymentStatus === "NOT-PAID") {
-        // Initial partial payment - default to 10,000
-        setPartialAmount("10000");
+      if (remainingAmt !== undefined && remainingAmt !== null && remainingAmt > 0) {
+        setPartialAmount(String(remainingAmt));
       } else {
-        // Subsequent partial payment - use remaining_amount (editable)
-        if (remainingAmt !== undefined && remainingAmt !== null && remainingAmt > 0) {
-          setPartialAmount(String(remainingAmt));
-        } else {
-          // Fallback to 10,000 if remaining_amount is not available
-          setPartialAmount("10000");
-        }
+        setPartialAmount("10000");
       }
 
       // Paramedic data
@@ -1338,7 +1331,24 @@ const ScellCareWorkflow = () => {
           return;
         }
 
-        const razorKey = import.meta.env.VITE_RAZORPAY_KEY as string;
+        let razorKey = import.meta.env.VITE_RAZORPAY_KEY as string;
+        try {
+          const settingsRes: any = await dispatch(listUserServerSettings({ page_no: 1, per_page: 100, setting_type: "PAYMENT_GATEWAY" }) as any);
+          if (settingsRes?.data?.resp && settingsRes.data.resp.length > 0) {
+            const razorpaySetting = settingsRes.data.resp.find((r: any) => r.code === "RAZOR_PAY" && r.is_active);
+            if (razorpaySetting) {
+              for (const section of razorpaySetting.sections || []) {
+                const keyField = section.fields?.find((f: any) => f.field_key === "razor_pay_key_id");
+                if (keyField && keyField.value) {
+                  razorKey = keyField.value;
+                  break;
+                }
+              }
+            }
+          }
+        } catch (error) {
+          console.error("Failed to fetch payment gateway settings, falling back to env var", error);
+        }
         const options: any = {
           key: razorKey,
           amount: orderResponse.data.amount,

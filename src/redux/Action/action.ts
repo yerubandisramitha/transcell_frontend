@@ -2012,11 +2012,13 @@ export const listUserServerSettings = (params: UserServerSettingsListParams) => 
       type: USER_SERVER_SETTINGS_LIST_SUCCESS,
       payload: response,
     });
+    return response;
   } catch (error: any) {
     dispatch({
       type: USER_SERVER_SETTINGS_LIST_FAIL,
       payload: error.message || 'Failed to fetch user server settings',
     });
+    throw error;
   }
 };
 

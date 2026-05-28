@@ -420,7 +420,7 @@ export default function Dashboard() {
       style: "currency",
       currency: "INR",
       maximumFractionDigits: 2,
-    }).format(amount);
+    }).format(amount/ 100);
   };
 
   // Helper function to format date for payouts

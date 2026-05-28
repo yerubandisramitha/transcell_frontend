@@ -154,9 +154,12 @@ export default function ViewPayout() {
   const paymentStage = payout.payment_stage || "-";
   const clientId = payout.client_unique_id || "-";
   const createdAt = payout.createdAt;
-  const paidBy = payout.created_by_name || "-";
+  const createdByName = payout.created_by_name || "-";
   const createdByEmail = payout.created_by_email || "-";
   const createdByMobile = payout.created_by_mobile || "-";
+  const paidByName = payout.paid_by_name || "-";
+  const paidByEmail = payout.paid_by_email || "-";
+  const paidByMobile = payout.paid_by_mobile || "-";
   const paymentPackage = payout.payment_package || "-";
   const packageAmount = payout.package_amount;
   const paymentPackageDuration = payout.payment_package_duration;
@@ -189,6 +192,9 @@ export default function ViewPayout() {
     "created_by_name",
     "created_by_email",
     "created_by_mobile",
+    "paid_by_name",
+    "paid_by_email",
+    "paid_by_mobile",
     "payment_package",
     "package_amount",
     "upi_id",
@@ -345,9 +351,11 @@ export default function ViewPayout() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div>
-              <p className="text-sm text-muted-foreground">Paid By</p>
-              <p className="font-medium text-foreground">{paidBy}</p>
+            <div className="space-y-1 text-sm">
+              <p className="text-muted-foreground">Paid By</p>
+              <p className="font-medium text-foreground">{paidByName}</p>
+              {paidByEmail !== "-" && <p className="text-muted-foreground text-xs">{paidByEmail}</p>}
+              {paidByMobile !== "-" && <p className="text-muted-foreground text-xs">{paidByMobile}</p>}
             </div>
 
             <Separator />
@@ -386,7 +394,7 @@ export default function ViewPayout() {
 
             <div className="space-y-1 text-sm">
               <p className="text-muted-foreground">Created By</p>
-              <p className="font-medium">{paidBy}</p>
+              <p className="font-medium">{createdByName}</p>
               <p className="text-muted-foreground text-xs">{createdByEmail}</p>
               <p className="text-muted-foreground text-xs">{createdByMobile}</p>
             </div>
