@@ -197,9 +197,98 @@ export default function ClientAgreementForm() {
         const leadData = response.data;
 
         const isLeadUser = userRole === "SCELLCARE_LEAD";
-        const agreementComplete =
-          !!leadData.agreement_signatures?.mother_signature &&
-          !!leadData.agreement_signatures?.father_signature;
+
+        const agreementComplete = (() => {
+          if (!leadData.agreement_date) return false;
+
+          const client = leadData.agreement_client_party || {};
+          const mother = leadData.agreement_mother_details || {};
+          const father = leadData.agreement_father_details || {};
+          const delivery = leadData.agreement_delivery_details || {};
+          const health = leadData.agreement_health_questionnaire || {};
+          const signatures = leadData.agreement_signatures || {};
+
+          // Required fields for each section
+          const requiredClient = [
+            "client_full_name",
+            "client_title",
+            "relation_name",
+            "relation_title",
+            "residence",
+            "city",
+            "state",
+          ];
+          const requiredMother = [
+            "client_name",
+            "surname",
+            "expected_delivery_date",
+            "occupation",
+            "cell_phone_1",
+            "email_1",
+            "scheduled_cesarean",
+            "multiple_births",
+            "permanent_address",
+          ];
+          const requiredFather = [
+            "first_name",
+            "surname",
+            "occupation",
+            "cell_phone",
+            "email_1",
+          ];
+          const requiredDelivery = [
+            "hospital_name",
+            "hospital_location",
+            "contact_no",
+          ];
+          const requiredHealth = [
+            "feeling_healthy_today",
+            "complications_this_pregnancy",
+            "complications_other_pregnancy",
+            "prior_health_issues",
+            "maternal_medications",
+            "donor_conception",
+            "previous_cord_blood_attempt",
+            "received_growth_hormones",
+            "aware_of_cord_stem_cell",
+            "blood_disorder",
+            "seizures",
+            "malaria_rabies",
+            "blood_donor_refused",
+            "infections_or_surgery",
+            "hepatitis_jaundice",
+            "hla_typed",
+            "hiv_test",
+            "aids_complications",
+          ];
+          const requiredSignatures = [
+            "mother_name",
+            "mother_signature",
+            "mother_signature_date",
+            "father_name",
+            "father_signature",
+            "father_signature_date",
+          ];
+
+          const clientComplete = requiredClient.every(field => !!client[field] && String(client[field]).trim() !== '');
+          
+          const motherComplete = requiredMother.every(field => {
+            if (field === 'permanent_address') {
+              const permAddr = mother[field];
+              if (!permAddr || typeof permAddr !== 'object' || Object.keys(permAddr).length === 0) return false;
+              return Object.values(permAddr).every((v: any) => v && String(v).trim() !== '');
+            }
+            return !!mother[field] && String(mother[field]).trim() !== '';
+          });
+          
+          const fatherComplete = requiredFather.every(field => !!father[field] && String(father[field]).trim() !== '');
+          const deliveryComplete = requiredDelivery.every(field => !!delivery[field] && String(delivery[field]).trim() !== '');
+          const healthComplete = requiredHealth.every(field => !!health[field] && String(health[field]).trim() !== '');
+          const signaturesComplete = requiredSignatures.every(field => !!signatures[field] && String(signatures[field]).trim() !== '');
+
+          return clientComplete && motherComplete && fatherComplete && deliveryComplete && healthComplete && signaturesComplete;
+        })();
+
         if (isLeadUser && agreementComplete) {
           toast.info("This agreement has already been submitted. Only an administrator can make changes.");
           navigate(`/scellcare/workflow/${id}`);
