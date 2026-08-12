@@ -51,11 +51,11 @@ const allNavItems = [
     children: [
       {
         path: "/transvidhan",
-        label: "Cryo",
+        label: "Cryo-P",
       },
       {
         path: "/transvidhan/mesen",
-        label: "Cell",
+        label: "Mesen",
       },
       {
         path: "/transvidhan/procedure",
