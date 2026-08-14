@@ -153,6 +153,7 @@ import {
   NOTIFICATION_TEMPLATE_UPDATE_REQUEST,
   NOTIFICATION_TEMPLATE_UPDATE_SUCCESS,
   NOTIFICATION_TEMPLATE_UPDATE_FAIL,
+  NOTIFICATION_TEMPLATE_DELETE_REQUEST,
   NOTIFICATION_TEMPLATE_DELETE_SUCCESS,
   NOTIFICATION_TEMPLATE_DELETE_FAIL,
   TERRITORY_MANAGER_LIST_REQUEST,
@@ -171,6 +172,60 @@ import {
   TERRITORY_MANAGER_DELETE_REQUEST,
   TERRITORY_MANAGER_DELETE_SUCCESS,
   TERRITORY_MANAGER_DELETE_FAIL,
+  INITIATE_AI_CALL_REQUEST,
+  INITIATE_AI_CALL_SUCCESS,
+  INITIATE_AI_CALL_FAIL,
+  UPDATE_AI_CALLING_MODE_REQUEST,
+  UPDATE_AI_CALLING_MODE_SUCCESS,
+  UPDATE_AI_CALLING_MODE_FAIL,
+  ENROLLMENT_LIST_REQUEST,
+  ENROLLMENT_LIST_SUCCESS,
+  ENROLLMENT_LIST_FAIL,
+  ENROLLMENT_DETAILS_REQUEST,
+  ENROLLMENT_DETAILS_SUCCESS,
+  ENROLLMENT_DETAILS_FAIL,
+  ENROLLMENT_CLEAR_SELECTED,
+  ENROLLMENT_CREATE_REQUEST,
+  ENROLLMENT_CREATE_SUCCESS,
+  ENROLLMENT_CREATE_FAIL,
+  ENROLLMENT_UPDATE_REQUEST,
+  ENROLLMENT_UPDATE_SUCCESS,
+  ENROLLMENT_UPDATE_FAIL,
+  ENROLLMENT_DELETE_REQUEST,
+  ENROLLMENT_DELETE_SUCCESS,
+  ENROLLMENT_DELETE_FAIL,
+  ENROLLMENT_ASSIGN_SERVICE_REQUEST,
+  ENROLLMENT_ASSIGN_SERVICE_SUCCESS,
+  ENROLLMENT_ASSIGN_SERVICE_FAIL,
+  PROCEDURE_LIST_REQUEST,
+  PROCEDURE_LIST_SUCCESS,
+  PROCEDURE_LIST_FAIL,
+  PROCEDURE_DETAILS_REQUEST,
+  PROCEDURE_DETAILS_SUCCESS,
+  PROCEDURE_DETAILS_FAIL,
+  PROCEDURE_CLEAR_SELECTED,
+  PROCEDURE_CREATE_REQUEST,
+  PROCEDURE_CREATE_SUCCESS,
+  PROCEDURE_CREATE_FAIL,
+  PROCEDURE_UPDATE_REQUEST,
+  PROCEDURE_UPDATE_SUCCESS,
+  PROCEDURE_UPDATE_FAIL,
+  TRANSVIDHAN_HOSPITAL_LIST_REQUEST,
+  TRANSVIDHAN_HOSPITAL_LIST_SUCCESS,
+  TRANSVIDHAN_HOSPITAL_LIST_FAIL,
+  TRANSVIDHAN_HOSPITAL_DETAILS_REQUEST,
+  TRANSVIDHAN_HOSPITAL_DETAILS_SUCCESS,
+  TRANSVIDHAN_HOSPITAL_DETAILS_FAIL,
+  TRANSVIDHAN_HOSPITAL_CLEAR_SELECTED,
+  TRANSVIDHAN_HOSPITAL_CREATE_REQUEST,
+  TRANSVIDHAN_HOSPITAL_CREATE_SUCCESS,
+  TRANSVIDHAN_HOSPITAL_CREATE_FAIL,
+  TRANSVIDHAN_HOSPITAL_UPDATE_REQUEST,
+  TRANSVIDHAN_HOSPITAL_UPDATE_SUCCESS,
+  TRANSVIDHAN_HOSPITAL_UPDATE_FAIL,
+  TRANSVIDHAN_HOSPITAL_DELETE_REQUEST,
+  TRANSVIDHAN_HOSPITAL_DELETE_SUCCESS,
+  TRANSVIDHAN_HOSPITAL_DELETE_FAIL,
 } from "@/redux/Action/actionType";
 
 // Auth/User constants (re-added if removed)
@@ -277,6 +332,17 @@ import { apiCall, scellcareCall, fileUploadCall,telephonyCall } from "@/redux/ht
 import { pregenApi } from "@/services/api/pregen";
 import { transvidanApi } from "@/services/api/transvidan";
 import { mesenCollectionApi } from "@/services/api/transvidan/mesen";
+import { enrollmentApi } from "@/services/api/transvidan/enrollment";
+import { procedureCollectionApi } from "@/services/api/transvidan/procedure";
+import type {
+  EnrollmentListParams,
+  ProcedureListParams,
+  CreateEnrollmentPayload,
+  UpdateEnrollmentPayload,
+  AssignServicePayload,
+  CreateProcedurePayload,
+  UpdateProcedurePayload
+} from "@/services/types/transvidan";
 
 const normalizeRoleValue = (role: unknown): string => {
   if (typeof role === "string") {
@@ -287,6 +353,93 @@ const normalizeRoleValue = (role: unknown): string => {
     return  roleObj.code || roleObj.name || "";
   }
   return "";
+};
+
+import { transvidhanHospitalApi, type CreateTransvidhanHospitalPayload, type UpdateTransvidhanHospitalPayload, type TransvidhanHospitalListParams } from "@/services/api/transvidan/hospital";
+
+export type TransvidhanHospitalActions =
+  | { type: typeof TRANSVIDHAN_HOSPITAL_LIST_REQUEST }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_LIST_SUCCESS; payload: any }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_LIST_FAIL; payload: string }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_DETAILS_REQUEST }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_DETAILS_SUCCESS; payload: any }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_DETAILS_FAIL; payload: string }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_CLEAR_SELECTED }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_CREATE_REQUEST }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_CREATE_SUCCESS; payload: any }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_CREATE_FAIL; payload: string }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_UPDATE_REQUEST }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_UPDATE_SUCCESS; payload: any }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_UPDATE_FAIL; payload: string }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_DELETE_REQUEST }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_DELETE_SUCCESS; payload: any }
+  | { type: typeof TRANSVIDHAN_HOSPITAL_DELETE_FAIL; payload: string };
+
+export const listTransvidhanHospitals = (params?: TransvidhanHospitalListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_LIST_REQUEST });
+    const response = await transvidhanHospitalApi.list(params);
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_LIST_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch transvidhan hospitals";
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_LIST_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const getTransvidhanHospital = (id: string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_DETAILS_REQUEST });
+    const response = await transvidhanHospitalApi.get(id);
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_DETAILS_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch transvidhan hospital";
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_DETAILS_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const clearSelectedTransvidhanHospital = () => ({ type: TRANSVIDHAN_HOSPITAL_CLEAR_SELECTED });
+
+export const createTransvidhanHospital = (payload: CreateTransvidhanHospitalPayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_CREATE_REQUEST });
+    const response = await transvidhanHospitalApi.create(payload);
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_CREATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to create transvidhan hospital";
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_CREATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const updateTransvidhanHospital = (id: string, payload: UpdateTransvidhanHospitalPayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_UPDATE_REQUEST });
+    const response = await transvidhanHospitalApi.update(id, payload);
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to update transvidhan hospital";
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_UPDATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const deleteTransvidhanHospital = (id: string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_DELETE_REQUEST });
+    const response = await transvidhanHospitalApi.delete(id);
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_DELETE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to delete transvidhan hospital";
+    dispatch({ type: TRANSVIDHAN_HOSPITAL_DELETE_FAIL, payload: message });
+    throw error;
+  }
 };
 
 export const listHospitals = (params?: HospitalListParams) => async (dispatch: Dispatch) => {
@@ -1122,6 +1275,37 @@ export const endExotelCall = (callSid: string) => async (_dispatch: Dispatch) =>
   }
 };
 
+// AI Calling thunks
+export const initiateAICall = (payload: { lead_id: number | string; to_number: string }) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: INITIATE_AI_CALL_REQUEST });
+    const resp = await telephonyCall<any>(`/ai-calling/initiate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    dispatch({ type: INITIATE_AI_CALL_SUCCESS, payload: resp });
+    return resp;
+  } catch (error: any) {
+    dispatch({ type: INITIATE_AI_CALL_FAIL, payload: error?.message || "Failed to initiate AI call" });
+    throw error;
+  }
+};
+
+export const updateAICallingMode = (payload: { lead_id: number | string; calling_mode: string }) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: UPDATE_AI_CALLING_MODE_REQUEST });
+    const resp = await telephonyCall<any>(`/ai-calling/calling-mode`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    dispatch({ type: UPDATE_AI_CALLING_MODE_SUCCESS, payload: resp });
+    return resp;
+  } catch (error: any) {
+    dispatch({ type: UPDATE_AI_CALLING_MODE_FAIL, payload: error?.message || "Failed to update AI calling mode" });
+    throw error;
+  }
+};
+
 // Auth/User thunks
 export const login = (payload: LoginPayload) => async (dispatch: Dispatch) => {
   try {
@@ -1544,6 +1728,153 @@ export const deleteTransvidanCase = (id: number | string) => async (dispatch: Di
   } catch (error: any) {
     const message = error?.message || "Failed to delete transvidan case";
     dispatch({ type: TRANSVIDAN_DELETE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const deleteMesenCase = (id: number | string) => async (dispatch: Dispatch) => {
+  try {
+    const response = await mesenCollectionApi.delete(id);
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to delete mesen case";
+    throw error;
+  }
+};
+
+// ==========================================
+// Enrollment Actions
+// ==========================================
+export const listEnrollmentCases = (params?: EnrollmentListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: ENROLLMENT_LIST_REQUEST });
+    const response = await enrollmentApi.list(params);
+    dispatch({ type: ENROLLMENT_LIST_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch enrollment cases";
+    dispatch({ type: ENROLLMENT_LIST_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const getEnrollmentCase = (id: number | string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: ENROLLMENT_DETAILS_REQUEST });
+    const response = await enrollmentApi.get(id);
+    dispatch({ type: ENROLLMENT_DETAILS_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to load enrollment case";
+    dispatch({ type: ENROLLMENT_DETAILS_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const clearSelectedEnrollmentCase = () => ({ type: ENROLLMENT_CLEAR_SELECTED });
+
+export const createEnrollmentCase = (payload: CreateEnrollmentPayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: ENROLLMENT_CREATE_REQUEST });
+    const response = await enrollmentApi.create(payload);
+    dispatch({ type: ENROLLMENT_CREATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to create enrollment case";
+    dispatch({ type: ENROLLMENT_CREATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const updateEnrollmentCase = (id: number | string, payload: UpdateEnrollmentPayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: ENROLLMENT_UPDATE_REQUEST });
+    const response = await enrollmentApi.update(id, payload);
+    dispatch({ type: ENROLLMENT_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to update enrollment case";
+    dispatch({ type: ENROLLMENT_UPDATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const assignEnrollmentService = (id: number | string, payload: AssignServicePayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: ENROLLMENT_ASSIGN_SERVICE_REQUEST });
+    const response = await enrollmentApi.assignService(id, payload);
+    dispatch({ type: ENROLLMENT_ASSIGN_SERVICE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to assign service";
+    dispatch({ type: ENROLLMENT_ASSIGN_SERVICE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+// ==========================================
+// Procedure Actions
+// ==========================================
+export const listProcedureCases = (params?: ProcedureListParams) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PROCEDURE_LIST_REQUEST });
+    const response = await procedureCollectionApi.list(params);
+    dispatch({ type: PROCEDURE_LIST_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch procedure cases";
+    dispatch({ type: PROCEDURE_LIST_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const getProcedureCase = (id: number | string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PROCEDURE_DETAILS_REQUEST });
+    const response = await procedureCollectionApi.get(id);
+    dispatch({ type: PROCEDURE_DETAILS_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to load procedure case";
+    dispatch({ type: PROCEDURE_DETAILS_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const clearSelectedProcedureCase = () => ({ type: PROCEDURE_CLEAR_SELECTED });
+
+export const createProcedureCase = (payload: CreateProcedurePayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PROCEDURE_CREATE_REQUEST });
+    const response = await procedureCollectionApi.create(payload);
+    dispatch({ type: PROCEDURE_CREATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to create procedure case";
+    dispatch({ type: PROCEDURE_CREATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const updateProcedureCase = (id: number | string, payload: UpdateProcedurePayload) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PROCEDURE_UPDATE_REQUEST });
+    const response = await procedureCollectionApi.update(id, payload);
+    dispatch({ type: PROCEDURE_UPDATE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to update procedure case";
+    dispatch({ type: PROCEDURE_UPDATE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const deleteProcedureCase = (id: number | string) => async (dispatch: Dispatch) => {
+  try {
+    const response = await procedureCollectionApi.delete(id);
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to delete procedure case";
     throw error;
   }
 };
@@ -2326,3 +2657,35 @@ export type NotificationTemplateActions =
   | { type: typeof NOTIFICATION_TEMPLATE_DELETE_REQUEST }
   | { type: typeof NOTIFICATION_TEMPLATE_DELETE_SUCCESS; payload: any }
   | { type: typeof NOTIFICATION_TEMPLATE_DELETE_FAIL; payload: string };
+export const PROCEDURE_ACCOUNTABILITY_PDF_REQUEST = "PROCEDURE_ACCOUNTABILITY_PDF_REQUEST";
+export const PROCEDURE_ACCOUNTABILITY_PDF_SUCCESS = "PROCEDURE_ACCOUNTABILITY_PDF_SUCCESS";
+export const PROCEDURE_ACCOUNTABILITY_PDF_FAIL = "PROCEDURE_ACCOUNTABILITY_PDF_FAIL";
+
+export const generateProcedureAccountabilityPdf = (id: number | string, packageType?: string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: PROCEDURE_ACCOUNTABILITY_PDF_REQUEST });
+    let endpoint = `/api/v1/transcell/file_upload/procedure/${id}/product_accountability_report`;
+    
+    if (packageType) {
+      const lower = packageType.toLowerCase();
+      if (lower.includes("cd34")) {
+        endpoint = `/api/v1/transcell/file_upload/procedure-collection/${id}/product_accountability_report/cd34`;
+      } else if (lower.includes("depletion") || lower.includes("tcr")) {
+        endpoint = `/api/v1/transcell/file_upload/procedure-collection/${id}/product_accountability_report/tcr`;
+      }
+    }
+
+    const response = await fileUploadCall<{
+      meta?: { status?: boolean; message?: string };
+      data?: { link?: string; filename?: string };
+    }>(endpoint, {
+      method: "GET",
+    });
+    dispatch({ type: PROCEDURE_ACCOUNTABILITY_PDF_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to generate accountability PDF";
+    dispatch({ type: PROCEDURE_ACCOUNTABILITY_PDF_FAIL, payload: message });
+    throw error;
+  }
+};

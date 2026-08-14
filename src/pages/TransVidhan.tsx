@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { TransvidhanCommonHeader } from "./transvidhan/TransvidhanCommonHeader";
 import {
   Search,
-  Plus,
   User,
   Phone,
   Mail,
@@ -16,23 +16,24 @@ import {
   Download,
   Loader2,
   X,
-  Upload,
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "@/redux/store";
 import { listTransvidanCases, downloadTransvidhanCsv } from "@/redux/Action/action";
-import type { TransvidanListParams } from "@/services/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DataTablePagination } from "@/components/DataTablePagination";
 import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-} from "@/components/ui/breadcrumb";
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
@@ -71,7 +72,9 @@ export default function TransVidhan() {
   const { list, listLoading, error, pagination } = useSelector(
     (state: RootState) => state.transvidan
   );
+
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
@@ -79,18 +82,20 @@ export default function TransVidhan() {
   const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
-    const params: TransvidanListParams = {
+    const params: any = {
       page_no: currentPage,
       per_page: perPage,
       ...(searchQuery && { search: searchQuery }),
+      ...(statusFilter && statusFilter !== "all" && { status: statusFilter }),
       ...(dateRange?.from &&
         dateRange?.to && {
-          from_date: format(dateRange.from, "yyyy-MM-dd"),
-          to_date: format(dateRange.to, "yyyy-MM-dd"),
-        }),
+        from_date: format(dateRange.from, "yyyy-MM-dd"),
+        to_date: format(dateRange.to, "yyyy-MM-dd"),
+      }),
     };
+
     dispatch(listTransvidanCases(params));
-  }, [dispatch, currentPage, perPage, searchQuery, dateRange]);
+  }, [dispatch, currentPage, perPage, searchQuery, dateRange, statusFilter]);
 
   const handleSearch = (query: string) => {
     setSearchQuery(query);
@@ -98,60 +103,20 @@ export default function TransVidhan() {
   };
 
   return (
-    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-      {/* Breadcrumb */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbPage className="text-sm sm:text-base">TransVidhan - HSCT Personalization</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground">TransVidhan</h1>
-            <p className="text-xs sm:text-sm lg:text-base text-muted-foreground mt-1">
-              B2B HSCT Personalization & Cell Therapy Management
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-            <Link to="/transvidhan/bulk-upload" className="w-full sm:w-auto">
-              <Button variant="outline" className="w-full sm:w-auto text-sm">
-                <Upload className="h-4 w-4 mr-2" />
-                Bulk Upload
-              </Button>
-            </Link>
-            <Link to="/transvidhan/patient-enrollment" className="w-full sm:w-auto">
-              <Button className="w-full sm:w-auto text-sm">
-                <Plus className="h-4 w-4 mr-2" />
-                Create New Case
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Stats Cards */}
-      {/* <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        <Card className="border-primary/20 hover:shadow-md transition-shadow">
-          <CardContent className="p-4 sm:p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs sm:text-sm text-muted-foreground">Total Patients</p>
-                <p className="text-xl sm:text-2xl font-bold text-foreground mt-1">
-                  {pagination?.total || list.length}
-                </p>
-              </div>
-              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                <User className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div> */}
+    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in relative">
+      <TransvidhanCommonHeader
+        breadcrumbs={[
+          { label: "TransVidhan - HSCT Personalization" }
+        ]}
+        title="TransVidhan"
+        subtitle="B2B HSCT Personalization & Cell Therapy Management"
+        activeTab="records"
+        onTabChange={() => {}}
+        recordsTabLabel="Cryo-P Records"
+        bulkUploadPath="/transvidhan/bulk-upload"
+        createCasePath="/transvidhan/patient-enrollment"
+        createCaseLabel="Create New Case"
+      />
 
       {/* Search & Filters */}
       <Card>
@@ -275,8 +240,10 @@ export default function TransVidhan() {
 
       {/* Cases List */}
       <div className="space-y-3 sm:space-y-4">
-        <h2 className="text-base sm:text-lg font-semibold text-foreground">Cases</h2>
-        <Card>
+        <h2 className="text-base sm:text-lg font-semibold text-foreground">
+          Cryo-P Cases
+        </h2>
+        <Card className="overflow-hidden">
           <CardContent className="p-0">
             {listLoading && list.length === 0 ? (
               <div className="p-6 sm:p-8 text-center text-sm text-muted-foreground">
@@ -295,11 +262,8 @@ export default function TransVidhan() {
                     const StatusIcon = statusInfo.icon;
                     return (
                       <Card key={case_.id} className="overflow-hidden border shadow-sm hover:shadow-md transition-shadow">
-                        {/* Status Bar */}
                         <div className="h-1 bg-primary" />
-                        
                         <CardContent className="p-4 space-y-4">
-                          {/* Patient Header */}
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex items-center gap-3 min-w-0 flex-1">
                               <div className="h-11 w-11 rounded-full bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center flex-shrink-0 ring-2 ring-primary/10">
@@ -322,7 +286,6 @@ export default function TransVidhan() {
                             )}
                           </div>
 
-                          {/* Status Badge */}
                           <div className={`flex items-center gap-2 px-3 py-2 rounded-lg border ${statusInfo.bgColor}`}>
                             {StatusIcon && <StatusIcon className={`h-4 w-4 ${statusInfo.color}`} />}
                             <span className={`text-xs font-medium ${statusInfo.color}`}>
@@ -330,7 +293,6 @@ export default function TransVidhan() {
                             </span>
                           </div>
 
-                          {/* Patient Details */}
                           <div className="bg-muted/30 rounded-lg p-3 space-y-2.5">
                             <div className="grid grid-cols-[24px_1fr] gap-2 text-sm items-center">
                               <Phone className="h-4 w-4 text-muted-foreground" />
@@ -354,7 +316,6 @@ export default function TransVidhan() {
                             </div>
                           </div>
 
-                          {/* Actions */}
                           <div className="flex gap-2 pt-1">
                             <Link to={`/transvidhan/patient-view/${case_.id}`} className="flex-1">
                               <Button variant="outline" size="sm" className="h-9 gap-2 w-full text-xs font-medium">
@@ -376,54 +337,51 @@ export default function TransVidhan() {
                 </div>
 
                 {/* Desktop Table View */}
-                <div className="hidden md:block rounded-md overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-primary/10">
-                      <tr className="border-b">
-                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Name</th>
-                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Client ID</th>
-                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Gender</th>
-                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Contact</th>
-                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm hidden lg:table-cell">Email</th>
-                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm hidden lg:table-cell">Attendant Name</th>
-                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm hidden lg:table-cell">Created By</th>
-                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Status</th>
-                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                <div className="hidden md:block border-0 overflow-x-auto">
+                  <Table className="w-full">
+                    <TableHeader className="bg-primary/10">
+                      <TableRow className="border-b hover:bg-transparent">
+                        <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Name</TableHead>
+                        <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Client ID</TableHead>
+                        <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Gender</TableHead>
+                        <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Contact</TableHead>
+                        <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12 hidden lg:table-cell">Email</TableHead>
+                        <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12 hidden lg:table-cell">Attendant Name</TableHead>
+                        <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12 hidden lg:table-cell">Created By</TableHead>
+                        <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Status</TableHead>
+                        <TableHead className="text-right font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {list.map((case_) => {
                         const statusInfo = getStatusDisplay((case_ as any).status);
                         const StatusIcon = statusInfo.icon;
                         return (
-                          <tr key={case_.id} className="border-b hover:bg-muted/30 transition-colors">
-                            <td className="p-3 lg:p-4">
-                              <div className="font-medium text-sm">
-                                {case_.first_name} {case_.last_name}
-                              </div>
-                              <div className="text-xs text-muted-foreground">ID: {case_.transvidan_unique_id || "N/A" || case_._id || case_.id}</div>
-                            </td>
-                            <td className="p-3 lg:p-4 text-xs lg:text-sm whitespace-nowrap">{case_.client_unique_id || '-'}</td>
-                            <td className="p-3 lg:p-4 text-xs lg:text-sm">{case_.gender || "-"}</td>
-                            <td className="p-3 lg:p-4 text-xs lg:text-sm">{case_.mobile_number}</td>
-                            <td className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
+                          <TableRow key={case_.id} className="border-b hover:bg-muted/30 transition-colors">
+                            <TableCell className="p-3 lg:p-4 font-medium text-xs lg:text-sm">
+                              {case_.first_name} {case_.last_name}
+                            </TableCell>
+                            <TableCell className="p-3 lg:p-4 text-xs lg:text-sm whitespace-nowrap">{case_.client_unique_id || '-'}</TableCell>
+                            <TableCell className="p-3 lg:p-4 text-xs lg:text-sm">{case_.gender || "-"}</TableCell>
+                            <TableCell className="p-3 lg:p-4 text-xs lg:text-sm">{case_.mobile_number}</TableCell>
+                            <TableCell className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
                               <span className="truncate block max-w-[200px]">{case_.email}</span>
-                            </td>
-                            <td className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
+                            </TableCell>
+                            <TableCell className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
                               {case_.attendant_details?.name || "-"}
-                            </td>
-                            <td className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
+                            </TableCell>
+                            <TableCell className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
                               {((case_ as any).created_by_name as string) || "-"}
-                            </td>
-                            <td className="p-3 lg:p-4">
+                            </TableCell>
+                            <TableCell className="p-3 lg:p-4">
                               <div className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-medium ${statusInfo.bgColor} ${statusInfo.color}`}>
                                 {StatusIcon && <StatusIcon className="h-3 w-3" />}
                                 <span className="hidden lg:inline">{statusInfo.label}</span>
                                 <span className="lg:hidden">{statusInfo.label.split(" ")[0]}</span>
                               </div>
-                            </td>
-                            <td className="p-3 lg:p-4">
-                              <div className="flex gap-1.5 lg:gap-2">
+                            </TableCell>
+                            <TableCell className="p-3 lg:p-4 text-right">
+                              <div className="flex justify-end gap-1.5 lg:gap-2">
                                 <Link to={`/transvidhan/patient-view/${case_.id}`}>
                                   <Button variant="outline" size="sm" className="h-7 lg:h-8 text-xs gap-1.5">
                                     <Eye className="h-3.5 w-3.5" />
@@ -437,37 +395,33 @@ export default function TransVidhan() {
                                   </Button>
                                 </Link>
                               </div>
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
               </>
+            )}
+            {pagination && list.length > 0 && (
+              <DataTablePagination
+                pagination={{
+                  page_no: pagination.page,
+                  per_page: pagination.limit,
+                  total_rows: pagination.total,
+                  total_pages: pagination.totalPages,
+                }}
+                onPageChange={(page) => setCurrentPage(page)}
+                onPerPageChange={(newPerPage) => {
+                  setPerPage(newPerPage);
+                  setCurrentPage(1);
+                }}
+              />
             )}
           </CardContent>
         </Card>
       </div>
-
-      {/* Pagination */}
-      {pagination && (
-        <div className="border-t pt-3 sm:pt-4">
-          <DataTablePagination
-            pagination={{
-              page_no: pagination.page,
-              per_page: pagination.limit,
-              total_rows: pagination.total,
-              total_pages: pagination.totalPages,
-            }}
-            onPageChange={(page) => setCurrentPage(page)}
-            onPerPageChange={(newPerPage) => {
-              setPerPage(newPerPage);
-              setCurrentPage(1);
-            }}
-          />
-        </div>
-      )}
     </div>
   );
 }

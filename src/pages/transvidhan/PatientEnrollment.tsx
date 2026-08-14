@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
-import { createTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
-import type { CreateTransvidanPayload, UpdateTransvidanPayload, Address } from "@/services/types";
+import { createEnrollmentCase, updateEnrollmentCase, getEnrollmentCase, clearSelectedEnrollmentCase } from "@/redux/Action/action";
+import type { CreateEnrollmentPayload, UpdateEnrollmentPayload, Address } from "@/services/types";
 import { uploadFile } from "@/services/api/fileUpload";
 import {
   ArrowLeft,
@@ -71,13 +71,22 @@ export default function PatientEnrollment({
   const { id: caseId } = useParams<{ id: string }>();
   const dispatch = useDispatch<AppDispatch>();
   const { selected: existingCase, detailsLoading } = useSelector(
-    (state: RootState) => state.transvidan
+    (state: RootState) => state.enrollment
   );
   
   const isEditMode = !!caseId;
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [medicalRecordsFiles, setMedicalRecordsFiles] = useState<File[]>([]);
   const [medicalRecordsPreviews, setMedicalRecordsPreviews] = useState<string[]>([]);
+
+  // Fetch data if editing
+  useEffect(() => {
+    if (caseId) {
+      dispatch(getEnrollmentCase(caseId));
+    } else {
+      dispatch(clearSelectedEnrollmentCase());
+    }
+  }, [dispatch, caseId]);
 
   // Populate form data when in edit mode
   useEffect(() => {
@@ -727,11 +736,11 @@ export default function PatientEnrollment({
         toast.success("Draft saved successfully!");
       } else if (isEditMode && caseId) {
         // Update existing case
-        await dispatch(updateTransvidanCase(parseInt(caseId), cleanedPayload as UpdateTransvidanPayload));
+        await dispatch(updateEnrollmentCase(caseId, cleanedPayload as UpdateEnrollmentPayload));
         toast.success("Draft saved successfully!");
       } else {
         // Create new case
-        await dispatch(createTransvidanCase(cleanedPayload as CreateTransvidanPayload));
+        await dispatch(createEnrollmentCase(cleanedPayload as CreateEnrollmentPayload));
         toast.success("Draft saved successfully!");
       }
     } catch (error) {
@@ -887,14 +896,14 @@ export default function PatientEnrollment({
         await externalOnSave(cleanedPayload);
       } else if (isEditMode && caseId) {
         // Update existing case
-        await dispatch(updateTransvidanCase(parseInt(caseId), cleanedPayload as UpdateTransvidanPayload));
+        const res = await dispatch(updateEnrollmentCase(caseId, cleanedPayload as UpdateEnrollmentPayload));
         toast.success("Patient case updated successfully!");
-        navigate("/transvidhan");
+        navigate(`/transvidhan/enrollment-view/${res.data?.id || res.data?._id || caseId}`);
       } else {
         // Create new case
-        await dispatch(createTransvidanCase(cleanedPayload as CreateTransvidanPayload));
+        const res = await dispatch(createEnrollmentCase(cleanedPayload as CreateEnrollmentPayload));
         toast.success("Patient enrolled successfully!");
-        navigate("/transvidhan");
+        navigate(`/transvidhan/enrollment-view/${res.data?.id || res.data?._id}`);
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to save case");

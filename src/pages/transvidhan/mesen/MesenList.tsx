@@ -26,6 +26,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { TransvidhanCommonHeader } from "../TransvidhanCommonHeader";
 
 export default function MesenList() {
   const dispatch = useDispatch<AppDispatch>();
@@ -35,7 +36,7 @@ export default function MesenList() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
-
+  
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(searchQuery), 400);
     return () => clearTimeout(t);
@@ -58,45 +59,18 @@ export default function MesenList() {
   const idOf = (row: any) => row?.id ?? row?._id;
 
   return (
-    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link to="/transvidhan" className="text-xs sm:text-sm">TransVidhan</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="text-xs sm:text-sm">Cell</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
-      <div className="flex flex-col gap-3 sm:gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground">Cell Collection</h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Mesenchymal cell therapy records
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-            <Link to="/transvidhan/mesen/bulk-upload" className="w-full sm:w-auto">
-              <Button variant="outline" className="w-full sm:w-auto text-sm">
-                <Upload className="h-4 w-4 mr-2" />
-                Bulk Upload
-              </Button>
-            </Link>
-            <Link to="/transvidhan/mesen/create" className="w-full sm:w-auto">
-              <Button className="w-full sm:w-auto text-sm">
-                <Plus className="h-4 w-4 mr-2" />
-                Create
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
+    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in relative">
+      <TransvidhanCommonHeader
+        breadcrumbs={[
+          { label: "TransVidhan - HSCT Personalization" }
+        ]}
+        title="Mesen"
+        subtitle="Mesenchymal cell therapy"
+        recordsTabLabel="Mesen"
+        bulkUploadPath="/transvidhan/mesen/bulk-upload"
+        createCasePath="/transvidhan/patient-enrollment"
+        createCaseLabel="Create New Case"
+      />
 
       <Card>
         <CardContent className="p-3 sm:p-4">
@@ -122,7 +96,7 @@ export default function MesenList() {
         </Card>
       )}
 
-      <Card>
+      <Card className="overflow-hidden">
         <CardContent className="p-0">
           {listLoading ? (
             <div className="flex items-center justify-center py-12">
@@ -134,7 +108,7 @@ export default function MesenList() {
             </div>
           ) : (
             <>
-              <div className="rounded-md border overflow-x-auto">
+              <div className="border-0 overflow-x-auto">
                 <Table className="w-full">
                   <TableHeader className="bg-primary/10">
                     <TableRow className="border-b hover:bg-transparent">
@@ -150,10 +124,10 @@ export default function MesenList() {
                     {list.map((row) => (
                       <TableRow key={idOf(row)} className="border-b hover:bg-muted/30 transition-colors">
                         <TableCell className="p-3 lg:p-4 font-medium text-xs lg:text-sm">
-                          {(row as any).patient_name ?? (row as any).recipient_name ?? "—"}
+                          {(row as any).patient_name || (row as any).recipient_name || ((row as any).first_name ? `${(row as any).first_name} ${(row as any).last_name || ""}`.trim() : "—")}
                         </TableCell>
                         <TableCell className="p-3 lg:p-4 text-xs lg:text-sm">
-                          {(row as any).contact_number ?? (row as any).recipient_contact ?? "—"}
+                          {(row as any).contact_number || (row as any).recipient_contact || (row as any).mobile_number || "—"}
                         </TableCell>
                         <TableCell className="p-3 lg:p-4 text-xs lg:text-sm">
                           {(row as any).cell_condition ? (

@@ -42,6 +42,39 @@ function isAddressFilled(a: Address): boolean {
 type FormState = {
   cell_condition: MesenCellCondition;
   patient_name: string;
+
+  patient_middle_name: string;
+  patient_last_name: string;
+  patient_dob: string;
+  patient_email: string;
+  transplant_type: "" | "autologous" | "allogenic";
+
+  // Attendant
+  attendant_relationship: string;
+
+  // Donor
+  donor_name: string;
+  donor_dob: string;
+  donor_relationship: string;
+  donor_gender: string;
+  donor_email: string;
+  donor_contact: string;
+  donor_address: Address;
+
+  // Medical Info
+  patient_condition: string;
+
+  // Part B
+  part_b_doctor_name: string;
+  part_b_doctor_mobile: string;
+  part_b_landline: string;
+  part_b_doctor_address: Address;
+  part_b_hospital_name: string;
+  part_b_hospital_contact: string;
+  part_b_hospital_address: Address;
+  is_pickup_drop_same: "" | "yes" | "no";
+  pickup_address: Address;
+
   attender_name: string;
   age: string;
   gender: "" | "male" | "female" | "other";
@@ -73,6 +106,31 @@ type FormState = {
 const initialForm: FormState = {
   cell_condition: "2_8_celsius",
   patient_name: "",
+
+  patient_middle_name: "",
+  patient_last_name: "",
+  patient_dob: "",
+  patient_email: "",
+  transplant_type: "",
+  attendant_relationship: "",
+  donor_name: "",
+  donor_dob: "",
+  donor_relationship: "",
+  donor_gender: "",
+  donor_email: "",
+  donor_contact: "",
+  donor_address: { ...emptyAddress },
+  patient_condition: "",
+  part_b_doctor_name: "",
+  part_b_doctor_mobile: "",
+  part_b_landline: "",
+  part_b_doctor_address: { ...emptyAddress },
+  part_b_hospital_name: "",
+  part_b_hospital_contact: "",
+  part_b_hospital_address: { ...emptyAddress },
+  is_pickup_drop_same: "",
+  pickup_address: { ...emptyAddress },
+
   attender_name: "",
   age: "",
   gender: "",
@@ -142,16 +200,41 @@ function fillFormFromRecord(r: MesenCollection | null): FormState {
 
   return {
     cell_condition: inferCellCondition(r),
-    patient_name: r.patient_name ?? "",
+    patient_name: (r as any).first_name || r.patient_name || "",
+
+    patient_middle_name: (r as any).middle_name || "",
+    patient_last_name: (r as any).last_name || "",
+    patient_dob: (r as any).date_of_birth || "",
+    patient_email: (r as any).email || "",
+    transplant_type: (r as any).transplant_type || "",
+    attendant_relationship: r.attendant_details?.relationship_with_patient || "",
+    donor_name: r.donor_details ? `${r.donor_details.first_name || ""} ${r.donor_details.last_name || ""}`.trim() : "",
+    donor_dob: r.donor_details?.date_of_birth || "",
+    donor_relationship: r.donor_details?.relationship_with_patient || "",
+    donor_gender: r.donor_details?.gender || "",
+    donor_email: r.donor_details?.email || "",
+    donor_contact: r.donor_details?.contact_number || "",
+    donor_address: r.donor_details?.address ? { ...emptyAddress, ...r.donor_details.address } : { ...emptyAddress },
+    patient_condition: r.medical_information?.patient_condition || "",
+    part_b_doctor_name: r.doctor2_details?.name || "",
+    part_b_doctor_mobile: r.doctor2_details?.mobile_number || "",
+    part_b_landline: r.doctor2_details?.landline_number || "",
+    part_b_doctor_address: r.doctor2_details?.address ? { ...emptyAddress, ...r.doctor2_details.address } : { ...emptyAddress },
+    part_b_hospital_name: r.hospital2_details?.name || "",
+    part_b_hospital_contact: r.hospital2_details?.contact_number || "",
+    part_b_hospital_address: r.hospital2_details?.address ? { ...emptyAddress, ...r.hospital2_details.address } : { ...emptyAddress },
+    is_pickup_drop_same: r.is_pickup_drop_same === true ? "yes" : r.is_pickup_drop_same === false ? "no" : "",
+    pickup_address: r.pickup_address ? { ...emptyAddress, ...r.pickup_address } : { ...emptyAddress },
+
     attender_name: r.attender_name ?? "",
     age: r.age != null ? String(r.age) : legacy.age,
     gender: ((r as any).gender as any) ?? legacy.gender,
-    contact_number: r.contact_number ?? "",
+    contact_number: r.contact_number || (r as any).mobile_number || "",
     address: r.address ? { ...emptyAddress, ...r.address } : { ...emptyAddress },
-    doctor_name: r.doctor_name ?? "",
-    hospital_name: r.hospital_name ?? "",
-    hospital_address: r.hospital_address ? { ...emptyAddress, ...r.hospital_address } : { ...emptyAddress },
-    hospital_contact_no: r.hospital_contact_no ?? "",
+    doctor_name: r.doctor_name || (r as any).hospital_details?.doctor_name || "",
+    hospital_name: r.hospital_name || (r as any).hospital_details?.name || "",
+    hospital_address: r.hospital_address ? { ...emptyAddress, ...r.hospital_address } : ((r as any).hospital_details?.address ? { ...emptyAddress, ...(r as any).hospital_details.address } : { ...emptyAddress }),
+    hospital_contact_no: r.hospital_contact_no || (r as any).hospital_details?.contact_number || "",
     diagnosis: r.diagnosis ?? "",
     source_of_cells: r.source_of_cells ?? "",
     type_of_cells: r.type_of_cells ?? "",
@@ -215,35 +298,32 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
 
   const validate = (): boolean => {
     const e: Record<string, string> = {};
-    const isWarm = form.cell_condition === "2_8_celsius";
     const isCold = form.cell_condition === "minus_80_celsius";
 
-    if (isWarm) {
-      if (!form.patient_name?.trim()) e.patient_name = "Patient name is required";
-      if (form.attender_name && form.attender_name.length > 100) {
-        e.attender_name = "Attender name cannot exceed 100 characters";
-      }
-      if (form.age?.trim()) {
-        const ageNum = Number(form.age);
-        if (!Number.isFinite(ageNum) || ageNum <= 0) {
-          e.age = "Age must be greater than 0";
-        }
-      }
-      if (form.gender && !["male", "female", "other"].includes(form.gender)) {
-        e.gender = "Select a valid gender";
-      }
-      if (form.contact_number?.trim()) {
-        if (!/^\d{10}$/.test(form.contact_number)) e.contact_number = "Contact number must be 10 digits";
-      }
-      if (!form.doctor_name?.trim()) e.doctor_name = "Doctor name is required";
-      if (!form.hospital_name?.trim()) e.hospital_name = "Hospital name is required";
-      if (!isAddressFilled(form.hospital_address))
-        e.hospital_address = "Complete hospital address is required (all fields)";
-      if (!form.hospital_contact_no?.trim()) e.hospital_contact_no = "Hospital contact no is required";
-      else if (!/^\d{10}$/.test(form.hospital_contact_no))
-        e.hospital_contact_no = "Hospital contact no must be 10 digits";
-      if (!form.diagnosis?.trim()) e.diagnosis = "Diagnosis is required";
+    if (!form.patient_name?.trim()) e.patient_name = "Patient name is required";
+    if (form.attender_name && form.attender_name.length > 100) {
+      e.attender_name = "Attender name cannot exceed 100 characters";
     }
+    if (form.age?.trim()) {
+      const ageNum = Number(form.age);
+      if (!Number.isFinite(ageNum) || ageNum <= 0) {
+        e.age = "Age must be greater than 0";
+      }
+    }
+    if (form.gender && !["male", "female", "other"].includes(form.gender)) {
+      e.gender = "Select a valid gender";
+    }
+    if (form.contact_number?.trim()) {
+      if (!/^\d{10}$/.test(form.contact_number)) e.contact_number = "Contact number must be 10 digits";
+    }
+    if (!form.doctor_name?.trim()) e.doctor_name = "Doctor name is required";
+    if (!form.hospital_name?.trim()) e.hospital_name = "Hospital name is required";
+    if (!isAddressFilled(form.hospital_address))
+      e.hospital_address = "Complete hospital address is required (all fields)";
+    if (!form.hospital_contact_no?.trim()) e.hospital_contact_no = "Hospital contact no is required";
+    else if (!/^\d{10}$/.test(form.hospital_contact_no))
+      e.hospital_contact_no = "Hospital contact no must be 10 digits";
+    if (!form.diagnosis?.trim()) e.diagnosis = "Diagnosis is required";
 
     if (isCold) {
       if (!form.recipient_name?.trim()) e.recipient_name = "Recipient name is required";
@@ -294,6 +374,74 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
       mode_of_payment: form.mode_of_payment || undefined,
       mode_of_dispatch: form.mode_of_dispatch.trim() || undefined,
       date_of_dispatch: form.date_of_dispatch || undefined,
+      
+      // Backend fields for Unified Patient Demographics
+      first_name: form.patient_name || undefined,
+      middle_name: form.patient_middle_name || undefined,
+      last_name: form.patient_last_name || undefined,
+      date_of_birth: form.patient_dob || undefined,
+      age: form.age?.trim() ? Number(form.age) : undefined,
+      gender: form.gender || undefined,
+      mobile_number: form.contact_number || undefined,
+      email: form.patient_email || undefined,
+      address: form.address,
+      
+      // Retain legacy fields for frontend logic if any
+      patient_name: form.patient_name || undefined,
+      contact_number: form.contact_number || undefined,
+      doctor_name: form.doctor_name || undefined,
+      hospital_name: form.hospital_name || undefined,
+      hospital_address: form.hospital_address,
+      hospital_contact_no: form.hospital_contact_no || undefined,
+
+      // Transplant & Donor Details
+      transplant_type: form.transplant_type || undefined,
+      donor_details: form.transplant_type === "allogenic" ? {
+        first_name: form.donor_name ? form.donor_name.split(' ')[0] : undefined,
+        last_name: form.donor_name && form.donor_name.includes(' ') ? form.donor_name.substring(form.donor_name.indexOf(' ') + 1) : undefined,
+        date_of_birth: form.donor_dob || undefined,
+        relationship_with_patient: form.donor_relationship || undefined,
+        gender: form.donor_gender || undefined,
+        email: form.donor_email || undefined,
+        contact_number: form.donor_contact || undefined,
+        address: form.donor_address,
+      } : undefined,
+
+      // Hospital Details
+      hospital_details: {
+        name: form.hospital_name || undefined,
+        doctor_name: form.doctor_name || undefined,
+        contact_number: form.hospital_contact_no || undefined,
+        address: form.hospital_address,
+      },
+
+      // Attendant Details
+      attendant_details: {
+        name: form.attender_name?.trim() || undefined,
+        relationship_with_patient: form.attendant_relationship || undefined,
+      },
+      attender_name: form.attender_name?.trim() || undefined, // legacy
+
+      // Medical Information
+      medical_information: {
+        patient_condition: form.patient_condition || undefined,
+      },
+      diagnosis: form.diagnosis || undefined,
+
+      // Part B - Additional Details
+      doctor2_details: {
+        name: form.part_b_doctor_name || undefined,
+        mobile_number: form.part_b_doctor_mobile || undefined,
+        landline_number: form.part_b_landline || undefined,
+        address: form.part_b_doctor_address,
+      },
+      hospital2_details: {
+        name: form.part_b_hospital_name || undefined,
+        contact_number: form.part_b_hospital_contact || undefined,
+        address: form.part_b_hospital_address,
+      },
+      is_pickup_drop_same: form.is_pickup_drop_same === "yes",
+      pickup_address: form.is_pickup_drop_same === "no" ? form.pickup_address : undefined,
     };
 
     if (form.mode_of_payment === "ONLINE") {
@@ -307,20 +455,7 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
     }
 
     if (form.cell_condition === "2_8_celsius") {
-      return {
-        ...common,
-        patient_name: form.patient_name || undefined,
-        attender_name: form.attender_name?.trim() || undefined,
-        age: form.age?.trim() ? Number(form.age) : undefined,
-        gender: form.gender || undefined,
-        contact_number: form.contact_number || undefined,
-        address: form.address,
-        doctor_name: form.doctor_name || undefined,
-        hospital_name: form.hospital_name || undefined,
-        hospital_address: form.hospital_address,
-        hospital_contact_no: form.hospital_contact_no || undefined,
-        diagnosis: form.diagnosis || undefined,
-      };
+      return common;
     }
 
     return {
@@ -375,7 +510,7 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbLink asChild><Link to="/transvidhan/mesen" className="text-xs sm:text-sm">Cell</Link></BreadcrumbLink>
+            <BreadcrumbLink asChild><Link to="/transvidhan/mesen" className="text-xs sm:text-sm">Mesen</Link></BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
@@ -388,7 +523,7 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
         <Button variant="ghost" size="icon" onClick={() => navigate("/transvidhan/mesen")} className="h-8 w-8 sm:h-10 sm:w-10">
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <h1 className="text-lg sm:text-2xl font-bold">{isEdit ? "Edit Cell Record" : "Create Cell Record"}</h1>
+        <h1 className="text-lg sm:text-2xl font-bold">{isEdit ? "Edit Mesen Record" : "Create Mesen Record"}</h1>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -424,57 +559,201 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
             </RadioGroup>
             {errors.cell_condition && <p className="text-xs text-destructive">{errors.cell_condition}</p>}
             <p className="text-xs text-muted-foreground">
-              2–8 °C: collect patient and hospital details. −80 °C: collect recipient details instead; cells, billing, and
+              2–8 °C: collect patient and hospital details. −80 °C: additionally collect recipient details; cells, billing, and
               dispatch stay the same below.
             </p>
           </CardContent>
         </Card>
 
-        {form.cell_condition === "2_8_celsius" && (
-          <>
+        <div className="space-y-4 sm:space-y-6">
+            {/* Patient Details */}
             <Card>
-              <CardHeader className="border-b">
-                <CardTitle className="text-base sm:text-lg">Patient Demographics</CardTitle>
+              <CardHeader className="p-4 sm:p-6 border-b">
+                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                  Patient Details
+                </CardTitle>
               </CardHeader>
-              <CardContent className="pt-4 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                   <div className="space-y-2">
-                    <Label>Patient Name <span className="text-destructive">*</span></Label>
+                    <Label>First Name <span className="text-destructive">*</span></Label>
                     <Input
                       value={form.patient_name}
                       onChange={(e) => update("patient_name", e.target.value)}
-                      placeholder="Full name"
+                      placeholder="Enter first name"
                       maxLength={100}
-                      className={errors.patient_name ? "border-destructive" : ""}
                     />
-                    {errors.patient_name && <p className="text-xs text-destructive">{errors.patient_name}</p>}
+                    {errors.patient_name && <p className="text-sm text-destructive mt-1">{errors.patient_name}</p>}
                   </div>
                   <div className="space-y-2">
-                    <Label>Attender Name</Label>
+                    <Label>Middle Name</Label>
                     <Input
-                      value={form.attender_name}
-                      onChange={(e) => update("attender_name", e.target.value)}
-                      placeholder="Attender / guardian (optional)"
+                      value={form.patient_middle_name}
+                      onChange={(e) => update("patient_middle_name", e.target.value)}
+                      placeholder="Enter middle name"
                       maxLength={100}
-                      className={errors.attender_name ? "border-destructive" : ""}
                     />
-                    {errors.attender_name && <p className="text-xs text-destructive">{errors.attender_name}</p>}
                   </div>
                   <div className="space-y-2">
-                    <Label>Age</Label>
+                    <Label>Last Name <span className="text-destructive">*</span></Label>
                     <Input
+                      value={form.patient_last_name}
+                      onChange={(e) => update("patient_last_name", e.target.value)}
+                      placeholder="Enter last name"
+                      maxLength={100}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="space-y-2">
+                    <Label>Date of Birth</Label>
+                    <Input
+                      type="date"
+                      value={form.patient_dob}
+                      onChange={(e) => update("patient_dob", e.target.value)}
+                      className="h-9 sm:h-10 text-sm"
+                      max={new Date().toISOString().split('T')[0]}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Age in Years</Label>
+                    <Input
+                      inputMode="numeric"
+                      placeholder="Enter age in years"
                       value={form.age}
                       onChange={(e) => update("age", e.target.value.replace(/\D/g, "").slice(0, 3))}
-                      placeholder="e.g. 45"
-                      inputMode="numeric"
-                      className={errors.age ? "border-destructive" : ""}
+                      maxLength={3}
                     />
-                    {errors.age && <p className="text-xs text-destructive">{errors.age}</p>}
+                    {errors.age && <p className="text-xs sm:text-sm text-destructive mt-1">{errors.age}</p>}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="space-y-2">
+                    <Label>Contact Number <span className="text-destructive">*</span></Label>
+                    <div className="flex items-center">
+                      <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground text-xs sm:text-sm h-9 sm:h-10">
+                        +91
+                      </span>
+                      <Input
+                        type="tel"
+                        placeholder="9876543210"
+                        value={form.contact_number}
+                        onChange={handleContactNumberChange}
+                        maxLength={10}
+                        className="rounded-l-none"
+                      />
+                    </div>
+                    {errors.contact_number && <p className="text-sm text-destructive mt-1">{errors.contact_number}</p>}
                   </div>
                   <div className="space-y-2">
+                    <Label>Email ID</Label>
+                    <Input
+                      type="email"
+                      placeholder="patient@example.com"
+                      value={form.patient_email}
+                      onChange={(e) => update("patient_email", e.target.value)}
+                      maxLength={100}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Gender <span className="text-destructive">*</span></Label>
+                  <Select value={form.gender} onValueChange={(value) => update("gender", value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select gender" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="male">Male</SelectItem>
+                      <SelectItem value="female">Female</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {errors.gender && <p className="text-sm text-destructive mt-1">{errors.gender}</p>}
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Transplant type <span className="text-destructive">*</span></Label>
+                  <RadioGroup
+                    value={form.transplant_type}
+                    onValueChange={(value) => update("transplant_type", value)}
+                    className="flex flex-col sm:flex-row gap-3 sm:gap-8"
+                  >
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="autologous" id="transplant-autologous" />
+                      <Label htmlFor="transplant-autologous" className="font-normal cursor-pointer">
+                        Autologous
+                      </Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="allogenic" id="transplant-allogenic" />
+                      <Label htmlFor="transplant-allogenic" className="font-normal cursor-pointer">
+                        Allogenic
+                      </Label>
+                    </div>
+                  </RadioGroup>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Address</Label>
+                  <AddressInput
+                    address={form.address}
+                    onChange={(addr) => update("address", addr)}
+                    prefix="patient"
+                    required={false}
+                  />
+                  {errors.address && <p className="text-sm text-destructive mt-1">{errors.address}</p>}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Donor Details — shown only for Allogenic transplant */}
+            {form.transplant_type === "allogenic" && (
+              <Card>
+                <CardHeader className="p-4 sm:p-6 border-b">
+                  <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                    Donor Details
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+                  <div className="space-y-2">
+                    <Label>Donor Name</Label>
+                    <Input
+                      placeholder="Enter donor's full name"
+                      value={form.donor_name}
+                      onChange={(e) => update("donor_name", e.target.value)}
+                      maxLength={100}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <div className="space-y-2">
+                      <Label>Date of Birth</Label>
+                      <Input
+                        type="date"
+                        value={form.donor_dob}
+                        onChange={(e) => update("donor_dob", e.target.value)}
+                        className="h-9 sm:h-10 text-sm"
+                        max={new Date().toISOString().split('T')[0]}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Relationship with Patient</Label>
+                      <Input
+                        placeholder="e.g., Sibling, Parent, Unrelated"
+                        value={form.donor_relationship}
+                        onChange={(e) => update("donor_relationship", e.target.value)}
+                        maxLength={100}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
                     <Label>Gender</Label>
-                    <Select value={form.gender} onValueChange={(v) => update("gender", v)}>
-                      <SelectTrigger className={errors.gender ? "border-destructive" : ""}>
+                    <Select value={form.donor_gender} onValueChange={(value) => update("donor_gender", value)}>
+                      <SelectTrigger>
                         <SelectValue placeholder="Select gender" />
                       </SelectTrigger>
                       <SelectContent>
@@ -483,87 +762,300 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
                         <SelectItem value="other">Other</SelectItem>
                       </SelectContent>
                     </Select>
-                    {errors.gender && <p className="text-xs text-destructive">{errors.gender}</p>}
                   </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    <div className="space-y-2">
+                      <Label>Email ID</Label>
+                      <Input
+                        type="email"
+                        placeholder="donor@example.com"
+                        value={form.donor_email}
+                        onChange={(e) => update("donor_email", e.target.value)}
+                        maxLength={100}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Contact Number</Label>
+                      <div className="flex items-center">
+                        <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground text-xs sm:text-sm h-9 sm:h-10">
+                          +91
+                        </span>
+                        <Input
+                          type="tel"
+                          placeholder="9876543210"
+                          value={form.donor_contact}
+                          onChange={(e) => update("donor_contact", e.target.value.replace(/\D/g, "").slice(0, 10))}
+                          maxLength={10}
+                          className="rounded-l-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="space-y-2">
-                    <Label>Contact Number</Label>
-                    <Input
-                      value={form.contact_number}
-                      onChange={handleContactNumberChange}
-                      placeholder="Phone"
-                      maxLength={10}
-                      className={errors.contact_number ? "border-destructive" : ""}
+                    <Label>Address</Label>
+                    <AddressInput
+                      address={form.donor_address}
+                      onChange={(addr) => update("donor_address", addr)}
+                      prefix="donor"
+                      required={false}
                     />
-                    {errors.contact_number && <p className="text-xs text-destructive">{errors.contact_number}</p>}
                   </div>
-                </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Hospital & Doctor Details */}
+            <Card>
+              <CardHeader className="p-4 sm:p-6 border-b">
+                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                  Hospital & Doctor Details
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
                 <div className="space-y-2">
-                  <Label>Address</Label>
-                  <AddressInput address={form.address} onChange={(a) => update("address", a as Address)} prefix="patient" required={false} />
-                  {errors.address && <p className="text-xs text-destructive">{errors.address}</p>}
+                  <Label>Doctor's Name <span className="text-destructive">*</span></Label>
+                  <Input
+                    placeholder="Enter doctor's full name"
+                    value={form.doctor_name}
+                    onChange={(e) => update("doctor_name", e.target.value)}
+                    maxLength={100}
+                  />
+                  {errors.doctor_name && <p className="text-sm text-destructive mt-1">{errors.doctor_name}</p>}
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Hospital Name <span className="text-destructive">*</span></Label>
+                  <Input
+                    placeholder="Enter hospital name"
+                    value={form.hospital_name}
+                    onChange={(e) => update("hospital_name", e.target.value)}
+                    maxLength={100}
+                  />
+                  {errors.hospital_name && <p className="text-sm text-destructive mt-1">{errors.hospital_name}</p>}
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Doctor Contact Number <span className="text-destructive">*</span></Label>
+                  <div className="flex items-center">
+                    <span className="inline-flex items-center px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground text-sm h-10">
+                      +91
+                    </span>
+                    <Input
+                      type="tel"
+                      placeholder="1112345678"
+                      value={form.hospital_contact_no}
+                      onChange={handleHospitalContactChange}
+                      maxLength={10}
+                      className="rounded-l-none"
+                    />
+                  </div>
+                  {errors.hospital_contact_no && <p className="text-sm text-destructive mt-1">{errors.hospital_contact_no}</p>}
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Hospital Address <span className="text-destructive">*</span></Label>
+                  <AddressInput
+                    address={form.hospital_address}
+                    onChange={(addr) => update("hospital_address", addr)}
+                    prefix="hospital"
+                    required={false}
+                  />
+                  {errors.hospital_address && <p className="text-sm text-destructive mt-1">{errors.hospital_address}</p>}
                 </div>
               </CardContent>
             </Card>
 
-            {/* Section 2: Hospital Details */}
+            {/* Patient Attendant Details */}
             <Card>
-              <CardHeader className="border-b">
-                <CardTitle className="text-base sm:text-lg">Hospital Details</CardTitle>
+              <CardHeader className="p-4 sm:p-6 border-b">
+                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                  Patient Attendant Details
+                </CardTitle>
               </CardHeader>
-              <CardContent className="pt-4 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+                <div className="space-y-2">
+                  <Label>Attendant Name</Label>
+                  <Input
+                    placeholder="Enter attendant's full name"
+                    value={form.attender_name}
+                    onChange={(e) => update("attender_name", e.target.value)}
+                    maxLength={100}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div className="space-y-2">
-                    <Label>Doctor Name <span className="text-destructive">*</span></Label>
+                    <Label>Relationship with Patient</Label>
                     <Input
-                      value={form.doctor_name}
-                      onChange={(e) => update("doctor_name", e.target.value)}
+                      placeholder="e.g., Family Member, Friend"
+                      value={form.attendant_relationship}
+                      onChange={(e) => update("attendant_relationship", e.target.value)}
                       maxLength={100}
-                      className={errors.doctor_name ? "border-destructive" : ""}
                     />
-                    {errors.doctor_name && <p className="text-xs text-destructive">{errors.doctor_name}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Hospital Name <span className="text-destructive">*</span></Label>
-                    <Input
-                      value={form.hospital_name}
-                      onChange={(e) => update("hospital_name", e.target.value)}
-                      maxLength={100}
-                      className={errors.hospital_name ? "border-destructive" : ""}
-                    />
-                    {errors.hospital_name && <p className="text-xs text-destructive">{errors.hospital_name}</p>}
-                  </div>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label>Hospital Address <span className="text-destructive">*</span></Label>
-                    <AddressInput address={form.hospital_address} onChange={(a) => update("hospital_address", a as Address)} prefix="hospital" />
-                    {errors.hospital_address && <p className="text-xs text-destructive">{errors.hospital_address}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Contact No <span className="text-destructive">*</span></Label>
-                    <Input
-                      value={form.hospital_contact_no}
-                      onChange={handleHospitalContactChange}
-                      maxLength={10}
-                      className={errors.hospital_contact_no ? "border-destructive" : ""}
-                    />
-                    {errors.hospital_contact_no && <p className="text-xs text-destructive">{errors.hospital_contact_no}</p>}
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Medical Information */}
+            <Card>
+              <CardHeader className="p-4 sm:p-6 border-b">
+                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                  Medical Information
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
                 <div className="space-y-2">
-                  <Label>Diagnosis (Text Box) <span className="text-destructive">*</span></Label>
+                  <Label>Condition of the Patient</Label>
+                  <Textarea
+                    placeholder="Describe patient's current medical condition, diagnosis, and relevant medical history"
+                    rows={4}
+                    value={form.patient_condition}
+                    onChange={(e) => update("patient_condition", e.target.value)}
+                    maxLength={500}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Diagnosis <span className="text-destructive">*</span></Label>
                   <Textarea
                     value={form.diagnosis}
                     onChange={(e) => update("diagnosis", e.target.value)}
                     rows={4}
                     placeholder="Diagnosis details"
                     maxLength={500}
-                    className={errors.diagnosis ? "border-destructive" : ""}
                   />
-                  {errors.diagnosis && <p className="text-xs text-destructive">{errors.diagnosis}</p>}
+                  {errors.diagnosis && <p className="text-sm text-destructive mt-1">{errors.diagnosis}</p>}
                 </div>
               </CardContent>
             </Card>
-          </>
-        )}
+
+            {/* Part B - Additional Details */}
+            <Card>
+              <CardHeader className="p-4 sm:p-6 border-b">
+                <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                  Part B - Additional Doctor & Hospital Details
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 sm:space-y-6 p-4 sm:p-6">
+                <div className="space-y-2">
+                  <Label>Doctor Name</Label>
+                  <Input
+                    placeholder="Enter doctor's full name"
+                    value={form.part_b_doctor_name}
+                    onChange={(e) => update("part_b_doctor_name", e.target.value)}
+                    maxLength={100}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="space-y-2">
+                    <Label>Doctor Mobile</Label>
+                    <div className="flex items-center">
+                      <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground text-xs sm:text-sm h-9 sm:h-10">
+                        +91
+                      </span>
+                      <Input
+                        type="tel"
+                        value={form.part_b_doctor_mobile}
+                        onChange={(e) => update("part_b_doctor_mobile", e.target.value.replace(/\D/g, "").slice(0, 10))}
+                        maxLength={10}
+                        className="rounded-l-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Doctor Landline</Label>
+                    <Input
+                      type="tel"
+                      value={form.part_b_landline}
+                      onChange={(e) => update("part_b_landline", e.target.value.replace(/\D/g, "").slice(0, 15))}
+                      maxLength={15}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Doctor Address</Label>
+                  <AddressInput
+                    address={form.part_b_doctor_address}
+                    onChange={(addr) => update("part_b_doctor_address", addr)}
+                    prefix="doc2"
+                    required={false}
+                  />
+                </div>
+
+                <div className="space-y-2 mt-6 border-t pt-6">
+                  <Label>Hospital Name</Label>
+                  <Input
+                    placeholder="Enter hospital name"
+                    value={form.part_b_hospital_name}
+                    onChange={(e) => update("part_b_hospital_name", e.target.value)}
+                    maxLength={100}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Hospital Contact</Label>
+                  <div className="flex items-center">
+                    <span className="inline-flex items-center px-2 sm:px-3 rounded-l-md border border-r-0 border-input bg-muted text-muted-foreground text-xs sm:text-sm h-9 sm:h-10">
+                      +91
+                    </span>
+                    <Input
+                      type="tel"
+                      value={form.part_b_hospital_contact}
+                      onChange={(e) => update("part_b_hospital_contact", e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      maxLength={10}
+                      className="rounded-l-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Hospital Address</Label>
+                  <AddressInput
+                    address={form.part_b_hospital_address}
+                    onChange={(addr) => update("part_b_hospital_address", addr)}
+                    prefix="hosp2"
+                    required={false}
+                  />
+                </div>
+
+                <div className="space-y-2 mt-6 border-t pt-6">
+                  <Label>Pickup and Drop same location</Label>
+                  <RadioGroup
+                    value={form.is_pickup_drop_same}
+                    onValueChange={(value) => update("is_pickup_drop_same", value)}
+                    className="flex gap-4"
+                  >
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="yes" id="pickup-yes" />
+                      <Label htmlFor="pickup-yes">Yes</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <RadioGroupItem value="no" id="pickup-no" />
+                      <Label htmlFor="pickup-no">No</Label>
+                    </div>
+                  </RadioGroup>
+                </div>
+
+                {form.is_pickup_drop_same === "no" && (
+                  <div className="space-y-2">
+                    <Label>Pickup Address</Label>
+                    <AddressInput
+                      address={form.pickup_address}
+                      onChange={(addr) => update("pickup_address", addr)}
+                      prefix="pickup"
+                      required={false}
+                    />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+          {/* Render minus 80 elements below */}
 
         {form.cell_condition === "minus_80_celsius" && (
           <Card>

@@ -63,6 +63,22 @@ export const pregenApi = {
     pregenApiCall<ApiResponse<PregenClient>>(`/client/${id}/delete`, {
       method: "DELETE",
     }),
+
+  checkSyncStatus: (id: number | string) =>
+    pregenApiCall<ApiResponse<{
+      hasChanges: boolean;
+      oldStatus: string;
+      newStatus: string;
+      reportAvailable: boolean;
+      reportUrl: string;
+      statusDetails: any;
+    }>>(`/client/${id}/sync_status`),
+
+  confirmSyncStatus: (id: number | string, payload: any) =>
+    pregenApiCall<ApiResponse<PregenClient>>(`/client/${id}/sync_status`, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
 };
 
 export type PregenApi = typeof pregenApi;

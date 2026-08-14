@@ -12,6 +12,7 @@ import type { NotificationItem } from "@/services/types";
 import type { PaginationInfo } from "@/components/DataTablePagination";
 import type { UserServerSettings } from "@/services/types/userServerSettings";
 import type { TerritoryManager } from "@/services/types";
+import type { TransvidhanHospital } from "@/services/api/transvidan/hospital";
 
 export interface TerritoryManagerState {
   list: TerritoryManager[];
@@ -38,6 +39,22 @@ export interface HospitalState {
 }
 
 export const initialHospitalState: HospitalState = {
+  list: [],
+  selected: null,
+  loading: false,
+  error: null,
+  pagination: null,
+};
+
+export interface TransvidhanHospitalState {
+  list: TransvidhanHospital[];
+  selected: TransvidhanHospital | null;
+  loading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+}
+
+export const initialTransvidhanHospitalState: TransvidhanHospitalState = {
   list: [],
   selected: null,
   loading: false,
@@ -277,6 +294,46 @@ export interface MesenState {
 export const initialMesenState: MesenState = {
   list: [],
   selected: null,
+  listLoading: false,
+  detailsLoading: false,
+  error: null,
+  pagination: null,
+};
+
+export interface EnrollmentState {
+  list: any[];
+  selected: any | null;
+  selectedId: number | string | null;
+  listLoading: boolean;
+  detailsLoading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+}
+
+export const initialEnrollmentState: EnrollmentState = {
+  list: [],
+  selected: null,
+  selectedId: null,
+  listLoading: false,
+  detailsLoading: false,
+  error: null,
+  pagination: null,
+};
+
+export interface ProcedureState {
+  list: any[];
+  selected: any | null;
+  selectedId: number | string | null;
+  listLoading: boolean;
+  detailsLoading: boolean;
+  error: string | null;
+  pagination: PaginationResponse | null;
+}
+
+export const initialProcedureState: ProcedureState = {
+  list: [],
+  selected: null,
+  selectedId: null,
   listLoading: false,
   detailsLoading: false,
   error: null,

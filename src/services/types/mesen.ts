@@ -1,4 +1,11 @@
-import type { Address } from "./transvidan";
+import type { 
+  Address, 
+  AttendantDetails, 
+  MedicalInformation, 
+  DonorDetails, 
+  DoctorDetails, 
+  HospitalDetails 
+} from "./transvidan";
 
 export type MesenCellCondition = "2_8_celsius" | "minus_80_celsius";
 
@@ -7,6 +14,13 @@ export interface MesenCollection {
   _id?: string;
   /** 2–8 °C chain vs −80 °C chain (affects which demographics are collected). */
   cell_condition?: MesenCellCondition;
+  first_name?: string;
+  middle_name?: string;
+  last_name?: string;
+  date_of_birth?: string | Date;
+  mobile_number?: string;
+  email?: string;
+  transplant_type?: string;
   patient_name?: string;
   attender_name?: string;
   age?: number;
@@ -27,6 +41,17 @@ export interface MesenCollection {
   cost?: number;
   payment_status?: "PAID" | "UNPAID" | "PARTIALLY_PAID" | string;
   mode_of_payment?: "CASH" | "ONLINE" | "PAY_LATER" | string;
+
+  // Added demographics for 2-8 Celsius workflow matching PatientEnrollment
+  attendant_details?: AttendantDetails;
+  medical_information?: MedicalInformation;
+  donor_details?: DonorDetails;
+  doctor2_details?: DoctorDetails;
+  hospital2_details?: HospitalDetails;
+  hospital_details?: HospitalDetails;
+  is_pickup_drop_same?: boolean;
+  pickup_address?: Address;
+
   /** When `cell_condition` is −80 °C: recipient instead of patient/hospital block. */
   recipient_name?: string;
   recipient_contact?: string;

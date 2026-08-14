@@ -499,15 +499,24 @@ export default function ViewPayout() {
           </div>
           <div className="flex justify-center items-center w-full p-3 sm:p-4" style={{ minHeight: "200px", maxHeight: "70vh" }}>
             {imagePreviewUrl && (
-              <img
-                src={imagePreviewUrl}
-                alt="Document preview"
-                className="max-h-[50vh] sm:max-h-[65vh] max-w-full h-auto w-auto rounded-lg shadow-lg object-contain"
-                style={{ display: "block", margin: "0 auto", background: "#f8f8f8" }}
-                onError={(e) => {
-                  e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23f0f0f0' width='400' height='300'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23999' font-family='sans-serif' font-size='18'%3EImage not available%3C/text%3E%3C/svg%3E";
-                }}
-              />
+              imagePreviewUrl.toLowerCase().includes('.pdf') ? (
+                <iframe
+                  src={imagePreviewUrl}
+                  title="Document preview"
+                  className="w-full rounded-lg shadow-lg"
+                  style={{ height: '65vh', display: 'block', margin: '0 auto', background: '#f8f8f8' }}
+                />
+              ) : (
+                <img
+                  src={imagePreviewUrl}
+                  alt="Document preview"
+                  className="max-h-[50vh] sm:max-h-[65vh] max-w-full h-auto w-auto rounded-lg shadow-lg object-contain"
+                  style={{ display: "block", margin: "0 auto", background: "#f8f8f8" }}
+                  onError={(e) => {
+                    e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23f0f0f0' width='400' height='300'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23999' font-family='sans-serif' font-size='18'%3EImage not available%3C/text%3E%3C/svg%3E";
+                  }}
+                />
+              )
             )}
           </div>
         </DialogContent>

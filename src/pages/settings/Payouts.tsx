@@ -420,12 +420,12 @@ export default function Payouts() {
       {/* Category Tabs */}
       <Tabs value={categoryFilter} onValueChange={setCategoryFilter} className="w-full">
         <TabsList className={`grid w-full lg:w-[600px] ${isScellcareRole ? "grid-cols-1 lg:w-[150px]" : "grid-cols-4"}`}>
-          <TabsTrigger value="SCELLCARE">Scellcare</TabsTrigger>
+          <TabsTrigger value="SCELLCARE" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Scellcare</TabsTrigger>
           {!isScellcareRole && (
             <>
-              <TabsTrigger value="PREGEN">Pregen</TabsTrigger>
-              <TabsTrigger value="TRANSVIDHAN">Transvidan</TabsTrigger>
-              <TabsTrigger value="CELL">Cell</TabsTrigger>
+              <TabsTrigger value="PREGEN" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Pregen</TabsTrigger>
+              <TabsTrigger value="TRANSVIDHAN" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Transvidan</TabsTrigger>
+              <TabsTrigger value="CELL" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Mesen</TabsTrigger>
             </>
           )}
         </TabsList>
@@ -488,11 +488,11 @@ export default function Payouts() {
       ) : (
         <>
           {/* Desktop Table View */}
-          <Card className="hidden lg:block">
+          <Card className="hidden lg:block overflow-hidden">
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-muted/50 border-b">
+                  <thead className="bg-primary/10 border-b">
                     <tr>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Transaction ID</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Client ID</th>

@@ -3,6 +3,8 @@ import type { Hospital } from "@/services/types";
 import { 
   initialHospitalState, 
   type HospitalState, 
+  initialTransvidhanHospitalState,
+  type TransvidhanHospitalState,
   initialSalesExecutiveState, 
   type SalesExecutiveState, 
   initialInventoryState,
@@ -33,16 +35,20 @@ import {
   type TransvidanCountSummaryState,
   initialNotificationState, 
   type NotificationState,
-  type NotificationState,
   initialUserServerSettingsState,
   type UserServerSettingsState,
   initialNotificationTemplateState,
   type NotificationTemplateState,
   initialTerritoryManagerState,
-  type TerritoryManagerState
+  type TerritoryManagerState,
+  initialEnrollmentState,
+  type EnrollmentState,
+  initialProcedureState,
+  type ProcedureState,
 } from "@/redux/Reducer/initialReducerState";
 import type { 
   HospitalActions, 
+  TransvidhanHospitalActions,
   SalesExecutiveActions, 
   InventoryActions,
   AuthActions, 
@@ -57,7 +63,6 @@ import type {
   LeadDashboardActions, 
   PregenCountSummaryActions,
   TransvidanCountSummaryActions,
-  NotificationActions,
   NotificationActions,
   UserServerSettingsActions,
   NotificationTemplateActions,
@@ -81,6 +86,22 @@ import {
   HOSPITAL_DELETE_REQUEST,
   HOSPITAL_DELETE_SUCCESS,
   HOSPITAL_DELETE_FAIL,
+  TRANSVIDHAN_HOSPITAL_LIST_REQUEST,
+  TRANSVIDHAN_HOSPITAL_LIST_SUCCESS,
+  TRANSVIDHAN_HOSPITAL_LIST_FAIL,
+  TRANSVIDHAN_HOSPITAL_DETAILS_REQUEST,
+  TRANSVIDHAN_HOSPITAL_DETAILS_SUCCESS,
+  TRANSVIDHAN_HOSPITAL_DETAILS_FAIL,
+  TRANSVIDHAN_HOSPITAL_CLEAR_SELECTED,
+  TRANSVIDHAN_HOSPITAL_CREATE_REQUEST,
+  TRANSVIDHAN_HOSPITAL_CREATE_SUCCESS,
+  TRANSVIDHAN_HOSPITAL_CREATE_FAIL,
+  TRANSVIDHAN_HOSPITAL_UPDATE_REQUEST,
+  TRANSVIDHAN_HOSPITAL_UPDATE_SUCCESS,
+  TRANSVIDHAN_HOSPITAL_UPDATE_FAIL,
+  TRANSVIDHAN_HOSPITAL_DELETE_REQUEST,
+  TRANSVIDHAN_HOSPITAL_DELETE_SUCCESS,
+  TRANSVIDHAN_HOSPITAL_DELETE_FAIL,
   SALES_EXECUTIVE_LIST_REQUEST,
   SALES_EXECUTIVE_LIST_SUCCESS,
   SALES_EXECUTIVE_LIST_FAIL,
@@ -261,6 +282,35 @@ import {
   TERRITORY_MANAGER_DELETE_REQUEST,
   TERRITORY_MANAGER_DELETE_SUCCESS,
   TERRITORY_MANAGER_DELETE_FAIL,
+  ENROLLMENT_LIST_REQUEST,
+  ENROLLMENT_LIST_SUCCESS,
+  ENROLLMENT_LIST_FAIL,
+  ENROLLMENT_DETAILS_REQUEST,
+  ENROLLMENT_DETAILS_SUCCESS,
+  ENROLLMENT_DETAILS_FAIL,
+  ENROLLMENT_CLEAR_SELECTED,
+  ENROLLMENT_CREATE_REQUEST,
+  ENROLLMENT_CREATE_SUCCESS,
+  ENROLLMENT_CREATE_FAIL,
+  ENROLLMENT_UPDATE_REQUEST,
+  ENROLLMENT_UPDATE_SUCCESS,
+  ENROLLMENT_UPDATE_FAIL,
+  ENROLLMENT_DELETE_REQUEST,
+  ENROLLMENT_DELETE_SUCCESS,
+  ENROLLMENT_DELETE_FAIL,
+  PROCEDURE_LIST_REQUEST,
+  PROCEDURE_LIST_SUCCESS,
+  PROCEDURE_LIST_FAIL,
+  PROCEDURE_DETAILS_REQUEST,
+  PROCEDURE_DETAILS_SUCCESS,
+  PROCEDURE_DETAILS_FAIL,
+  PROCEDURE_CLEAR_SELECTED,
+  PROCEDURE_CREATE_REQUEST,
+  PROCEDURE_CREATE_SUCCESS,
+  PROCEDURE_CREATE_FAIL,
+  PROCEDURE_UPDATE_REQUEST,
+  PROCEDURE_UPDATE_SUCCESS,
+  PROCEDURE_UPDATE_FAIL,
 } from "@/redux/Action/actionType";
 
 export function territoryManagerReducer(state: TerritoryManagerState = initialTerritoryManagerState, action: TerritoryManagerActions): TerritoryManagerState {
@@ -393,6 +443,74 @@ export function hospitalReducer(state: HospitalState = initialHospitalState, act
     case HOSPITAL_DELETE_SUCCESS:
       return { ...state };
     case HOSPITAL_DELETE_FAIL:
+      return { ...state, error: action.payload };
+    default:
+      return state;
+  }
+}
+
+export function transvidhanHospitalReducer(state: TransvidhanHospitalState = initialTransvidhanHospitalState, action: TransvidhanHospitalActions): TransvidhanHospitalState {
+  switch (action.type) {
+    case TRANSVIDHAN_HOSPITAL_LIST_REQUEST:
+      return { ...state, loading: true, error: null };
+    case TRANSVIDHAN_HOSPITAL_LIST_SUCCESS: {
+      const payload = action.payload as any;
+      const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      let normalizedPagination = null;
+      if (paginationSource) {
+        const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
+        const totalPages = paginationSource.total_pages ?? paginationSource.totalPages ?? 1;
+        const perPage = paginationSource.per_page ?? paginationSource.limit ?? 10;
+        const totalRows = paginationSource.total_rows ?? paginationSource.total ?? 0;
+        normalizedPagination = {
+          total: totalRows,
+          page: pageNo,
+          limit: perPage,
+          totalPages,
+          hasNextPage: pageNo < totalPages,
+          hasPrevPage: pageNo > 1,
+        };
+      }
+      return {
+        ...state,
+        loading: false,
+        list: Array.isArray(payload?.data?.docs) ? payload.data.docs : (Array.isArray(payload?.data) ? payload.data : []),
+        pagination: normalizedPagination,
+      };
+    }
+    case TRANSVIDHAN_HOSPITAL_LIST_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case TRANSVIDHAN_HOSPITAL_DETAILS_REQUEST:
+      return { ...state, loading: true, error: null, selected: null };
+    case TRANSVIDHAN_HOSPITAL_DETAILS_SUCCESS: {
+      const payload = action.payload as any;
+      return { ...state, loading: false, selected: payload.data };
+    }
+    case TRANSVIDHAN_HOSPITAL_DETAILS_FAIL:
+      return { ...state, loading: false, error: action.payload };
+    case TRANSVIDHAN_HOSPITAL_CLEAR_SELECTED:
+      return { ...state, selected: null };
+    case TRANSVIDHAN_HOSPITAL_CREATE_REQUEST:
+      return { ...state, error: null };
+    case TRANSVIDHAN_HOSPITAL_CREATE_SUCCESS: {
+      const payload = action.payload as any;
+      return { ...state, list: [payload.data, ...state.list] };
+    }
+    case TRANSVIDHAN_HOSPITAL_CREATE_FAIL:
+      return { ...state, error: action.payload };
+    case TRANSVIDHAN_HOSPITAL_UPDATE_REQUEST:
+      return { ...state, error: null };
+    case TRANSVIDHAN_HOSPITAL_UPDATE_SUCCESS: {
+      const updated = (action.payload as any).data;
+      return { ...state, selected: updated, list: state.list.map((e) => (e._id === updated._id ? updated : e)) };
+    }
+    case TRANSVIDHAN_HOSPITAL_UPDATE_FAIL:
+      return { ...state, error: action.payload };
+    case TRANSVIDHAN_HOSPITAL_DELETE_REQUEST:
+      return { ...state, error: null };
+    case TRANSVIDHAN_HOSPITAL_DELETE_SUCCESS:
+      return { ...state };
+    case TRANSVIDHAN_HOSPITAL_DELETE_FAIL:
       return { ...state, error: action.payload };
     default:
       return state;
@@ -827,8 +945,7 @@ export function transvidanReducer(state: TransvidanState = initialTransvidanStat
       return { ...state, detailsLoading: true, error: null };
     case TRANSVIDAN_DETAILS_SUCCESS: {
       const payload = action.payload as any;
-      const caseData = payload?.data ?? null;
-      return { ...state, detailsLoading: false, selected: caseData, selectedId: caseData?.id ?? null };
+      return { ...state, detailsLoading: false, selected: payload?.data ?? null, selectedId: payload?.data?.id ?? null };
     }
     case TRANSVIDAN_DETAILS_FAIL:
       return { ...state, detailsLoading: false, error: action.payload };
@@ -836,35 +953,154 @@ export function transvidanReducer(state: TransvidanState = initialTransvidanStat
       return { ...state, selected: null, selectedId: null };
     case TRANSVIDAN_CREATE_REQUEST:
     case TRANSVIDAN_UPDATE_REQUEST:
-    case TRANSVIDAN_DELETE_REQUEST:
       return { ...state, error: null };
     case TRANSVIDAN_CREATE_SUCCESS:
     case TRANSVIDAN_UPDATE_SUCCESS: {
       const payload = action.payload as any;
-      const caseData = payload?.data;
-      if (!caseData) return state;
-      const exists = state.list.some((item) => item.id === caseData.id);
-      const updatedList = exists
-        ? state.list.map((item) => (item.id === caseData.id ? caseData : item))
-        : [caseData, ...state.list];
-      return { ...state, selected: caseData, selectedId: caseData.id, list: updatedList };
-    }
-    case TRANSVIDAN_DELETE_SUCCESS: {
-      const payload = action.payload as any;
-      const caseData = payload?.data;
-      if (!caseData?.id) return state;
-      const updatedList = state.list.filter((item) => item.id !== caseData.id);
-      return { ...state, list: updatedList, selected: null, selectedId: null };
+      const item = payload?.data;
+      if (!item) return state;
+      const exists = state.list.some((r) => r.id === item.id);
+      return {
+        ...state,
+        selected: item,
+        selectedId: item.id,
+        list: exists ? state.list.map((r) => (r.id === item.id ? item : r)) : [item, ...state.list],
+      };
     }
     case TRANSVIDAN_CREATE_FAIL:
     case TRANSVIDAN_UPDATE_FAIL:
-      
+      return { ...state, error: action.payload };
+    case TRANSVIDAN_DELETE_REQUEST:
+      return { ...state, error: null };
+    case TRANSVIDAN_DELETE_SUCCESS:
+      return { ...state };
     case TRANSVIDAN_DELETE_FAIL:
       return { ...state, error: action.payload };
     default:
       return state;
   }
 }
+
+export function enrollmentReducer(state: EnrollmentState = initialEnrollmentState, action: any): EnrollmentState {
+  switch (action.type) {
+    case ENROLLMENT_LIST_REQUEST:
+      return { ...state, listLoading: true, error: null };
+    case ENROLLMENT_LIST_SUCCESS: {
+      const payload = action.payload as any;
+      const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      let normalizedPagination = null;
+      if (paginationSource) {
+        const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
+        const totalPages = paginationSource.total_pages ?? paginationSource.totalPages ?? 1;
+        const perPage = paginationSource.per_page ?? paginationSource.limit ?? 10;
+        const totalRows = paginationSource.total_rows ?? paginationSource.total ?? payload?.data?.length ?? 0;
+        normalizedPagination = {
+          total: totalRows,
+          page: pageNo,
+          limit: perPage,
+          totalPages,
+          hasNextPage: pageNo < totalPages,
+          hasPrevPage: pageNo > 1,
+        };
+      }
+      return { ...state, listLoading: false, list: payload?.data ?? [], pagination: normalizedPagination };
+    }
+    case ENROLLMENT_LIST_FAIL:
+      return { ...state, listLoading: false, error: action.payload };
+    case ENROLLMENT_DETAILS_REQUEST:
+      return { ...state, detailsLoading: true, error: null };
+    case ENROLLMENT_DETAILS_SUCCESS: {
+      const payload = action.payload as any;
+      return { ...state, detailsLoading: false, selected: payload?.data ?? null, selectedId: payload?.data?.id ?? null };
+    }
+    case ENROLLMENT_DETAILS_FAIL:
+      return { ...state, detailsLoading: false, error: action.payload };
+    case ENROLLMENT_CLEAR_SELECTED:
+      return { ...state, selected: null, selectedId: null };
+    case ENROLLMENT_CREATE_REQUEST:
+    case ENROLLMENT_UPDATE_REQUEST:
+      return { ...state, error: null };
+    case ENROLLMENT_CREATE_SUCCESS:
+    case ENROLLMENT_UPDATE_SUCCESS: {
+      const payload = action.payload as any;
+      const item = payload?.data;
+      if (!item) return state;
+      const exists = state.list.some((r) => r.id === item.id);
+      return {
+        ...state,
+        selected: item,
+        selectedId: item.id,
+        list: exists ? state.list.map((r) => (r.id === item.id ? item : r)) : [item, ...state.list],
+      };
+    }
+    case ENROLLMENT_CREATE_FAIL:
+    case ENROLLMENT_UPDATE_FAIL:
+      return { ...state, error: action.payload };
+    default:
+      return state;
+  }
+}
+
+export function procedureReducer(state: ProcedureState = initialProcedureState, action: any): ProcedureState {
+  switch (action.type) {
+    case PROCEDURE_LIST_REQUEST:
+      return { ...state, listLoading: true, error: null };
+    case PROCEDURE_LIST_SUCCESS: {
+      const payload = action.payload as any;
+      const paginationSource = payload?.pagination || payload?.meta?.pagination;
+      let normalizedPagination = null;
+      if (paginationSource) {
+        const pageNo = paginationSource.page_no ?? paginationSource.page ?? 1;
+        const totalPages = paginationSource.total_pages ?? paginationSource.totalPages ?? 1;
+        const perPage = paginationSource.per_page ?? paginationSource.limit ?? 10;
+        const totalRows = paginationSource.total_rows ?? paginationSource.total ?? payload?.data?.length ?? 0;
+        normalizedPagination = {
+          total: totalRows,
+          page: pageNo,
+          limit: perPage,
+          totalPages,
+          hasNextPage: pageNo < totalPages,
+          hasPrevPage: pageNo > 1,
+        };
+      }
+      return { ...state, listLoading: false, list: payload?.data ?? [], pagination: normalizedPagination };
+    }
+    case PROCEDURE_LIST_FAIL:
+      return { ...state, listLoading: false, error: action.payload };
+    case PROCEDURE_DETAILS_REQUEST:
+      return { ...state, detailsLoading: true, error: null };
+    case PROCEDURE_DETAILS_SUCCESS: {
+      const payload = action.payload as any;
+      return { ...state, detailsLoading: false, selected: payload?.data ?? null, selectedId: payload?.data?.id ?? null };
+    }
+    case PROCEDURE_DETAILS_FAIL:
+      return { ...state, detailsLoading: false, error: action.payload };
+    case PROCEDURE_CLEAR_SELECTED:
+      return { ...state, selected: null, selectedId: null };
+    case PROCEDURE_CREATE_REQUEST:
+    case PROCEDURE_UPDATE_REQUEST:
+      return { ...state, error: null };
+    case PROCEDURE_CREATE_SUCCESS:
+    case PROCEDURE_UPDATE_SUCCESS: {
+      const payload = action.payload as any;
+      const item = payload?.data;
+      if (!item) return state;
+      const exists = state.list.some((r) => r.id === item.id);
+      return {
+        ...state,
+        selected: item,
+        selectedId: item.id,
+        list: exists ? state.list.map((r) => (r.id === item.id ? item : r)) : [item, ...state.list],
+      };
+    }
+    case PROCEDURE_CREATE_FAIL:
+    case PROCEDURE_UPDATE_FAIL:
+      return { ...state, error: action.payload };
+    default:
+      return state;
+  }
+}
+
 
 export function mesenReducer(state: MesenState = initialMesenState, action: MesenActions): MesenState {
   switch (action.type) {

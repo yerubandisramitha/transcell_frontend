@@ -1,9 +1,10 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Syringe, Save, Loader2, Eye, Clock } from "lucide-react";
+import { ArrowLeft, ArrowRight, Syringe, Save, Loader2, Eye, Clock, RefreshCw, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -106,6 +107,12 @@ export default function SampleCollection() {
   });
   const isSaving = updateMutation.isPending;
 
+  // Sync state
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [isConfirmingSync, setIsConfirmingSync] = useState(false);
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [syncResult, setSyncResult] = useState<any>(null);
+
   // Get user role from localStorage
   const userRole = useMemo(() => {
     try {
@@ -195,6 +202,39 @@ export default function SampleCollection() {
       toast.error(
         err instanceof Error ? err.message : "Failed to save draft"
       );
+    }
+  };
+
+  const handleCheckSyncStatus = async () => {
+    if (!clientId) return;
+    try {
+      setIsSyncing(true);
+      const res = await pregenApi.checkSyncStatus(clientId);
+      if (res?.data) {
+        setSyncResult(res.data);
+        setIsConfirmModalOpen(true);
+      } else {
+        toast.error("Failed to check sync status.");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Error checking sync status.");
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleConfirmSyncStatus = async () => {
+    if (!clientId || !syncResult) return;
+    try {
+      setIsConfirmingSync(true);
+      await pregenApi.confirmSyncStatus(clientId, syncResult);
+      toast.success("Sync completed and status updated!");
+      setIsConfirmModalOpen(false);
+      queryClient.invalidateQueries({ queryKey: ["pregen-client", clientId] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to confirm sync.");
+    } finally {
+      setIsConfirmingSync(false);
     }
   };
 
@@ -696,6 +736,123 @@ export default function SampleCollection() {
           </form>
         </CardContent>
       </Card>
+
+      {/* API Status Section */}
+      {clientResponse?.third_party_status && (
+        <Card className="mx-auto mt-4 sm:mt-6 border-blue-100 dark:border-blue-900 shadow-sm">
+          <CardHeader className="p-4 sm:p-6 pb-2 sm:pb-2 border-b bg-muted/20">
+            <CardTitle className="text-base sm:text-lg flex justify-between items-center">
+              <span className="flex items-center gap-2">
+                Third-Party API Status
+              </span>
+              <div className="flex items-center gap-3">
+                <span className={`text-xs sm:text-sm px-2.5 py-1 rounded-md font-medium ${
+                  clientResponse.third_party_status === "Report Ready" ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
+                }`}>
+                  {clientResponse.third_party_status}
+                </span>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={handleCheckSyncStatus} 
+                  disabled={isSyncing || isConfirmingSync}
+                  className="h-8 shadow-sm"
+                >
+                  {isSyncing ? (
+                    <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
+                  )}
+                  Sync Status
+                </Button>
+              </div>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-4 sm:p-6 pt-4 sm:pt-4 space-y-4">
+            {clientResponse?.third_party_details && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm bg-muted/50 p-4 rounded-md">
+                {clientResponse.third_party_details.test_type && (
+                  <div>
+                    <span className="text-muted-foreground block text-xs mb-0.5">Test Type</span>
+                    <span className="font-medium">{clientResponse.third_party_details.test_type}</span>
+                  </div>
+                )}
+                {clientResponse.third_party_details.status_updated_at && (
+                  <div>
+                    <span className="text-muted-foreground block text-xs mb-0.5">Last Updated</span>
+                    <span className="font-medium">{new Date(clientResponse.third_party_details.status_updated_at).toLocaleString()}</span>
+                  </div>
+                )}
+              </div>
+            )}
+            
+            {clientResponse?.final_report_url && (
+              <div className="pt-2 flex">
+                <Button asChild>
+                  <a href={clientResponse.final_report_url} target="_blank" rel="noopener noreferrer">
+                    <Eye className="w-4 h-4 mr-2" />
+                    View Final Report
+                  </a>
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Sync Confirmation Modal */}
+      <Dialog open={isConfirmModalOpen} onOpenChange={setIsConfirmModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Sync Status Confirmation</DialogTitle>
+            <DialogDescription>
+              Review the latest status from the API.
+            </DialogDescription>
+          </DialogHeader>
+          {syncResult && (
+            <div className="space-y-4 py-4">
+              <div className="flex flex-col gap-2 p-3 bg-muted/50 rounded-md">
+                <div className="flex justify-between items-center border-b pb-2">
+                  <span className="text-sm text-muted-foreground">Current Status:</span>
+                  <span className="text-sm font-medium">{syncResult.oldStatus}</span>
+                </div>
+                <div className="flex justify-between items-center pt-1">
+                  <span className="text-sm text-muted-foreground">New Status:</span>
+                  <span className="text-sm font-medium text-blue-600 dark:text-blue-400">{syncResult.newStatus}</span>
+                </div>
+              </div>
+              
+              {!syncResult.hasChanges && !syncResult.reportAvailable ? (
+                <div className="text-sm text-muted-foreground text-center py-2 bg-yellow-50 dark:bg-yellow-900/20 rounded-md text-yellow-800 dark:text-yellow-400">
+                  No changes detected in status.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-sm">Do you want to update the records with the latest status?</p>
+                  {syncResult.reportAvailable && (
+                    <div className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400 bg-green-50 dark:bg-green-900/20 p-2 rounded-md">
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>A final report is available and will be processed.</span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+          <DialogFooter className="sm:justify-end gap-2">
+            <Button variant="outline" onClick={() => setIsConfirmModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleConfirmSyncStatus} 
+              disabled={isConfirmingSync || (!syncResult?.hasChanges && !syncResult?.reportAvailable)}
+            >
+              {isConfirmingSync && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Update & Sync
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

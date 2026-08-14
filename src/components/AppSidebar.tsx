@@ -61,6 +61,10 @@ const allNavItems = [
         path: "/transvidhan/procedure",
         label: "Procedure",
       },
+      // {
+      //   path: "/transvidhan/enrollments",
+      //   label: "Enrollments",
+      // },
     ],
   },
 ];

@@ -19,6 +19,8 @@ import {
 import InformedConsentForm from "@/components/InformedConsentForm";
 import { AddressDisplay } from "@/components/AddressDisplay";
 import { useEffect, useState } from "react";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "@/redux/store";
 import { getTransvidanCase } from "@/redux/Action/action";
@@ -31,6 +33,7 @@ export default function PatientView() {
   const { selected, detailsLoading, error } = useSelector(
     (state: RootState) => state.transvidan
   );
+
 
   useEffect(() => {
     if (id) {
@@ -510,9 +513,10 @@ export default function PatientView() {
         </CardContent>
       </Card>
 
+
       {/* Informed Consent Form */}
       <div className="space-y-3 sm:space-y-4">
-        <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-foreground">Hemato Consent Form</h2>
+        <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-foreground">Consent Form</h2>
         <InformedConsentForm patientData={patientData} isViewMode={false} />
       </div>
     </div>

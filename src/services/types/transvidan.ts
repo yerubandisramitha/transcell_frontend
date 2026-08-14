@@ -215,3 +215,23 @@ export interface TransvidanListParams {
 export interface CreateTransvidanPayload extends Omit<TransvidanCase, 'id' | 'createdAt' | 'updatedAt'> {}
 
 export interface UpdateTransvidanPayload extends Partial<TransvidanCase> {}
+
+// Enrollment Types
+export interface EnrollmentCase extends TransvidanCase {
+  enrollment_id?: string;
+}
+export interface EnrollmentListParams extends TransvidanListParams {}
+export interface CreateEnrollmentPayload extends CreateTransvidanPayload {}
+export interface UpdateEnrollmentPayload extends UpdateTransvidanPayload {}
+export interface AssignServicePayload {
+  service: 'cryo-p' | 'mesen' | 'procedure';
+  cell_condition?: 'minus_80_celsius' | '2_8_celsius';
+}
+
+// Procedure Types
+export interface ProcedureCase extends TransvidanCase {
+  procedure_unique_id?: string;
+}
+export interface ProcedureListParams extends TransvidanListParams {}
+export interface CreateProcedurePayload extends CreateTransvidanPayload {}
+export interface UpdateProcedurePayload extends UpdateTransvidanPayload {}

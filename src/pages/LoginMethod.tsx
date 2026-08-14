@@ -41,16 +41,17 @@ const LoginMethod = () => {
   });
 
   const departments: Array<{ label: string; value: string }> = [
-    { label: "Master", value: "MASTER" },
-    { label: "Admin", value: "ADMIN" },
-    { label: "Pregen Admin", value: "PREGEN_ADMIN" },
     { label: "Client-Scellcare", value: "SCELLCARE_LEAD" },
     { label: "Pregen", value: "PREGEN" },
+    { label: "Transvidhan Hospital", value: "TRANSVIDHAN_HOSPITAL"},
+    { label: "Master", value: "MASTER" },
+    { label: "Admin", value: "ADMIN" },
+    { label: "Sales executive", value: "SALES_EXECUTIVE" },
+    { label: "Pregen Admin", value: "PREGEN_ADMIN" },
     { label: "Sales head", value: "SALES_HEAD" },
     { label: "Accounts", value: "ACCOUNTS" },
     { label: "Counsellor", value: "COUNSELLOR" },
     { label: "Tele caller", value: "TELE_CALLER" },
-    { label: "Sales executive", value: "SALES_EXECUTIVE" },
     { label: "Channel Partner", value: "CHANNEL_PARTNER" },
     { label: "Scellcare Technical", value: "SCELLCARE_TECHNICAL" },
     { label: "Pregen Technical", value: "PREGEN_TECHNICAL" },

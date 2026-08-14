@@ -227,11 +227,11 @@ export default function RoleManagement() {
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid w-full grid-cols-2 h-auto">
-          <TabsTrigger value="roles" className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm py-2 sm:py-2.5">
+          <TabsTrigger value="roles" className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm py-2 sm:py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
             <Users2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             Roles
           </TabsTrigger>
-          <TabsTrigger value="users" className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm py-2 sm:py-2.5">
+          <TabsTrigger value="users" className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm py-2 sm:py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
             <User className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             Users
           </TabsTrigger>
@@ -278,12 +278,12 @@ export default function RoleManagement() {
             <>
               {/* Desktop Table */}
               <div className="hidden md:block overflow-x-auto">
-                <Card>
+                <Card className="overflow-hidden">
                   <CardContent className="p-0">
                     <div className="overflow-x-auto">
                       <table className="w-full">
-                        <thead>
-                          <tr className="border-b bg-muted/50">
+                        <thead className="bg-primary/10 border-b">
+                          <tr>
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">ROLE NAME</th>
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">ROLE PERMISSIONS</th>
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">MODULES ALLOWED</th>
@@ -517,12 +517,12 @@ export default function RoleManagement() {
             <>
               {/* Desktop Table */}
               <div className="hidden md:block overflow-x-auto">
-                <Card>
+                <Card className="overflow-hidden">
                   <CardContent className="p-0">
                     <div className="overflow-x-auto">
                       <table className="w-full">
-                        <thead>
-                          <tr className="border-b bg-muted/50">
+                        <thead className="bg-primary/10 border-b">
+                          <tr>
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">NAME</th>
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">EMAIL</th>
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">MOBILE</th>

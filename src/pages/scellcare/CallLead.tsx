@@ -3,9 +3,9 @@ import { useNavigate, useParams, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Phone, PhoneOff, ArrowLeft } from "lucide-react";
+import { Phone, PhoneOff, ArrowLeft, Bot, Loader2 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
-import { getScellcareLead, updateScellcareLead } from "@/redux/Action/action";
+import { getScellcareLead, updateScellcareLead, initiateAICall, updateAICallingMode } from "@/redux/Action/action";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
 import type { ScellcareLead } from "@/services/types";
@@ -18,6 +18,7 @@ export default function CallLead() {
   const lead = useSelector((s: RootState) => s.scellcare.selected) as ScellcareLead | null;
   const loading = useSelector((s: RootState) => s.scellcare.loading);
   const [callState, setCallState] = useState<"idle" | "connecting" | "in_call">("idle");
+  const [isAICalling, setIsAICalling] = useState(false);
   const [VoiceReady, setVoiceReady] = useState<null | React.ComponentType>(null);
 
   useEffect(() => {
@@ -41,6 +42,28 @@ export default function CallLead() {
     setCallState("connecting");
     // Here we would integrate the Voice components. For now, simulate connect.
     setTimeout(() => setCallState("in_call"), 800);
+  };
+
+  const handleStartAICall = async () => {
+    if (!id || !lead?.mobile_number) {
+      toast.error("Missing lead details for AI call");
+      return;
+    }
+    
+    setIsAICalling(true);
+    try {
+      // First update the calling mode to AI so backend accepts it
+      await dispatch(updateAICallingMode({ lead_id: id, calling_mode: "ai" }) as any);
+      
+      // Then initiate the call
+      await dispatch(initiateAICall({ lead_id: id, to_number: lead.mobile_number }) as any);
+      
+      toast.success("AI Call initiated successfully");
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to initiate AI call");
+    } finally {
+      setIsAICalling(false);
+    }
   };
 
   const handleEndCall = async () => {
@@ -106,6 +129,17 @@ export default function CallLead() {
           <CardTitle>Call Controls</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="flex items-center justify-end mb-4 border-b pb-4">
+            <Button 
+              onClick={handleStartAICall} 
+              disabled={isAICalling} 
+              variant="outline" 
+              className="border-primary text-primary hover:bg-primary hover:text-white transition-colors"
+            >
+              {isAICalling ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Bot className="h-4 w-4 mr-2" />}
+              {isAICalling ? "Initiating..." : "Start AI Call"}
+            </Button>
+          </div>
           {VoiceReady ? (
             <Suspense fallback={<div className="text-sm text-muted-foreground">Loading voice interface…</div>}>
               {/* Voice component manages its own connect flow using route :id */}

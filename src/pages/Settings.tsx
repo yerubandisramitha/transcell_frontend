@@ -121,6 +121,27 @@ export default function Settings() {
               </Card>
             </Link>
 
+            <Link to="/settings/transvidhan-hospitals">
+              <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
+                <CardHeader className="p-3 sm:p-4 lg:p-6">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                      <Stethoscope className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+                    </div>
+                    <div className="min-w-0">
+                      <CardTitle className="text-sm sm:text-base lg:text-lg">Transvidhan Hospitals</CardTitle>
+                      <CardDescription className="text-xs sm:text-sm">Manage transvidhan hospital profiles</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    Add, edit, and manage transvidhan hospital information and comprehensive details.
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
+
 
 
             <Link to="/settings/role-management">

@@ -97,7 +97,7 @@ export default function ListTerritoryManager() {
         </Card>
       ) : (
         <>
-          <Card className="hidden lg:block">
+          <Card className="hidden lg:block overflow-hidden">
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <table className="w-full">

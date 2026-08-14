@@ -41,4 +41,9 @@ export const mesenCollectionApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  delete: (id: number | string) =>
+    transvidanApiCall<ApiResponse<MesenCollection>>(`/mesen-collection/${id}/delete`, {
+      method: "DELETE",
+    }),
 };

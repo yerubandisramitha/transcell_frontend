@@ -116,11 +116,11 @@ export default function Hospitals() {
       ) : (
         <>
           {/* Desktop Table View */}
-          <Card className="hidden lg:block">
+          <Card className="hidden lg:block overflow-hidden">
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <table className="w-full">
-                  <thead className="bg-muted/50 border-b">
+                  <thead className="bg-primary/10 border-b">
                     <tr>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Hospital Name</th>
                       <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">Address</th>

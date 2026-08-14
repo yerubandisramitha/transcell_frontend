@@ -25,6 +25,7 @@ import SampleCollection from "./pages/pregen/SampleCollection";
 import OmicsData from "./pages/pregen/OmicsData";
 import ReportGeneration from "./pages/pregen/ReportGeneration";
 import TransVidhan from "./pages/TransVidhan";
+import TransvidhanEnrollments from "./pages/transvidhan/TransvidhanEnrollments";
 import BulkUploadTransvidhan from "./pages/transvidhan/BulkUploadTransvidhan";
 import TransvidhanProcedure from "./pages/transvidhan/TransvidhanProcedure";
 import PatientEnrollment from "./pages/transvidhan/PatientEnrollment";
@@ -37,6 +38,10 @@ import ThreeStepPayment from "./pages/transvidhan/TransvidhanPayment";
 import ThreeStepSampleReceived from "./pages/transvidhan/TransvidhanSampleReceived";
 import ThreeStepProductRetrieval from "./pages/transvidhan/TransvidhanProductRetrieval";
 import FollowUp1 from "./pages/transvidhan/FollowUp1";
+import ProcedurePayment from "./pages/transvidhan/procedure/ProcedurePayment";
+import ProcedureSampleReceived from "./pages/transvidhan/procedure/ProcedureSampleReceived";
+import ProcedureProductRetrieval from "./pages/transvidhan/procedure/ProcedureProductRetrieval";
+import ProcedureView from "./pages/transvidhan/procedure/ProcedureView";
 import MesenList from "./pages/transvidhan/mesen/MesenList";
 import MesenCreate from "./pages/transvidhan/mesen/MesenCreate";
 import MesenView from "./pages/transvidhan/mesen/MesenView";
@@ -45,6 +50,7 @@ import BulkUploadMesen from "./pages/transvidhan/mesen/BulkUploadMesen";
 import FollowUp2 from "./pages/transvidhan/FollowUp2";
 import FollowUp3 from "./pages/transvidhan/FollowUp3";
 import PatientView from "./pages/transvidhan/PatientView";
+import EnrollmentView from "./pages/transvidhan/EnrollmentView";
 import PatientEdit from "./pages/transvidhan/PatientEdit";
 import Auth from "./pages/Auth";
 import LoginMethod from "./pages/LoginMethod";
@@ -65,6 +71,11 @@ import CreateHospital from "./pages/settings/CreateHospital";
 import BulkUploadHospital from "./pages/settings/BulkUploadHospital";
 import ViewHospital from "./pages/settings/ViewHospital";
 import EditHospital from "./pages/settings/EditHospital";
+import TransvidhanHospitals from "./pages/settings/transvidhan_hospitals/TransvidhanHospitals";
+import CreateTransvidhanHospital from "./pages/settings/transvidhan_hospitals/CreateTransvidhanHospital";
+import BulkUploadTransvidhanHospital from "./pages/settings/transvidhan_hospitals/BulkUploadTransvidhanHospital";
+import ViewTransvidhanHospital from "./pages/settings/transvidhan_hospitals/ViewTransvidhanHospital";
+import EditTransvidhanHospital from "./pages/settings/transvidhan_hospitals/EditTransvidhanHospital";
 import Payouts from "./pages/settings/Payouts";
 import ViewPayout from "./pages/settings/ViewPayout";
 import RoleManagement from "./pages/settings/RoleManagement";
@@ -293,6 +304,15 @@ const App = () => (
                   }
                 />
                 <Route
+                  path="/transvidhan/enrollments"
+                  element={
+                    <ModuleGuard moduleName="TransVidhan">
+                      <TransvidhanEnrollments />
+                    </ModuleGuard>
+                  }
+                />
+                
+                <Route
                   path="/transvidhan/bulk-upload"
                   element={
                     <ModuleGuard moduleName="TransVidhan">
@@ -313,6 +333,38 @@ const App = () => (
                   element={
                     <ModuleGuard moduleName="TransVidhan">
                       <TransvidhanProcedure />
+                    </ModuleGuard>
+                  }
+                />
+                <Route
+                  path="/transvidhan/procedure/view/:id"
+                  element={
+                    <ModuleGuard moduleName="TransVidhan">
+                      <ProcedureView />
+                    </ModuleGuard>
+                  }
+                />
+                <Route
+                  path="/transvidhan/procedure/workflow/payment/:id"
+                  element={
+                    <ModuleGuard moduleName="TransVidhan">
+                      <ProcedurePayment />
+                    </ModuleGuard>
+                  }
+                />
+                <Route
+                  path="/transvidhan/procedure/workflow/sample-received/:id"
+                  element={
+                    <ModuleGuard moduleName="TransVidhan">
+                      <ProcedureSampleReceived />
+                    </ModuleGuard>
+                  }
+                />
+                <Route
+                  path="/transvidhan/procedure/workflow/product-retrieval/:id"
+                  element={
+                    <ModuleGuard moduleName="TransVidhan">
+                      <ProcedureProductRetrieval />
                     </ModuleGuard>
                   }
                 />
@@ -361,6 +413,14 @@ const App = () => (
                   element={
                     <ModuleGuard moduleName="TransVidhan">
                       <PatientEnrollment />
+                    </ModuleGuard>
+                  }
+                />
+                <Route
+                  path="/transvidhan/enrollment-view/:id"
+                  element={
+                    <ModuleGuard moduleName="TransVidhan">
+                      <EnrollmentView />
                     </ModuleGuard>
                   }
                 />
@@ -472,6 +532,11 @@ const App = () => (
                 <Route path="/settings/hospitals/bulk-upload" element={<BulkUploadHospital />} />
                 <Route path="/settings/hospitals/view/:id" element={<ViewHospital />} />
                 <Route path="/settings/hospitals/edit/:id" element={<EditHospital />} />
+                <Route path="/settings/transvidhan-hospitals" element={<TransvidhanHospitals />} />
+                <Route path="/settings/transvidhan-hospitals/create" element={<CreateTransvidhanHospital />} />
+                <Route path="/settings/transvidhan-hospitals/bulk-upload" element={<BulkUploadTransvidhanHospital />} />
+                <Route path="/settings/transvidhan-hospitals/view/:id" element={<ViewTransvidhanHospital />} />
+                <Route path="/settings/transvidhan-hospitals/edit/:id" element={<EditTransvidhanHospital />} />
                 <Route path="/settings/payouts" element={<Payouts />} />
                 <Route path="/settings/payouts/view/:id" element={<ViewPayout />} />
                 <Route path="/payments" element={<Payouts />} />
