@@ -74,7 +74,8 @@ export default function Dashboard() {
   const isPregenCountLoading = useSelector((state: RootState) => state.pregenCountSummary.loading);
   const pregenCountError = useSelector((state: RootState) => state.pregenCountSummary.error);
 
-  const transvidanCountSummaryData = useSelector((state: RootState) => state.transvidanCountSummary.data);
+  const reduxTransvidanCountSummaryData = useSelector((state: RootState) => state.transvidanCountSummary.data);
+  const transvidanCountSummaryData = (dashboardData as any)?.transvidanCountSummaryData || reduxTransvidanCountSummaryData;
   const isTransvidanCountLoading = useSelector((state: RootState) => state.transvidanCountSummary.loading);
   const transvidanCountError = useSelector((state: RootState) => state.transvidanCountSummary.error);
 
@@ -104,6 +105,7 @@ export default function Dashboard() {
   const isScellcareTechnical = useMemo(() => userRole === "Scellcare Technical" || userRole === "SCELLCARE_TECHNICAL", [userRole]);
   const isSalesExecutive = useMemo(() => userRole === "Sales executive" || userRole === "SALES_EXECUTIVE", [userRole]);
   const isTransvidanTechnical = useMemo(() => userRole === "Transvidan Technical" || userRole === "TRANSVIDAN_TECHNICAL", [userRole]);
+  const isTransvidanHospital =useMemo(() => userRole === "Transvidan Technical" || userRole === "TRANSVIDHAN_HOSPITAL", [userRole]);
   const isAccounts = useMemo(() => userRole === "ACCOUNTS" || userRole === "Accounts", [userRole]);
 
   // Date range state for ACCOUNTS role
@@ -114,8 +116,8 @@ export default function Dashboard() {
     [isAdmin, isPregenTechnical],
   );
   const showTransvidanData = useMemo(
-    () => isAdmin || isTransvidanTechnical,
-    [isAdmin, isTransvidanTechnical],
+    () => isAdmin || isTransvidanTechnical || isTransvidanHospital,
+    [isAdmin, isTransvidanTechnical, isTransvidanHospital],
   );
   // Show LeadDashboard for SCELLCARE_LEAD role
   if (userRole === "SCELLCARE_LEAD") {
@@ -1797,83 +1799,398 @@ export default function Dashboard() {
 
          {/* Transvidan Count Summary - Only for Admin */}
          {showTransvidanData && (
-          <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
-            <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-indigo-500/10 via-cyan-500/10 to-emerald-500/10 rounded-t-lg">
-              <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-indigo-500/20 to-cyan-500/20">
-                  <Users className="h-4 w-4 sm:h-5 sm:w-5 text-indigo-600 dark:text-indigo-400" />
-                </div>
-                Transvidhan Summary
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 sm:p-6">
-              {transvidanCountSummaryData ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                  {/* <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20 border border-indigo-200/50 dark:border-indigo-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs sm:text-sm font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">
-                        Total
-                      </p>
-                      <div className="p-2 rounded-lg bg-indigo-500/20">
-                        <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+          <div className="space-y-4 sm:space-y-6">
+            {/* Transvidhan Summary */}
+            <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
+              <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-indigo-500/10 via-cyan-500/10 to-emerald-500/10 rounded-t-lg">
+                <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
+                  <div className="p-2 rounded-lg bg-gradient-to-br from-indigo-500/20 to-cyan-500/20">
+                    <Users className="h-4 w-4 sm:h-5 sm:w-5 text-indigo-600 dark:text-indigo-400" />
+                  </div>
+                  Transvidhan Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-6">
+                {transvidanCountSummaryData ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20 border border-indigo-200/50 dark:border-indigo-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">
+                          Total Records
+                        </p>
+                        <div className="p-2 rounded-lg bg-indigo-500/20">
+                          <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                        </div>
                       </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-indigo-900 dark:text-indigo-100">
+                        {formatNumber(transvidanCountSummaryData.totalTransvidanRecords || 0)}
+                      </p>
                     </div>
-                    <p className="text-3xl sm:text-4xl font-bold text-indigo-900 dark:text-indigo-100">
-                      {formatNumber(transvidanCountSummaryData.totalTransvidanRecords || 0)}
-                    </p>
-                  </div> */}
 
-                  <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-cyan-50 to-cyan-100/50 dark:from-cyan-950/30 dark:to-cyan-900/20 border border-cyan-200/50 dark:border-cyan-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs sm:text-sm font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wide">
-                        Product Received
-                      </p>
-                      <div className="p-2 rounded-lg bg-cyan-500/20">
-                        <FileText className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
+                    {/* <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-cyan-50 to-cyan-100/50 dark:from-cyan-950/30 dark:to-cyan-900/20 border border-cyan-200/50 dark:border-cyan-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wide">
+                          Product Received
+                        </p>
+                        <div className="p-2 rounded-lg bg-cyan-500/20">
+                          <FileText className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
+                        </div>
                       </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-cyan-900 dark:text-cyan-100">
+                        {formatNumber(transvidanCountSummaryData.productReceivedCount || 0)}
+                      </p>
                     </div>
-                    <p className="text-3xl sm:text-4xl font-bold text-cyan-900 dark:text-cyan-100">
-                      {formatNumber(transvidanCountSummaryData.productReceivedCount || 0)}
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20 border border-amber-200/50 dark:border-amber-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wide">
+                          Product Dispatched
+                        </p>
+                        <div className="p-2 rounded-lg bg-amber-500/20">
+                          <Truck className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-amber-900 dark:text-amber-100">
+                        {formatNumber(transvidanCountSummaryData.productDispatchedCount || 0)}
+                      </p>
+                    </div>
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20 border border-emerald-200/50 dark:border-emerald-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide">
+                          Product Completed
+                        </p>
+                        <div className="p-2 rounded-lg bg-emerald-500/20">
+                          <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-emerald-900 dark:text-emerald-100">
+                        {formatNumber(transvidanCountSummaryData.productCompletedCount || 0)}
+                      </p>
+                    </div> */}
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20 border border-blue-200/50 dark:border-blue-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 uppercase tracking-wide">
+                          Patient Enrollment
+                        </p>
+                        <div className="p-2 rounded-lg bg-blue-500/20">
+                          <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-blue-900 dark:text-blue-100">
+                        {formatNumber(transvidanCountSummaryData.transvidanPatientEnrollmentCount || 0)}
+                      </p>
+                    </div>
+                    
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-purple-50 to-purple-100/50 dark:from-purple-950/30 dark:to-purple-900/20 border border-purple-200/50 dark:border-purple-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-purple-700 dark:text-purple-300 uppercase tracking-wide">
+                          Partially Paid
+                        </p>
+                        <div className="p-2 rounded-lg bg-purple-500/20">
+                          <DollarSign className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-purple-900 dark:text-purple-100">
+                        {formatNumber(transvidanCountSummaryData.transvidanPartiallyPaidCount || 0)}
+                      </p>
+                    </div>
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-orange-50 to-orange-100/50 dark:from-orange-950/30 dark:to-orange-900/20 border border-orange-200/50 dark:border-orange-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-orange-700 dark:text-orange-300 uppercase tracking-wide">
+                          Payment Pending
+                        </p>
+                        <div className="p-2 rounded-lg bg-orange-500/20">
+                          <AlertCircle className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-orange-900 dark:text-orange-100">
+                        {formatNumber(transvidanCountSummaryData.transvidanPaymentPendingCount || 0)}
+                      </p>
+                    </div>
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20 border border-green-200/50 dark:border-green-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-green-700 dark:text-green-300 uppercase tracking-wide">
+                          Payment Completed
+                        </p>
+                        <div className="p-2 rounded-lg bg-green-500/20">
+                          <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-green-900 dark:text-green-100">
+                        {formatNumber(transvidanCountSummaryData.transvidanPaymentCompletedCount || 0)}
+                      </p>
+                    </div>
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-pink-50 to-pink-100/50 dark:from-pink-950/30 dark:to-pink-900/20 border border-pink-200/50 dark:border-pink-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-pink-700 dark:text-pink-300 uppercase tracking-wide">
+                          Sample Processing
+                        </p>
+                        <div className="p-2 rounded-lg bg-pink-500/20">
+                          <Microscope className="h-5 w-5 text-pink-600 dark:text-pink-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-pink-900 dark:text-pink-100">
+                        {formatNumber(transvidanCountSummaryData.transvidanSampleProcessingCount || 0)}
+                      </p>
+                    </div>
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-teal-50 to-teal-100/50 dark:from-teal-950/30 dark:to-teal-900/20 border border-teal-200/50 dark:border-teal-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-teal-700 dark:text-teal-300 uppercase tracking-wide">
+                          Product Shipment
+                        </p>
+                        <div className="p-2 rounded-lg bg-teal-500/20">
+                          <Truck className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-teal-900 dark:text-teal-100">
+                        {formatNumber(transvidanCountSummaryData.transvidanProductShipmentCount || 0)}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <p className="text-sm text-muted-foreground">
+                      {isTransvidanCountLoading ? "Loading..." : "No data available"}
                     </p>
                   </div>
+                )}
+              </CardContent>
+            </Card>
 
-                  <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20 border border-amber-200/50 dark:border-amber-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wide">
-                        Product Dispatched
-                      </p>
-                      <div className="p-2 rounded-lg bg-amber-500/20">
-                        <Truck className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+            {/* Mesen Summary */}
+            <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
+              <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-blue-500/10 via-cyan-500/10 to-indigo-500/10 rounded-t-lg">
+                <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
+                  <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500/20 to-cyan-500/20">
+                    <FlaskConical className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  Mesen Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-6">
+                {transvidanCountSummaryData ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20 border border-indigo-200/50 dark:border-indigo-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">
+                          Total Records
+                        </p>
+                        <div className="p-2 rounded-lg bg-indigo-500/20">
+                          <FileText className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                        </div>
                       </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-indigo-900 dark:text-indigo-100">
+                        {formatNumber(transvidanCountSummaryData.totalMesenRecords || 0)}
+                      </p>
                     </div>
-                    <p className="text-3xl sm:text-4xl font-bold text-amber-900 dark:text-amber-100">
-                      {formatNumber(transvidanCountSummaryData.productDispatchedCount || 0)}
+                    
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-cyan-50 to-cyan-100/50 dark:from-cyan-950/30 dark:to-cyan-900/20 border border-cyan-200/50 dark:border-cyan-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wide">
+                          Autologous
+                        </p>
+                        <div className="p-2 rounded-lg bg-cyan-500/20">
+                          <Users className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-cyan-900 dark:text-cyan-100">
+                        {formatNumber(transvidanCountSummaryData.autologousCount || 0)}
+                      </p>
+                    </div>
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20 border border-blue-200/50 dark:border-blue-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 uppercase tracking-wide">
+                          Allogenic
+                        </p>
+                        <div className="p-2 rounded-lg bg-blue-500/20">
+                          <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-blue-900 dark:text-blue-100">
+                        {formatNumber(transvidanCountSummaryData.allogenicCount || 0)}
+                      </p>
+                    </div>
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20 border border-amber-200/50 dark:border-amber-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wide">
+                          -80 Celsius
+                        </p>
+                        <div className="p-2 rounded-lg bg-amber-500/20">
+                          <Microscope className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-amber-900 dark:text-amber-100">
+                        {formatNumber(transvidanCountSummaryData.minus_80_celsiusCount || 0)}
+                      </p>
+                    </div>
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-teal-50 to-teal-100/50 dark:from-teal-950/30 dark:to-teal-900/20 border border-teal-200/50 dark:border-teal-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-teal-700 dark:text-teal-300 uppercase tracking-wide">
+                          2-8 Celsius
+                        </p>
+                        <div className="p-2 rounded-lg bg-teal-500/20">
+                          <Microscope className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-teal-900 dark:text-teal-100">
+                        {formatNumber(transvidanCountSummaryData.two_8_celsiusCount || 0)}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <p className="text-sm text-muted-foreground">
+                      {isTransvidanCountLoading ? "Loading..." : "No data available"}
                     </p>
                   </div>
+                )}
+              </CardContent>
+            </Card>
 
-                  <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-emerald-50 to-emerald-100/50 dark:from-emerald-950/30 dark:to-emerald-900/20 border border-emerald-200/50 dark:border-emerald-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-wide">
-                        Product Completed
-                      </p>
-                      <div className="p-2 rounded-lg bg-emerald-500/20">
-                        <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+            {/* Procedure Summary */}
+            <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
+              <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-purple-500/10 via-pink-500/10 to-rose-500/10 rounded-t-lg">
+                <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
+                  <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500/20 to-pink-500/20">
+                    <Microscope className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600 dark:text-purple-400" />
+                  </div>
+                  Procedure Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-6">
+                {transvidanCountSummaryData ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20 border border-indigo-200/50 dark:border-indigo-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">
+                          Total Records
+                        </p>
+                        <div className="p-2 rounded-lg bg-indigo-500/20">
+                          <FileText className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                        </div>
                       </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-indigo-900 dark:text-indigo-100">
+                        {formatNumber(transvidanCountSummaryData.totalProcedureRecords || 0)}
+                      </p>
                     </div>
-                    <p className="text-3xl sm:text-4xl font-bold text-emerald-900 dark:text-emerald-100">
-                      {formatNumber(transvidanCountSummaryData.productCompletedCount || 0)}
+
+                    {/* <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-blue-50 to-blue-100/50 dark:from-blue-950/30 dark:to-blue-900/20 border border-blue-200/50 dark:border-blue-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-300 uppercase tracking-wide">
+                          Patient Enrollment
+                        </p>
+                        <div className="p-2 rounded-lg bg-blue-500/20">
+                          <Users className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-blue-900 dark:text-blue-100">
+                        {formatNumber(transvidanCountSummaryData.patientEnrollmentCount || 0)}
+                      </p>
+                    </div> */}
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-cyan-50 to-cyan-100/50 dark:from-cyan-950/30 dark:to-cyan-900/20 border border-cyan-200/50 dark:border-cyan-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-cyan-700 dark:text-cyan-300 uppercase tracking-wide">
+                          Patient Enrollment
+                        </p>
+                        <div className="p-2 rounded-lg bg-cyan-500/20">
+                          <CheckCircle2 className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-cyan-900 dark:text-cyan-100">
+                        {formatNumber(transvidanCountSummaryData.procedurePatientEnrollmentStatusCount || 0)}
+                      </p>
+                    </div>
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-purple-50 to-purple-100/50 dark:from-purple-950/30 dark:to-purple-900/20 border border-purple-200/50 dark:border-purple-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-purple-700 dark:text-purple-300 uppercase tracking-wide">
+                          Partially Paid
+                        </p>
+                        <div className="p-2 rounded-lg bg-purple-500/20">
+                          <DollarSign className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-purple-900 dark:text-purple-100">
+                        {formatNumber(transvidanCountSummaryData.procedurePartiallyPaidCount || 0)}
+                      </p>
+                    </div>
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-orange-50 to-orange-100/50 dark:from-orange-950/30 dark:to-orange-900/20 border border-orange-200/50 dark:border-orange-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-orange-700 dark:text-orange-300 uppercase tracking-wide">
+                          Payment Pending
+                        </p>
+                        <div className="p-2 rounded-lg bg-orange-500/20">
+                          <AlertCircle className="h-5 w-5 text-orange-600 dark:text-orange-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-orange-900 dark:text-orange-100">
+                        {formatNumber(transvidanCountSummaryData.procedurePaymentPendingCount || 0)}
+                      </p>
+                    </div>
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20 border border-green-200/50 dark:border-green-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-green-700 dark:text-green-300 uppercase tracking-wide">
+                          Payment Completed
+                        </p>
+                        <div className="p-2 rounded-lg bg-green-500/20">
+                          <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-green-900 dark:text-green-100">
+                        {formatNumber(transvidanCountSummaryData.procedurePaymentCompletedCount || 0)}
+                      </p>
+                    </div>
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-pink-50 to-pink-100/50 dark:from-pink-950/30 dark:to-pink-900/20 border border-pink-200/50 dark:border-pink-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-pink-700 dark:text-pink-300 uppercase tracking-wide">
+                          Sample Processing
+                        </p>
+                        <div className="p-2 rounded-lg bg-pink-500/20">
+                          <Microscope className="h-5 w-5 text-pink-600 dark:text-pink-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-pink-900 dark:text-pink-100">
+                        {formatNumber(transvidanCountSummaryData.procedureSampleProcessingCount || 0)}
+                      </p>
+                    </div>
+
+                    <div className="group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br from-teal-50 to-teal-100/50 dark:from-teal-950/30 dark:to-teal-900/20 border border-teal-200/50 dark:border-teal-800/50 hover:shadow-lg hover:scale-[1.02] transition-all duration-300">
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs sm:text-sm font-semibold text-teal-700 dark:text-teal-300 uppercase tracking-wide">
+                          Product Shipment
+                        </p>
+                        <div className="p-2 rounded-lg bg-teal-500/20">
+                          <Truck className="h-5 w-5 text-teal-600 dark:text-teal-400" />
+                        </div>
+                      </div>
+                      <p className="text-3xl sm:text-4xl font-bold text-teal-900 dark:text-teal-100">
+                        {formatNumber(transvidanCountSummaryData.procedureProductShipmentCount || 0)}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <p className="text-sm text-muted-foreground">
+                      {isTransvidanCountLoading ? "Loading..." : "No data available"}
                     </p>
                   </div>
-                </div>
-              ) : (
-                <div className="text-center py-12">
-                  <p className="text-sm text-muted-foreground">
-                    {isTransvidanCountLoading ? "Loading..." : "No data available"}
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         )}
       </div>
     </div>

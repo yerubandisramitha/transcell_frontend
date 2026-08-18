@@ -83,77 +83,75 @@ export default function ViewTransvidhanHospital() {
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 p-3 sm:p-4 lg:p-6 pt-0">
-          <div>
-            <p className="text-xs sm:text-sm text-muted-foreground">Transvidhan Hospital Name</p>
+          <div className="sm:col-span-2">
+            <p className="text-xs sm:text-sm text-muted-foreground">First Name (Hospital Name)</p>
             <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_name || "Not available"}</p>
           </div>
+          
           <div className="sm:col-span-2">
-            <p className="text-xs sm:text-sm text-muted-foreground mb-2">Transvidhan Hospital Address</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-1 sm:space-y-2">
-                <Label htmlFor="streetNo" className="text-[10px] sm:text-xs">Street No.</Label>
-                <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.street_no || '-'}</p>
-              </div>
-              <div className="space-y-1 sm:space-y-2">
-                <Label htmlFor="block" className="text-[10px] sm:text-xs">Block</Label>
-                <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.block || '-'}</p>
-              </div>
-              <div className="space-y-1 sm:space-y-2">
-                <Label htmlFor="area" className="text-[10px] sm:text-xs">Area</Label>
-                <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.area || '-'}</p>
-              </div>
-              <div className="space-y-1 sm:space-y-2">
-                <Label htmlFor="city" className="text-[10px] sm:text-xs">City</Label>
-                <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.city || '-'}</p>
-              </div>
-              <div className="space-y-1 sm:space-y-2">
-                <Label htmlFor="state" className="text-[10px] sm:text-xs">State</Label>
-                <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.state || '-'}</p>
-              </div>
-              <div className="space-y-1 sm:space-y-2">
-                <Label htmlFor="pincode" className="text-[10px] sm:text-xs">Pincode</Label>
-                <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.postal_code || '-'}</p>
-              </div>
-            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-1.5 sm:gap-2">
+              <Mail className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              Email
+            </p>
+            <p className="font-medium text-sm sm:text-base break-all">{hospitalData.hospital_email || "Not available"}</p>
           </div>
+
+          <div>
+            <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-1.5 sm:gap-2">
+              <Phone className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              Primary Phone
+            </p>
+            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_primary_phone || "Not available"}</p>
+          </div>
+
+          <div>
+            <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-1.5 sm:gap-2">
+              <Phone className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              Alternate Phone
+            </p>
+            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_alternate_phone || "Not available"}</p>
+          </div>
+
           <div className="sm:col-span-2">
             <p className="text-xs sm:text-sm text-muted-foreground">Departments</p>
             <p className="font-medium text-sm sm:text-base">{hospitalData.departments || "Not specified"}</p>
           </div>
-          <div>
-            <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-1.5 sm:gap-2">
-              <Mail className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              Transvidhan Hospital Email
-            </p>
-            <p className="font-medium text-sm sm:text-base break-all">{hospitalData.hospital_email || "Not available"}</p>
-          </div>
         </CardContent>
       </Card>
 
-      {/* Transvidhan Hospital Contact Numbers */}
+      {/* Address Details */}
       <Card>
         <CardHeader className="p-3 sm:p-4 lg:p-6">
           <CardTitle className="flex items-center gap-2 text-sm sm:text-base lg:text-lg">
-            <Phone className="h-4 w-4 sm:h-5 sm:w-5" />
-            Transvidhan Hospital Contact Numbers
+            <MapPin className="h-4 w-4 sm:h-5 sm:w-5" />
+            Address Details
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 p-3 sm:p-4 lg:p-6 pt-0">
-          <div>
-            <p className="text-xs sm:text-sm text-muted-foreground">Primary Phone</p>
-            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_primary_phone || "Not available"}</p>
+          <div className="sm:col-span-2">
+            <p className="text-xs sm:text-sm text-muted-foreground">Street No.</p>
+            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.street_no || '-'}</p>
           </div>
-          {hospitalData.hospital_alternate_phone ? (
-            <div>
-              <p className="text-xs sm:text-sm text-muted-foreground">Alternate Phone</p>
-              <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_alternate_phone}</p>
-            </div>
-          ) : (
-            <div>
-              <p className="text-xs sm:text-sm text-muted-foreground">Alternate Phone</p>
-              <p className="font-medium text-sm sm:text-base text-muted-foreground">Not available</p>
-            </div>
-          )}
+          <div>
+            <p className="text-xs sm:text-sm text-muted-foreground">Block</p>
+            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.block || '-'}</p>
+          </div>
+          <div>
+            <p className="text-xs sm:text-sm text-muted-foreground">Area</p>
+            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.area || '-'}</p>
+          </div>
+          <div>
+            <p className="text-xs sm:text-sm text-muted-foreground">City</p>
+            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.city || '-'}</p>
+          </div>
+          <div>
+            <p className="text-xs sm:text-sm text-muted-foreground">State</p>
+            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.state || '-'}</p>
+          </div>
+          <div>
+            <p className="text-xs sm:text-sm text-muted-foreground">Pincode</p>
+            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.postal_code || '-'}</p>
+          </div>
         </CardContent>
       </Card>
 

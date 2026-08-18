@@ -18,12 +18,13 @@ import {
 } from "@/components/ui/breadcrumb";
 import InformedConsentForm from "@/components/InformedConsentForm";
 import { AddressDisplay } from "@/components/AddressDisplay";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "@/redux/store";
-import { getProcedureCase } from "@/redux/Action/action";
+import { getProcedureCase, updateProcedureCase } from "@/redux/Action/action";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 
 export default function PatientView() {
@@ -34,12 +35,83 @@ export default function PatientView() {
     (state: RootState) => state.procedure
   );
 
+  const [isPackageDialogOpen, setIsPackageDialogOpen] = useState(false);
+  const [selectedPackageId, setSelectedPackageId] = useState<number | null>(null);
+  const [isSavingPackage, setIsSavingPackage] = useState(false);
+
+  const reduxUser = useSelector((state: RootState) => (state as any).auth?.user);
+
+  const userRole = useMemo(() => {
+    const fromRedux = reduxUser?.role;
+    const normalize = (role: any) => {
+      if (!role) return "";
+      if (typeof role === "string") return role;
+      if (typeof role === "object") return role.code || role.name || "";
+      return "";
+    };
+    const roleFromRedux = normalize(fromRedux);
+    if (roleFromRedux) return roleFromRedux;
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (!storedUser) return "";
+      const parsed = JSON.parse(storedUser);
+      return normalize(parsed?.role);
+    } catch {
+      return "";
+    }
+  }, [reduxUser]);
+
+  const isTransvidanHospital = userRole === "TRANSVIDHAN_HOSPITAL";
+
+  const activePaymentTypes = [
+    {
+      id: 1,
+      payment_type_name: "TRAN-CD34+",
+      description: "Processing Cost",
+      amount: 800000,
+    },
+    {
+      id: 2,
+      payment_type_name: "TRAN-TCR alpha / Beta T cell Depletion",
+      description: "Processing Cost",
+      amount: 1000000,
+    }
+  ];
 
   useEffect(() => {
     if (id) {
       dispatch(getProcedureCase(id));
     }
   }, [dispatch, id]);
+
+  const handleAllocatePackage = async () => {
+    if (!id || !selectedPackageId) return;
+    setIsSavingPackage(true);
+    const selectedPkg = activePaymentTypes.find(p => p.id === selectedPackageId);
+    if (!selectedPkg) {
+      setIsSavingPackage(false);
+      return;
+    }
+    try {
+      await dispatch(
+        updateProcedureCase(id, {
+          payment_package_id: selectedPackageId,
+          payment_package_type: selectedPkg.payment_type_name,
+          payment_package_name: selectedPkg?.description || undefined,
+          payment_actual_final_amount: selectedPkg.amount,
+          payment_package_amount: selectedPkg.amount,
+        })
+      );
+      toast.success("Package allocated successfully");
+      setIsPackageDialogOpen(false);
+      dispatch(getProcedureCase(id));
+      navigate(`/transvidhan/procedure/workflow/payment/${id}`);
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to allocate package");
+    } finally {
+      setIsSavingPackage(false);
+    }
+  };
 
   if (detailsLoading) {
     return (
@@ -72,15 +144,27 @@ export default function PatientView() {
     const status = (patientData as any)?.status as string | undefined;
     const paymentStatus = (patientData as any)?.payment_status as string | undefined;
 
+    const downstreamSteps = [
+      "sample-processing",
+      "product-shipment",
+      "follow-up-1",
+      "follow-up-2",
+      "follow-up-3",
+      "completed"
+    ];
+    const isSampleReceivedDone = downstreamSteps.includes(step || "") || downstreamSteps.includes(status || "");
+
+    if (isTransvidanHospital) {
+      if (isSampleReceivedDone) {
+        navigate(`/transvidhan/procedure/workflow/product-retrieval/${id}`);
+        return;
+      }
+      navigate(`/transvidhan/procedure/workflow/payment/${id}`);
+      return;
+    }
+
     // If sample step is already completed, go to product retrieval step.
-    if (
-      step === "sample-processing" ||
-      step === "product-shipment" ||
-      step === "follow-up-1" ||
-      step === "follow-up-2" ||
-      step === "follow-up-3" ||
-      step === "completed"
-    ) {
+    if (isSampleReceivedDone) {
       navigate(`/transvidhan/procedure/workflow/product-retrieval/${id}`);
       return;
     }
@@ -106,7 +190,7 @@ export default function PatientView() {
   };
 
   return (
-    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 bg-slate-50/50 animate-fade-in">
+    <div className="min-h-screen p-3 sm:p-4 lg:p-8 flex flex-col gap-4 sm:gap-6 bg-slate-50/50">
       {/* Breadcrumb */}
       <Breadcrumb>
         <BreadcrumbList>
@@ -121,7 +205,8 @@ export default function PatientView() {
       </Breadcrumb>
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 bg-white p-3 sm:p-4 rounded-lg shadow-sm border">
+      <div className="sticky top-0 z-50 -mx-3 sm:-mx-4 lg:-mx-8 px-3 sm:px-4 lg:px-8 py-2 bg-slate-50/95 backdrop-blur-md border-b">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 bg-white p-3 sm:p-4 rounded-lg shadow-sm border">
         <div className="flex items-start sm:items-center gap-3 sm:gap-4">
           <Button 
             variant="outline" 
@@ -152,6 +237,16 @@ export default function PatientView() {
               <span className="truncate">Accountability Sheet</span>
             </Button>
           ) : null}
+          {!(patientData as any)?.payment_package_type && (
+            <Button
+              variant="outline"
+              onClick={() => setIsPackageDialogOpen(true)}
+              className="border-slate-200 text-xs sm:text-sm h-8 sm:h-9"
+              size="sm"
+            >
+              Package Allocation
+            </Button>
+          )}
           <Button
             variant="outline"
             onClick={handleStartWorkflow}
@@ -162,6 +257,46 @@ export default function PatientView() {
           </Button>
         </div>
       </div>
+      </div>
+
+      {/* Package Allocation Dialog */}
+      <Dialog open={isPackageDialogOpen} onOpenChange={setIsPackageDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Package Allocation</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              {activePaymentTypes.map(pkg => (
+                <div
+                  key={pkg.id}
+                  onClick={() => {
+                    setSelectedPackageId(pkg.id as number);
+                  }}
+                  className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-md border-l-4 transition-all cursor-pointer hover:bg-muted/30 ${
+                    selectedPackageId === pkg.id
+                      ? "border-l-primary bg-primary/5 border-primary/20"
+                      : "border-l-muted-foreground/30 bg-muted/10 border-border"
+                  }`}
+                >
+                  <div className="flex-1 font-semibold text-sm sm:text-base">
+                    {pkg.payment_type_name}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end gap-3 mt-4">
+              <Button variant="outline" onClick={() => setIsPackageDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleAllocatePackage} disabled={!selectedPackageId || isSavingPackage}>
+                {isSavingPackage ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Allocate
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Procedure Details */}
       <Card className="border-0 shadow-sm">

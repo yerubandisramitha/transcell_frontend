@@ -297,6 +297,12 @@ export default function TransvidhanProcedure() {
                                 {((case_ as any).created_by_name as string) || "N/A"}
                               </span>
                             </div>
+                            <div className="grid grid-cols-[24px_1fr] gap-2 text-sm items-center">
+                              <UserCheck className="h-4 w-4 text-muted-foreground" />
+                              <span className="font-medium truncate">
+                                {((case_ as any).created_by_role as string) ? ((case_ as any).created_by_role as string).replace(/_/g, " ") : "N/A"}
+                              </span>
+                            </div>
                           </div>
 
                           {/* Actions */}
@@ -332,6 +338,7 @@ export default function TransvidhanProcedure() {
                         <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12 hidden lg:table-cell">Email</TableHead>
                         <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12 hidden lg:table-cell">Attendant Name</TableHead>
                         <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12 hidden lg:table-cell">Created By</TableHead>
+                        <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12 hidden lg:table-cell">Created By Role</TableHead>
                         <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Status</TableHead>
                         <TableHead className="text-right font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Actions</TableHead>
                       </TableRow>
@@ -356,6 +363,9 @@ export default function TransvidhanProcedure() {
                             </TableCell>
                             <TableCell className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
                               {((case_ as any).created_by_name as string) || "-"}
+                            </TableCell>
+                            <TableCell className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
+                              {((case_ as any).created_by_role as string) ? ((case_ as any).created_by_role as string).replace(/_/g, " ") : "-"}
                             </TableCell>
                             <TableCell className="p-3 lg:p-4">
                               <div className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-xs font-medium ${statusInfo.bgColor} ${statusInfo.color}`}>

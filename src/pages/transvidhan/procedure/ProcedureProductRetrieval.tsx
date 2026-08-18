@@ -3,7 +3,7 @@ import { useNavigate, useParams, Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import { getProcedureCase, updateProcedureCase } from "@/redux/Action/action";
-import { ArrowLeft, Save, Upload, X, Plus } from "lucide-react";
+import { ArrowLeft, Save, Upload, X, Plus, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -67,12 +67,63 @@ export default function ThreeStepProductRetrieval() {
   const { id: caseId } = useParams<{ id: string }>();
   const dispatch = useDispatch<AppDispatch>();
   const { selected: caseData, detailsLoading } = useSelector((s: RootState) => s.procedure);
+  const reduxUser = useSelector((state: RootState) => (state as any).auth?.user);
+
+  const userRole = useMemo(() => {
+    const fromRedux = reduxUser?.role;
+    const normalize = (role: any) => {
+      if (!role) return "";
+      if (typeof role === "string") return role;
+      if (typeof role === "object") return role.code || role.name || "";
+      return "";
+    };
+    const roleFromRedux = normalize(fromRedux);
+    if (roleFromRedux) return roleFromRedux;
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (!storedUser) return "";
+      const parsed = JSON.parse(storedUser);
+      return normalize(parsed?.role);
+    } catch {
+      return "";
+    }
+  }, [reduxUser]);
+
+  const isTransvidanHospital = userRole === "TRANSVIDHAN_HOSPITAL";
+
+  const isSampleReceivedDone = useMemo(() => {
+    const status = (caseData as any)?.status;
+    const step = (caseData as any)?.enrollment_step;
+    const downstreamSteps = [
+      "sample-processing",
+      "product-shipment",
+      "follow-up-1",
+      "follow-up-2",
+      "follow-up-3",
+      "completed"
+    ];
+    return downstreamSteps.includes(step) || downstreamSteps.includes(status);
+  }, [caseData]);
+
+  const isProductRetrievalDone = useMemo(() => {
+    const status = (caseData as any)?.status;
+    const step = (caseData as any)?.enrollment_step;
+    const downstreamSteps = [
+      "product-shipment",
+      "follow-up-1",
+      "follow-up-2",
+      "follow-up-3",
+      "completed"
+    ];
+    return downstreamSteps.includes(step) || downstreamSteps.includes(status);
+  }, [caseData]);
 
   const isViewOnly = useMemo(() => {
+    if (isTransvidanHospital) return true;
     const status = (caseData as any)?.status;
     const remaining = (caseData as any)?.remaining_cassettes_cryo_preserved;
     return status === "product-shipment" && Number(remaining) === 0;
-  }, [caseData]);
+  }, [caseData, isTransvidanHospital]);
 
   const [retrievalDate, setRetrievalDate] = useState("");
   const [retrievalTime, setRetrievalTime] = useState("");
@@ -169,7 +220,12 @@ export default function ThreeStepProductRetrieval() {
     }
 
     if (totalCassettesDispatched === "" || Number.isNaN(dispatchedCount) || dispatchedCount < 0) {
-      toast.error("Please enter no of cassettes dispatched.");
+      toast.error("Please enter no of bags dispatched.");
+      return;
+    }
+
+    if (dispatchedCount > 10) {
+      toast.error("No of bags dispatched cannot be greater than 10.");
       return;
     }
 
@@ -178,17 +234,8 @@ export default function ThreeStepProductRetrieval() {
       return;
     }
 
-    // Can't dispatch more than what we have cryo preserved (from Step 2)
-    if (!Number.isFinite(totalCryoPreserved) || totalCryoPreserved < 0) {
-      toast.error("Total cassettes cryo preserved is missing. Please complete Step 2 first.");
-      return;
-    }
-    if (dispatchedCount > totalCryoPreserved) {
-      toast.error(`No of cassettes dispatched cannot be greater than total cassettes cryo preserved (${totalCryoPreserved}).`);
-      return;
-    }
-
-    const remainingAfterDispatch = totalCryoPreserved - dispatchedCount;
+    const validCryoPreserved = Number.isFinite(totalCryoPreserved) && totalCryoPreserved >= 0 ? totalCryoPreserved : 0;
+    const remainingAfterDispatch = validCryoPreserved - dispatchedCount;
     const nonEmptyVolumes = volumePerBagMlList.filter((v) => v.trim() !== "");
 
     try {
@@ -249,7 +296,13 @@ export default function ThreeStepProductRetrieval() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate(`/transvidhan/procedure/workflow/sample-received/${caseId}`)}
+            onClick={() => {
+              if (isTransvidanHospital) {
+                navigate(`/transvidhan/procedure/workflow/payment/${caseId}`);
+              } else {
+                navigate(`/transvidhan/procedure/workflow/sample-received/${caseId}`);
+              }
+            }}
             className="h-8 w-8 sm:h-10 sm:w-10 shrink-0"
           >
             <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -264,6 +317,21 @@ export default function ThreeStepProductRetrieval() {
         <ProcedureStepHeader current={3} caseId={caseId} caseData={caseData as any} />
       </div>
 
+      {isTransvidanHospital && !isProductRetrievalDone ? (
+        <Card className="mx-auto border-primary/10 shadow-sm">
+          <CardContent className="p-8 sm:p-16 flex flex-col items-center justify-center text-center">
+            <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center mb-4 sm:mb-6">
+              <Clock className="h-8 w-8 text-primary animate-pulse" />
+            </div>
+            <h2 className="text-lg sm:text-xl font-semibold mb-2 text-foreground">
+              Product Retrieval Pending
+            </h2>
+            <p className="text-sm text-muted-foreground max-w-md mx-auto">
+              This step has not been completed yet. Once the retrieval details are updated by the processing team, you will be able to view them here.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
       <Card className="mx-auto border-primary/10 shadow-sm">
         <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent p-3 sm:p-4 lg:p-6">
           <CardTitle className="text-base sm:text-lg">Product Retrieval</CardTitle>
@@ -328,33 +396,24 @@ export default function ThreeStepProductRetrieval() {
                 </div>
                 <div className="space-y-1.5 sm:space-y-2">
                   <Label className="text-xs sm:text-sm">
-                    No of cassettes dispatched <span className="text-destructive">*</span>
+                    No of Bags dispatched <span className="text-destructive">*</span>
                   </Label>
                   <Input
                     type="number"
                     value={totalCassettesDispatched}
                     onChange={(e) => {
-                      const value = e.target.value;
-                      const numericValue = Number(value);
-
-                      if (
-                        !Number.isNaN(numericValue) &&
-                        Number.isFinite(totalCryoPreserved) &&
-                        totalCryoPreserved >= 0 &&
-                        numericValue > totalCryoPreserved
-                      ) {
-                        toast.error(
-                          `No of cassettes dispatched cannot be greater than total cassettes cryo preserved (${totalCryoPreserved}).`
-                        );
-                        setTotalCassettesDispatched(String(totalCryoPreserved));
-                        return;
+                      const val = e.target.value;
+                      if (Number(val) > 10) {
+                        toast.error("No of bags dispatched cannot be greater than 10.");
+                        setTotalCassettesDispatched("10");
+                      } else {
+                        setTotalCassettesDispatched(val);
                       }
-
-                      setTotalCassettesDispatched(value);
                     }}
                     placeholder="0"
                     disabled={detailsLoading || isViewOnly}
                     min={0}
+                    max={10}
                     className="h-9 sm:h-10 text-sm"
                   />
                 </div>
@@ -452,6 +511,7 @@ export default function ThreeStepProductRetrieval() {
           </form>
         </CardContent>
       </Card>
+      )}
     </div>
   );
 }

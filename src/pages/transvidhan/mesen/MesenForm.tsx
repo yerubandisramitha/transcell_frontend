@@ -198,50 +198,68 @@ function fillFormFromRecord(r: MesenCollection | null): FormState {
 
   const legacy = parseLegacyAgeSex((r as any).age_sex);
 
-  return {
-    cell_condition: inferCellCondition(r),
-    patient_name: (r as any).first_name || r.patient_name || "",
+    const transplantType = (r as any).transplant_type || "";
+    let costPerMillion = r.cost_per_one_million_cells != null ? String(r.cost_per_one_million_cells) : "";
+    if (!costPerMillion) {
+      if (transplantType === "autologous") costPerMillion = "1800";
+      else if (transplantType === "allogenic") costPerMillion = "1600";
+    }
+    const noOfMillion = r.no_of_million_cells_required != null ? String(r.no_of_million_cells_required) : "";
+    
+    let totalCells = r.total_cells != null ? String(r.total_cells) : "";
+    if (!totalCells && noOfMillion) {
+       totalCells = String(Number(noOfMillion) * 1_000_000);
+    }
 
-    patient_middle_name: (r as any).middle_name || "",
-    patient_last_name: (r as any).last_name || "",
-    patient_dob: (r as any).date_of_birth || "",
-    patient_email: (r as any).email || "",
-    transplant_type: (r as any).transplant_type || "",
-    attendant_relationship: r.attendant_details?.relationship_with_patient || "",
-    donor_name: r.donor_details ? `${r.donor_details.first_name || ""} ${r.donor_details.last_name || ""}`.trim() : "",
-    donor_dob: r.donor_details?.date_of_birth || "",
-    donor_relationship: r.donor_details?.relationship_with_patient || "",
-    donor_gender: r.donor_details?.gender || "",
-    donor_email: r.donor_details?.email || "",
-    donor_contact: r.donor_details?.contact_number || "",
-    donor_address: r.donor_details?.address ? { ...emptyAddress, ...r.donor_details.address } : { ...emptyAddress },
-    patient_condition: r.medical_information?.patient_condition || "",
-    part_b_doctor_name: r.doctor2_details?.name || "",
-    part_b_doctor_mobile: r.doctor2_details?.mobile_number || "",
-    part_b_landline: r.doctor2_details?.landline_number || "",
-    part_b_doctor_address: r.doctor2_details?.address ? { ...emptyAddress, ...r.doctor2_details.address } : { ...emptyAddress },
-    part_b_hospital_name: r.hospital2_details?.name || "",
-    part_b_hospital_contact: r.hospital2_details?.contact_number || "",
-    part_b_hospital_address: r.hospital2_details?.address ? { ...emptyAddress, ...r.hospital2_details.address } : { ...emptyAddress },
-    is_pickup_drop_same: r.is_pickup_drop_same === true ? "yes" : r.is_pickup_drop_same === false ? "no" : "",
-    pickup_address: r.pickup_address ? { ...emptyAddress, ...r.pickup_address } : { ...emptyAddress },
+    let totalCost = r.cost != null ? String(r.cost) : "";
+    if (!totalCost && costPerMillion && noOfMillion) {
+       totalCost = String(Number(costPerMillion) * Number(noOfMillion));
+    }
 
-    attender_name: r.attender_name ?? "",
-    age: r.age != null ? String(r.age) : legacy.age,
-    gender: ((r as any).gender as any) ?? legacy.gender,
-    contact_number: r.contact_number || (r as any).mobile_number || "",
-    address: r.address ? { ...emptyAddress, ...r.address } : { ...emptyAddress },
-    doctor_name: r.doctor_name || (r as any).hospital_details?.doctor_name || "",
-    hospital_name: r.hospital_name || (r as any).hospital_details?.name || "",
-    hospital_address: r.hospital_address ? { ...emptyAddress, ...r.hospital_address } : ((r as any).hospital_details?.address ? { ...emptyAddress, ...(r as any).hospital_details.address } : { ...emptyAddress }),
-    hospital_contact_no: r.hospital_contact_no || (r as any).hospital_details?.contact_number || "",
-    diagnosis: r.diagnosis ?? "",
-    source_of_cells: r.source_of_cells ?? "",
-    type_of_cells: r.type_of_cells ?? "",
-    cost_per_one_million_cells: r.cost_per_one_million_cells != null ? String(r.cost_per_one_million_cells) : "",
-    no_of_million_cells_required: r.no_of_million_cells_required != null ? String(r.no_of_million_cells_required) : "",
-    total_cells: r.total_cells != null ? String(r.total_cells) : "",
-    cost: r.cost != null ? String(r.cost) : "",
+    return {
+      // ... previous fields
+      cell_condition: inferCellCondition(r),
+      patient_name: (r as any).first_name || r.patient_name || "",
+      patient_middle_name: (r as any).middle_name || "",
+      patient_last_name: (r as any).last_name || "",
+      patient_dob: (r as any).date_of_birth || "",
+      patient_email: (r as any).email || "",
+      transplant_type: transplantType,
+      attendant_relationship: r.attendant_details?.relationship_with_patient || "",
+      donor_name: r.donor_details ? `${r.donor_details.first_name || ""} ${r.donor_details.last_name || ""}`.trim() : "",
+      donor_dob: r.donor_details?.date_of_birth || "",
+      donor_relationship: r.donor_details?.relationship_with_patient || "",
+      donor_gender: r.donor_details?.gender || "",
+      donor_email: r.donor_details?.email || "",
+      donor_contact: r.donor_details?.contact_number || "",
+      donor_address: r.donor_details?.address ? { ...emptyAddress, ...r.donor_details.address } : { ...emptyAddress },
+      patient_condition: r.medical_information?.patient_condition || "",
+      part_b_doctor_name: r.doctor2_details?.name || "",
+      part_b_doctor_mobile: r.doctor2_details?.mobile_number || "",
+      part_b_landline: r.doctor2_details?.landline_number || "",
+      part_b_doctor_address: r.doctor2_details?.address ? { ...emptyAddress, ...r.doctor2_details.address } : { ...emptyAddress },
+      part_b_hospital_name: r.hospital2_details?.name || "",
+      part_b_hospital_contact: r.hospital2_details?.contact_number || "",
+      part_b_hospital_address: r.hospital2_details?.address ? { ...emptyAddress, ...r.hospital2_details.address } : { ...emptyAddress },
+      is_pickup_drop_same: r.is_pickup_drop_same === true ? "yes" : r.is_pickup_drop_same === false ? "no" : "",
+      pickup_address: r.pickup_address ? { ...emptyAddress, ...r.pickup_address } : { ...emptyAddress },
+  
+      attender_name: r.attender_name ?? "",
+      age: r.age != null ? String(r.age) : legacy.age,
+      gender: ((r as any).gender as any) ?? legacy.gender,
+      contact_number: r.contact_number || (r as any).mobile_number || "",
+      address: r.address ? { ...emptyAddress, ...r.address } : { ...emptyAddress },
+      doctor_name: r.doctor_name || (r as any).hospital_details?.doctor_name || "",
+      hospital_name: r.hospital_name || (r as any).hospital_details?.name || "",
+      hospital_address: r.hospital_address ? { ...emptyAddress, ...r.hospital_address } : ((r as any).hospital_details?.address ? { ...emptyAddress, ...(r as any).hospital_details.address } : { ...emptyAddress }),
+      hospital_contact_no: r.hospital_contact_no || (r as any).hospital_details?.contact_number || "",
+      diagnosis: r.diagnosis ?? "",
+      source_of_cells: r.source_of_cells ?? "",
+      type_of_cells: r.type_of_cells ?? "",
+      cost_per_one_million_cells: costPerMillion,
+      no_of_million_cells_required: noOfMillion,
+      total_cells: totalCells,
+      cost: totalCost,
     mode_of_payment: (r.mode_of_payment as "CASH" | "ONLINE" | "PAY_LATER") ?? "",
     mode_of_dispatch: r.mode_of_dispatch ?? "",
     date_of_dispatch: r.date_of_dispatch ?? "",
@@ -277,7 +295,38 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
   }, [initialData]);
 
   const update = (key: keyof FormState, value: any) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
+    setForm((prev) => {
+      const updated = { ...prev, [key]: value };
+      
+      // Auto-calculate cost based on transplant type
+      if (key === "transplant_type") {
+        if (value === "autologous") {
+          updated.cost_per_one_million_cells = "1800";
+        } else if (value === "allogenic") {
+          updated.cost_per_one_million_cells = "1600";
+        } else {
+          updated.cost_per_one_million_cells = "";
+        }
+      }
+
+      // Auto-fill cost and total cells based on inputs
+      if (key === "cost_per_one_million_cells" || key === "no_of_million_cells_required" || key === "transplant_type") {
+        const costPerMillion = Number(updated.cost_per_one_million_cells) || 0;
+        const noOfMillion = Number(updated.no_of_million_cells_required) || 0;
+        if (costPerMillion && noOfMillion) {
+           updated.cost = String(costPerMillion * noOfMillion);
+        } else {
+           updated.cost = "";
+        }
+        if (noOfMillion) {
+           updated.total_cells = String(noOfMillion * 1_000_000);
+        } else {
+           updated.total_cells = "";
+        }
+      }
+      
+      return updated;
+    });
     if (errors[key]) setErrors((prev) => ({ ...prev, [key]: "" }));
   };
 
@@ -1135,23 +1184,23 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
                 {errors.type_of_cells && <p className="text-xs text-destructive">{errors.type_of_cells}</p>}
               </div>
               <div className="space-y-2">
-                <Label>Cost Per 1 Million cells <span className="text-destructive">*</span></Label>
-                <Input type="number" value={form.cost_per_one_million_cells} onChange={(e) => update("cost_per_one_million_cells", e.target.value)} className={errors.cost_per_one_million_cells ? "border-destructive" : ""} />
-                {errors.cost_per_one_million_cells && <p className="text-xs text-destructive">{errors.cost_per_one_million_cells}</p>}
-              </div>
-              <div className="space-y-2">
                 <Label>No of Million Cells Required <span className="text-destructive">*</span></Label>
                 <Input type="number" value={form.no_of_million_cells_required} onChange={(e) => update("no_of_million_cells_required", e.target.value)} className={errors.no_of_million_cells_required ? "border-destructive" : ""} />
                 {errors.no_of_million_cells_required && <p className="text-xs text-destructive">{errors.no_of_million_cells_required}</p>}
               </div>
               <div className="space-y-2">
                 <Label>Total Cells <span className="text-destructive">*</span></Label>
-                <Input type="number" value={form.total_cells || (calculatedTotalCells ?? "")} onChange={(e) => update("total_cells", e.target.value)} placeholder={calculatedTotalCells != null ? String(calculatedTotalCells) : ""} className={errors.total_cells ? "border-destructive" : ""} />
+                <Input type="number" value={form.total_cells} onChange={(e) => update("total_cells", e.target.value)} placeholder={calculatedTotalCells != null ? String(calculatedTotalCells) : ""} className={errors.total_cells ? "border-destructive" : ""} />
                 {errors.total_cells && <p className="text-xs text-destructive">{errors.total_cells}</p>}
               </div>
               <div className="space-y-2">
+                <Label>Cost Per 1 Million cells <span className="text-destructive">*</span></Label>
+                <Input type="number" value={form.cost_per_one_million_cells} disabled className={errors.cost_per_one_million_cells ? "border-destructive" : ""} />
+                {errors.cost_per_one_million_cells && <p className="text-xs text-destructive">{errors.cost_per_one_million_cells}</p>}
+              </div>
+              <div className="space-y-2">
                 <Label>Cost <span className="text-destructive">*</span></Label>
-                <Input type="number" value={form.cost || (calculatedCost ?? "")} onChange={(e) => update("cost", e.target.value)} placeholder={calculatedCost != null ? String(calculatedCost) : ""} className={errors.cost ? "border-destructive" : ""} />
+                <Input type="number" value={form.cost} disabled placeholder={calculatedCost != null ? String(calculatedCost) : ""} className={errors.cost ? "border-destructive" : ""} />
                 {errors.cost && <p className="text-xs text-destructive">{errors.cost}</p>}
               </div>
             </div>

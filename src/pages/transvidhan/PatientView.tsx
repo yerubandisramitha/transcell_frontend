@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import InformedConsentForm from "@/components/InformedConsentForm";
 import { AddressDisplay } from "@/components/AddressDisplay";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDispatch, useSelector } from "react-redux";
@@ -33,6 +33,29 @@ export default function PatientView() {
   const { selected, detailsLoading, error } = useSelector(
     (state: RootState) => state.transvidan
   );
+  const { user: reduxUser } = useSelector((state: RootState) => (state as any).auth || { user: null });
+
+  const userRole = useMemo(() => {
+    const fromRedux = (reduxUser as any)?.role;
+    const normalize = (role: any) => {
+      if (!role) return "";
+      if (typeof role === "string") return role;
+      if (typeof role === "object") return role.code || role.name || "";
+      return "";
+    };
+    const roleFromRedux = normalize(fromRedux);
+    if (roleFromRedux) return roleFromRedux;
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (!storedUser) return "";
+      const parsed = JSON.parse(storedUser);
+      return normalize(parsed?.role);
+    } catch {
+      return "";
+    }
+  }, [reduxUser]);
+
+  const isTransvidanHospital = userRole === "TRANSVIDHAN_HOSPITAL";
 
 
   useEffect(() => {
@@ -72,15 +95,27 @@ export default function PatientView() {
     const status = (patientData as any)?.status as string | undefined;
     const paymentStatus = (patientData as any)?.payment_status as string | undefined;
 
+    const downstreamSteps = [
+      "sample-processing",
+      "product-shipment",
+      "follow-up-1",
+      "follow-up-2",
+      "follow-up-3",
+      "completed"
+    ];
+    const isSampleReceivedDone = downstreamSteps.includes(step || "") || downstreamSteps.includes(status || "");
+
+    if (isTransvidanHospital) {
+      if (isSampleReceivedDone) {
+        navigate(`/transvidhan/workflow/product-retrieval/${id}`);
+        return;
+      }
+      navigate(`/transvidhan/workflow/payment/${id}`);
+      return;
+    }
+
     // If sample step is already completed, go to product retrieval step.
-    if (
-      step === "sample-processing" ||
-      step === "product-shipment" ||
-      step === "follow-up-1" ||
-      step === "follow-up-2" ||
-      step === "follow-up-3" ||
-      step === "completed"
-    ) {
+    if (isSampleReceivedDone) {
       navigate(`/transvidhan/workflow/product-retrieval/${id}`);
       return;
     }
@@ -106,7 +141,7 @@ export default function PatientView() {
   };
 
   return (
-    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 bg-slate-50/50 animate-fade-in">
+    <div className="min-h-screen p-3 sm:p-4 lg:p-8 flex flex-col gap-4 sm:gap-6 bg-slate-50/50">
       {/* Breadcrumb */}
       <Breadcrumb>
         <BreadcrumbList>
@@ -121,7 +156,8 @@ export default function PatientView() {
       </Breadcrumb>
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 bg-white p-3 sm:p-4 rounded-lg shadow-sm border">
+      <div className="sticky top-0 z-50 -mx-3 sm:-mx-4 lg:-mx-8 px-3 sm:px-4 lg:px-8 py-2 bg-slate-50/95 backdrop-blur-md border-b">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 bg-white p-3 sm:p-4 rounded-lg shadow-sm border">
         <div className="flex items-start sm:items-center gap-3 sm:gap-4">
           <Button 
             variant="outline" 
@@ -161,6 +197,7 @@ export default function PatientView() {
             Workflow
           </Button>
         </div>
+      </div>
       </div>
 
       {/* Patient Details */}

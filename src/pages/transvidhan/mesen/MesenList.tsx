@@ -117,6 +117,8 @@ export default function MesenList() {
                       <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Cell Condition</TableHead>
                       <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Cost</TableHead>
                       <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Payment</TableHead>
+                      <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12 hidden lg:table-cell">Created By</TableHead>
+                      <TableHead className="font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12 hidden lg:table-cell">Created By Role</TableHead>
                       <TableHead className="text-right font-semibold text-foreground text-xs lg:text-sm h-10 lg:h-12">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -145,6 +147,12 @@ export default function MesenList() {
                               {(row as any).mode_of_payment}
                             </Badge>
                           ) : "—"}
+                        </TableCell>
+                        <TableCell className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
+                          {((row as any).created_by_name as string) || "-"}
+                        </TableCell>
+                        <TableCell className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
+                          {((row as any).created_by_role as string) ? ((row as any).created_by_role as string).replace(/_/g, " ") : "-"}
                         </TableCell>
                         <TableCell className="p-3 lg:p-4 text-right">
                           <div className="flex justify-end gap-1.5 lg:gap-2">

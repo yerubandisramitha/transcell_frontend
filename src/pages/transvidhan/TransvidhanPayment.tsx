@@ -535,6 +535,20 @@ export default function ThreeStepPayment() {
     return (caseData as any)?.payment_status === "PAID" || (caseData as any)?.fully_paid === true;
   }, [caseData]);
 
+  const isSampleReceivedDone = useMemo(() => {
+    const status = (caseData as any)?.status;
+    const step = (caseData as any)?.enrollment_step;
+    const downstreamSteps = [
+      "sample-processing",
+      "product-shipment",
+      "follow-up-1",
+      "follow-up-2",
+      "follow-up-3",
+      "completed"
+    ];
+    return downstreamSteps.includes(step) || downstreamSteps.includes(status);
+  }, [caseData]);
+
   const isFormComplete = useMemo(() => {
     if (!isInitialPaymentDone) {
       if (!bagPackageIds.slice(0, totalBoxes).every((id) => !!id)) return false;
@@ -568,7 +582,15 @@ export default function ThreeStepPayment() {
 
     // If this step is fully completed, keep it view-only and just move forward.
     if (isInitialPaymentDone && isPaymentFullyPaid) {
-      navigate(`/transvidhan/workflow/sample-received/${caseId}`);
+      if (userRole === "TRANSVIDHAN_HOSPITAL") {
+        if (isSampleReceivedDone) {
+          navigate(`/transvidhan/workflow/product-retrieval/${caseId}`);
+        } else {
+          navigate(`/transvidhan/patient-view/${caseId}`);
+        }
+      } else {
+        navigate(`/transvidhan/workflow/sample-received/${caseId}`);
+      }
       return;
     }
 
@@ -730,7 +752,15 @@ export default function ThreeStepPayment() {
 
       await dispatch(updateTransvidanCase(caseId, payloadToUpdate) as any);
       toast.success("Payment selection saved");
-      navigate(`/transvidhan/workflow/sample-received/${caseId}`);
+      if (userRole === "TRANSVIDHAN_HOSPITAL") {
+        if (isSampleReceivedDone) {
+          navigate(`/transvidhan/workflow/product-retrieval/${caseId}`);
+        } else {
+          navigate(`/transvidhan/patient-view/${caseId}`);
+        }
+      } else {
+        navigate(`/transvidhan/workflow/sample-received/${caseId}`);
+      }
     } catch (err: any) {
       toast.error(err?.message || "Failed to save payment selection");
     }

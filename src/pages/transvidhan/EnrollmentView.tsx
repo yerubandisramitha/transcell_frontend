@@ -134,7 +134,7 @@ export default function EnrollmentView() {
   };
 
   return (
-    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 bg-slate-50/50 animate-fade-in">
+    <div className="min-h-screen p-3 sm:p-4 lg:p-8 flex flex-col gap-4 sm:gap-6 bg-slate-50/50">
       {/* Breadcrumb */}
       <Breadcrumb>
         <BreadcrumbList>
@@ -149,7 +149,8 @@ export default function EnrollmentView() {
       </Breadcrumb>
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 bg-white p-3 sm:p-4 rounded-lg shadow-sm border">
+      <div className="sticky top-0 z-50 -mx-3 sm:-mx-4 lg:-mx-8 px-3 sm:px-4 lg:px-8 py-2 bg-slate-50/95 backdrop-blur-md border-b">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 bg-white p-3 sm:p-4 rounded-lg shadow-sm border">
         <div className="flex items-start sm:items-center gap-3 sm:gap-4">
           <Button 
             variant="outline" 
@@ -190,6 +191,7 @@ export default function EnrollmentView() {
           </Button>
         </div>
       </div>
+      </div>
 
       {/* Patient Details */}
       <Card className="border-0 shadow-sm">
@@ -218,10 +220,10 @@ export default function EnrollmentView() {
               <p className="text-xs sm:text-sm font-medium text-muted-foreground">Last Name</p>
               <p className="text-sm sm:text-base font-medium">{patientData.last_name}</p>
             </div>
-            <div className="space-y-1 bg-muted/30 p-2 sm:p-3 rounded-lg">
+            {/* <div className="space-y-1 bg-muted/30 p-2 sm:p-3 rounded-lg">
               <p className="text-xs sm:text-sm font-medium text-muted-foreground">Patient ID</p>
               <p className="text-sm sm:text-base font-semibold text-primary">{patientData.id}</p>
-            </div>
+            </div> */}
             <div className="space-y-1">
               <p className="text-xs sm:text-sm font-medium text-muted-foreground flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5 sm:h-4 sm:w-4" />

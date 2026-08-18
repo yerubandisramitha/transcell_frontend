@@ -117,6 +117,20 @@ export default function ProcedurePayment() {
     return (caseData as any)?.payment_status === "PAID" || (caseData as any)?.fully_paid === true;
   }, [caseData]);
 
+  const isSampleReceivedDone = useMemo(() => {
+    const status = (caseData as any)?.status;
+    const step = (caseData as any)?.enrollment_step;
+    const downstreamSteps = [
+      "sample-processing",
+      "product-shipment",
+      "follow-up-1",
+      "follow-up-2",
+      "follow-up-3",
+      "completed"
+    ];
+    return downstreamSteps.includes(step) || downstreamSteps.includes(status);
+  }, [caseData]);
+
   const isFormComplete = useMemo(() => {
     if (!isInitialPaymentDone) {
       if (!selectedPackageId) return false;
@@ -219,7 +233,15 @@ export default function ProcedurePayment() {
     }
 
     if (isInitialPaymentDone && isPaymentFullyPaid) {
-      navigate(`/transvidhan/procedure/workflow/sample-received/${caseId}`);
+      if (userRole === "TRANSVIDHAN_HOSPITAL") {
+        if (isSampleReceivedDone) {
+          navigate(`/transvidhan/procedure/workflow/product-retrieval/${caseId}`);
+        } else {
+          navigate(`/transvidhan/procedure/view/${caseId}`);
+        }
+      } else {
+        navigate(`/transvidhan/procedure/workflow/sample-received/${caseId}`);
+      }
       return;
     }
 
@@ -338,11 +360,11 @@ export default function ProcedurePayment() {
         payment_type: paymentType,
         fully_paid: paymentType === "FULL_PAYMENT",
         pending_amount: pendingAmount,
-        payment_package_id: firstPkg?.id,
-        payment_package_type: firstPkg?.payment_type_name || undefined,
-        payment_package_name: firstPkg?.description || undefined,
-        payment_package_amount: firstPkg ? Number(firstPkg.amount || 0) : undefined,
-        payment_actual_final_amount: totalPackageAmount, 
+        // payment_package_id: firstPkg?.id,
+        // payment_package_type: firstPkg?.payment_type_name || undefined,
+        // payment_package_name: firstPkg?.description || undefined,
+        // payment_package_amount: firstPkg ? Number(firstPkg.amount || 0) : undefined,
+        // payment_actual_final_amount: totalPackageAmount, 
         payment_final_amount: negotiatedAmount, 
         payment_mode: isPayLater ? undefined : paymentMode, 
         payment_online_mode: !isPayLater && paymentMode === "ONLINE" && onlineMode ? (onlineMode as any) : undefined, 
@@ -358,7 +380,15 @@ export default function ProcedurePayment() {
 
       await dispatch(updateProcedureCase(caseId, payloadToUpdate) as any);
       toast.success("Payment selection saved");
-      navigate(`/transvidhan/procedure/workflow/sample-received/${caseId}`);
+      if (userRole === "TRANSVIDHAN_HOSPITAL") {
+        if (isSampleReceivedDone) {
+          navigate(`/transvidhan/procedure/workflow/product-retrieval/${caseId}`);
+        } else {
+          navigate(`/transvidhan/procedure/view/${caseId}`);
+        }
+      } else {
+        navigate(`/transvidhan/procedure/workflow/sample-received/${caseId}`);
+      }
     } catch (err: any) {
       toast.error(err?.message || "Failed to save payment selection");
     }
@@ -409,53 +439,27 @@ export default function ProcedurePayment() {
         <CardContent className="p-3 sm:p-4 lg:p-6 pt-4 sm:pt-6">
           <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
             
-            <div className="space-y-3">
-              <Label className="text-xs sm:text-sm">
-                Package Allocation <span className="text-destructive">*</span>
-              </Label>
-              <div className="space-y-2">
-                {activePaymentTypes.map(pkg => (
-                  <div
-                    key={pkg.id}
-                    onClick={() => {
-                      if (isInitialPaymentDone) return;
-                      setSelectedPackageId(pkg.id as number);
-                      setFinalAmount(Number(pkg.amount || 0));
-                    }}
-                    className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-md border-l-4 transition-all ${
-                      isInitialPaymentDone ? "cursor-not-allowed opacity-70" : "cursor-pointer hover:bg-muted/30"
-                    } ${
-                      selectedPackageId === pkg.id
-                        ? "border-l-primary bg-primary/5 border-primary/20"
-                        : "border-l-muted-foreground/30 bg-muted/10 border-border"
-                    }`}
-                  >
-                    <div className="flex-1 font-semibold text-sm sm:text-base">
-                      {pkg.payment_type_name}
-                    </div>
-                    {/* <div className="hidden sm:block text-muted-foreground">|</div> */}
-                    {/* <div className="flex-1 text-xs sm:text-sm text-muted-foreground">
-                      {pkg.description || "Processing Cost"}
-                    </div>
-                    <div className="hidden sm:block text-muted-foreground">|</div>
-                    <div className="w-24 text-right text-sm sm:text-base">
-                      {pkg.amount}
-                    </div> */}
-                    {/* <div className="hidden sm:block text-muted-foreground">|</div> */}
-                    <div className="w-24 text-right font-semibold text-sm sm:text-base">
-                      {pkg.amount}
-                    </div>
-                  </div>
-                ))}
+            {/* Package Allocation has been moved to Procedure Details view */}
+            {!isInitialPaymentDone && !selectedPackageId && (
+              <div className="bg-destructive/10 text-destructive p-3 rounded-md text-sm border border-destructive/20">
+                Package not allocated! Please go back to the Procedure Details page and allocate a package before making a payment.
               </div>
-              <p className="text-[10px] sm:text-xs text-muted-foreground">
-                {isInitialPaymentDone
-                  ? "Payment packages locked"
-                  : "Select the required package"}
-              </p>
-            </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 pt-2">
+              <div className="space-y-1">
+                <Label className="text-xs sm:text-sm">Allocated Package</Label>
+                <Input
+                  type="text"
+                  value={(caseData as any)?.payment_package_type || selectedRow?.payment_type_name || "None"}
+                  disabled={true}
+                  className="h-8 sm:h-9 text-xs sm:text-sm bg-muted"
+                />
+                <p className="text-[10px] sm:text-xs text-muted-foreground">
+                  Selected package type
+                </p>
+              </div>
+
               <div className="space-y-1">
                 <Label className="text-xs sm:text-sm">Actual Amount</Label>
                 <Input
@@ -646,19 +650,20 @@ export default function ProcedurePayment() {
                       }
                     }}
                     className="flex flex-wrap gap-4 sm:gap-6"
+                    disabled={!selectedPackageId && !isInitialPaymentDone}
                   >
                     <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="FULL_PAYMENT" id="pt-full" />
-                      <Label htmlFor="pt-full" className="text-xs sm:text-sm cursor-pointer">Full Payment</Label>
+                      <RadioGroupItem value="FULL_PAYMENT" id="pt-full" disabled={!selectedPackageId && !isInitialPaymentDone} />
+                      <Label htmlFor="pt-full" className={`text-xs sm:text-sm ${!selectedPackageId && !isInitialPaymentDone ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}>Full Payment</Label>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <RadioGroupItem value="PARTIAL_PAYMENT" id="pt-partial" />
-                      <Label htmlFor="pt-partial" className="text-xs sm:text-sm cursor-pointer">Partial Payment</Label>
+                      <RadioGroupItem value="PARTIAL_PAYMENT" id="pt-partial" disabled={!selectedPackageId && !isInitialPaymentDone} />
+                      <Label htmlFor="pt-partial" className={`text-xs sm:text-sm ${!selectedPackageId && !isInitialPaymentDone ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}>Partial Payment</Label>
                     </div>
                     {!isInitialPaymentDone && (
                       <div className="flex items-center space-x-2">
-                        <RadioGroupItem value="PAY_LATER" id="pt-later" />
-                        <Label htmlFor="pt-later" className="text-xs sm:text-sm cursor-pointer">Pay Later</Label>
+                        <RadioGroupItem value="PAY_LATER" id="pt-later" disabled={!selectedPackageId && !isInitialPaymentDone} />
+                        <Label htmlFor="pt-later" className={`text-xs sm:text-sm ${!selectedPackageId && !isInitialPaymentDone ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}>Pay Later</Label>
                       </div>
                     )}
                   </RadioGroup>

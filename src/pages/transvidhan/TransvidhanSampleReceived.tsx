@@ -121,6 +121,29 @@ export default function ThreeStepSampleReceived() {
   const { id: caseId } = useParams<{ id: string }>();
   const dispatch = useDispatch<AppDispatch>();
   const { selected: caseData, detailsLoading } = useSelector((s: RootState) => s.transvidan);
+  const { user: reduxUser } = useSelector((s: RootState) => (s as any).auth || { user: null });
+
+  const userRole = useMemo(() => {
+    const fromRedux = (reduxUser as any)?.role;
+    const normalize = (role: any) => {
+      if (!role) return "";
+      if (typeof role === "string") return role;
+      if (typeof role === "object") return role.code || role.name || "";
+      return "";
+    };
+    const roleFromRedux = normalize(fromRedux);
+    if (roleFromRedux) return roleFromRedux;
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (!storedUser) return "";
+      const parsed = JSON.parse(storedUser);
+      return normalize(parsed?.role);
+    } catch {
+      return "";
+    }
+  }, [reduxUser]);
+
+  const isTransvidanHospital = userRole === "TRANSVIDHAN_HOSPITAL";
 
   const [collectionDate, setCollectionDate] = useState("");
   const [collectionTime, setCollectionTime] = useState("");
@@ -168,6 +191,12 @@ export default function ThreeStepSampleReceived() {
   useEffect(() => {
     if (caseId) dispatch(getTransvidanCase(caseId));
   }, [dispatch, caseId]);
+
+  useEffect(() => {
+    if (isTransvidanHospital && caseData) {
+      navigate(`/transvidhan/patient-view/${caseId}`);
+    }
+  }, [isTransvidanHospital, caseData, navigate, caseId]);
 
   useEffect(() => {
     if (!caseData) return;

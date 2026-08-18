@@ -5,10 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import type { TransvidhanHospital } from "@/services/api/transvidan/hospital";
 import { useToast } from "@/hooks/use-toast";
 import { useDispatch, useSelector } from "react-redux";
-import { listTransvidhanHospitals } from "@/redux/Action/action";
+import { listTransvidhanHospitals, updateTransvidhanHospital } from "@/redux/Action/action";
 import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
 import { DataTablePagination } from "@/components/DataTablePagination";
@@ -49,6 +51,31 @@ export default function TransvidhanHospitals() {
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
     setCurrentPage(1); // Reset to first page on search
+  };
+
+  const handleStatusToggle = async (id: string | number, currentStatus: boolean) => {
+    try {
+      // @ts-ignore - thunk typing
+      await dispatch(updateTransvidhanHospital(String(id), { is_active: !currentStatus }));
+      toast({
+        title: "Success",
+        description: `Hospital ${currentStatus ? "inactivated" : "activated"} successfully`,
+      });
+      // Refresh list
+      const params: any = {
+        page: currentPage,
+        limit: perPage,
+      };
+      if (searchQuery) params.search = searchQuery;
+      // @ts-ignore - thunk typing
+      dispatch(listTransvidhanHospitals(params));
+    } catch (err: any) {
+      toast({
+        title: "Error",
+        description: "Failed to update hospital status",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -137,9 +164,14 @@ export default function TransvidhanHospitals() {
                         <td className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">{hospital.hospital_email || "-"}</td>
                         <td className="p-3 lg:p-4 text-xs lg:text-sm">{hospital.hospital_primary_phone || "-"}</td>
                         <td className="p-3 lg:p-4">
-                          <Badge variant={hospital.is_active ? "default" : "secondary"} className="text-[10px] lg:text-xs">
-                            {hospital.is_active ? "Active" : "Inactive"}
-                          </Badge>
+                          <div className="flex items-center space-x-2">
+                            <Switch 
+                              checked={hospital.is_active}
+                              onCheckedChange={() => handleStatusToggle(hospital.id || hospital._id, hospital.is_active)}
+                              className="data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-red-500"
+                            />
+                            <Label className="text-xs">{hospital.is_active ? "Active" : "Inactive"}</Label>
+                          </div>
                         </td>
                         <td className="p-3 lg:p-4 flex gap-1.5 lg:gap-2">
                           <Link to={`/settings/transvidhan-hospitals/view/${hospital.id || hospital._id}`}>
@@ -192,7 +224,13 @@ export default function TransvidhanHospitals() {
                           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 line-clamp-2">{hospital.hospital_address ? `${hospital.hospital_address.street_no || ""}, ${hospital.hospital_address.area || ""}` : "Not available"}</p>
                         </div>
                       </div>
-                      <Badge variant={hospital.is_active ? "default" : "secondary"} className="text-[10px] sm:text-xs shrink-0">{hospital.is_active ? "Active" : "Inactive"}</Badge>
+                      <div className="flex items-center space-x-2 shrink-0">
+                        <Switch 
+                          checked={hospital.is_active}
+                          onCheckedChange={() => handleStatusToggle(hospital.id || hospital._id, hospital.is_active)}
+                          className="data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-red-500"
+                        />
+                      </div>
                     </div>
                     <div className="text-xs sm:text-sm text-muted-foreground space-y-1">
                       <p className="truncate"><span className="font-medium">Hospital Email:</span> {hospital.hospital_email || "Not available"}</p>

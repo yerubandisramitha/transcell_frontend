@@ -275,6 +275,12 @@ export default function TransvidhanEnrollments() {
                                 {((case_ as any).created_by_name as string) || "N/A"}
                               </span>
                             </div>
+                            <div className="grid grid-cols-[24px_1fr] gap-2 text-sm items-center">
+                              <UserCheck className="h-4 w-4 text-muted-foreground" />
+                              <span className="font-medium truncate">
+                                {((case_ as any).created_by_role as string) ? ((case_ as any).created_by_role as string).replace(/_/g, " ") : "N/A"}
+                              </span>
+                            </div>
                           </div>
 
                           <div className="flex gap-2 pt-1">
@@ -309,6 +315,7 @@ export default function TransvidhanEnrollments() {
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm hidden lg:table-cell">Email</th>
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm hidden lg:table-cell">Attendant Name</th>
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm hidden lg:table-cell">Created By</th>
+                        <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm hidden lg:table-cell">Created By Role</th>
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Service Type</th>
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Status</th>
                         <th className="text-left p-3 lg:p-4 font-semibold text-xs lg:text-sm">Actions</th>
@@ -337,6 +344,9 @@ export default function TransvidhanEnrollments() {
                             </td>
                             <td className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
                               {((case_ as any).created_by_name as string) || "-"}
+                            </td>
+                            <td className="p-3 lg:p-4 text-xs lg:text-sm hidden lg:table-cell">
+                              {((case_ as any).created_by_role as string) ? ((case_ as any).created_by_role as string).replace(/_/g, " ") : "-"}
                             </td>
                             <td className="p-3 lg:p-4 text-xs lg:text-sm">{(case_ as any).service || "-"}</td>
                             <td className="p-3 lg:p-4">

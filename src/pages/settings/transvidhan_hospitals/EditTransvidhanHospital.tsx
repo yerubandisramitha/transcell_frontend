@@ -154,112 +154,20 @@ export default function EditTransvidhanHospital() {
           <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
-                <Label htmlFor="hospital_name" className="text-xs sm:text-sm">Transvidhan Hospital Name <span className="text-red-500">*</span></Label>
+                <Label htmlFor="hospital_name" className="text-xs sm:text-sm">First Name (Hospital Name) <span className="text-red-500">*</span></Label>
                 <Input
                   id="hospital_name"
                   name="hospital_name"
                   value={formData.hospital_name}
                   onChange={handleChange}
                   required
-                  placeholder="Enter hospital name"
+                  placeholder="Enter first name"
                   className="h-9 sm:h-10 text-sm"
                 />
               </div>
 
               <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
-                <Label htmlFor="streetNo" className="text-xs sm:text-sm">Street No.</Label>
-                <Input
-                  id="streetNo"
-                  name="streetNo"
-                  value={formData.streetNo}
-                  onChange={handleChange}
-                  placeholder="Enter street number"
-                  maxLength={100}
-                  className="h-9 sm:h-10 text-sm"
-                />
-              </div>
-              
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="block" className="text-xs sm:text-sm">Block</Label>
-                <Input
-                  id="block"
-                  name="block"
-                  value={formData.block}
-                  onChange={handleChange}
-                  placeholder="Enter block/sector"
-                  maxLength={50}
-                  className="h-9 sm:h-10 text-sm"
-                />
-              </div>
-              
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="area" className="text-xs sm:text-sm">Area</Label>
-                <Input
-                  id="area"
-                  name="area"
-                  value={formData.area}
-                  onChange={handleChange}
-                  placeholder="Enter area/locality"
-                  maxLength={100}
-                  className="h-9 sm:h-10 text-sm"
-                />
-              </div>
-              
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="city" className="text-xs sm:text-sm">City</Label>
-                <Input
-                  id="city"
-                  name="city"
-                  value={formData.city}
-                  onChange={handleChange}
-                  placeholder="Enter city"
-                  maxLength={50}
-                  className="h-9 sm:h-10 text-sm"
-                />
-              </div>
-              
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="state" className="text-xs sm:text-sm">State</Label>
-                <Input
-                  id="state"
-                  name="state"
-                  value={formData.state}
-                  onChange={handleChange}
-                  placeholder="Enter state"
-                  maxLength={50}
-                  className="h-9 sm:h-10 text-sm"
-                />
-              </div>
-              
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="pincode" className="text-xs sm:text-sm">Pincode</Label>
-                <Input
-                  id="pincode"
-                  name="pincode"
-                  value={formData.pincode}
-                  onChange={handleChange}
-                  placeholder="6-digit pincode"
-                  maxLength={6}
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  className="h-9 sm:h-10 text-sm"
-                />
-              </div>
-
-              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
-                <Label htmlFor="departments" className="text-xs sm:text-sm">Departments</Label>
-                <Input
-                  id="departments"
-                  name="departments"
-                  value={formData.departments}
-                  onChange={handleChange}
-                  placeholder="e.g., Cardiology, Neurology, Orthopedics"
-                  className="h-9 sm:h-10 text-sm"
-                />
-              </div>
-
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="hospital_email" className="text-xs sm:text-sm">Transvidhan Hospital Email <span className="text-red-500">*</span></Label>
+                <Label htmlFor="hospital_email" className="text-xs sm:text-sm">Email <span className="text-red-500">*</span></Label>
                 <Input
                   id="hospital_email"
                   name="hospital_email"
@@ -271,19 +179,9 @@ export default function EditTransvidhanHospital() {
                   className="h-9 sm:h-10 text-sm"
                 />
               </div>
-            </div>
-          </CardContent>
-        </Card>
 
-        {/* Transvidhan Hospital Contact Numbers */}
-        <Card>
-          <CardHeader className="p-3 sm:p-4 lg:p-6">
-            <CardTitle className="text-sm sm:text-base lg:text-lg">Transvidhan Hospital Contact Numbers</CardTitle>
-          </CardHeader>
-          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="hospital_primary_phone" className="text-xs sm:text-sm">Primary Phone</Label>
+                <Label htmlFor="hospital_primary_phone" className="text-xs sm:text-sm">Primary Phone <span className="text-red-500">*</span></Label>
                 <Input
                   id="hospital_primary_phone"
                   name="hospital_primary_phone"
@@ -293,7 +191,8 @@ export default function EditTransvidhanHospital() {
                     const processedValue = digitsOnly.substring(0, 10);
                     setFormData({ ...formData, hospital_primary_phone: processedValue });
                   }}
-                  placeholder="9876543210"
+                  required
+                  placeholder="10-digit number"
                   maxLength={10}
                   className="h-9 sm:h-10 text-sm"
                 />
@@ -310,8 +209,110 @@ export default function EditTransvidhanHospital() {
                     const processedValue = digitsOnly.substring(0, 10);
                     setFormData({ ...formData, hospital_alternate_phone: processedValue });
                   }}
-                  placeholder="9876543210"
+                  placeholder="10-digit number"
                   maxLength={10}
+                  className="h-9 sm:h-10 text-sm"
+                />
+              </div>
+
+              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                <Label htmlFor="departments" className="text-xs sm:text-sm">Departments</Label>
+                <Input
+                  id="departments"
+                  name="departments"
+                  value={formData.departments}
+                  onChange={handleChange}
+                  placeholder="e.g., Cardiology, Neurology, Orthopedics"
+                  className="h-9 sm:h-10 text-sm"
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Address Details */}
+        <Card>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Address Details</CardTitle>
+          </CardHeader>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                <Label htmlFor="streetNo" className="text-xs sm:text-sm">Street No. <span className="text-red-500">*</span></Label>
+                <Input
+                  id="streetNo"
+                  name="streetNo"
+                  value={formData.streetNo}
+                  onChange={handleChange}
+                  placeholder="Enter street number"
+                  maxLength={100}
+                  className="h-9 sm:h-10 text-sm"
+                />
+              </div>
+              
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="block" className="text-xs sm:text-sm">Block <span className="text-red-500">*</span></Label>
+                <Input
+                  id="block"
+                  name="block"
+                  value={formData.block}
+                  onChange={handleChange}
+                  placeholder="Enter block/sector"
+                  maxLength={50}
+                  className="h-9 sm:h-10 text-sm"
+                />
+              </div>
+              
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="area" className="text-xs sm:text-sm">Area <span className="text-red-500">*</span></Label>
+                <Input
+                  id="area"
+                  name="area"
+                  value={formData.area}
+                  onChange={handleChange}
+                  placeholder="Enter area/locality"
+                  maxLength={100}
+                  className="h-9 sm:h-10 text-sm"
+                />
+              </div>
+              
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="city" className="text-xs sm:text-sm">City <span className="text-red-500">*</span></Label>
+                <Input
+                  id="city"
+                  name="city"
+                  value={formData.city}
+                  onChange={handleChange}
+                  placeholder="Enter city"
+                  maxLength={50}
+                  className="h-9 sm:h-10 text-sm"
+                />
+              </div>
+              
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="state" className="text-xs sm:text-sm">State <span className="text-red-500">*</span></Label>
+                <Input
+                  id="state"
+                  name="state"
+                  value={formData.state}
+                  onChange={handleChange}
+                  placeholder="Enter state"
+                  maxLength={50}
+                  className="h-9 sm:h-10 text-sm"
+                />
+              </div>
+              
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="pincode" className="text-xs sm:text-sm">Pincode <span className="text-red-500">*</span></Label>
+                <Input
+                  id="pincode"
+                  name="pincode"
+                  value={formData.pincode}
+                  onChange={handleChange}
+                  placeholder="6-digit pincode"
+                  maxLength={6}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   className="h-9 sm:h-10 text-sm"
                 />
               </div>

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
 import { getTransvidanCase, updateTransvidanCase } from "@/redux/Action/action";
-import { ArrowLeft, Save, Upload, X, Plus } from "lucide-react";
+import { ArrowLeft, Save, Upload, X, Plus, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -67,11 +67,41 @@ export default function ThreeStepProductRetrieval() {
   const { id: caseId } = useParams<{ id: string }>();
   const dispatch = useDispatch<AppDispatch>();
   const { selected: caseData, detailsLoading } = useSelector((s: RootState) => s.transvidan);
+  const { user: reduxUser } = useSelector((s: RootState) => (s as any).auth || { user: null });
+
+  const userRole = useMemo(() => {
+    const fromRedux = (reduxUser as any)?.role;
+    const normalize = (role: any) => {
+      if (!role) return "";
+      if (typeof role === "string") return role;
+      if (typeof role === "object") return role.code || role.name || "";
+      return "";
+    };
+    const roleFromRedux = normalize(fromRedux);
+    if (roleFromRedux) return roleFromRedux;
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (!storedUser) return "";
+      const parsed = JSON.parse(storedUser);
+      return normalize(parsed?.role);
+    } catch {
+      return "";
+    }
+  }, [reduxUser]);
+
+  const isTransvidanHospital = userRole === "TRANSVIDHAN_HOSPITAL";
 
   const isViewOnly = useMemo(() => {
+    if (isTransvidanHospital) return true;
     const status = (caseData as any)?.status;
     const remaining = (caseData as any)?.remaining_cassettes_cryo_preserved;
     return status === "product-shipment" && Number(remaining) === 0;
+  }, [caseData, isTransvidanHospital]);
+
+  const isProductRetrievalDone = useMemo(() => {
+    const status = (caseData as any)?.status;
+    const step = (caseData as any)?.enrollment_step;
+    return status === "product-shipment" || step === "product-shipment" || status === "completed" || step === "completed";
   }, [caseData]);
 
   const [retrievalDate, setRetrievalDate] = useState("");
@@ -96,6 +126,26 @@ export default function ThreeStepProductRetrieval() {
   useEffect(() => {
     if (caseId) dispatch(getTransvidanCase(caseId));
   }, [dispatch, caseId]);
+
+  useEffect(() => {
+    if (isTransvidanHospital && caseData) {
+      const status = (caseData as any)?.status;
+      const step = (caseData as any)?.enrollment_step;
+      const downstreamSteps = [
+        "sample-processing",
+        "product-shipment",
+        "follow-up-1",
+        "follow-up-2",
+        "follow-up-3",
+        "completed"
+      ];
+      const isSampleReceivedDone = downstreamSteps.includes(step) || downstreamSteps.includes(status);
+      if (!isSampleReceivedDone) {
+        toast.error("Sample collection is not done yet. Please wait until Sample Received details are completed.");
+        navigate(`/transvidhan/patient-view/${caseId}`);
+      }
+    }
+  }, [isTransvidanHospital, caseData, navigate, caseId]);
 
   useEffect(() => {
     if (!caseData) return;
@@ -249,7 +299,7 @@ export default function ThreeStepProductRetrieval() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => navigate(`/transvidhan/workflow/sample-received/${caseId}`)}
+            onClick={() => navigate(isTransvidanHospital ? `/transvidhan/workflow/payment/${caseId}` : `/transvidhan/workflow/sample-received/${caseId}`)}
             className="h-8 w-8 sm:h-10 sm:w-10 shrink-0"
           >
             <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -264,6 +314,21 @@ export default function ThreeStepProductRetrieval() {
         <ThreeStepHeader current={3} caseId={caseId} caseData={caseData as any} />
       </div>
 
+      {isTransvidanHospital && !isProductRetrievalDone ? (
+        <Card className="mx-auto border-primary/10 shadow-sm">
+          <CardContent className="p-8 sm:p-16 flex flex-col items-center justify-center text-center">
+            <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center mb-4 sm:mb-6">
+              <Clock className="h-8 w-8 text-primary animate-pulse" />
+            </div>
+            <h2 className="text-lg sm:text-xl font-semibold mb-2 text-foreground">
+              Product Retrieval Pending
+            </h2>
+            <p className="text-sm text-muted-foreground max-w-md mx-auto">
+              This step has not been completed yet. Once the retrieval details are updated by the processing team, you will be able to view them here.
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
       <Card className="mx-auto border-primary/10 shadow-sm">
         <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent p-3 sm:p-4 lg:p-6">
           <CardTitle className="text-base sm:text-lg">Product Retrieval</CardTitle>
@@ -490,6 +555,7 @@ export default function ThreeStepProductRetrieval() {
           </form>
         </CardContent>
       </Card>
+      )}
     </div>
   );
 }

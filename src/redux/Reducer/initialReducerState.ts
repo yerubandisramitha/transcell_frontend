@@ -465,10 +465,31 @@ export const initialPregenCountSummaryState: PregenCountSummaryState = {
 };
 
 export interface TransvidanCountSummaryData {
-  totalTransvidanRecords: number;
-  productReceivedCount: number;
-  productDispatchedCount: number;
-  productCompletedCount: number;
+  totalTransvidanRecords?: number;
+  productReceivedCount?: number;
+  productDispatchedCount?: number;
+  productCompletedCount?: number;
+  transvidanPatientEnrollmentCount?: number;
+  transvidanPartiallyPaidCount?: number;
+  transvidanPaymentPendingCount?: number;
+  transvidanPaymentCompletedCount?: number;
+  transvidanSampleProcessingCount?: number;
+  transvidanProductShipmentCount?: number;
+
+  totalMesenRecords?: number;
+  autologousCount?: number;
+  allogenicCount?: number;
+  minus_80_celsiusCount?: number;
+  two_8_celsiusCount?: number;
+
+  totalProcedureRecords?: number;
+  patientEnrollmentCount?: number;
+  procedurePatientEnrollmentStatusCount?: number;
+  procedurePartiallyPaidCount?: number;
+  procedurePaymentPendingCount?: number;
+  procedurePaymentCompletedCount?: number;
+  procedureSampleProcessingCount?: number;
+  procedureProductShipmentCount?: number;
 }
 
 export interface TransvidanCountSummaryState {

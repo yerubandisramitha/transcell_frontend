@@ -33,10 +33,10 @@ export default function CreateTransvidhanHospital() {
     city: "",
     state: "",
     pincode: "",
-    departments: "",
+    hospital_email: "",
     hospital_primary_phone: "",
     hospital_alternate_phone: "",
-    hospital_email: "",
+    departments: "",
   });
 
   const clearError = (field: string) => {
@@ -64,22 +64,20 @@ export default function CreateTransvidhanHospital() {
       newErrors.streetNo = "All hospital address fields are required";
     }
 
-    // All other fields are optional - only validate if provided
-    if (formData.departments && formData.departments.trim() !== '' && !validateMinLength(formData.departments, 2)) {
-      newErrors.departments = ValidationMessages.minLength(2);
-    }
-
-    // Hospital email is mandatory
     if (!validateEmail(formData.hospital_email)) {
       newErrors.hospital_email = ValidationMessages.email;
     }
 
-    if (formData.hospital_primary_phone && formData.hospital_primary_phone.trim() !== '' && !validatePhone(formData.hospital_primary_phone)) {
+    if (!formData.hospital_primary_phone || formData.hospital_primary_phone.trim() === '' || !validatePhone(formData.hospital_primary_phone)) {
       newErrors.hospital_primary_phone = ValidationMessages.phone;
     }
 
     if (formData.hospital_alternate_phone && formData.hospital_alternate_phone.trim() !== '' && !validatePhone(formData.hospital_alternate_phone)) {
       newErrors.hospital_alternate_phone = ValidationMessages.phone;
+    }
+    
+    if (formData.departments && formData.departments.trim() !== '' && !validateMinLength(formData.departments, 2)) {
+      newErrors.departments = ValidationMessages.minLength(2);
     }
 
     setErrors(newErrors);
@@ -111,10 +109,10 @@ export default function CreateTransvidhanHospital() {
           state: formData.state,
           postal_code: formData.pincode,
         },
-        departments: formData.departments,
+        hospital_email: formData.hospital_email,
         hospital_primary_phone: formData.hospital_primary_phone,
         hospital_alternate_phone: formData.hospital_alternate_phone,
-        hospital_email: formData.hospital_email,
+        departments: formData.departments,
       };
 
       const response = await (dispatch(createTransvidhanHospital(transvidhanData)) as any);
@@ -164,7 +162,6 @@ export default function CreateTransvidhanHospital() {
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
-        {/* Transvidhan Hospital Information */}
         <Card>
           <CardHeader className="p-3 sm:p-4 lg:p-6">
             <CardTitle className="text-sm sm:text-base lg:text-lg">Transvidhan Hospital Information</CardTitle>
@@ -172,7 +169,7 @@ export default function CreateTransvidhanHospital() {
           <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
-                <Label htmlFor="hospital_name" className="text-xs sm:text-sm">Transvidhan Hospital Name <span className="text-red-500">*</span></Label>
+                <Label htmlFor="hospital_name" className="text-xs sm:text-sm">First Name (Hospital Name) <span className="text-red-500">*</span></Label>
                 <Input
                   id="hospital_name"
                   name="hospital_name"
@@ -184,7 +181,7 @@ export default function CreateTransvidhanHospital() {
                     }
                   }}
                   required
-                  placeholder="Enter hospital name"
+                  placeholder="Enter first name"
                   className={`h-9 sm:h-10 text-sm ${errors.hospital_name ? "border-red-500" : ""}`}
                 />
                 {errors.hospital_name && (
@@ -192,6 +189,96 @@ export default function CreateTransvidhanHospital() {
                 )}
               </div>
 
+              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                <Label htmlFor="hospital_email" className="text-xs sm:text-sm">Email <span className="text-red-500">*</span></Label>
+                <Input
+                  id="hospital_email"
+                  name="hospital_email"
+                  type="email"
+                  value={formData.hospital_email}
+                  onChange={handleChange}
+                  onBlur={() => {
+                    if (formData.hospital_email && !validateEmail(formData.hospital_email)) {
+                      setError("hospital_email", ValidationMessages.email);
+                    }
+                  }}
+                  required
+                  placeholder="hospital@example.com"
+                  className={`h-9 sm:h-10 text-sm ${errors.hospital_email ? "border-red-500" : ""}`}
+                />
+                {errors.hospital_email && (
+                  <p className="text-xs sm:text-sm text-red-500">{errors.hospital_email}</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="hospital_primary_phone" className="text-xs sm:text-sm">Primary Phone <span className="text-red-500">*</span></Label>
+                <Input
+                  id="hospital_primary_phone"
+                  name="hospital_primary_phone"
+                  value={formData.hospital_primary_phone}
+                  onChange={handleChange}
+                  onBlur={() => {
+                    if (!formData.hospital_primary_phone || !validatePhone(formData.hospital_primary_phone)) {
+                      setError("hospital_primary_phone", ValidationMessages.phone);
+                    }
+                  }}
+                  required
+                  placeholder="10-digit number"
+                  maxLength={10}
+                  className={`h-9 sm:h-10 text-sm ${errors.hospital_primary_phone ? "border-red-500" : ""}`}
+                />
+                {errors.hospital_primary_phone && (
+                  <p className="text-xs sm:text-sm text-red-500">{errors.hospital_primary_phone}</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5 sm:space-y-2">
+                <Label htmlFor="hospital_alternate_phone" className="text-xs sm:text-sm">Alternate Phone</Label>
+                <Input
+                  id="hospital_alternate_phone"
+                  name="hospital_alternate_phone"
+                  value={formData.hospital_alternate_phone}
+                  onChange={handleChange}
+                  onBlur={() => {
+                    if (formData.hospital_alternate_phone && !validatePhone(formData.hospital_alternate_phone)) {
+                      setError("hospital_alternate_phone", ValidationMessages.phone);
+                    }
+                  }}
+                  placeholder="10-digit number"
+                  maxLength={10}
+                  className={`h-9 sm:h-10 text-sm ${errors.hospital_alternate_phone ? "border-red-500" : ""}`}
+                />
+                {errors.hospital_alternate_phone && (
+                  <p className="text-xs sm:text-sm text-red-500">{errors.hospital_alternate_phone}</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                <Label htmlFor="departments" className="text-xs sm:text-sm">Departments</Label>
+                <Input
+                  id="departments"
+                  name="departments"
+                  value={formData.departments}
+                  onChange={handleChange}
+                  placeholder="e.g., Cardiology, Neurology, Orthopedics"
+                  className={`h-9 sm:h-10 text-sm ${errors.departments ? "border-red-500" : ""}`}
+                />
+                {errors.departments && (
+                  <p className="text-xs sm:text-sm text-red-500">{errors.departments}</p>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Address Details */}
+        <Card>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Address Details</CardTitle>
+          </CardHeader>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
                 <Label htmlFor="streetNo" className="text-xs sm:text-sm">Street No. <span className="text-red-500">*</span></Label>
                 <Input
@@ -287,95 +374,6 @@ export default function CreateTransvidhanHospital() {
                 />
                 {errors.pincode && (
                   <p className="text-xs sm:text-sm text-red-500">{errors.pincode}</p>
-                )}
-              </div>
-
-              <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
-                <Label htmlFor="departments" className="text-xs sm:text-sm">Departments</Label>
-                <Input
-                  id="departments"
-                  name="departments"
-                  value={formData.departments}
-                  onChange={handleChange}
-                  placeholder="e.g., Cardiology, Neurology, Orthopedics"
-                  className={`h-9 sm:h-10 text-sm ${errors.departments ? "border-red-500" : ""}`}
-                />
-                {errors.departments && (
-                  <p className="text-xs sm:text-sm text-red-500">{errors.departments}</p>
-                )}
-              </div>
-
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="hospital_email" className="text-xs sm:text-sm">Transvidhan Hospital Email <span className="text-red-500">*</span></Label>
-                <Input
-                  id="hospital_email"
-                  name="hospital_email"
-                  type="email"
-                  value={formData.hospital_email}
-                  onChange={handleChange}
-                  onBlur={() => {
-                    if (formData.hospital_email && !validateEmail(formData.hospital_email)) {
-                      setError("hospital_email", ValidationMessages.email);
-                    }
-                  }}
-                  required
-                  placeholder="hospital@example.com"
-                  className={`h-9 sm:h-10 text-sm ${errors.hospital_email ? "border-red-500" : ""}`}
-                />
-                {errors.hospital_email && (
-                  <p className="text-xs sm:text-sm text-red-500">{errors.hospital_email}</p>
-                )}
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Transvidhan Hospital Contact Numbers */}
-        <Card>
-          <CardHeader className="p-3 sm:p-4 lg:p-6">
-            <CardTitle className="text-sm sm:text-base lg:text-lg">Transvidhan Hospital Contact Numbers</CardTitle>
-          </CardHeader>
-          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="hospital_primary_phone" className="text-xs sm:text-sm">Primary Phone</Label>
-                <Input
-                  id="hospital_primary_phone"
-                  name="hospital_primary_phone"
-                  value={formData.hospital_primary_phone}
-                  onChange={handleChange}
-                  onBlur={() => {
-                    if (formData.hospital_primary_phone && !validatePhone(formData.hospital_primary_phone)) {
-                      setError("hospital_primary_phone", ValidationMessages.phone);
-                    }
-                  }}
-                  placeholder="10-digit number"
-                  maxLength={10}
-                  className={`h-9 sm:h-10 text-sm ${errors.hospital_primary_phone ? "border-red-500" : ""}`}
-                />
-                {errors.hospital_primary_phone && (
-                  <p className="text-xs sm:text-sm text-red-500">{errors.hospital_primary_phone}</p>
-                )}
-              </div>
-
-              <div className="space-y-1.5 sm:space-y-2">
-                <Label htmlFor="hospital_alternate_phone" className="text-xs sm:text-sm">Alternate Phone</Label>
-                <Input
-                  id="hospital_alternate_phone"
-                  name="hospital_alternate_phone"
-                  value={formData.hospital_alternate_phone}
-                  onChange={handleChange}
-                  onBlur={() => {
-                    if (formData.hospital_alternate_phone && !validatePhone(formData.hospital_alternate_phone)) {
-                      setError("hospital_alternate_phone", ValidationMessages.phone);
-                    }
-                  }}
-                  placeholder="10-digit number"
-                  maxLength={10}
-                  className={`h-9 sm:h-10 text-sm ${errors.hospital_alternate_phone ? "border-red-500" : ""}`}
-                />
-                {errors.hospital_alternate_phone && (
-                  <p className="text-xs sm:text-sm text-red-500">{errors.hospital_alternate_phone}</p>
                 )}
               </div>
             </div>
