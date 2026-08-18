@@ -121,7 +121,7 @@ export default function Settings() {
               </Card>
             </Link>
 
-            <Link to="/settings/transvidhan-hospitals">
+            {/* <Link to="/settings/transvidhan-hospitals">
               <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
                 <CardHeader className="p-3 sm:p-4 lg:p-6">
                   <div className="flex items-center gap-2 sm:gap-3">
@@ -140,7 +140,7 @@ export default function Settings() {
                   </p>
                 </CardContent>
               </Card>
-            </Link>
+            </Link> */}
 
 
 
