@@ -369,6 +369,8 @@ export interface DashboardData {
   totalSampleCollectionRecords: number;
   totalTechnicalProcessingRecords: number;
   totalReportGeneratedRecords: number;
+  totalMesenRecords?: number;
+  totalProcedureRecords?: number;
   // Optional role-based blocks from /dashboard/role_dashboard
   scellcareTechnicalMetrics?: {
     totalEnrollments: number;

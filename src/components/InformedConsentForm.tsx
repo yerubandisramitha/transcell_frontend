@@ -13,9 +13,10 @@ import { api } from "@/services/api";
 interface InformedConsentFormProps {
   patientData?: any;
   isViewMode?: boolean;
+  onSignatureSave?: (url: string) => Promise<void>;
 }
 
-export default function InformedConsentForm({ patientData, isViewMode = false }: InformedConsentFormProps) {
+export default function InformedConsentForm({ patientData, isViewMode = false, onSignatureSave }: InformedConsentFormProps) {
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
   const [mobileNo, setMobileNo] = useState("");
@@ -94,7 +95,11 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
       console.log("patientData.id:", patientData?.id);
       console.log("patientData keys:", Object.keys(patientData || {}));
 
-      if (patientData?.id) {
+      if (onSignatureSave) {
+        console.log("Using custom onSignatureSave callback");
+        await onSignatureSave(uploadedUrl);
+        toast.success("Signature saved successfully!");
+      } else if (patientData?.id) {
         console.log("Saving signature to patient record:", patientData.id);
         try {
           console.log("Attempting Redux dispatch...");
@@ -109,7 +114,7 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
             const response = await api.transvidan.update(patientData.id, { consent_signature: uploadedUrl });
             console.log("Direct API call result:", response);
             toast.success("Signature saved to patient record!");
-          } catch (directApiError) {
+          } catch (directApiError: any) {
             console.error("Direct API call also failed:", directApiError);
             console.error("Direct API error details:", directApiError.response?.data || directApiError.message);
             toast.error("Signature uploaded but failed to save to patient record");
@@ -128,7 +133,7 @@ export default function InformedConsentForm({ patientData, isViewMode = false }:
     } finally {
       setIsUploading(false);
     }
-  }, [isViewMode, isUploading, lastSignatureData, patientData, dispatch]);
+  }, [isViewMode, isUploading, lastSignatureData, patientData, dispatch, onSignatureSave]);
 
   // Reset duplicate data when user starts new signature
   const handleSignatureStart = useCallback(() => {

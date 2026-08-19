@@ -5,7 +5,7 @@ import InformedConsentForm from "@/components/InformedConsentForm";
 import { AddressDisplay } from "@/components/AddressDisplay";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState, AppDispatch } from "@/redux/store";
-import { getMesenCollection } from "@/redux/Action/action";
+import { getMesenCollection, updateMesenCollection } from "@/redux/Action/action";
 import type { MesenCollection } from "@/services/types/mesen";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -45,6 +45,12 @@ export default function MesenView() {
   useEffect(() => {
     if (id) dispatch(getMesenCollection(id));
   }, [dispatch, id]);
+
+  const handleSignatureSave = async (uploadedUrl: string) => {
+    if (id) {
+      await dispatch(updateMesenCollection(id, { consent_signature: uploadedUrl } as any));
+    }
+  };
 
   if (detailsLoading || !id) {
     return (
@@ -513,7 +519,11 @@ export default function MesenView() {
       {/* Informed Consent Form */}
       <div className="space-y-3 sm:space-y-4 mt-6">
         <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-foreground">Consent Form</h2>
-        <InformedConsentForm patientData={selected} isViewMode={true} />
+        <InformedConsentForm 
+          patientData={selected} 
+          isViewMode={false} 
+          onSignatureSave={handleSignatureSave} 
+        />
       </div>
 
     </div>

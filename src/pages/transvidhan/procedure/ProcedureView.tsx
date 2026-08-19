@@ -113,6 +113,12 @@ export default function PatientView() {
     }
   };
 
+  const handleSignatureSave = async (uploadedUrl: string) => {
+    if (id) {
+      await dispatch(updateProcedureCase(id, { consent_signature: uploadedUrl } as any));
+    }
+  };
+
   if (detailsLoading) {
     return (
       <div className="min-h-screen p-3 sm:p-4 lg:p-8 flex items-center justify-center">
@@ -652,7 +658,11 @@ export default function PatientView() {
       {/* Informed Consent Form */}
       <div className="space-y-3 sm:space-y-4">
         <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-foreground">Consent Form</h2>
-        <InformedConsentForm patientData={patientData} isViewMode={false} />
+        <InformedConsentForm 
+          patientData={patientData} 
+          isViewMode={false} 
+          onSignatureSave={handleSignatureSave} 
+        />
       </div>
     </div>
   );

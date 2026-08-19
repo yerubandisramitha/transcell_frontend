@@ -217,7 +217,12 @@ export default function CreateTransvidhanHospital() {
                   id="hospital_primary_phone"
                   name="hospital_primary_phone"
                   value={formData.hospital_primary_phone}
-                  onChange={handleChange}
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/\D/g, "");
+                    const processedValue = digitsOnly.substring(0, 10);
+                    setFormData({ ...formData, hospital_primary_phone: processedValue });
+                    clearError("hospital_primary_phone");
+                  }}
                   onBlur={() => {
                     if (!formData.hospital_primary_phone || !validatePhone(formData.hospital_primary_phone)) {
                       setError("hospital_primary_phone", ValidationMessages.phone);
@@ -239,7 +244,12 @@ export default function CreateTransvidhanHospital() {
                   id="hospital_alternate_phone"
                   name="hospital_alternate_phone"
                   value={formData.hospital_alternate_phone}
-                  onChange={handleChange}
+                  onChange={(e) => {
+                    const digitsOnly = e.target.value.replace(/\D/g, "");
+                    const processedValue = digitsOnly.substring(0, 10);
+                    setFormData({ ...formData, hospital_alternate_phone: processedValue });
+                    clearError("hospital_alternate_phone");
+                  }}
                   onBlur={() => {
                     if (formData.hospital_alternate_phone && !validatePhone(formData.hospital_alternate_phone)) {
                       setError("hospital_alternate_phone", ValidationMessages.phone);

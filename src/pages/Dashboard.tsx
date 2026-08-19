@@ -805,6 +805,46 @@ export default function Dashboard() {
       return cards;
     }
 
+    if (isTransvidanHospital) {
+      cards.push({
+        title: "Total Cryo",
+        value: formatNumber(
+          transvidanCountSummaryData?.totalTransvidanRecords ?? dashboardData.totalTransvidanRecords ?? 0
+        ),
+        icon: Users,
+        color: "text-indigo-600 dark:text-indigo-400",
+        bgColor: "from-indigo-50 to-indigo-100/50 dark:from-indigo-950/30 dark:to-indigo-900/20",
+        borderColor: "border-indigo-200/50 dark:border-indigo-800/50",
+        iconBg: "bg-indigo-500/20",
+      });
+
+      cards.push({
+        title: "Total Mesen",
+        value: formatNumber(
+          transvidanCountSummaryData?.totalMesenRecords ?? dashboardData.totalMesenRecords ?? 0
+        ),
+        icon: Users,
+        color: "text-purple-600 dark:text-purple-400",
+        bgColor: "from-purple-50 to-purple-100/50 dark:from-purple-950/30 dark:to-purple-900/20",
+        borderColor: "border-purple-200/50 dark:border-purple-800/50",
+        iconBg: "bg-purple-500/20",
+      });
+
+      cards.push({
+        title: "Total Procedure",
+        value: formatNumber(
+          transvidanCountSummaryData?.totalProcedureRecords ?? dashboardData.totalProcedureRecords ?? 0
+        ),
+        icon: Users,
+        color: "text-teal-600 dark:text-teal-400",
+        bgColor: "from-teal-50 to-teal-100/50 dark:from-teal-950/30 dark:to-teal-900/20",
+        borderColor: "border-teal-200/50 dark:border-teal-800/50",
+        iconBg: "bg-teal-500/20",
+      });
+
+      return cards;
+    }
+
     // Fallback: just show total leads if nothing else matches
     if(!isTransvidanTechnical)
     cards.push({
@@ -831,6 +871,8 @@ export default function Dashboard() {
     isScellcareTechnical,
     isSalesExecutive,
     isAccounts,
+    isTransvidanHospital,
+    isTransvidanTechnical,
   ]);
 
   // Map API data to sampleStats
@@ -1629,7 +1671,7 @@ export default function Dashboard() {
         </Card> */}
 
         {/* Sample Summary - hide for Telecaller, Counsellor, Sales Executive */}
-        {!isPregenTechnical && !isTelecaller && !isCounsellor && !isSalesExecutive && !isTransvidanTechnical && !isAccounts && (
+        {!isPregenTechnical && !isTelecaller && !isCounsellor && !isSalesExecutive && !isTransvidanTechnical && !isAccounts && !isTransvidanHospital && (
         <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
           <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-cyan-500/10 via-orange-500/10 to-green-500/10 rounded-t-lg">
             <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
