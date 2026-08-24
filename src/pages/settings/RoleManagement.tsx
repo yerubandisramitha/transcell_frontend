@@ -15,6 +15,7 @@ import type { RootState } from "@/redux/Reducer/root-reducer";
 import type { AppDispatch } from "@/redux/store";
 import type { Role, UserListItem } from "@/redux/Reducer/initialReducerState";
 import { useAuth } from "@/contexts/AuthContext";
+import { apiCall } from "@/redux/http";
 
 export default function RoleManagement() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -29,6 +30,7 @@ export default function RoleManagement() {
   const [usersPage, setUsersPage] = useState(1);
   const [usersPerPage, setUsersPerPage] = useState(10);
   const [updatingRoleId, setUpdatingRoleId] = useState<string | null>(null);
+  const [updatingUserId, setUpdatingUserId] = useState<number | null>(null);
   const roleSearchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const userSearchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const navigate = useNavigate();
@@ -75,6 +77,36 @@ export default function RoleManagement() {
       });
     } finally {
       setUpdatingRoleId(null);
+    }
+  };
+
+  const handleUserStatusToggle = async (userId: number, nextActive: boolean) => {
+    if (!canEditUsers || updatingUserId) return;
+    try {
+      setUpdatingUserId(userId);
+      await apiCall(`/user/${userId}/update`, {
+        method: "POST",
+        body: JSON.stringify({ is_active: nextActive }),
+      });
+      toast({
+        title: "Success",
+        description: `User ${nextActive ? "activated" : "deactivated"} successfully`,
+      });
+      await dispatch(
+        listUsers({
+          page_no: usersPage,
+          per_page: usersPerPage,
+          search: debouncedUserSearch || undefined,
+        }) as any
+      );
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to update user status",
+        variant: "destructive",
+      });
+    } finally {
+      setUpdatingUserId(null);
     }
   };
 
@@ -528,6 +560,7 @@ export default function RoleManagement() {
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">MOBILE</th>
                             {/* <th className="px-4 lg:px-6 py-3 lg:py-4 text-left text-xs sm:text-sm font-semibold text-foreground">USERNAME</th> */}
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">ROLE</th>
+                            <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">STATUS</th>
                             <th className="px-4 lg:px-6 py-3 lg:py-4 text-center text-xs sm:text-sm font-semibold text-foreground">ACTIONS</th>
                           </tr>
                         </thead>
@@ -556,6 +589,14 @@ export default function RoleManagement() {
                                   <Badge variant="outline" className="font-medium text-xs">
                                     { user.role?.code || "N/A"}
                                   </Badge>
+                                </td>
+                                <td className="px-4 lg:px-6 py-3 lg:py-4 text-center">
+                                  <Switch
+                                    checked={user.is_active}
+                                    onCheckedChange={(checked) => handleUserStatusToggle(user.id, checked)}
+                                    disabled={!canEditUsers || isPregenOrScellcare || updatingUserId === user.id}
+                                    className="scale-90 data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-red-500"
+                                  />
                                 </td>
                                 <td className="px-4 lg:px-6 py-3 lg:py-4 text-center">
                                   <div className="flex items-center justify-center gap-2">
@@ -638,6 +679,15 @@ export default function RoleManagement() {
                             <Badge variant="outline" className="font-medium text-xs">
                               {user.role?.name || user.role?.code || "N/A"}
                             </Badge>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <p className="text-[10px] sm:text-xs font-medium text-muted-foreground">STATUS</p>
+                            <Switch
+                              checked={user.is_active}
+                              onCheckedChange={(checked) => handleUserStatusToggle(user.id, checked)}
+                              disabled={!canEditUsers || isPregenOrScellcare || updatingUserId === user.id}
+                              className="scale-90 data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-red-500"
+                            />
                           </div>
                         </div>
 

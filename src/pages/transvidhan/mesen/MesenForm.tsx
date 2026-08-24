@@ -101,6 +101,7 @@ type FormState = {
   transactionDate: string;
   transactionTime: string;
   receiptLink: string;
+  cashRemarks: string;
 };
 
 const initialForm: FormState = {
@@ -157,6 +158,7 @@ const initialForm: FormState = {
   transactionDate: "",
   transactionTime: "",
   receiptLink: "",
+  cashRemarks: "",
 };
 
 function inferCellCondition(r: MesenCollection): MesenCellCondition {
@@ -270,6 +272,7 @@ function fillFormFromRecord(r: MesenCollection | null): FormState {
     transactionDate: r.payment_transaction_datetime ? new Date(r.payment_transaction_datetime).toISOString().slice(0, 10) : "",
     transactionTime: r.payment_transaction_datetime ? new Date(r.payment_transaction_datetime).toISOString().slice(11, 16) : "",
     receiptLink: r.payment_receipt_link ?? "",
+    cashRemarks: (r as any).cash_remarks ?? "",
   };
 }
 
@@ -351,7 +354,7 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
 
     if (!form.patient_name?.trim()) e.patient_name = "Patient name is required";
     if (!form.patient_last_name?.trim()) e.patient_last_name = "Last name is required";
-    
+
     if (!form.age?.trim()) {
       e.age = "Age is required";
     } else {
@@ -360,19 +363,19 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
         e.age = "Age must be greater than 0";
       }
     }
-    
+
     if (!form.gender) {
       e.gender = "Gender is required";
     } else if (!["male", "female", "other"].includes(form.gender)) {
       e.gender = "Select a valid gender";
     }
-    
+
     if (!form.contact_number?.trim()) {
       e.contact_number = "Contact number is required";
     } else if (!/^\d{10}$/.test(form.contact_number)) {
       e.contact_number = "Contact number must be 10 digits";
     }
-    
+
     if (!form.transplant_type) {
       e.transplant_type = "Transplant type is required";
     }
@@ -394,23 +397,6 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
         e.recipient_address = "Complete recipient address is required (all fields)";
     }
 
-    if (!form.source_of_cells?.trim()) e.source_of_cells = "Source of cells is required";
-    if (!form.type_of_cells?.trim()) e.type_of_cells = "Type of cells is required";
-    if (!form.cost_per_one_million_cells?.trim()) e.cost_per_one_million_cells = "Cost per 1 million cells is required";
-    if (!form.no_of_million_cells_required?.trim()) e.no_of_million_cells_required = "No of million cells required is required";
-    const calcTotal = form.no_of_million_cells_required && Number(form.no_of_million_cells_required) > 0 ? Number(form.no_of_million_cells_required) * 1_000_000 : null;
-    const calcCost = form.cost_per_one_million_cells && form.no_of_million_cells_required && Number(form.cost_per_one_million_cells) * Number(form.no_of_million_cells_required) > 0 ? Number(form.cost_per_one_million_cells) * Number(form.no_of_million_cells_required) : null;
-    if (!form.total_cells?.trim() && !calcTotal) e.total_cells = "Total cells is required (or fill No of million cells)";
-    if (!form.cost?.trim() && !calcCost) e.cost = "Cost is required (or fill Cost per 1M and No of million cells)";
-    if (!form.mode_of_payment) e.mode_of_payment = "Mode of payment is required";
-    if (!form.mode_of_dispatch?.trim()) e.mode_of_dispatch = "Mode of dispatch is required";
-    else if (form.mode_of_dispatch.length > 200) e.mode_of_dispatch = "Mode of dispatch cannot exceed 200 characters";
-    if (!form.date_of_dispatch?.trim()) e.date_of_dispatch = "Date of dispatch is required";
-    if (form.mode_of_payment === "ONLINE") {
-      if (!form.transactionId?.trim()) e.transactionId = "Transaction ID is required";
-      if (!form.transactionDate?.trim()) e.transactionDate = "Date is required";
-      if (!form.transactionTime?.trim()) e.transactionTime = "Time is required";
-    }
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -503,6 +489,10 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
       is_pickup_drop_same: form.is_pickup_drop_same === "yes",
       pickup_address: form.is_pickup_drop_same === "no" ? form.pickup_address : undefined,
     };
+
+    if (form.mode_of_payment === "CASH" && form.cashRemarks.trim()) {
+      (common as any).cash_remarks = form.cashRemarks.trim();
+    }
 
     if (form.mode_of_payment === "ONLINE") {
       const txDatetime =
@@ -1168,130 +1158,6 @@ export default function MesenForm({ id, initialData, isEdit }: MesenFormProps) {
           </Card>
         )}
 
-        <Card>
-          <CardHeader className="border-b">
-            <CardTitle className="text-base sm:text-lg">Cells, billing & dispatch</CardTitle>
-          </CardHeader>
-          <CardContent className="pt-4 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Source of Cells <span className="text-destructive">*</span></Label>
-                <Input
-                  value={form.source_of_cells}
-                  onChange={(e) => update("source_of_cells", e.target.value)}
-                  placeholder="e.g. Bone marrow"
-                  maxLength={100}
-                  className={errors.source_of_cells ? "border-destructive" : ""}
-                />
-                {errors.source_of_cells && <p className="text-xs text-destructive">{errors.source_of_cells}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label>Type of Cells <span className="text-destructive">*</span></Label>
-                <Input
-                  value={form.type_of_cells}
-                  onChange={(e) => update("type_of_cells", e.target.value)}
-                  placeholder="e.g. Mesenchymal stem cells"
-                  maxLength={100}
-                  className={errors.type_of_cells ? "border-destructive" : ""}
-                />
-                {errors.type_of_cells && <p className="text-xs text-destructive">{errors.type_of_cells}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label>No of Million Cells Required <span className="text-destructive">*</span></Label>
-                <Input type="number" value={form.no_of_million_cells_required} onChange={(e) => update("no_of_million_cells_required", e.target.value)} className={errors.no_of_million_cells_required ? "border-destructive" : ""} />
-                {errors.no_of_million_cells_required && <p className="text-xs text-destructive">{errors.no_of_million_cells_required}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label>Total Cells <span className="text-destructive">*</span></Label>
-                <Input type="number" value={form.total_cells} onChange={(e) => update("total_cells", e.target.value)} placeholder={calculatedTotalCells != null ? String(calculatedTotalCells) : ""} className={errors.total_cells ? "border-destructive" : ""} />
-                {errors.total_cells && <p className="text-xs text-destructive">{errors.total_cells}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label>Cost Per 1 Million cells <span className="text-destructive">*</span></Label>
-                <Input type="number" value={form.cost_per_one_million_cells} disabled className={errors.cost_per_one_million_cells ? "border-destructive" : ""} />
-                {errors.cost_per_one_million_cells && <p className="text-xs text-destructive">{errors.cost_per_one_million_cells}</p>}
-              </div>
-              <div className="space-y-2">
-                <Label>Cost <span className="text-destructive">*</span></Label>
-                <Input type="number" value={form.cost} disabled placeholder={calculatedCost != null ? String(calculatedCost) : ""} className={errors.cost ? "border-destructive" : ""} />
-                {errors.cost && <p className="text-xs text-destructive">{errors.cost}</p>}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>Mode of payment <span className="text-destructive">*</span></Label>
-              <RadioGroup value={form.mode_of_payment} onValueChange={(v) => update("mode_of_payment", v as any)} className="flex gap-4" disabled={Boolean(isPaymentLocked)}>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <RadioGroupItem value="CASH" />
-                  <span>Cash</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <RadioGroupItem value="ONLINE" />
-                  <span>Online</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <RadioGroupItem value="PAY_LATER" />
-                  <span>Pay Later</span>
-                </label>
-              </RadioGroup>
-              {errors.mode_of_payment && <p className="text-xs text-destructive">{errors.mode_of_payment}</p>}
-            </div>
-            {form.mode_of_payment === "ONLINE" && (
-              <div className="rounded-md border p-4 space-y-3">
-                <Label>Online payment details</Label>
-                <div className="space-y-2">
-                  <Label className="text-xs">Transaction ID <span className="text-destructive">*</span></Label>
-                  <Input
-                    value={form.transactionId}
-                    onChange={(e) => update("transactionId", e.target.value)}
-                    placeholder="Transaction ID / UTR"
-                    maxLength={100}
-                    className={errors.transactionId ? "border-destructive" : ""}
-                    disabled={Boolean(isPaymentLocked)}
-                  />
-                  {errors.transactionId && <p className="text-xs text-destructive">{errors.transactionId}</p>}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Label className="text-xs">Date <span className="text-destructive">*</span></Label>
-                    <Input type="date" value={form.transactionDate} onChange={(e) => update("transactionDate", e.target.value)} className={errors.transactionDate ? "border-destructive" : ""} disabled={Boolean(isPaymentLocked)} />
-                    {errors.transactionDate && <p className="text-xs text-destructive">{errors.transactionDate}</p>}
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-xs">Time <span className="text-destructive">*</span></Label>
-                    <Input type="time" value={form.transactionTime} onChange={(e) => update("transactionTime", e.target.value)} className={errors.transactionTime ? "border-destructive" : ""} disabled={Boolean(isPaymentLocked)} />
-                    {errors.transactionTime && <p className="text-xs text-destructive">{errors.transactionTime}</p>}
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-xs">Transaction Receipt</Label>
-                  <input type="file" id="mesen-receipt" accept=".pdf,.jpg,.jpeg,.png" className="hidden" disabled={Boolean(isPaymentLocked)} onChange={(e) => { const f = e.target.files?.[0]; setReceiptFile(f ?? null); setReceiptName(f?.name ?? ""); }} />
-                  <div className="flex items-center gap-2">
-                    <Button type="button" variant="outline" size="sm" onClick={() => document.getElementById("mesen-receipt")?.click()} disabled={Boolean(isPaymentLocked)}>
-                      <Upload className="h-4 w-4 mr-1" /> Choose File
-                    </Button>
-                    <span className="text-sm text-muted-foreground truncate">{receiptName || (form.receiptLink ? "Receipt uploaded" : "No file")}</span>
-                  </div>
-                </div>
-              </div>
-            )}
-            <div className="space-y-2">
-              <Label>Mode of dispatch <span className="text-destructive">*</span></Label>
-              <Input
-                value={form.mode_of_dispatch}
-                onChange={(e) => update("mode_of_dispatch", e.target.value)}
-                placeholder="e.g. Cold chain vehicle, courier reference"
-                maxLength={200}
-                className={errors.mode_of_dispatch ? "border-destructive" : ""}
-              />
-              {errors.mode_of_dispatch && <p className="text-xs text-destructive">{errors.mode_of_dispatch}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label>Date of dispatch <span className="text-destructive">*</span></Label>
-              <Input type="date" value={form.date_of_dispatch} onChange={(e) => update("date_of_dispatch", e.target.value)} className={errors.date_of_dispatch ? "border-destructive" : ""} />
-              {errors.date_of_dispatch && <p className="text-xs text-destructive">{errors.date_of_dispatch}</p>}
-            </div>
-          </CardContent>
-        </Card>
 
         <div className="flex gap-3">
           <Button type="submit" disabled={saving}>

@@ -31,6 +31,10 @@ export default function EditTransvidhanHospital() {
     hospital_primary_phone: "",
     hospital_alternate_phone: "",
     hospital_email: "",
+    cd34_actual_amount: "",
+    cd34_final_amount: "",
+    tcr_actual_amount: "",
+    tcr_final_amount: "",
   });
 
   useEffect(() => {
@@ -70,6 +74,10 @@ export default function EditTransvidhanHospital() {
       hospital_primary_phone: selected.hospital_primary_phone || "",
       hospital_alternate_phone: selected.hospital_alternate_phone || "",
       hospital_email: selected.hospital_email || "",
+      cd34_actual_amount: selected.cd34_actual_amount != null ? String(selected.cd34_actual_amount) : "",
+      cd34_final_amount: selected.cd34_final_amount != null ? String(selected.cd34_final_amount) : "",
+      tcr_actual_amount: selected.tcr_actual_amount != null ? String(selected.tcr_actual_amount) : "",
+      tcr_final_amount: selected.tcr_final_amount != null ? String(selected.tcr_final_amount) : "",
     });
   }, [selected]);
 
@@ -95,6 +103,10 @@ export default function EditTransvidhanHospital() {
         hospital_primary_phone: formData.hospital_primary_phone,
         hospital_alternate_phone: formData.hospital_alternate_phone,
         hospital_email: formData.hospital_email,
+        cd34_actual_amount: formData.cd34_actual_amount ? Number(formData.cd34_actual_amount) : undefined,
+        cd34_final_amount: formData.cd34_final_amount ? Number(formData.cd34_final_amount) : undefined,
+        tcr_actual_amount: formData.tcr_actual_amount ? Number(formData.tcr_actual_amount) : undefined,
+        tcr_final_amount: formData.tcr_final_amount ? Number(formData.tcr_final_amount) : undefined,
       }));
       toast({
         title: "Success",
@@ -320,7 +332,77 @@ export default function EditTransvidhanHospital() {
           </CardContent>
         </Card>
 
-
+        {/* Procedure Pricing */}
+        <Card>
+          <CardHeader className="p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-sm sm:text-base lg:text-lg">Procedure Pricing Details</CardTitle>
+          </CardHeader>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+            <div className="space-y-6">
+              {/* CD34+ Package */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold text-foreground/80">TRAN-CD34+</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <Label htmlFor="cd34_actual_amount" className="text-xs sm:text-sm">Actual Amount (₹)</Label>
+                    <Input
+                      id="cd34_actual_amount"
+                      name="cd34_actual_amount"
+                      type="number"
+                      value={formData.cd34_actual_amount}
+                      onChange={handleChange}
+                      placeholder="e.g. 800000"
+                      className="h-9 sm:h-10 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <Label htmlFor="cd34_final_amount" className="text-xs sm:text-sm">Final Amount (₹)</Label>
+                    <Input
+                      id="cd34_final_amount"
+                      name="cd34_final_amount"
+                      type="number"
+                      value={formData.cd34_final_amount}
+                      onChange={handleChange}
+                      placeholder="e.g. 800000"
+                      className="h-9 sm:h-10 text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+              
+              {/* TCR Package */}
+              <div className="space-y-3">
+                <h3 className="text-sm font-semibold text-foreground/80">TRAN-TCR alpha / Beta T cell Depletion</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <Label htmlFor="tcr_actual_amount" className="text-xs sm:text-sm">Actual Amount (₹)</Label>
+                    <Input
+                      id="tcr_actual_amount"
+                      name="tcr_actual_amount"
+                      type="number"
+                      value={formData.tcr_actual_amount}
+                      onChange={handleChange}
+                      placeholder="e.g. 1000000"
+                      className="h-9 sm:h-10 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <Label htmlFor="tcr_final_amount" className="text-xs sm:text-sm">Final Amount (₹)</Label>
+                    <Input
+                      id="tcr_final_amount"
+                      name="tcr_final_amount"
+                      type="number"
+                      value={formData.tcr_final_amount}
+                      onChange={handleChange}
+                      placeholder="e.g. 1000000"
+                      className="h-9 sm:h-10 text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">

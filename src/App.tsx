@@ -46,6 +46,7 @@ import MesenList from "./pages/transvidhan/mesen/MesenList";
 import MesenCreate from "./pages/transvidhan/mesen/MesenCreate";
 import MesenView from "./pages/transvidhan/mesen/MesenView";
 import MesenEdit from "./pages/transvidhan/mesen/MesenEdit";
+import MesenPayment from "./pages/transvidhan/mesen/MesenPayment";
 import BulkUploadMesen from "./pages/transvidhan/mesen/BulkUploadMesen";
 import FollowUp2 from "./pages/transvidhan/FollowUp2";
 import FollowUp3 from "./pages/transvidhan/FollowUp3";
@@ -389,6 +390,14 @@ const App = () => (
                   element={
                     <ModuleGuard moduleName="TransVidhan">
                       <MesenView />
+                    </ModuleGuard>
+                  }
+                />
+                <Route
+                  path="/transvidhan/mesen/workflow/payment/:id"
+                  element={
+                    <ModuleGuard moduleName="TransVidhan">
+                      <MesenPayment />
                     </ModuleGuard>
                   }
                 />

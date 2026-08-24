@@ -92,9 +92,14 @@ export default function MesenView() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h1 className="text-lg sm:text-2xl font-bold flex-1">Mesen Record</h1>
-        <Button variant="outline" size="sm" onClick={() => navigate(`/transvidhan/mesen/edit/${id}`)}>
-          <Edit className="h-4 w-4 mr-1" /> Edit
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => navigate(`/transvidhan/mesen/workflow/payment/${id}`)}>
+            <ClipboardList className="h-4 w-4 mr-1" /> Workflow
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => navigate(`/transvidhan/mesen/edit/${id}`)}>
+            <Edit className="h-4 w-4 mr-1" /> Edit
+          </Button>
+        </div>
       </div>
 
       <Card>
@@ -484,38 +489,7 @@ export default function MesenView() {
         </Card>
       )}
 
-      <Card>
-        <CardHeader className="border-b">
-          <CardTitle className="text-base">Cells, billing & dispatch</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-4 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div><p className="text-xs text-muted-foreground">Source of Cells</p><p className="font-medium">{selected.source_of_cells ?? "—"}</p></div>
-            <div><p className="text-xs text-muted-foreground">Type of Cells</p><p className="font-medium">{selected.type_of_cells ?? "—"}</p></div>
-            <div><p className="text-xs text-muted-foreground">Cost Per 1 Million cells</p><p className="font-medium">{selected.cost_per_one_million_cells != null ? `₹${Number(selected.cost_per_one_million_cells).toLocaleString()}` : "—"}</p></div>
-            <div><p className="text-xs text-muted-foreground">No of Million Cells Required</p><p className="font-medium">{selected.no_of_million_cells_required ?? "—"}</p></div>
-            <div><p className="text-xs text-muted-foreground">Total Cells</p><p className="font-medium">{selected.total_cells ?? "—"}</p></div>
-            <div><p className="text-xs text-muted-foreground">Cost</p><p className="font-medium">{selected.cost != null ? `₹${Number(selected.cost).toLocaleString()}` : "—"}</p></div>
-            <div><p className="text-xs text-muted-foreground">Mode of payment</p><p className="font-medium">{selected.mode_of_payment ?? "—"}</p></div>
-            <div><p className="text-xs text-muted-foreground">Date of dispatch</p><p className="font-medium">{selected.date_of_dispatch ?? "—"}</p></div>
-          </div>
-          {selected.mode_of_payment === "ONLINE" && (
-            <div className="rounded-md border p-3 space-y-2">
-              <p className="text-xs text-muted-foreground">Transaction ID</p>
-              <p className="font-medium">{selected.payment_transaction_id ?? "—"}</p>
-              {selected.payment_transaction_datetime && (
-                <>
-                  <p className="text-xs text-muted-foreground">Date & Time</p>
-                  <p className="font-medium">{new Date(selected.payment_transaction_datetime).toLocaleString()}</p>
-                </>
-              )}
-              {selected.payment_receipt_link && (
-                <a href={selected.payment_receipt_link} target="_blank" rel="noopener noreferrer" className="text-primary text-sm underline">View receipt</a>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+
       {/* Informed Consent Form */}
       <div className="space-y-3 sm:space-y-4 mt-6">
         <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-foreground">Consent Form</h2>

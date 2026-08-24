@@ -26,6 +26,7 @@ import type { RootState, AppDispatch } from "@/redux/store";
 import { getProcedureCase, updateProcedureCase } from "@/redux/Action/action";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 export default function PatientView() {
   const { id } = useParams();
@@ -272,30 +273,50 @@ export default function PatientView() {
             <DialogTitle>Package Allocation</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <div className="space-y-2">
+            <RadioGroup
+              value={selectedPackageId?.toString()}
+              onValueChange={(val) => setSelectedPackageId(Number(val))}
+              className="space-y-3"
+            >
               {activePaymentTypes.map(pkg => (
-                <div
-                  key={pkg.id}
-                  onClick={() => {
-                    setSelectedPackageId(pkg.id as number);
-                  }}
-                  className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-md border-l-4 transition-all cursor-pointer hover:bg-muted/30 ${
-                    selectedPackageId === pkg.id
-                      ? "border-l-primary bg-primary/5 border-primary/20"
-                      : "border-l-muted-foreground/30 bg-muted/10 border-border"
+                <div 
+                  key={pkg.id} 
+                  className={`flex items-center space-x-3 p-4 rounded-lg border-2 transition-all duration-200 cursor-pointer active:scale-[0.98] ${
+                    selectedPackageId === pkg.id 
+                      ? "border-blue-600 bg-blue-50 shadow-md scale-[1.02]" 
+                      : "border-muted hover:bg-accent hover:-translate-y-0.5 hover:shadow-sm"
                   }`}
+                  onClick={() => setSelectedPackageId(pkg.id)}
                 >
-                  <div className="flex-1 font-semibold text-sm sm:text-base">
-                    {pkg.payment_type_name}
-                  </div>
+                  <RadioGroupItem 
+                    value={pkg.id.toString()} 
+                    id={`package-${pkg.id}`}
+                    className={selectedPackageId === pkg.id ? "border-blue-600 text-blue-600" : ""}
+                  />
+                  <Label 
+                    htmlFor={`package-${pkg.id}`} 
+                    className="flex-1 cursor-pointer flex flex-col gap-1.5"
+                  >
+                    <span className="font-semibold text-sm sm:text-base leading-none">
+                      {pkg.payment_type_name}
+                    </span>
+                  </Label>
                 </div>
               ))}
-            </div>
+            </RadioGroup>
             <div className="flex justify-end gap-3 mt-4">
-              <Button variant="outline" onClick={() => setIsPackageDialogOpen(false)}>
+              <Button 
+                variant="outline" 
+                onClick={() => setIsPackageDialogOpen(false)}
+                className="active:scale-95 transition-transform duration-200"
+              >
                 Cancel
               </Button>
-              <Button onClick={handleAllocatePackage} disabled={!selectedPackageId || isSavingPackage}>
+              <Button 
+                onClick={handleAllocatePackage} 
+                disabled={!selectedPackageId || isSavingPackage}
+                className="active:scale-95 transition-transform duration-200"
+              >
                 {isSavingPackage ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                 Allocate
               </Button>

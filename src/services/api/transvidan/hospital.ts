@@ -24,6 +24,10 @@ export interface TransvidhanHospital {
   hospital_email: string;
   is_active: boolean;
   isAdminCreated?: boolean;
+  cd34_actual_amount?: string;
+  cd34_final_amount?: string;
+  tcr_actual_amount?: string;
+  tcr_final_amount?: string;
 }
 
 export interface TransvidhanHospitalListParams {
@@ -52,6 +56,10 @@ export interface CreateTransvidhanHospitalPayload {
   doctor_alternate_phone?: string;
   hospital_email: string;
   isAdminCreated?: boolean;
+  cd34_actual_amount?: number;
+  cd34_final_amount?: number;
+  tcr_actual_amount?: number;
+  tcr_final_amount?: number;
 }
 
 export interface UpdateTransvidhanHospitalPayload {
@@ -74,6 +82,10 @@ export interface UpdateTransvidhanHospitalPayload {
   doctor_alternate_phone?: string;
   hospital_email?: string;
   is_active?: boolean;
+  cd34_actual_amount?: number;
+  cd34_final_amount?: number;
+  tcr_actual_amount?: number;
+  tcr_final_amount?: number;
 }
 
 export interface TransvidhanHospitalListResponse {

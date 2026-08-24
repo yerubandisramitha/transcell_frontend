@@ -63,6 +63,7 @@ export default function ThreeStepPayment() {
   const [receiptName, setReceiptName] = useState<string>("");
   const [receiptLink, setReceiptLink] = useState<string>("");
   const [transactionNotes, setTransactionNotes] = useState<string>("");
+  const [cashRemarks, setCashRemarks] = useState<string>("");
   const [totalBoxes, setTotalBoxes] = useState<number>(1);
   const [bagPackageIds, setBagPackageIds] = useState<Array<number | null>>([null]);
   const [showDurationDialog, setShowDurationDialog] = useState(false);
@@ -342,6 +343,9 @@ export default function ThreeStepPayment() {
     if ((caseData as any).payment_transaction_notes && !transactionNotes) {
       setTransactionNotes((caseData as any).payment_transaction_notes);
     }
+    if ((caseData as any).cash_remarks && !cashRemarks) {
+      setCashRemarks((caseData as any).cash_remarks);
+    }
 
     if ((caseData as any).total_bags != null && totalBoxes === 1) {
       setTotalBoxes(Number((caseData as any).total_bags));
@@ -379,6 +383,7 @@ export default function ThreeStepPayment() {
     transactionStatus,
     receiptLink,
     transactionNotes,
+    cashRemarks,
     totalBoxes,
     selectedPackageId,
   ]);
@@ -708,6 +713,7 @@ export default function ThreeStepPayment() {
         transaction_status: !isPayLater && paymentMode === "ONLINE" && transactionStatus ? (transactionStatus as any) : undefined,
         receipt_link: !isPayLater && paymentMode === "ONLINE" && uploadedReceiptLink ? uploadedReceiptLink : undefined,
         transaction_notes: !isPayLater && paymentMode === "ONLINE" ? transactionNotes.trim() || undefined : undefined,
+        cash_remarks: !isPayLater && paymentMode === "CASH" ? cashRemarks.trim() || undefined : undefined,
       };
 
       const payloadToUpdate: any = isInitialPaymentDone ? {
@@ -743,6 +749,7 @@ export default function ThreeStepPayment() {
         payment_receipt_link:
           !isPayLater && paymentMode === "ONLINE" && uploadedReceiptLink ? uploadedReceiptLink : undefined, // legacy flat field
         payment_transaction_notes: !isPayLater && paymentMode === "ONLINE" ? transactionNotes.trim() || undefined : undefined, // legacy flat field
+        cash_remarks: !isPayLater && paymentMode === "CASH" ? cashRemarks.trim() || undefined : undefined,
         total_bags: totalBoxes,
         bag_package_allocations: bagAllocations,
         // payment_actual_final_amount: totalPackageAmount,
@@ -767,7 +774,7 @@ export default function ThreeStepPayment() {
   };
 
   return (
-    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
+    <div className="px-3 py-3 sm:px-4 sm:py-4 lg:px-8 lg:py-6 space-y-4 sm:space-y-6 animate-fade-in max-w-[1600px] mx-auto">
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
@@ -806,6 +813,16 @@ export default function ThreeStepPayment() {
         <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent p-3 sm:p-4 lg:p-6">
           <div className="flex items-center justify-between gap-2">
             <CardTitle className="text-base sm:text-lg">Payment Selection</CardTitle>
+            {bagType100mlPackages.length > 0 && canOverrideAmount ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-8 sm:h-9 text-xs sm:text-sm"
+                onClick={() => setShowDurationDialog(true)}
+              >
+                Edit durations
+              </Button>
+            ) : null}
           </div>
         </CardHeader>
         <CardContent className="p-3 sm:p-4 lg:p-6 pt-4 sm:pt-6">
@@ -939,6 +956,12 @@ export default function ThreeStepPayment() {
                                   </div>
                                 </>
                               )}
+                              {hist.payment_mode === "CASH" && (
+                                <div className="col-span-2">
+                                  <p className="text-[10px] sm:text-xs text-muted-foreground">Remarks</p>
+                                  <p className="font-medium text-xs sm:text-sm break-all">{hist.cash_remarks || "—"}</p>
+                                </div>
+                              )}
                             </div>
                           </div>
                         ))}
@@ -956,6 +979,12 @@ export default function ThreeStepPayment() {
                           <div className="rounded-md border bg-background p-2 sm:p-3">
                             <p className="text-[10px] sm:text-xs text-muted-foreground">Transaction ID</p>
                             <p className="font-medium text-xs sm:text-sm break-all">{(caseData as any)?.payment_transaction_id || "—"}</p>
+                          </div>
+                        ) : null}
+                        {(caseData as any)?.payment_mode === "CASH" ? (
+                          <div className="rounded-md border bg-background p-2 sm:p-3">
+                            <p className="text-[10px] sm:text-xs text-muted-foreground">Remarks</p>
+                            <p className="font-medium text-xs sm:text-sm break-all">{(caseData as any)?.cash_remarks || (caseData as any)?.remarks || "—"}</p>
                           </div>
                         ) : null}
                       </div>
@@ -1029,7 +1058,7 @@ export default function ThreeStepPayment() {
             ) : null}
 
             {(!isInitialPaymentDone || !isPaymentFullyPaid) ? (
-              <Card className="overflow-hidden border-primary/20 shadow-sm mt-4">
+              <Card className="overflow-hidden border-primary/20 shadow-sm">
                 <CardHeader className="bg-primary/5 border-b p-3 sm:p-4">
                   <CardTitle className="text-sm sm:text-base">
                     {isInitialPaymentDone ? "Add Payment" : "Bag-wise Package Allocation"}
@@ -1081,8 +1110,8 @@ export default function ThreeStepPayment() {
                                       return (
                                         <SelectItem key={row.id} value={String(row.id)}>
                                           {`${row.payment_type_name || "Package"} - ₹${baseAmount.toLocaleString()}${additionalAmount != null
-                                              ? `, Additional bag - ₹${additionalAmount.toLocaleString()}`
-                                              : ""
+                                            ? `, Additional bag - ₹${additionalAmount.toLocaleString()}`
+                                            : ""
                                             }`}
                                         </SelectItem>
                                       );
@@ -1116,138 +1145,152 @@ export default function ThreeStepPayment() {
                   {(isInitialPaymentDone || bagPackageIds.slice(0, totalBoxes).some((id) => !!id)) && (
                     <>
                       <div className="mt-3 sm:mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
-                    <div className="rounded-md border bg-background p-2 sm:p-3">
-                      <p className="text-[10px] sm:text-xs text-muted-foreground">
-                        Payment Type <span className="text-destructive">*</span>
-                      </p>
-                      <RadioGroup
-                        value={paymentType}
-                        onValueChange={(v) => {
-                          setPaymentType(v as any);
-                          if (v === "PAY_LATER") {
-                            setPaymentMode("");
-                            setPartialAmount(null);
-                          } else if (v === "FULL_PAYMENT") {
-                            setPartialAmount(null);
-                          } else if (v === "PARTIAL_PAYMENT") {
-                            setPartialAmount(null);
-                          }
-                        }}
-                        className="mt-1.5 sm:mt-2 space-y-1.5 sm:space-y-2"
-                      >
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <RadioGroupItem value="FULL_PAYMENT" />
-                          <span className="text-xs sm:text-sm">Full Payment</span>
-                        </label>
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <RadioGroupItem value="PARTIAL_PAYMENT" />
-                          <span className="text-xs sm:text-sm">Partial Payment</span>
-                        </label>
-                        {!isInitialPaymentDone && (
-                          <label className="flex items-center gap-2 cursor-pointer">
-                            <RadioGroupItem value="PAY_LATER" />
-                            <span className="text-xs sm:text-sm">Pay Later</span>
-                          </label>
-                        )}
-                      </RadioGroup>
-                    </div>
-                    {(paymentType === "FULL_PAYMENT" || paymentType === "PARTIAL_PAYMENT") && (
-                      <div className="rounded-md border bg-background p-2 sm:p-3">
-                        <p className="text-[10px] sm:text-xs text-muted-foreground">
-                          Payment Mode <span className="text-destructive">*</span>
-                        </p>
-                        <RadioGroup
-                          value={paymentMode}
-                          onValueChange={(v) => setPaymentMode(v as any)}
-                          className="mt-1.5 sm:mt-2 space-y-1.5 sm:space-y-2"
-                        >
-                          <label className="flex items-center gap-2 cursor-pointer">
-                            <RadioGroupItem value="CASH" />
-                            <span className="text-xs sm:text-sm">Cash</span>
-                          </label>
-                          <label className="flex items-center gap-2 cursor-pointer">
-                            <RadioGroupItem value="ONLINE" />
-                            <span className="text-xs sm:text-sm">Online transaction</span>
-                          </label>
-                        </RadioGroup>
-                      </div>
-                    )}
-                  </div>
-
-                {paymentType === "PARTIAL_PAYMENT" && (
-                  <div className="mt-2 sm:mt-3 rounded-md border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 p-2 sm:p-3">
-                    <div className="space-y-1">
-                      <Label className="text-xs sm:text-sm">
-                        Partial Amount <span className="text-destructive">*</span>
-                      </Label>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={(isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice)) - 1}
-                        value={partialAmount ?? ""}
-                        onChange={(e) => {
-                          const val = Number(e.target.value);
-                          const maxAmount = isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice);
-                          if (val >= maxAmount) {
-                            toast.error(`Partial amount must be less than total (₹${maxAmount.toLocaleString()})`);
-                            return;
-                          }
-                          setPartialAmount(val || null);
-                        }}
-                        placeholder={`Enter amount (max ₹${((isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice)) - 1).toLocaleString()})`}
-                        className="h-8 sm:h-9 text-xs sm:text-sm"
-                      />
-                      <p className="text-[10px] sm:text-xs text-muted-foreground">
-                        Pending to pay: ₹{(isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice)).toLocaleString()}
-                        {partialAmount && partialAmount > 0 && partialAmount < (isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice))
-                          ? ` · Remaining after this payment: ₹${((isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice)) - partialAmount).toLocaleString()}`
-                          : ""}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {paymentType === "PAY_LATER" && (
-                  <div className="mt-2 sm:mt-3 rounded-md border border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800 p-2 sm:p-3">
-                    <p className="text-xs sm:text-sm text-blue-700 dark:text-blue-300">
-                      The amount of ₹{(isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice)).toLocaleString()} will remain pending.
-                      You can complete payment later from the patient workflow.
-                    </p>
-                  </div>
-                )}
-
-                  {paymentMode === "ONLINE" && (
-                    <div className="mt-2 sm:mt-3 rounded-md border bg-background p-2 sm:p-3 space-y-2 sm:space-y-3">
-                      <div className="space-y-1">
-                        <Label className="text-xs sm:text-sm">
-                          Transaction ID <span className="text-destructive">*</span>
-                        </Label>
-                        <Input
-                          value={transactionId}
-                          onChange={(e) => setTransactionId(e.target.value)}
-                          placeholder="Transaction ID / UTR / Ref No."
-                          className="h-8 sm:h-9 text-xs sm:text-sm"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
-                        <div className="space-y-1">
-                          <Label className="text-xs sm:text-sm">Amount</Label>
-                          <Input
-                            type="number"
-                            value={String(
-                              paymentType === "PARTIAL_PAYMENT" 
-                                ? (partialAmount ?? 0) 
-                                : (isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice) ?? 0)
+                        <div className="rounded-md border bg-background p-2 sm:p-3">
+                          <p className="text-[10px] sm:text-xs text-muted-foreground">
+                            Payment Type <span className="text-destructive">*</span>
+                          </p>
+                          <RadioGroup
+                            value={paymentType}
+                            onValueChange={(v) => {
+                              setPaymentType(v as any);
+                              if (v === "PAY_LATER") {
+                                setPaymentMode("");
+                                setPartialAmount(null);
+                              } else if (v === "FULL_PAYMENT") {
+                                setPartialAmount(null);
+                              } else if (v === "PARTIAL_PAYMENT") {
+                                setPartialAmount(null);
+                              }
+                            }}
+                            className="mt-1.5 sm:mt-2 space-y-1.5 sm:space-y-2"
+                          >
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <RadioGroupItem value="FULL_PAYMENT" />
+                              <span className="text-xs sm:text-sm">Full Payment</span>
+                            </label>
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <RadioGroupItem value="PARTIAL_PAYMENT" />
+                              <span className="text-xs sm:text-sm">Partial Payment</span>
+                            </label>
+                            {!isInitialPaymentDone && (
+                              <label className="flex items-center gap-2 cursor-pointer">
+                                <RadioGroupItem value="PAY_LATER" />
+                                <span className="text-xs sm:text-sm">Pay Later</span>
+                              </label>
                             )}
-                            disabled
-                            className="bg-muted h-8 sm:h-9 text-xs sm:text-sm"
-                          />
-                          <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">
-                            Auto-filled from transaction amount.
+                          </RadioGroup>
+                        </div>
+                        {(paymentType === "FULL_PAYMENT" || paymentType === "PARTIAL_PAYMENT") && (
+                          <div className="rounded-md border bg-background p-2 sm:p-3">
+                            <p className="text-[10px] sm:text-xs text-muted-foreground">
+                              Payment Mode <span className="text-destructive">*</span>
+                            </p>
+                            <RadioGroup
+                              value={paymentMode}
+                              onValueChange={(v) => setPaymentMode(v as any)}
+                              className="mt-1.5 sm:mt-2 space-y-1.5 sm:space-y-2"
+                            >
+                              <label className="flex items-center gap-2 cursor-pointer">
+                                <RadioGroupItem value="CASH" />
+                                <span className="text-xs sm:text-sm">Cash</span>
+                              </label>
+                              <label className="flex items-center gap-2 cursor-pointer">
+                                <RadioGroupItem value="ONLINE" />
+                                <span className="text-xs sm:text-sm">Online transaction</span>
+                              </label>
+                            </RadioGroup>
+                          </div>
+                        )}
+                      </div>
+
+                      {paymentType === "PARTIAL_PAYMENT" && (
+                        <div className="mt-2 sm:mt-3 rounded-md border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 p-2 sm:p-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs sm:text-sm">
+                              Partial Amount <span className="text-destructive">*</span>
+                            </Label>
+                            <Input
+                              type="number"
+                              min={1}
+                              max={(isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice)) - 1}
+                              value={partialAmount ?? ""}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                const maxAmount = isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice);
+                                if (val >= maxAmount) {
+                                  toast.error(`Partial amount must be less than total (₹${maxAmount.toLocaleString()})`);
+                                  return;
+                                }
+                                setPartialAmount(val || null);
+                              }}
+                              placeholder={`Enter amount (max ₹${((isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice)) - 1).toLocaleString()})`}
+                              className="h-8 sm:h-9 text-xs sm:text-sm"
+                            />
+                            <p className="text-[10px] sm:text-xs text-muted-foreground">
+                              Pending to pay: ₹{(isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice)).toLocaleString()}
+                              {partialAmount && partialAmount > 0 && partialAmount < (isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice))
+                                ? ` · Remaining after this payment: ₹${((isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice)) - partialAmount).toLocaleString()}`
+                                : ""}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {paymentType === "PAY_LATER" && (
+                        <div className="mt-2 sm:mt-3 rounded-md border border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800 p-2 sm:p-3">
+                          <p className="text-xs sm:text-sm text-blue-700 dark:text-blue-300">
+                            The amount of ₹{(isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice)).toLocaleString()} will remain pending.
+                            You can complete payment later from the patient workflow.
                           </p>
                         </div>
-                        {/* <div className="space-y-1">
+                      )}
+
+                      {paymentMode === "CASH" && (
+                        <div className="mt-2 sm:mt-3 rounded-md border bg-background p-2 sm:p-3 space-y-2 sm:space-y-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs sm:text-sm">Remarks</Label>
+                            <Input
+                              value={cashRemarks}
+                              onChange={(e) => setCashRemarks(e.target.value)}
+                              placeholder="Enter remarks for cash payment"
+                              className="h-8 sm:h-9 text-xs sm:text-sm"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {paymentMode === "ONLINE" && (
+                        <div className="mt-2 sm:mt-3 rounded-md border bg-background p-2 sm:p-3 space-y-2 sm:space-y-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs sm:text-sm">
+                              Transaction ID <span className="text-destructive">*</span>
+                            </Label>
+                            <Input
+                              value={transactionId}
+                              onChange={(e) => setTransactionId(e.target.value)}
+                              placeholder="Transaction ID / UTR / Ref No."
+                              className="h-8 sm:h-9 text-xs sm:text-sm"
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
+                            <div className="space-y-1">
+                              <Label className="text-xs sm:text-sm">Amount</Label>
+                              <Input
+                                type="number"
+                                value={String(
+                                  paymentType === "PARTIAL_PAYMENT"
+                                    ? (partialAmount ?? 0)
+                                    : (isInitialPaymentDone ? Number((caseData as any)?.pending_amount || 0) : (finalAmount ?? calculatedFinalAmount ?? selectedPrice) ?? 0)
+                                )}
+                                disabled
+                                className="bg-muted h-8 sm:h-9 text-xs sm:text-sm"
+                              />
+                              <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">
+                                Auto-filled from transaction amount.
+                              </p>
+                            </div>
+                            {/* <div className="space-y-1">
                           <Label className="text-xs sm:text-sm">Status</Label>
                           <Select value={transactionStatus} onValueChange={(v) => setTransactionStatus(v as any)}>
                             <SelectTrigger className="h-8 sm:h-9 text-xs sm:text-sm">
@@ -1260,65 +1303,65 @@ export default function ThreeStepPayment() {
                             </SelectContent>
                           </Select>
                         </div> */}
-                      </div>
+                          </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
-                        <div className="space-y-1">
-                          <Label className="text-xs sm:text-sm">
-                            Date <span className="text-destructive">*</span>
-                          </Label>
-                          <Input
-                            type="date"
-                            value={transactionDate}
-                            onChange={(e) => setTransactionDate(e.target.value)}
-                            max={new Date().toISOString().split('T')[0]}
-                            className="h-8 sm:h-9 text-xs sm:text-sm"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs sm:text-sm">
-                            Time <span className="text-destructive">*</span>
-                          </Label>
-                          <Input
-                            type="time"
-                            value={transactionTime}
-                            onChange={(e) => setTransactionTime(e.target.value)}
-                            className="h-8 sm:h-9 text-xs sm:text-sm"
-                          />
-                        </div>
-                      </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
+                            <div className="space-y-1">
+                              <Label className="text-xs sm:text-sm">
+                                Date <span className="text-destructive">*</span>
+                              </Label>
+                              <Input
+                                type="date"
+                                value={transactionDate}
+                                onChange={(e) => setTransactionDate(e.target.value)}
+                                max={new Date().toISOString().split('T')[0]}
+                                className="h-8 sm:h-9 text-xs sm:text-sm"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs sm:text-sm">
+                                Time <span className="text-destructive">*</span>
+                              </Label>
+                              <Input
+                                type="time"
+                                value={transactionTime}
+                                onChange={(e) => setTransactionTime(e.target.value)}
+                                className="h-8 sm:h-9 text-xs sm:text-sm"
+                              />
+                            </div>
+                          </div>
 
-                      <div className="space-y-1">
-                        <Label className="text-xs sm:text-sm">Transaction Receipt</Label>
-                        <input
-                          type="file"
-                          id="paymentReceipt"
-                          accept=".pdf,.jpg,.jpeg,.png"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0] || null;
-                            setReceiptFile(f);
-                            setReceiptName(f?.name || "");
-                          }}
-                        />
-                        <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 items-start sm:items-center">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => document.getElementById("paymentReceipt")?.click()}
-                            className="h-7 sm:h-8 text-xs sm:text-sm"
-                          >
-                            <Upload className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
-                            Choose File
-                          </Button>
-                          <span className="text-[10px] sm:text-sm text-muted-foreground truncate max-w-full">
-                            {receiptName || (receiptLink ? "Receipt already uploaded" : "No file selected")}
-                          </span>
-                        </div>
-                      </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs sm:text-sm">Transaction Receipt</Label>
+                            <input
+                              type="file"
+                              id="paymentReceipt"
+                              accept=".pdf,.jpg,.jpeg,.png"
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0] || null;
+                                setReceiptFile(f);
+                                setReceiptName(f?.name || "");
+                              }}
+                            />
+                            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 items-start sm:items-center">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => document.getElementById("paymentReceipt")?.click()}
+                                className="h-7 sm:h-8 text-xs sm:text-sm"
+                              >
+                                <Upload className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
+                                Choose File
+                              </Button>
+                              <span className="text-[10px] sm:text-sm text-muted-foreground truncate max-w-full">
+                                {receiptName || (receiptLink ? "Receipt already uploaded" : "No file selected")}
+                              </span>
+                            </div>
+                          </div>
 
-                      {/* <div className="space-y-1">
+                          {/* <div className="space-y-1">
                         <Label className="text-xs sm:text-sm">Notes (optional)</Label>
                         <Input
                           value={transactionNotes}
@@ -1327,8 +1370,8 @@ export default function ThreeStepPayment() {
                           className="h-8 sm:h-9 text-xs sm:text-sm"
                         />
                       </div> */}
-                    </div>
-                  )}
+                        </div>
+                      )}
                     </>
                   )}
                 </CardContent>
@@ -1376,7 +1419,12 @@ export default function ThreeStepPayment() {
             ) : (
               bagType100mlPackages.map((row) => {
                 const id = row.id as number;
-                const value = durationEdits[id] ?? "";
+                const originalDurationRaw =
+                  (row as any).duration ||
+                  (typeof (row as any).duration_days === "number"
+                    ? formatDuration((row as any).duration_days)
+                    : "");
+                const value = durationEdits[id] ?? originalDurationRaw;
                 const error = durationErrors[id];
                 return (
                   <div key={id} className="space-y-1 border rounded-md p-2.5 sm:p-3">
@@ -1436,7 +1484,12 @@ export default function ThreeStepPayment() {
                 const normalizedById: Record<number, string> = {};
                 bagType100mlPackages.forEach((row) => {
                   const id = row.id as number;
-                  const raw = (durationEdits[id] ?? "").trim();
+                  const originalDurationRaw =
+                    (row as any).duration ||
+                    (typeof (row as any).duration_days === "number"
+                      ? formatDuration((row as any).duration_days)
+                      : "");
+                  const raw = (durationEdits[id] ?? originalDurationRaw).trim();
                   if (!raw) {
                     nextErrors[id] = "Duration is required";
                   } else {

@@ -163,6 +163,7 @@ export interface TransvidanCase {
     transaction_status?: string;
     receipt_link?: string;
     transaction_notes?: string;
+    cash_remarks?:string
   }>;
 
   sample_collection_datetime?: string; // ISO string

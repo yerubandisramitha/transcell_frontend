@@ -43,7 +43,7 @@ const LoginMethod = () => {
   const departments: Array<{ label: string; value: string }> = [
     { label: "Client-Scellcare", value: "SCELLCARE_LEAD" },
     { label: "Pregen", value: "PREGEN" },
-    { label: "Transvidhan Hospital", value: "TRANSVIDHAN_HOSPITAL"},
+    { label: "Transvidhan Client", value: "TRANSVIDHAN_HOSPITAL"},
     { label: "Master", value: "MASTER" },
     { label: "Admin", value: "ADMIN" },
     { label: "Sales executive", value: "SALES_EXECUTIVE" },

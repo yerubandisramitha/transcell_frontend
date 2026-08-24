@@ -239,7 +239,7 @@ export default function ThreeStepSampleReceived() {
       toast.error("Please enter sample processed date and time.");
       return;
     }
-    
+
     const parError = validatePAR((caseData as any)?.payment_package_type || (caseData as any)?.payment_package_name, parData);
     if (parError) {
       toast.error(parError);
@@ -388,7 +388,7 @@ export default function ThreeStepSampleReceived() {
                   />
                 </div>
 
-                
+
 
                 <div className="space-y-1.5 sm:space-y-2">
                   <Label className="text-xs sm:text-sm">

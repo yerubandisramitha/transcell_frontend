@@ -255,9 +255,9 @@ export default function ThreeStepProductRetrieval() {
             logistics_details: logisticsDetails.trim(),
             ...(nonEmptyVolumes.length
               ? {
-                  volume_per_bag_ml: Number(nonEmptyVolumes[0]),
-                  volume_per_bag_ml_list: nonEmptyVolumes.map((v) => Number(v)),
-                }
+                volume_per_bag_ml: Number(nonEmptyVolumes[0]),
+                volume_per_bag_ml_list: nonEmptyVolumes.map((v) => Number(v)),
+              }
               : {}),
           },
 
@@ -332,185 +332,185 @@ export default function ThreeStepProductRetrieval() {
           </CardContent>
         </Card>
       ) : (
-      <Card className="mx-auto border-primary/10 shadow-sm">
-        <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent p-3 sm:p-4 lg:p-6">
-          <CardTitle className="text-base sm:text-lg">Product Retrieval</CardTitle>
-        </CardHeader>
-        <CardContent className="p-3 sm:p-4 lg:p-6 pt-4 sm:pt-6">
+        <Card className="mx-auto border-primary/10 shadow-sm">
+          <CardHeader className="border-b bg-gradient-to-r from-primary/5 to-transparent p-3 sm:p-4 lg:p-6">
+            <CardTitle className="text-base sm:text-lg">Product Retrieval</CardTitle>
+          </CardHeader>
+          <CardContent className="p-3 sm:p-4 lg:p-6 pt-4 sm:pt-6">
 
-          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
-            <div className="rounded-lg border bg-muted/20 p-3 sm:p-4">
-              <p className="text-xs sm:text-sm font-semibold text-foreground">Dispatch Timeline</p>
-              <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">Date and time of product retrieval.</p>
-              <div className="mt-3 sm:mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
-                <div className="space-y-1.5 sm:space-y-2">
-                  <Label className="text-xs sm:text-sm">
-                    Date <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    type="date"
-                    value={retrievalDate}
-                    onChange={(e) => setRetrievalDate(e.target.value)}
-                    disabled={detailsLoading || isViewOnly}
-                    /* min={todayDate} */
-                    className="h-9 sm:h-10 text-sm"
-                  />
-                </div>
-                <div className="space-y-1.5 sm:space-y-2">
-                  <Label className="text-xs sm:text-sm">
-                    Time <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    type="time"
-                    value={retrievalTime}
-                    onChange={(e) => setRetrievalTime(e.target.value)}
-                    disabled={detailsLoading || isViewOnly}
-                    className="h-9 sm:h-10 text-sm"
-                  />
-                </div>
-                <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
-                  <Label className="text-xs sm:text-sm">
-                    Delivery Hospital details demographics <span className="text-destructive">*</span>
-                  </Label>
-                  <Textarea
-                    value={deliveryHospitalDemographics}
-                    onChange={(e) => setDeliveryHospitalDemographics(e.target.value)}
-                    rows={3}
-                    disabled={detailsLoading || isViewOnly}
-                    placeholder="Enter full hospital details (name, location, address, contact, etc.)"
-                    className="text-sm min-h-[80px] sm:min-h-[100px]"
-                  />
-                </div>
-                <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
-                  <Label className="text-xs sm:text-sm">
-                    Doctor detail demographics <span className="text-destructive">*</span>
-                  </Label>
-                  <Textarea
-                    value={doctorDemographics}
-                    onChange={(e) => setDoctorDemographics(e.target.value)}
-                    rows={3}
-                    disabled={detailsLoading || isViewOnly}
-                    placeholder="Enter full doctor details (name, mobile, address, etc.)"
-                    className="text-sm min-h-[80px] sm:min-h-[100px]"
-                  />
-                </div>
-                <div className="space-y-1.5 sm:space-y-2">
-                  <Label className="text-xs sm:text-sm">
-                    No of Bags dispatched <span className="text-destructive">*</span>
-                  </Label>
-                  <Input
-                    type="number"
-                    value={totalCassettesDispatched}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (Number(val) > 10) {
-                        toast.error("No of bags dispatched cannot be greater than 10.");
-                        setTotalCassettesDispatched("10");
-                      } else {
-                        setTotalCassettesDispatched(val);
-                      }
-                    }}
-                    placeholder="0"
-                    disabled={detailsLoading || isViewOnly}
-                    min={0}
-                    max={10}
-                    className="h-9 sm:h-10 text-sm"
-                  />
-                </div>
-                <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
-                  <Label className="text-xs sm:text-sm">
-                    Volume / Bag (mL)
-                  </Label>
-                  {volumePerBagMlList.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {volumePerBagMlList.map((val, idx) => (
-                        <div
-                          key={`${val}-${idx}`}
-                          className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 text-xs"
+            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+              <div className="rounded-lg border bg-muted/20 p-3 sm:p-4">
+                <p className="text-xs sm:text-sm font-semibold text-foreground">Dispatch Timeline</p>
+                <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 sm:mt-1">Date and time of product retrieval.</p>
+                <div className="mt-3 sm:mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <Label className="text-xs sm:text-sm">
+                      Date <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      type="date"
+                      value={retrievalDate}
+                      onChange={(e) => setRetrievalDate(e.target.value)}
+                      disabled={detailsLoading || isViewOnly}
+                      /* min={todayDate} */
+                      className="h-9 sm:h-10 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <Label className="text-xs sm:text-sm">
+                      Time <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      type="time"
+                      value={retrievalTime}
+                      onChange={(e) => setRetrievalTime(e.target.value)}
+                      disabled={detailsLoading || isViewOnly}
+                      className="h-9 sm:h-10 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                    <Label className="text-xs sm:text-sm">
+                      Delivery Hospital details demographics <span className="text-destructive">*</span>
+                    </Label>
+                    <Textarea
+                      value={deliveryHospitalDemographics}
+                      onChange={(e) => setDeliveryHospitalDemographics(e.target.value)}
+                      rows={3}
+                      disabled={detailsLoading || isViewOnly}
+                      placeholder="Enter full hospital details (name, location, address, contact, etc.)"
+                      className="text-sm min-h-[80px] sm:min-h-[100px]"
+                    />
+                  </div>
+                  <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                    <Label className="text-xs sm:text-sm">
+                      Doctor detail demographics <span className="text-destructive">*</span>
+                    </Label>
+                    <Textarea
+                      value={doctorDemographics}
+                      onChange={(e) => setDoctorDemographics(e.target.value)}
+                      rows={3}
+                      disabled={detailsLoading || isViewOnly}
+                      placeholder="Enter full doctor details (name, mobile, address, etc.)"
+                      className="text-sm min-h-[80px] sm:min-h-[100px]"
+                    />
+                  </div>
+                  <div className="space-y-1.5 sm:space-y-2">
+                    <Label className="text-xs sm:text-sm">
+                      No of Bags dispatched <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      type="number"
+                      value={totalCassettesDispatched}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (Number(val) > 10) {
+                          toast.error("No of bags dispatched cannot be greater than 10.");
+                          setTotalCassettesDispatched("10");
+                        } else {
+                          setTotalCassettesDispatched(val);
+                        }
+                      }}
+                      placeholder="0"
+                      disabled={detailsLoading || isViewOnly}
+                      min={0}
+                      max={10}
+                      className="h-9 sm:h-10 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                    <Label className="text-xs sm:text-sm">
+                      Volume / Bag (mL)
+                    </Label>
+                    {volumePerBagMlList.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {volumePerBagMlList.map((val, idx) => (
+                          <div
+                            key={`${val}-${idx}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 text-xs"
+                          >
+                            <span>{val} mL</span>
+                            {!isViewOnly && (
+                              <button
+                                type="button"
+                                className="inline-flex items-center justify-center rounded-full hover:bg-emerald-100"
+                                onClick={() =>
+                                  setVolumePerBagMlList((prev) =>
+                                    prev.filter((_, i) => i !== idx)
+                                  )
+                                }
+                                disabled={detailsLoading}
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {!isViewOnly && (
+                      <div className="mt-2 flex items-center gap-2">
+                        <Input
+                          type="text"
+                          inputMode="decimal"
+                          value={newVolumePerBagMl}
+                          onChange={(e) => setNewVolumePerBagMl(sanitizeVolumeInput(e.target.value))}
+                          placeholder="mL"
+                          disabled={detailsLoading}
+                          className="h-9 sm:h-10 text-sm max-w-[200px]"
+                        />
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="outline"
+                          className="h-8 w-8"
+                          disabled={detailsLoading}
+                          onClick={() => {
+                            const raw = newVolumePerBagMl.trim();
+                            const n = Number(raw);
+                            if (!raw || Number.isNaN(n)) {
+                              toast.error("Enter a valid Volume / Bag (mL) before adding.");
+                              return;
+                            }
+                            if (n <= 0) {
+                              toast.error("Volume / Bag (mL) must be greater than 0.");
+                              return;
+                            }
+                            setVolumePerBagMlList((prev) => [...prev, raw]);
+                            setNewVolumePerBagMl("");
+                          }}
                         >
-                          <span>{val} mL</span>
-                          {!isViewOnly && (
-                            <button
-                              type="button"
-                              className="inline-flex items-center justify-center rounded-full hover:bg-emerald-100"
-                              onClick={() =>
-                                setVolumePerBagMlList((prev) =>
-                                  prev.filter((_, i) => i !== idx)
-                                )
-                              }
-                              disabled={detailsLoading}
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                  {!isViewOnly && (
-                    <div className="mt-2 flex items-center gap-2">
-                      <Input
-                        type="text"
-                        inputMode="decimal"
-                        value={newVolumePerBagMl}
-                        onChange={(e) => setNewVolumePerBagMl(sanitizeVolumeInput(e.target.value))}
-                        placeholder="mL"
-                        disabled={detailsLoading}
-                        className="h-9 sm:h-10 text-sm max-w-[200px]"
-                      />
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="outline"
-                        className="h-8 w-8"
-                        disabled={detailsLoading}
-                        onClick={() => {
-                          const raw = newVolumePerBagMl.trim();
-                          const n = Number(raw);
-                          if (!raw || Number.isNaN(n)) {
-                            toast.error("Enter a valid Volume / Bag (mL) before adding.");
-                            return;
-                          }
-                          if (n <= 0) {
-                            toast.error("Volume / Bag (mL) must be greater than 0.");
-                            return;
-                          }
-                          setVolumePerBagMlList((prev) => [...prev, raw]);
-                          setNewVolumePerBagMl("");
-                        }}
-                      >
-                        <Plus className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-                <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
-                  <Label className="text-xs sm:text-sm">
-                    Logistics details <span className="text-destructive">*</span>
-                  </Label>
-                  <Textarea
-                    value={logisticsDetails}
-                    onChange={(e) => setLogisticsDetails(e.target.value)}
-                    rows={2}
-                    disabled={detailsLoading || isViewOnly}
-                    placeholder="Courier / tracking / ice packs / box no / remarks"
-                    className="text-sm min-h-[60px] sm:min-h-[80px]"
-                  />
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="space-y-1.5 sm:space-y-2 sm:col-span-2">
+                    <Label className="text-xs sm:text-sm">
+                      Logistics details <span className="text-destructive">*</span>
+                    </Label>
+                    <Textarea
+                      value={logisticsDetails}
+                      onChange={(e) => setLogisticsDetails(e.target.value)}
+                      rows={2}
+                      disabled={detailsLoading || isViewOnly}
+                      placeholder="Courier / tracking / ice packs / box no / remarks"
+                      className="text-sm min-h-[60px] sm:min-h-[80px]"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {!isViewOnly ? (
-              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-                <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none h-9 sm:h-10 text-sm">
-                  <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
-                  Save
-                </Button>
-              </div>
-            ) : null}
-          </form>
-        </CardContent>
-      </Card>
+              {!isViewOnly ? (
+                <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                  <Button type="submit" disabled={detailsLoading} className="flex-1 sm:flex-none h-9 sm:h-10 text-sm">
+                    <Save className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                    Save
+                  </Button>
+                </div>
+              ) : null}
+            </form>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

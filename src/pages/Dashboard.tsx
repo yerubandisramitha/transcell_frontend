@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Users, DollarSign, Phone, PhoneOff, PhoneIncoming, FileText, Clock, CheckCircle2, CreditCard, AlertCircle, Calendar as CalendarIcon, Truck, X, Microscope, FlaskConical, ArrowRight } from "lucide-react";
+import { Users, DollarSign, Phone, PhoneOff, PhoneIncoming, FileText, Clock, CheckCircle2, CreditCard, AlertCircle, Calendar as CalendarIcon, Truck, X, Microscope, FlaskConical, ArrowRight, Activity } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
@@ -338,7 +338,7 @@ export default function Dashboard() {
 
     return [
       {
-        title: "Total Cell Amount",
+        title: "Total Mesen Amount",
         value: formatCurrency(accountsMetrics.totalCellAmount || 0),
         icon: DollarSign,
         color: "text-fuchsia-600 dark:text-fuchsia-400",
@@ -347,7 +347,7 @@ export default function Dashboard() {
         iconBg: "bg-fuchsia-500/20",
       },
       {
-        title: "Cell Completed",
+        title: "Mesen Completed",
         value: formatNumber(accountsMetrics.cellCompletedCount || 0),
         icon: CheckCircle2,
         color: "text-green-600 dark:text-green-400",
@@ -356,8 +356,44 @@ export default function Dashboard() {
         iconBg: "bg-green-500/20",
       },
       {
-        title: "Cell Pending",
+        title: "Mesen Pending",
         value: formatNumber(accountsMetrics.cellPendingCount || 0),
+        icon: AlertCircle,
+        color: "text-amber-600 dark:text-amber-400",
+        bgColor: "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
+        borderColor: "border-amber-200/50 dark:border-amber-800/50",
+        iconBg: "bg-amber-500/20",
+      },
+    ];
+  }, [dashboardData, isAccounts]);
+
+  const procedureCards = useMemo(() => {
+    if (!isAccounts) return [];
+    const accountsMetrics = (dashboardData as any)?.accountsMetrics;
+    if (!accountsMetrics) return [];
+
+    return [
+      {
+        title: "Total Procedure Amount",
+        value: formatCurrency(accountsMetrics.totalProcedureAmount || 0),
+        icon: DollarSign,
+        color: "text-rose-600 dark:text-rose-400",
+        bgColor: "from-rose-50 to-rose-100/50 dark:from-rose-950/30 dark:to-rose-900/20",
+        borderColor: "border-rose-200/50 dark:border-rose-800/50",
+        iconBg: "bg-rose-500/20",
+      },
+      {
+        title: "Procedure Completed",
+        value: formatNumber(accountsMetrics.procedureCompletedCount || 0),
+        icon: CheckCircle2,
+        color: "text-green-600 dark:text-green-400",
+        bgColor: "from-green-50 to-green-100/50 dark:from-green-950/30 dark:to-green-900/20",
+        borderColor: "border-green-200/50 dark:border-green-800/50",
+        iconBg: "bg-green-500/20",
+      },
+      {
+        title: "Procedure Pending",
+        value: formatNumber(accountsMetrics.procedurePendingCount || 0),
         icon: AlertCircle,
         color: "text-amber-600 dark:text-amber-400",
         bgColor: "from-amber-50 to-amber-100/50 dark:from-amber-950/30 dark:to-amber-900/20",
@@ -412,6 +448,13 @@ export default function Dashboard() {
     if (!isAccounts) return [];
     return allPayouts
       .filter((payout) => payout.category?.toLowerCase() === "cell")
+      .slice(0, 5);
+  }, [allPayouts, isAccounts]);
+
+  const procedurePayouts = useMemo(() => {
+    if (!isAccounts) return [];
+    return allPayouts
+      .filter((payout) => payout.category?.toLowerCase() === "procedure")
       .slice(0, 5);
   }, [allPayouts, isAccounts]);
 
@@ -1258,14 +1301,14 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            {/* Cell Summary (Accounts) */}
+            {/* Mesen Summary (Accounts) */}
             <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
               <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-fuchsia-500/10 via-pink-500/10 to-purple-500/10 rounded-t-lg">
                 <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
                   <div className="p-2 rounded-lg bg-gradient-to-br from-fuchsia-500/20 to-pink-500/20">
                     <FlaskConical className="h-4 w-4 sm:h-5 sm:w-5 text-fuchsia-600 dark:text-fuchsia-400" />
                   </div>
-                  Cell Summary
+                  Mesen Summary
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-4 sm:p-6">
@@ -1281,6 +1324,62 @@ export default function Dashboard() {
                       };
                       const getValueColor = () => {
                         if (stat.color.includes("fuchsia")) return "text-fuchsia-900 dark:text-fuchsia-100";
+                        if (stat.color.includes("green")) return "text-green-900 dark:text-green-100";
+                        if (stat.color.includes("amber")) return "text-amber-900 dark:text-amber-100";
+                        return "text-foreground";
+                      };
+                      return (
+                        <div
+                          key={stat.title}
+                          className={`group space-y-3 p-5 sm:p-6 rounded-xl bg-gradient-to-br ${stat.bgColor} border ${stat.borderColor} hover:shadow-lg hover:scale-[1.02] transition-all duration-300`}
+                          style={{ animationDelay: `${index * 100}ms` }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <p className={`text-xs sm:text-sm font-semibold uppercase tracking-wide ${getTextColor()}`}>
+                              {stat.title}
+                            </p>
+                            <div className={`p-2 rounded-lg ${stat.iconBg}`}>
+                              <Icon className={`h-5 w-5 ${stat.color}`} />
+                            </div>
+                          </div>
+                          <p className={`text-3xl sm:text-4xl font-bold ${getValueColor()}`}>
+                            {stat.value}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <p className="text-sm text-muted-foreground">No data available</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Procedure Summary (Accounts) */}
+            <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
+              <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-rose-500/10 via-pink-500/10 to-red-500/10 rounded-t-lg">
+                <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
+                  <div className="p-2 rounded-lg bg-gradient-to-br from-rose-500/20 to-red-500/20">
+                    <Activity className="h-4 w-4 sm:h-5 sm:w-5 text-rose-600 dark:text-rose-400" />
+                  </div>
+                  Procedure Summary
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 sm:p-6">
+                {procedureCards.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                    {procedureCards.map((stat, index) => {
+                      const Icon = stat.icon;
+                      const getTextColor = () => {
+                        if (stat.color.includes("rose")) return "text-rose-700 dark:text-rose-300";
+                        if (stat.color.includes("green")) return "text-green-700 dark:text-green-300";
+                        if (stat.color.includes("amber")) return "text-amber-700 dark:text-amber-300";
+                        return "text-muted-foreground";
+                      };
+                      const getValueColor = () => {
+                        if (stat.color.includes("rose")) return "text-rose-900 dark:text-rose-100";
                         if (stat.color.includes("green")) return "text-green-900 dark:text-green-100";
                         if (stat.color.includes("amber")) return "text-amber-900 dark:text-amber-100";
                         return "text-foreground";
@@ -1532,7 +1631,7 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
 
-              {/* Cell Payouts */}
+              {/* Mesen Payouts */}
               <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
                 <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-fuchsia-500/10 via-pink-500/10 to-purple-500/10 rounded-t-lg">
                   <div className="flex items-center justify-between">
@@ -1540,7 +1639,7 @@ export default function Dashboard() {
                       <div className="p-2 rounded-lg bg-gradient-to-br from-fuchsia-500/20 to-pink-500/20">
                         <FlaskConical className="h-4 w-4 sm:h-5 sm:w-5 text-fuchsia-600 dark:text-fuchsia-400" />
                       </div>
-                      Recent Cell Payouts
+                      Recent Mesen Payouts
                     </CardTitle>
                     <Link to={getPayoutsUrl()}>
                       <Button variant="ghost" size="sm" className="text-xs sm:text-sm">
@@ -1557,7 +1656,7 @@ export default function Dashboard() {
                     </div>
                   ) : cellPayouts.length === 0 ? (
                     <div className="text-center py-8">
-                      <p className="text-sm text-muted-foreground">No Cell payouts found</p>
+                      <p className="text-sm text-muted-foreground">No Mesen payouts found</p>
                     </div>
                   ) : (
                     <div className="space-y-3">
@@ -1589,6 +1688,78 @@ export default function Dashboard() {
                             </div>
                             <div className="flex flex-col items-end gap-1 text-right">
                               <p className="text-base sm:text-lg font-bold text-fuchsia-600 dark:text-fuchsia-400">
+                                {formatPayoutCurrency(payout.amount)}
+                              </p>
+                              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                <CalendarIcon className="h-3 w-3" />
+                                {formatPayoutDate(payout.createdAt)}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Procedure Payouts */}
+              <Card className="border-muted/50 hover:shadow-lg transition-all duration-300">
+                <CardHeader className="p-4 sm:p-6 border-b bg-gradient-to-r from-rose-500/10 via-pink-500/10 to-red-500/10 rounded-t-lg">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="flex items-center gap-2 text-base sm:text-lg lg:text-xl">
+                      <div className="p-2 rounded-lg bg-gradient-to-br from-rose-500/20 to-red-500/20">
+                        <Activity className="h-4 w-4 sm:h-5 sm:w-5 text-rose-600 dark:text-rose-400" />
+                      </div>
+                      Recent Procedure Payouts
+                    </CardTitle>
+                    <Link to={getPayoutsUrl()}>
+                      <Button variant="ghost" size="sm" className="text-xs sm:text-sm">
+                        View More
+                        <ArrowRight className="ml-1 h-3 w-3 sm:h-4 sm:w-4" />
+                      </Button>
+                    </Link>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6">
+                  {payoutsLoading ? (
+                    <div className="text-center py-8">
+                      <p className="text-sm text-muted-foreground">Loading...</p>
+                    </div>
+                  ) : procedurePayouts.length === 0 ? (
+                    <div className="text-center py-8">
+                      <p className="text-sm text-muted-foreground">No Procedure payouts found</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {procedurePayouts.map((payout) => (
+                        <div
+                          key={payout.id}
+                          className="p-3 sm:p-4 rounded-lg border border-muted/50 bg-gradient-to-br from-rose-50/50 to-pink-50/30 dark:from-rose-950/20 dark:to-pink-950/10 hover:shadow-md transition-all duration-200"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
+                                  {payout.payment_transaction_id || `#${payout.id}`}
+                                </p>
+                                <Badge className={`text-[10px] sm:text-xs ${getPayoutStatusColor(payout.payment_status)}`}>
+                                  {payout.payment_status || "-"}
+                                </Badge>
+                              </div>
+                              {payout.client_unique_id && (
+                                <p className="text-xs text-muted-foreground mb-1">
+                                  Client ID: <span className="font-medium text-foreground">{payout.client_unique_id}</span>
+                                </p>
+                              )}
+                              {payout.created_by_name && (
+                                <p className="text-xs text-muted-foreground mb-1">
+                                  Name: <span className="font-medium text-foreground">{payout.created_by_name}</span>
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex flex-col items-end gap-1 text-right">
+                              <p className="text-base sm:text-lg font-bold text-rose-600 dark:text-rose-400">
                                 {formatPayoutCurrency(payout.amount)}
                               </p>
                               <p className="text-xs text-muted-foreground flex items-center gap-1">

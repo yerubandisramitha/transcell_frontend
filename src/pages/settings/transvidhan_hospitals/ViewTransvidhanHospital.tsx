@@ -155,6 +155,47 @@ export default function ViewTransvidhanHospital() {
         </CardContent>
       </Card>
 
+      {/* Procedure Pricing */}
+      <Card>
+        <CardHeader className="p-3 sm:p-4 lg:p-6">
+          <CardTitle className="flex items-center gap-2 text-sm sm:text-base lg:text-lg">
+            Procedure Pricing Details
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+          <div className="space-y-6">
+            {/* CD34+ Package */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-foreground/80">TRAN-CD34+</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div>
+                  <p className="text-xs sm:text-sm text-muted-foreground">Actual Amount (₹)</p>
+                  <p className="font-medium text-sm sm:text-base">{hospitalData.cd34_actual_amount ?? '-'}</p>
+                </div>
+                <div>
+                  <p className="text-xs sm:text-sm text-muted-foreground">Final Amount (₹)</p>
+                  <p className="font-medium text-sm sm:text-base">{hospitalData.cd34_final_amount ?? '-'}</p>
+                </div>
+              </div>
+            </div>
+            
+            {/* TCR Package */}
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold text-foreground/80">TRAN-TCR alpha / Beta T cell Depletion</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div>
+                  <p className="text-xs sm:text-sm text-muted-foreground">Actual Amount (₹)</p>
+                  <p className="font-medium text-sm sm:text-base">{hospitalData.tcr_actual_amount ?? '-'}</p>
+                </div>
+                <div>
+                  <p className="text-xs sm:text-sm text-muted-foreground">Final Amount (₹)</p>
+                  <p className="font-medium text-sm sm:text-base">{hospitalData.tcr_final_amount ?? '-'}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Action Buttons */}
       <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-3">

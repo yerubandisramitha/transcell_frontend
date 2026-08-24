@@ -419,13 +419,14 @@ export default function Payouts() {
 
       {/* Category Tabs */}
       <Tabs value={categoryFilter} onValueChange={setCategoryFilter} className="w-full">
-        <TabsList className={`grid w-full lg:w-[600px] ${isScellcareRole ? "grid-cols-1 lg:w-[150px]" : "grid-cols-4"}`}>
+        <TabsList className={`grid w-full lg:w-[750px] ${isScellcareRole ? "grid-cols-1 lg:w-[150px]" : "grid-cols-5"}`}>
           <TabsTrigger value="SCELLCARE" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Scellcare</TabsTrigger>
           {!isScellcareRole && (
             <>
               <TabsTrigger value="PREGEN" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Pregen</TabsTrigger>
-              <TabsTrigger value="TRANSVIDHAN" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Transvidan</TabsTrigger>
+              <TabsTrigger value="TRANSVIDHAN" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Cryo</TabsTrigger>
               <TabsTrigger value="CELL" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Mesen</TabsTrigger>
+              <TabsTrigger value="PROCEDURE" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Procedure</TabsTrigger>
             </>
           )}
         </TabsList>

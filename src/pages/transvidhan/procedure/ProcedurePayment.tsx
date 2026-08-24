@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
-import { getProcedureCase, updateProcedureCase } from "@/redux/Action/action";
+import { getProcedureCase, updateProcedureCase, getTransvidhanHospital } from "@/redux/Action/action";
 import { ArrowLeft, Save, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,6 +44,8 @@ export default function ProcedurePayment() {
   const [receiptName, setReceiptName] = useState<string>("");
   const [receiptLink, setReceiptLink] = useState<string>("");
   const [transactionNotes, setTransactionNotes] = useState<string>("");
+  const [cashRemarks, setCashRemarks] = useState<string>("");
+  const [hospitalData, setHospitalData] = useState<any>(null);
 
   const activePaymentTypes = [
     {
@@ -59,6 +61,9 @@ export default function ProcedurePayment() {
       amount: 1000000,
     }
   ];
+
+  const createdByRole = ((caseData as any)?.created_by_role || (caseData as any)?.source || "").toUpperCase();
+  const isCreatedByAdminOrTech = createdByRole === "ADMIN" || createdByRole === "TRANSVIDHAN_TECHNICAL";
 
   const userRole = useMemo(() => {
     const fromRedux = (reduxUser as any)?.role;
@@ -80,21 +85,64 @@ export default function ProcedurePayment() {
     }
   }, [reduxUser]);
 
-  const canOverrideAmount = userRole === "ADMIN" || userRole === "MASTER";
+  const canOverrideAmount = isCreatedByAdminOrTech && (userRole === "ADMIN" || userRole === "MASTER" || userRole === "TRANSVIDHAN_TECHNICAL");
+
+  useEffect(() => {
+    const fetchHospital = async () => {
+      const createdById = (caseData as any)?.created_by_id;
+
+      let hospitalIdToFetch = null;
+      if (userRole === "TRANSVIDHAN_HOSPITAL" && reduxUser?._id) {
+        hospitalIdToFetch = reduxUser._id;
+      } else if (!isCreatedByAdminOrTech && createdById) {
+        hospitalIdToFetch = createdById;
+      }
+
+      if (hospitalIdToFetch) {
+        try {
+          const res = await dispatch(getTransvidhanHospital(hospitalIdToFetch) as any);
+          if (res?.data) {
+            setHospitalData(res.data);
+          }
+        } catch (err) {
+          console.error("Failed to fetch hospital details", err);
+        }
+      }
+    };
+    if (caseData) {
+      fetchHospital();
+    }
+  }, [caseData, dispatch, userRole, reduxUser, isCreatedByAdminOrTech]);
 
   const selectedRow = useMemo(() => {
     if (!selectedPackageId) return null;
     return activePaymentTypes.find((r) => r.id === selectedPackageId) || null;
   }, [activePaymentTypes, selectedPackageId]);
 
-  const selectedPrice = selectedRow ? Number(selectedRow.amount || 0) : 0;
-
-  // Sync default finalAmount when a package is selected
-  useEffect(() => {
-    if (selectedPrice && finalAmount === null && !caseData?.payment_final_amount) {
-      setFinalAmount(selectedPrice);
+  const selectedPrice = useMemo(() => {
+    if (!selectedRow) return 0;
+    if (isCreatedByAdminOrTech) {
+      return Number(selectedRow.amount || 0);
+    } else if (hospitalData) {
+      if (selectedRow.id === 1) return Number(hospitalData.cd34_actual_amount || 0);
+      if (selectedRow.id === 2) return Number(hospitalData.tcr_actual_amount || 0);
     }
-  }, [selectedPrice, finalAmount, caseData]);
+    return Number(selectedRow.amount || 0);
+  }, [selectedRow, isCreatedByAdminOrTech, hospitalData]);
+
+  // Sync default finalAmount when a package is selected or hospital data arrives
+  useEffect(() => {
+    if (!(caseData as any)?.payment_final_amount) {
+      if (selectedPackageId) {
+        let defaultFinal = selectedPrice;
+        if (!isCreatedByAdminOrTech && hospitalData) {
+          if (selectedPackageId === 1) defaultFinal = Number(hospitalData.cd34_final_amount || selectedPrice);
+          else if (selectedPackageId === 2) defaultFinal = Number(hospitalData.tcr_final_amount || selectedPrice);
+        }
+        setFinalAmount(defaultFinal);
+      }
+    }
+  }, [selectedPrice, caseData, isCreatedByAdminOrTech, hospitalData, selectedPackageId]);
 
   const isInitialPaymentDone = useMemo(() => {
     const step = (caseData as any)?.enrollment_step as string | undefined;
@@ -197,6 +245,9 @@ export default function ProcedurePayment() {
     if ((caseData as any).payment_transaction_notes && !transactionNotes) {
       setTransactionNotes((caseData as any).payment_transaction_notes);
     }
+    if ((caseData as any).cash_remarks && !cashRemarks) {
+      setCashRemarks((caseData as any).cash_remarks);
+    }
 
     const dt = (caseData as any).payment_transaction_datetime;
     if (dt && (!transactionDate || !transactionTime)) {
@@ -220,6 +271,7 @@ export default function ProcedurePayment() {
     transactionStatus,
     receiptLink,
     transactionNotes,
+    cashRemarks,
   ]);
 
   // Static procedure payment types used instead of dispatch(listPregenPaymentTypes)
@@ -345,6 +397,7 @@ export default function ProcedurePayment() {
         transaction_status: !isPayLater && paymentMode === "ONLINE" && transactionStatus ? (transactionStatus as any) : undefined,
         receipt_link: !isPayLater && paymentMode === "ONLINE" && uploadedReceiptLink ? uploadedReceiptLink : undefined,
         transaction_notes: !isPayLater && paymentMode === "ONLINE" ? transactionNotes.trim() || undefined : undefined,
+        cash_remarks: !isPayLater && paymentMode === "CASH" ? cashRemarks.trim() || undefined : undefined,
       };
 
       const payloadToUpdate: any = isInitialPaymentDone ? {
@@ -365,16 +418,17 @@ export default function ProcedurePayment() {
         // payment_package_name: firstPkg?.description || undefined,
         // payment_package_amount: firstPkg ? Number(firstPkg.amount || 0) : undefined,
         // payment_actual_final_amount: totalPackageAmount, 
-        payment_final_amount: negotiatedAmount, 
-        payment_mode: isPayLater ? undefined : paymentMode, 
-        payment_online_mode: !isPayLater && paymentMode === "ONLINE" && onlineMode ? (onlineMode as any) : undefined, 
-        payment_transaction_id: !isPayLater && paymentMode === "ONLINE" ? transactionId.trim() : undefined, 
-        payment_transaction_datetime: !isPayLater && paymentMode === "ONLINE" ? txDatetime : undefined, 
+        payment_final_amount: negotiatedAmount,
+        payment_mode: isPayLater ? undefined : paymentMode,
+        payment_online_mode: !isPayLater && paymentMode === "ONLINE" && onlineMode ? (onlineMode as any) : undefined,
+        payment_transaction_id: !isPayLater && paymentMode === "ONLINE" ? transactionId.trim() : undefined,
+        payment_transaction_datetime: !isPayLater && paymentMode === "ONLINE" ? txDatetime : undefined,
         payment_transaction_status:
-          !isPayLater && paymentMode === "ONLINE" && transactionStatus ? (transactionStatus as any) : undefined, 
+          !isPayLater && paymentMode === "ONLINE" && transactionStatus ? (transactionStatus as any) : undefined,
         payment_receipt_link:
-          !isPayLater && paymentMode === "ONLINE" && uploadedReceiptLink ? uploadedReceiptLink : undefined, 
-        payment_transaction_notes: !isPayLater && paymentMode === "ONLINE" ? transactionNotes.trim() || undefined : undefined, 
+          !isPayLater && paymentMode === "ONLINE" && uploadedReceiptLink ? uploadedReceiptLink : undefined,
+        payment_transaction_notes: !isPayLater && paymentMode === "ONLINE" ? transactionNotes.trim() || undefined : undefined,
+        cash_remarks: !isPayLater && paymentMode === "CASH" ? cashRemarks.trim() || undefined : undefined,
         payment_history: [...((caseData as any)?.payment_history || []), newPaymentObj]
       };
 
@@ -395,7 +449,7 @@ export default function ProcedurePayment() {
   };
 
   return (
-    <div className="min-h-screen p-3 sm:p-4 lg:p-8 space-y-4 sm:space-y-6 animate-fade-in">
+    <div className="px-3 py-3 sm:px-4 sm:py-4 lg:px-8 lg:py-6 space-y-4 sm:space-y-6 animate-fade-in max-w-[1600px] mx-auto">
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
@@ -438,7 +492,7 @@ export default function ProcedurePayment() {
         </CardHeader>
         <CardContent className="p-3 sm:p-4 lg:p-6 pt-4 sm:pt-6">
           <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
-            
+
             {/* Package Allocation has been moved to Procedure Details view */}
             {!isInitialPaymentDone && !selectedPackageId && (
               <div className="bg-destructive/10 text-destructive p-3 rounded-md text-sm border border-destructive/20">
@@ -580,6 +634,12 @@ export default function ProcedurePayment() {
                                   </div>
                                 </>
                               )}
+                              {hist.payment_mode === "CASH" && (
+                                <div className="col-span-2">
+                                  <p className="text-[10px] sm:text-xs text-muted-foreground">Remarks</p>
+                                  <p className="font-medium text-xs sm:text-sm break-all">{hist.cash_remarks || "—"}</p>
+                                </div>
+                              )}
                             </div>
                           </div>
                         ))}
@@ -597,6 +657,12 @@ export default function ProcedurePayment() {
                           <div className="rounded-md border bg-background p-2 sm:p-3">
                             <p className="text-[10px] sm:text-xs text-muted-foreground">Transaction ID</p>
                             <p className="font-medium text-xs sm:text-sm break-all">{(caseData as any)?.payment_transaction_id || "—"}</p>
+                          </div>
+                        ) : null}
+                        {(caseData as any)?.payment_mode === "CASH" ? (
+                          <div className="rounded-md border bg-background p-2 sm:p-3">
+                            <p className="text-[10px] sm:text-xs text-muted-foreground">Remarks</p>
+                            <p className="font-medium text-xs sm:text-sm break-all">{(caseData as any)?.cash_remarks || (caseData as any)?.remarks || "—"}</p>
                           </div>
                         ) : null}
                       </div>
@@ -634,7 +700,7 @@ export default function ProcedurePayment() {
             ) : null}
 
             {(!isInitialPaymentDone || !isPaymentFullyPaid) ? (
-              <Card className="overflow-hidden border-primary/20 shadow-sm mt-4">
+              <Card className="overflow-hidden border-primary/20 shadow-sm">
                 <CardHeader className="bg-primary/5 border-b p-3 sm:p-4">
                   <CardTitle className="text-sm sm:text-base">
                     {isInitialPaymentDone ? "Add Payment" : "Payment Options"}
@@ -679,10 +745,10 @@ export default function ProcedurePayment() {
                         value={partialAmount || ""}
                         onChange={(e) => {
                           const val = Number(e.target.value);
-                          const maxAmount = isInitialPaymentDone 
-                            ? Number((caseData as any)?.pending_amount || 0) 
+                          const maxAmount = isInitialPaymentDone
+                            ? Number((caseData as any)?.pending_amount || 0)
                             : (finalAmount ?? selectedPrice);
-                          
+
                           if (val >= maxAmount) {
                             toast.error(`Partial amount must be less than the pending amount (₹${maxAmount.toLocaleString()}). Use Full Payment instead.`);
                             return;
@@ -715,6 +781,20 @@ export default function ProcedurePayment() {
                           <Label htmlFor="pm-online" className="text-xs sm:text-sm cursor-pointer">Online</Label>
                         </div>
                       </RadioGroup>
+
+                      {paymentMode === "CASH" && (
+                        <div className="mt-3 sm:mt-4 space-y-3 sm:space-y-4 p-3 sm:p-4 rounded-md border bg-muted/20 animate-in fade-in slide-in-from-top-1">
+                          <div className="space-y-1">
+                            <Label className="text-xs sm:text-sm">Remarks</Label>
+                            <Input
+                              value={cashRemarks}
+                              onChange={(e) => setCashRemarks(e.target.value)}
+                              placeholder="Enter remarks for cash payment"
+                              className="h-8 sm:h-9 text-xs sm:text-sm bg-background"
+                            />
+                          </div>
+                        </div>
+                      )}
 
                       {paymentMode === "ONLINE" && (
                         <div className="mt-3 sm:mt-4 space-y-3 sm:space-y-4 p-3 sm:p-4 rounded-md border bg-muted/20 animate-in fade-in slide-in-from-top-1">
@@ -809,7 +889,7 @@ export default function ProcedurePayment() {
             ) : null}
 
             {(!isInitialPaymentDone || !isPaymentFullyPaid) ? (
-              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 mt-4">
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
                 <Button
                   type="submit"
                   className="flex-1 sm:flex-none h-9 sm:h-10 text-sm"

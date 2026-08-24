@@ -198,6 +198,7 @@ export interface UserListItem {
   mobile_number: string;
   user_name: string;
   password?: string;
+  is_active?: boolean;
 }
 
 export interface UserState {
