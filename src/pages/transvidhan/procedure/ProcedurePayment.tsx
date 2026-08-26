@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
-import { getProcedureCase, updateProcedureCase, getTransvidhanHospital } from "@/redux/Action/action";
+import { getProcedureCase, updateProcedureCase, getTransvidhanHospital, listPregenPaymentTypes } from "@/redux/Action/action";
 import { ArrowLeft, Save, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -47,7 +47,7 @@ export default function ProcedurePayment() {
   const [cashRemarks, setCashRemarks] = useState<string>("");
   const [hospitalData, setHospitalData] = useState<any>(null);
 
-  const activePaymentTypes = [
+  const [activePaymentTypes, setActivePaymentTypes] = useState([
     {
       id: 1,
       payment_type_name: "TRAN-CD34+",
@@ -60,7 +60,7 @@ export default function ProcedurePayment() {
       description: "Processing Cost",
       amount: 1000000,
     }
-  ];
+  ]);
 
   const createdByRole = ((caseData as any)?.created_by_role || (caseData as any)?.source || "").toUpperCase();
   const isCreatedByAdminOrTech = createdByRole === "ADMIN" || createdByRole === "TRANSVIDHAN_TECHNICAL";
@@ -113,6 +113,25 @@ export default function ProcedurePayment() {
       fetchHospital();
     }
   }, [caseData, dispatch, userRole, reduxUser, isCreatedByAdminOrTech]);
+
+  useEffect(() => {
+    if (isCreatedByAdminOrTech) {
+      const fetchPaymentTypes = async () => {
+        try {
+          const res: any = await dispatch(listPregenPaymentTypes({ category_type: "Procedure", page_no: 1, per_page: 100 }) as any);
+          if (res?.meta?.status && res.data) {
+            setActivePaymentTypes(prev => prev.map(pt => {
+              const matched = res.data.find((a: any) => a.payment_type_name === pt.payment_type_name);
+              return matched ? { ...pt, amount: Number(matched.amount || pt.amount) } : pt;
+            }));
+          }
+        } catch (error) {
+          console.error("Failed to fetch procedure payment types", error);
+        }
+      };
+      fetchPaymentTypes();
+    }
+  }, [dispatch, isCreatedByAdminOrTech]);
 
   const selectedRow = useMemo(() => {
     if (!selectedPackageId) return null;

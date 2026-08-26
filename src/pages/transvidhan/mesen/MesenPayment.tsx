@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { ArrowLeft, Save, Loader2, Upload } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
-import { getMesenCollection, updateMesenCollection } from "@/redux/Action/action";
+import { getMesenCollection, updateMesenCollection, getTransvidhanHospital, listPregenPaymentTypes } from "@/redux/Action/action";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -25,6 +25,7 @@ export default function MesenPayment() {
   const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const { selected, detailsLoading } = useSelector((state: RootState) => state.mesen);
+  const { user: reduxUser } = useSelector((s: RootState) => (s as any).auth || { user: null });
 
   const [saving, setSaving] = useState(false);
   const [sourceOfCells, setSourceOfCells] = useState("");
@@ -47,10 +48,86 @@ export default function MesenPayment() {
   const [dateOfDispatch, setDateOfDispatch] = useState("");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [hospitalData, setHospitalData] = useState<any>(null);
+
+  const createdByRole = ((selected as any)?.created_by_role || (selected as any)?.source || "").toUpperCase();
+  const isCreatedByAdminOrTech = createdByRole === "ADMIN" || createdByRole === "TRANSVIDHAN_TECHNICAL";
+
+  const userRole = useMemo(() => {
+    const fromRedux = (reduxUser as any)?.role;
+    const normalize = (role: any) => {
+      if (!role) return "";
+      if (typeof role === "string") return role;
+      if (typeof role === "object") return role.code || role.name || "";
+      return "";
+    };
+    const roleFromRedux = normalize(fromRedux);
+    if (roleFromRedux) return roleFromRedux;
+    try {
+      const storedUser = localStorage.getItem("auth_user") || sessionStorage.getItem("auth_user");
+      if (!storedUser) return "";
+      const parsed = JSON.parse(storedUser);
+      return normalize(parsed?.role);
+    } catch {
+      return "";
+    }
+  }, [reduxUser]);
 
   useEffect(() => {
     if (id) dispatch(getMesenCollection(id));
   }, [dispatch, id]);
+
+  useEffect(() => {
+    const fetchHospital = async () => {
+      const createdById = (selected as any)?.created_by_id;
+
+      let hospitalIdToFetch = null;
+      if (userRole === "TRANSVIDHAN_HOSPITAL" && (reduxUser as any)?._id) {
+        hospitalIdToFetch = (reduxUser as any)._id;
+      } else if (!isCreatedByAdminOrTech && createdById) {
+        hospitalIdToFetch = createdById;
+      }
+
+      if (hospitalIdToFetch) {
+        try {
+          const res: any = await dispatch(getTransvidhanHospital(hospitalIdToFetch) as any);
+          if (res?.meta?.status && res.data) {
+            setHospitalData(res.data);
+          }
+        } catch (error) {
+          console.error("Failed to fetch hospital data", error);
+        }
+      }
+    };
+
+    if (selected) {
+      fetchHospital();
+    }
+  }, [selected, dispatch, userRole, reduxUser, isCreatedByAdminOrTech]);
+
+  const [activePaymentTypes, setActivePaymentTypes] = useState([
+    { payment_type_name: "Autologous", amount: 1800 },
+    { payment_type_name: "Allogenic", amount: 1600 }
+  ]);
+
+  useEffect(() => {
+    if (isCreatedByAdminOrTech) {
+      const fetchPaymentTypes = async () => {
+        try {
+          const res: any = await dispatch(listPregenPaymentTypes({ category_type: "Mesen", page_no: 1, per_page: 100 }) as any);
+          if (res?.meta?.status && res.data) {
+            setActivePaymentTypes(prev => prev.map(pt => {
+              const matched = res.data.find((a: any) => a.payment_type_name?.toLowerCase() === pt.payment_type_name.toLowerCase());
+              return matched ? { ...pt, amount: Number(matched.amount || pt.amount) } : pt;
+            }));
+          }
+        } catch (error) {
+          console.error("Failed to fetch mesen payment types", error);
+        }
+      };
+      fetchPaymentTypes();
+    }
+  }, [dispatch, isCreatedByAdminOrTech]);
 
   useEffect(() => {
     if (selected) {
@@ -59,7 +136,15 @@ export default function MesenPayment() {
       
       let initialCostPerMillion = selected.cost_per_one_million_cells != null ? String(selected.cost_per_one_million_cells) : "";
       if (!initialCostPerMillion && selected.transplant_type) {
-        initialCostPerMillion = selected.transplant_type === "autologous" ? "1800" : selected.transplant_type === "allogenic" ? "1600" : "";
+        if (isCreatedByAdminOrTech) {
+           const match = activePaymentTypes.find(pt => pt.payment_type_name.toLowerCase() === selected.transplant_type?.toLowerCase());
+           if (match) initialCostPerMillion = String(match.amount);
+        } else if (hospitalData) {
+           if (selected.transplant_type === "autologous") initialCostPerMillion = String(hospitalData.mesen_autologous_amount || 1800);
+           if (selected.transplant_type === "allogenic") initialCostPerMillion = String(hospitalData.mesen_allogenic_amount || 1600);
+        } else {
+           initialCostPerMillion = selected.transplant_type === "autologous" ? "1800" : selected.transplant_type === "allogenic" ? "1600" : "";
+        }
       }
       setCostPerMillion(initialCostPerMillion);
       
@@ -83,7 +168,7 @@ export default function MesenPayment() {
       setModeOfDispatch(selected.mode_of_dispatch || "");
       setDateOfDispatch(selected.date_of_dispatch || "");
     }
-  }, [selected]);
+  }, [selected, hospitalData, activePaymentTypes, isCreatedByAdminOrTech]);
 
   // Derived values for placeholders
   const calcCost = costPerMillion && noOfMillion ? Number(costPerMillion) * Number(noOfMillion) : null;

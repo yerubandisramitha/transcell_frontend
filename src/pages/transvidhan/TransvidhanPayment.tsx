@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "@/redux/store";
-import { bulkUpdatePregenPaymentDurations, getTransvidanCase, listPregenPaymentTypes, updateTransvidanCase } from "@/redux/Action/action";
+import { bulkUpdatePregenPaymentDurations, getTransvidanCase, listPregenPaymentTypes, updateTransvidanCase, getTransvidhanHospital } from "@/redux/Action/action";
 import { ArrowLeft, Save, Loader2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -70,24 +70,10 @@ export default function ThreeStepPayment() {
   const [durationEdits, setDurationEdits] = useState<Record<number, string>>({});
   const [durationErrors, setDurationErrors] = useState<Record<number, string>>({});
   const [savingDurations, setSavingDurations] = useState(false);
+  const [hospitalData, setHospitalData] = useState<any>(null);
 
-  const activePaymentTypes = useMemo(() => {
-    return (paymentTypes || []).filter((x) => x?.is_active !== false);
-  }, [paymentTypes]);
-
-  // Filter packages by bag_type
-  const bagType100mlPackages = useMemo(() => {
-    return activePaymentTypes.filter((x) => (x as any)?.bag_type === "100ml");
-  }, [activePaymentTypes]);
-
-  const additional100mlPackages = useMemo(() => {
-    return activePaymentTypes.filter((x) => (x as any)?.bag_type === "Additional 100ml");
-  }, [activePaymentTypes]);
-
-  // Filter out Additional 100ml packages from selectable packages (they're display-only)
-  const selectablePaymentTypes = useMemo(() => {
-    return activePaymentTypes.filter((x) => (x as any)?.bag_type !== "Additional 100ml");
-  }, [activePaymentTypes]);
+  const createdByRole = ((caseData as any)?.created_by_role || (caseData as any)?.source || "").toUpperCase();
+  const isCreatedByAdminOrTech = createdByRole === "ADMIN" || createdByRole === "TRANSVIDHAN_TECHNICAL";
 
   const userRole = useMemo(() => {
     const fromRedux = (reduxUser as any)?.role;
@@ -108,6 +94,90 @@ export default function ThreeStepPayment() {
       return "";
     }
   }, [reduxUser]);
+
+  useEffect(() => {
+    const fetchHospital = async () => {
+      const createdById = (caseData as any)?.created_by_id;
+
+      let hospitalIdToFetch = null;
+      if (userRole === "TRANSVIDHAN_HOSPITAL" && (reduxUser as any)?._id) {
+        hospitalIdToFetch = (reduxUser as any)._id;
+      } else if (!isCreatedByAdminOrTech && createdById) {
+        hospitalIdToFetch = createdById;
+      }
+
+      if (hospitalIdToFetch) {
+        try {
+          const res: any = await dispatch(getTransvidhanHospital(hospitalIdToFetch) as any);
+          if (res?.meta?.status && res.data) {
+            setHospitalData(res.data);
+          }
+        } catch (error) {
+          console.error("Failed to fetch hospital data", error);
+        }
+      }
+    };
+
+    if (caseData) {
+      fetchHospital();
+    }
+  }, [caseData, dispatch, userRole, reduxUser, isCreatedByAdminOrTech]);
+
+  const activePaymentTypes = useMemo(() => {
+    const baseTypes = (paymentTypes || []).filter((x) => x?.is_active !== false);
+
+    if (isCreatedByAdminOrTech || !hospitalData) {
+      return baseTypes;
+    }
+
+    // Override amounts for hospital users
+    return baseTypes.map((pt) => {
+      const typeName = (pt.payment_type_name || "").toLowerCase();
+      const is100ml = (pt as any)?.bag_type === "100ml";
+      const isAdditional = (pt as any)?.bag_type === "Additional 100ml";
+
+      // If neither, return as is (just in case there are other types)
+      if (!is100ml && !isAdditional) return pt;
+
+      let overrideAmount: number | undefined;
+
+      const prefixMap: Record<string, string> = {
+        "nano": "nano",
+        "micro": "micro",
+        "mini": "mini",
+        "medium": "medium",
+        "large": "large",
+        "excel": "excel",
+        "extra": "extra",
+      };
+
+      const matchedPrefix = Object.keys(prefixMap).find(k => typeName.includes(k));
+
+      if (matchedPrefix) {
+        const fieldName = is100ml ? `${matchedPrefix}_100ml_amount` : `${matchedPrefix}_additional_amount`;
+        const val = hospitalData[fieldName];
+        if (val !== undefined && val !== null) {
+          overrideAmount = Number(val);
+        }
+      }
+
+      return overrideAmount !== undefined ? { ...pt, amount: overrideAmount } : pt;
+    });
+  }, [paymentTypes, hospitalData, isCreatedByAdminOrTech]);
+
+  // Filter packages by bag_type
+  const bagType100mlPackages = useMemo(() => {
+    return activePaymentTypes.filter((x) => (x as any)?.bag_type === "100ml");
+  }, [activePaymentTypes]);
+
+  const additional100mlPackages = useMemo(() => {
+    return activePaymentTypes.filter((x) => (x as any)?.bag_type === "Additional 100ml");
+  }, [activePaymentTypes]);
+
+  // Filter out Additional 100ml packages from selectable packages (they're display-only)
+  const selectablePaymentTypes = useMemo(() => {
+    return activePaymentTypes.filter((x) => (x as any)?.bag_type !== "Additional 100ml");
+  }, [activePaymentTypes]);
 
   const canOverrideAmount = userRole === "ADMIN" || userRole === "MASTER";
 

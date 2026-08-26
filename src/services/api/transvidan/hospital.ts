@@ -28,6 +28,25 @@ export interface TransvidhanHospital {
   cd34_final_amount?: string;
   tcr_actual_amount?: string;
   tcr_final_amount?: string;
+  nano_100ml_amount?: string;
+  nano_additional_amount?: string;
+  micro_100ml_amount?: string;
+  micro_additional_amount?: string;
+  mini_100ml_amount?: string;
+  mini_additional_amount?: string;
+  medium_100ml_amount?: string;
+  medium_additional_amount?: string;
+  large_100ml_amount?: string;
+  large_additional_amount?: string;
+  excel_100ml_amount?: string;
+  excel_additional_amount?: string;
+  extra_100ml_amount?: string;
+  extra_additional_amount?: string;
+  whole_genome_amount?: string;
+  condition_specific_amount?: string;
+  paediatric_panel_amount?: string;
+  mesen_autologous_amount?: string;
+  mesen_allogenic_amount?: string;
 }
 
 export interface TransvidhanHospitalListParams {
@@ -60,6 +79,25 @@ export interface CreateTransvidhanHospitalPayload {
   cd34_final_amount?: number;
   tcr_actual_amount?: number;
   tcr_final_amount?: number;
+  nano_100ml_amount?: number;
+  nano_additional_amount?: number;
+  micro_100ml_amount?: number;
+  micro_additional_amount?: number;
+  mini_100ml_amount?: number;
+  mini_additional_amount?: number;
+  medium_100ml_amount?: number;
+  medium_additional_amount?: number;
+  large_100ml_amount?: number;
+  large_additional_amount?: number;
+  excel_100ml_amount?: number;
+  excel_additional_amount?: number;
+  extra_100ml_amount?: number;
+  extra_additional_amount?: number;
+  whole_genome_amount?: number;
+  condition_specific_amount?: number;
+  paediatric_panel_amount?: number;
+  mesen_autologous_amount?: number;
+  mesen_allogenic_amount?: number;
 }
 
 export interface UpdateTransvidhanHospitalPayload {
@@ -86,6 +124,25 @@ export interface UpdateTransvidhanHospitalPayload {
   cd34_final_amount?: number;
   tcr_actual_amount?: number;
   tcr_final_amount?: number;
+  nano_100ml_amount?: number;
+  nano_additional_amount?: number;
+  micro_100ml_amount?: number;
+  micro_additional_amount?: number;
+  mini_100ml_amount?: number;
+  mini_additional_amount?: number;
+  medium_100ml_amount?: number;
+  medium_additional_amount?: number;
+  large_100ml_amount?: number;
+  large_additional_amount?: number;
+  excel_100ml_amount?: number;
+  excel_additional_amount?: number;
+  extra_100ml_amount?: number;
+  extra_additional_amount?: number;
+  whole_genome_amount?: number;
+  condition_specific_amount?: number;
+  paediatric_panel_amount?: number;
+  mesen_autologous_amount?: number;
+  mesen_allogenic_amount?: number;
 }
 
 export interface TransvidhanHospitalListResponse {

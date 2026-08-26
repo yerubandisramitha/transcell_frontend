@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
-import { ArrowLeft, Building2, Phone, Mail, MapPin, Loader2 } from "lucide-react";
+import { ArrowLeft, Building2, Phone, Mail, MapPin, Loader2, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
 import { useDispatch, useSelector } from "react-redux";
 import { getTransvidhanHospital } from "@/redux/Action/action";
@@ -74,128 +75,236 @@ export default function ViewTransvidhanHospital() {
         </div>
       </div>
 
-      {/* Transvidhan Hospital Information */}
-      <Card>
-        <CardHeader className="p-3 sm:p-4 lg:p-6">
-          <CardTitle className="flex items-center gap-2 text-sm sm:text-base lg:text-lg">
-            <Building2 className="h-4 w-4 sm:h-5 sm:w-5" />
-            Transvidhan Hospital Information
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 p-3 sm:p-4 lg:p-6 pt-0">
-          <div className="sm:col-span-2">
-            <p className="text-xs sm:text-sm text-muted-foreground">First Name (Hospital Name)</p>
-            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_name || "Not available"}</p>
-          </div>
-          
-          <div className="sm:col-span-2">
-            <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-1.5 sm:gap-2">
-              <Mail className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              Email
-            </p>
-            <p className="font-medium text-sm sm:text-base break-all">{hospitalData.hospital_email || "Not available"}</p>
-          </div>
+      <Tabs defaultValue="information" className="w-full">
+        <TabsList className="grid w-full grid-cols-3 mb-6 bg-muted/50 p-1">
+          <TabsTrigger value="information" className="text-xs sm:text-sm rounded-md transition-all">Information</TabsTrigger>
+          <TabsTrigger value="address" className="text-xs sm:text-sm rounded-md transition-all">Address</TabsTrigger>
+          <TabsTrigger value="pricing" className="text-xs sm:text-sm rounded-md transition-all">Pricing</TabsTrigger>
+        </TabsList>
 
-          <div>
-            <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-1.5 sm:gap-2">
-              <Phone className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              Primary Phone
-            </p>
-            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_primary_phone || "Not available"}</p>
-          </div>
+        <TabsContent value="information" className="mt-0 focus-visible:outline-none">
+          {/* Transvidhan Hospital Information */}
+          <Card className="border-primary/10 shadow-sm transition-all hover:border-primary/20">
+            <CardHeader className="p-4 lg:p-6 bg-muted/30 border-b">
+              <CardTitle className="flex items-center gap-2 text-sm sm:text-base lg:text-lg">
+                <Building2 className="h-5 w-5 text-primary" />
+                Transvidhan Hospital Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 p-4 lg:p-6">
+              <div className="sm:col-span-2">
+                <p className="text-xs sm:text-sm text-muted-foreground font-medium">First Name (Hospital Name)</p>
+                <p className="font-semibold text-sm sm:text-base text-foreground mt-1">{hospitalData.hospital_name || "Not available"}</p>
+              </div>
+              
+              <div className="sm:col-span-2">
+                <p className="text-xs sm:text-sm text-muted-foreground font-medium flex items-center gap-1.5 sm:gap-2">
+                  <Mail className="h-4 w-4 text-primary/70" />
+                  Email
+                </p>
+                <p className="font-semibold text-sm sm:text-base text-foreground mt-1 break-all">{hospitalData.hospital_email || "Not available"}</p>
+              </div>
 
-          <div>
-            <p className="text-xs sm:text-sm text-muted-foreground flex items-center gap-1.5 sm:gap-2">
-              <Phone className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              Alternate Phone
-            </p>
-            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_alternate_phone || "Not available"}</p>
-          </div>
+              <div>
+                <p className="text-xs sm:text-sm text-muted-foreground font-medium flex items-center gap-1.5 sm:gap-2">
+                  <Phone className="h-4 w-4 text-primary/70" />
+                  Primary Phone
+                </p>
+                <p className="font-semibold text-sm sm:text-base text-foreground mt-1">{hospitalData.hospital_primary_phone || "Not available"}</p>
+              </div>
 
-          <div className="sm:col-span-2">
-            <p className="text-xs sm:text-sm text-muted-foreground">Departments</p>
-            <p className="font-medium text-sm sm:text-base">{hospitalData.departments || "Not specified"}</p>
-          </div>
-        </CardContent>
-      </Card>
+              <div>
+                <p className="text-xs sm:text-sm text-muted-foreground font-medium flex items-center gap-1.5 sm:gap-2">
+                  <Phone className="h-4 w-4 text-primary/70" />
+                  Alternate Phone
+                </p>
+                <p className="font-semibold text-sm sm:text-base text-foreground mt-1">{hospitalData.hospital_alternate_phone || "Not available"}</p>
+              </div>
 
-      {/* Address Details */}
-      <Card>
-        <CardHeader className="p-3 sm:p-4 lg:p-6">
-          <CardTitle className="flex items-center gap-2 text-sm sm:text-base lg:text-lg">
-            <MapPin className="h-4 w-4 sm:h-5 sm:w-5" />
-            Address Details
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 p-3 sm:p-4 lg:p-6 pt-0">
-          <div className="sm:col-span-2">
-            <p className="text-xs sm:text-sm text-muted-foreground">Street No.</p>
-            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.street_no || '-'}</p>
-          </div>
-          <div>
-            <p className="text-xs sm:text-sm text-muted-foreground">Block</p>
-            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.block || '-'}</p>
-          </div>
-          <div>
-            <p className="text-xs sm:text-sm text-muted-foreground">Area</p>
-            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.area || '-'}</p>
-          </div>
-          <div>
-            <p className="text-xs sm:text-sm text-muted-foreground">City</p>
-            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.city || '-'}</p>
-          </div>
-          <div>
-            <p className="text-xs sm:text-sm text-muted-foreground">State</p>
-            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.state || '-'}</p>
-          </div>
-          <div>
-            <p className="text-xs sm:text-sm text-muted-foreground">Pincode</p>
-            <p className="font-medium text-sm sm:text-base">{hospitalData.hospital_address?.postal_code || '-'}</p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Procedure Pricing */}
-      <Card>
-        <CardHeader className="p-3 sm:p-4 lg:p-6">
-          <CardTitle className="flex items-center gap-2 text-sm sm:text-base lg:text-lg">
-            Procedure Pricing Details
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
-          <div className="space-y-6">
-            {/* CD34+ Package */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-foreground/80">TRAN-CD34+</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                <div>
-                  <p className="text-xs sm:text-sm text-muted-foreground">Actual Amount (₹)</p>
-                  <p className="font-medium text-sm sm:text-base">{hospitalData.cd34_actual_amount ?? '-'}</p>
-                </div>
-                <div>
-                  <p className="text-xs sm:text-sm text-muted-foreground">Final Amount (₹)</p>
-                  <p className="font-medium text-sm sm:text-base">{hospitalData.cd34_final_amount ?? '-'}</p>
+              <div className="sm:col-span-2">
+                <p className="text-xs sm:text-sm text-muted-foreground font-medium">Departments</p>
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {hospitalData.departments ? (
+                    hospitalData.departments.split(',').map((dept: string, index: number) => (
+                      <Badge key={index} variant="secondary" className="font-medium bg-primary/10 text-primary hover:bg-primary/20">
+                        {dept.trim()}
+                      </Badge>
+                    ))
+                  ) : (
+                    <p className="font-semibold text-sm sm:text-base text-foreground">Not specified</p>
+                  )}
                 </div>
               </div>
-            </div>
-            
-            {/* TCR Package */}
-            <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-foreground/80">TRAN-TCR alpha / Beta T cell Depletion</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                <div>
-                  <p className="text-xs sm:text-sm text-muted-foreground">Actual Amount (₹)</p>
-                  <p className="font-medium text-sm sm:text-base">{hospitalData.tcr_actual_amount ?? '-'}</p>
-                </div>
-                <div>
-                  <p className="text-xs sm:text-sm text-muted-foreground">Final Amount (₹)</p>
-                  <p className="font-medium text-sm sm:text-base">{hospitalData.tcr_final_amount ?? '-'}</p>
-                </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="address" className="mt-0 focus-visible:outline-none">
+          {/* Address Details */}
+          <Card className="border-primary/10 shadow-sm transition-all hover:border-primary/20">
+            <CardHeader className="p-4 lg:p-6 bg-muted/30 border-b">
+              <CardTitle className="flex items-center gap-2 text-sm sm:text-base lg:text-lg">
+                <MapPin className="h-5 w-5 text-primary" />
+                Address Details
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 p-4 lg:p-6">
+              <div className="sm:col-span-2">
+                <p className="text-xs sm:text-sm text-muted-foreground font-medium">Street No.</p>
+                <p className="font-semibold text-sm sm:text-base text-foreground mt-1">{hospitalData.hospital_address?.street_no || '-'}</p>
               </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+              <div>
+                <p className="text-xs sm:text-sm text-muted-foreground font-medium">Block</p>
+                <p className="font-semibold text-sm sm:text-base text-foreground mt-1">{hospitalData.hospital_address?.block || '-'}</p>
+              </div>
+              <div>
+                <p className="text-xs sm:text-sm text-muted-foreground font-medium">Area</p>
+                <p className="font-semibold text-sm sm:text-base text-foreground mt-1">{hospitalData.hospital_address?.area || '-'}</p>
+              </div>
+              <div>
+                <p className="text-xs sm:text-sm text-muted-foreground font-medium">City</p>
+                <p className="font-semibold text-sm sm:text-base text-foreground mt-1">{hospitalData.hospital_address?.city || '-'}</p>
+              </div>
+              <div>
+                <p className="text-xs sm:text-sm text-muted-foreground font-medium">State</p>
+                <p className="font-semibold text-sm sm:text-base text-foreground mt-1">{hospitalData.hospital_address?.state || '-'}</p>
+              </div>
+              <div>
+                <p className="text-xs sm:text-sm text-muted-foreground font-medium">Pincode</p>
+                <p className="font-semibold text-sm sm:text-base text-foreground mt-1">{hospitalData.hospital_address?.postal_code || '-'}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="pricing" className="mt-0 focus-visible:outline-none">
+          {/* Procedure Pricing */}
+          <Card className="border-primary/10 shadow-sm transition-all hover:border-primary/20">
+            <CardHeader className="p-4 lg:p-6 bg-muted/30 border-b">
+              <CardTitle className="flex items-center gap-2 text-sm sm:text-base lg:text-lg">
+                <CreditCard className="h-5 w-5 text-primary" />
+                Procedure Pricing Details
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-4 lg:p-6">
+              <Accordion type="single" collapsible className="w-full" defaultValue="cryo">
+                
+                {/* CRYO Packages */}
+                <AccordionItem value="cryo" className="border-b-0 mb-4 bg-card border rounded-lg overflow-hidden shadow-sm">
+                  <AccordionTrigger className="px-4 py-3 hover:bg-muted/50 transition-colors text-sm font-semibold">
+                    CRYO Records Pricing
+                  </AccordionTrigger>
+                  <AccordionContent className="px-4 pt-2 pb-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {['nano', 'micro', 'mini', 'medium', 'large', 'excel', 'extra'].map((type) => (
+                        <div key={type} className="p-4 rounded-lg bg-muted/30 border border-border/50 space-y-3 transition-colors hover:border-primary/20">
+                          <h4 className="text-xs font-bold text-primary tracking-wider uppercase">{type}</h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <p className="text-xs text-muted-foreground font-medium">100ml Amount (₹)</p>
+                              <p className="font-semibold text-sm mt-1">
+                                {hospitalData[`${type}_100ml_amount` as keyof typeof hospitalData] ?? '-'}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-xs text-muted-foreground font-medium">Additional (₹)</p>
+                              <p className="font-semibold text-sm mt-1">
+                                {hospitalData[`${type}_additional_amount` as keyof typeof hospitalData] ?? '-'}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+
+                {/* Pregen Packages */}
+                <AccordionItem value="pregen" className="border-b-0 mb-4 bg-card border rounded-lg overflow-hidden shadow-sm">
+                  <AccordionTrigger className="px-4 py-3 hover:bg-muted/50 transition-colors text-sm font-semibold">
+                    Pregen Records Pricing
+                  </AccordionTrigger>
+                  <AccordionContent className="px-4 pt-2 pb-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4 rounded-lg bg-muted/30 border border-border/50">
+                      <div>
+                        <p className="text-xs text-muted-foreground font-medium">Whole Genome/Exome Amount (₹)</p>
+                        <p className="font-semibold text-sm sm:text-base mt-1">{hospitalData.whole_genome_amount ?? '-'}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground font-medium">Condition Specific Amount (₹)</p>
+                        <p className="font-semibold text-sm sm:text-base mt-1">{hospitalData.condition_specific_amount ?? '-'}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground font-medium">Paediatric Panel Amount (₹)</p>
+                        <p className="font-semibold text-sm sm:text-base mt-1">{hospitalData.paediatric_panel_amount ?? '-'}</p>
+                      </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+
+                {/* Procedure Packages */}
+                <AccordionItem value="procedure" className="border-b-0 bg-card border rounded-lg overflow-hidden shadow-sm">
+                  <AccordionTrigger className="px-4 py-3 hover:bg-muted/50 transition-colors text-sm font-semibold">
+                    Procedure Pricing
+                  </AccordionTrigger>
+                  <AccordionContent className="px-4 pt-4 pb-4 space-y-6">
+                    
+                    {/* CD34+ Package */}
+                    <div className="p-4 rounded-lg bg-muted/30 border border-border/50 space-y-3 transition-colors hover:border-primary/20">
+                      <h3 className="text-sm font-bold text-primary">TRAN-CD34+</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-xs text-muted-foreground font-medium">Actual Amount (₹)</p>
+                          <p className="font-semibold text-sm sm:text-base mt-1">{hospitalData.cd34_actual_amount ?? '-'}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground font-medium">Final Amount (₹)</p>
+                          <p className="font-semibold text-sm sm:text-base mt-1">{hospitalData.cd34_final_amount ?? '-'}</p>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* TCR Package */}
+                    <div className="p-4 rounded-lg bg-muted/30 border border-border/50 space-y-3 transition-colors hover:border-primary/20">
+                      <h3 className="text-sm font-bold text-primary">TRAN-TCR alpha / Beta T cell Depletion</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-xs text-muted-foreground font-medium">Actual Amount (₹)</p>
+                          <p className="font-semibold text-sm sm:text-base mt-1">{hospitalData.tcr_actual_amount ?? '-'}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground font-medium">Final Amount (₹)</p>
+                          <p className="font-semibold text-sm sm:text-base mt-1">{hospitalData.tcr_final_amount ?? '-'}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                  </AccordionContent>
+                </AccordionItem>
+
+                {/* Mesen Packages */}
+                <AccordionItem value="mesen" className="border-b-0 bg-card border rounded-lg overflow-hidden shadow-sm mt-4">
+                  <AccordionTrigger className="px-4 py-3 hover:bg-muted/50 transition-colors text-sm font-semibold">
+                    Mesen Pricing
+                  </AccordionTrigger>
+                  <AccordionContent className="px-4 pt-4 pb-4 space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 rounded-lg bg-muted/30 border border-border/50">
+                      <div>
+                        <p className="text-xs text-muted-foreground font-medium">Autologous Amount (₹)</p>
+                        <p className="font-semibold text-sm sm:text-base mt-1">{hospitalData.mesen_autologous_amount ?? '-'}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground font-medium">Allogenic Amount (₹)</p>
+                        <p className="font-semibold text-sm sm:text-base mt-1">{hospitalData.mesen_allogenic_amount ?? '-'}</p>
+                      </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       {/* Action Buttons */}
       <div className="flex flex-col sm:flex-row justify-end gap-2 sm:gap-3">

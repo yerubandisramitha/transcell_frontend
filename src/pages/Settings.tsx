@@ -142,6 +142,26 @@ export default function Settings() {
               </Card>
             </Link>
 
+            <Link to="/settings/payment-types">
+              <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
+                <CardHeader className="p-3 sm:p-4 lg:p-6">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">
+                      <CreditCard className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+                    </div>
+                    <div className="min-w-0">
+                      <CardTitle className="text-sm sm:text-base lg:text-lg">Payment Types</CardTitle>
+                      <CardDescription className="text-xs sm:text-sm">Manage payment types</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    View, update, and manage payment types for Pregen, Transvidhan and procedures.
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
 
 
             <Link to="/settings/role-management">

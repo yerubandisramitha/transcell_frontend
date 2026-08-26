@@ -68,6 +68,12 @@ import {
   PREGEN_PAYMENT_TYPES_REQUEST,
   PREGEN_PAYMENT_TYPES_SUCCESS,
   PREGEN_PAYMENT_TYPES_FAIL,
+  GET_PAYMENT_TYPE_REQUEST,
+  GET_PAYMENT_TYPE_SUCCESS,
+  GET_PAYMENT_TYPE_FAIL,
+  UPDATE_PAYMENT_TYPE_REQUEST,
+  UPDATE_PAYMENT_TYPE_SUCCESS,
+  UPDATE_PAYMENT_TYPE_FAIL,
   TRANSVIDAN_LIST_REQUEST,
   TRANSVIDAN_LIST_SUCCESS,
   TRANSVIDAN_LIST_FAIL,
@@ -328,7 +334,7 @@ import {
   HOSPITAL_UPLOAD_EXCEL_FAIL,
 } from "@/redux/Action/actionType";
 
-import { apiCall, scellcareCall, fileUploadCall,telephonyCall } from "@/redux/http";
+import { apiCall, scellcareCall, fileUploadCall, telephonyCall } from "@/redux/http";
 import { pregenApi } from "@/services/api/pregen";
 import { transvidanApi } from "@/services/api/transvidan";
 import { mesenCollectionApi } from "@/services/api/transvidan/mesen";
@@ -350,7 +356,7 @@ const normalizeRoleValue = (role: unknown): string => {
   }
   if (role && typeof role === "object") {
     const roleObj = role as { name?: string; code?: string };
-    return  roleObj.code || roleObj.name || "";
+    return roleObj.code || roleObj.name || "";
   }
   return "";
 };
@@ -1220,7 +1226,7 @@ export type ScellcareLeadActions =
   | { type: typeof SC_LEAD_GENERATE_REPORT_FAIL; payload: string };
 
 // Razorpay thunks
-export const createRazorpayOrder = (payload:any) => async (_dispatch: Dispatch) => {
+export const createRazorpayOrder = (payload: any) => async (_dispatch: Dispatch) => {
   const resp = await apiCall<any>(`/payout/razorpay/create`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -1262,7 +1268,7 @@ export const endExotelCall = (callSid: string) => async (_dispatch: Dispatch) =>
     if (!callSid) {
       throw new Error("Call SID is required to end the call.");
     }
-    
+
     // Call the telephony service to end the Exotel call with call_sid
     const resp = await telephonyCall<any>(`/end-call`, {
       method: 'POST',
@@ -1372,7 +1378,7 @@ export const verifyOTP = (payload: { email: string; otp: string; role: string; k
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    
+
     const token = response.data.token;
     const roleValue = normalizeRoleValue(response.data.role);
     const userData: User = {
@@ -1384,16 +1390,16 @@ export const verifyOTP = (payload: { email: string; otp: string; role: string; k
       role: roleValue,
       profile_image: response.data.profile_image,
     };
-    
+
     const storage = payload.keep_logged_in ? localStorage : sessionStorage;
     storage.setItem("auth_token", token);
     storage.setItem("auth_user", JSON.stringify(userData));
-    
+
     // Clear alternate storage
     const other = payload.keep_logged_in ? sessionStorage : localStorage;
     other.removeItem("auth_token");
     other.removeItem("auth_user");
-    
+
     dispatch({ type: AUTH_VERIFY_OTP_SUCCESS, payload: { token, user: userData, meta: response.meta } });
     return response;
   } catch (error: any) {
@@ -1528,9 +1534,9 @@ export const listBackendPayouts = (params?: BackendPayoutListParams) => async (d
     // Normalize to keep existing reducer/pagination logic working while preserving meta
     const normalized: any = raw && typeof raw === "object"
       ? {
-          ...raw,
-          pagination: raw.meta?.pagination ?? null,
-        }
+        ...raw,
+        pagination: raw.meta?.pagination ?? null,
+      }
       : { data: [], pagination: null };
 
     dispatch({ type: PAYOUT_LIST_SUCCESS, payload: normalized });
@@ -1615,7 +1621,13 @@ export const listPregenPaymentTypes = (params?: { category_type?: string; page_n
   try {
     dispatch({ type: PREGEN_PAYMENT_TYPES_REQUEST });
     const query = new URLSearchParams();
-    query.append("category_type", params?.category_type || "Pregen");
+    if (params?.category_type !== undefined) {
+      if (params.category_type !== "") {
+        query.append("category_type", params.category_type);
+      }
+    } else {
+      query.append("category_type", "Pregen");
+    }
     if (params?.page_no) query.append("page_no", String(params.page_no));
     if (params?.per_page) query.append("per_page", String(params.per_page));
     const qs = query.toString();
@@ -1629,7 +1641,36 @@ export const listPregenPaymentTypes = (params?: { category_type?: string; page_n
   }
 };
 
-export const bulkUpdatePregenPaymentDurations = (payload:any) => async () => {
+export const getPaymentTypeById = (id: number | string) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: GET_PAYMENT_TYPE_REQUEST });
+    const response = await apiCall(`/payment_type/${id}`);
+    dispatch({ type: GET_PAYMENT_TYPE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to fetch payment type details";
+    dispatch({ type: GET_PAYMENT_TYPE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const updatePaymentType = (id: number | string, payload: any) => async (dispatch: Dispatch) => {
+  try {
+    dispatch({ type: UPDATE_PAYMENT_TYPE_REQUEST });
+    const response = await apiCall(`/payment_type/${id}/update`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    dispatch({ type: UPDATE_PAYMENT_TYPE_SUCCESS, payload: response });
+    return response;
+  } catch (error: any) {
+    const message = error?.message || "Failed to update payment type";
+    dispatch({ type: UPDATE_PAYMENT_TYPE_FAIL, payload: message });
+    throw error;
+  }
+};
+
+export const bulkUpdatePregenPaymentDurations = (payload: any) => async () => {
   try {
     await apiCall<any>("/payment_type/bulk_update", {
       method: "POST",
@@ -2282,7 +2323,13 @@ export type PregenActions =
   | { type: typeof PREGEN_UPDATE_FAIL; payload: string }
   | { type: typeof PREGEN_PAYMENT_TYPES_REQUEST }
   | { type: typeof PREGEN_PAYMENT_TYPES_SUCCESS; payload: any }
-  | { type: typeof PREGEN_PAYMENT_TYPES_FAIL; payload: string };
+  | { type: typeof PREGEN_PAYMENT_TYPES_FAIL; payload: string }
+  | { type: typeof GET_PAYMENT_TYPE_REQUEST }
+  | { type: typeof GET_PAYMENT_TYPE_SUCCESS; payload: any }
+  | { type: typeof GET_PAYMENT_TYPE_FAIL; payload: string }
+  | { type: typeof UPDATE_PAYMENT_TYPE_REQUEST }
+  | { type: typeof UPDATE_PAYMENT_TYPE_SUCCESS; payload: any }
+  | { type: typeof UPDATE_PAYMENT_TYPE_FAIL; payload: string };
 
 export type TransvidanActions =
   | { type: typeof TRANSVIDAN_LIST_REQUEST }
@@ -2337,7 +2384,7 @@ export const listUserServerSettings = (params: UserServerSettingsListParams) => 
     if (params?.code) queryParams.append("code", params.code);
     if (params?.setting_type) queryParams.append("setting_type", params.setting_type);
     if (params?.search) queryParams.append("search", params.search);
-    
+
     const response: any = await apiCall(`/user_server_settings?${queryParams.toString()}`);
     dispatch({
       type: USER_SERVER_SETTINGS_LIST_SUCCESS,
@@ -2548,7 +2595,7 @@ export const listNotificationTemplates = (params?: NotificationTemplateListParam
     if (params?.search) queryParams.append("search", params.search);
     if (params?.from_date) queryParams.append("from_date", params.from_date);
     if (params?.to_date) queryParams.append("to_date", params.to_date);
-    
+
     const response: any = await apiCall(`/notification_template?${queryParams.toString()}`);
     dispatch({
       type: NOTIFICATION_TEMPLATE_LIST_SUCCESS,
@@ -2665,7 +2712,7 @@ export const generateProcedureAccountabilityPdf = (id: number | string, packageT
   try {
     dispatch({ type: PROCEDURE_ACCOUNTABILITY_PDF_REQUEST });
     let endpoint = `/api/v1/transcell/file_upload/procedure/${id}/product_accountability_report`;
-    
+
     if (packageType) {
       const lower = packageType.toLowerCase();
       if (lower.includes("cd34")) {
